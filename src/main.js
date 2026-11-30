@@ -477,6 +477,11 @@ const PERSONAGENS = {
     // Corredora, copiadas osso a osso (ver docs/personagens/corredora-rosa.md). Cabeça calibrada como a da Corredora
     cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.93, oculos: { pos: [-0.006, 0.046, 0.048], tam: 0.08 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.15, largura: 0.62 } }, desc: 'Top rosa com patinha: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♀️',
     arquivo: 'corredora-rosa.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
+  corredorColete: { nome: 'Corredor de Colete',
+    // modelo do Meshy sem esqueleto: ganhou o esqueleto e as animações da Corredora Rosa por transferência de pesos
+    // (docs/personagens/corredor-colete.md); logos, marca do tênis e relógio apagados da textura
+    cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.97, oculos: { pos: [-0.006, 0.046, 0.05], tam: 0.084 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.152, largura: 0.66 } }, desc: 'Colete de hidratação e camiseta azul: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♂️',
+    arquivo: 'corredor-colete.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
   maratonista: { nome: 'Maratonista',
     cabeca: { dx: 0, dy: -0.028, dz: -0.014, rx: -4, esc: 0.96, oculos: { pos: [0, 0.056, 0.05], tam: 0.085 }, bandana: { pos: [0, 0.075, 0.02], rot: [-8, 0, 0], tam: 0.142, largura: 0.72 } }, desc: 'Feito no Meshy a partir das fichas de 3 vistas.', emoji: '🏃🏾',
     anims: [['correr', 'maratonista-corrida.glb', 0], ['parado', 'maratonista-parado.glb', 0], ['comemorar', 'maratonista-comemora.glb', 0]] }
