@@ -151,6 +151,12 @@ html, body {
   pointer-events: none;
 }
 #contagem.vai { color: var(--amarelo); font-size: 92px; }
+/* autódromo: semáforo de largada */
+#contagem.com-semaforo { place-content: center; gap: 14px; }
+.semaforo { display: flex; gap: 8px; padding: 10px 12px; background: #111418; border: 3px solid #2c3138; border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); }
+.semaforo span { width: 44px; height: 44px; border-radius: 50%; background: #3a1212; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.4); }
+.semaforo span.acesa { background: radial-gradient(circle at 40% 35%, #ff8a80, #ff1a1a 55%, #b00000); box-shadow: 0 0 18px #ff2a2a, 0 0 36px rgba(255, 40, 40, 0.6); }
+#contagem.com-semaforo b { justify-self: center; font-size: 72px; }
 
 .cartao {
   width: min(330px, 100%);
@@ -1176,3 +1182,10 @@ kbd {
 .parceiro small { font-size: 8.5px; font-weight: 800; line-height: 1; white-space: nowrap; letter-spacing: -0.3px; text-align: center; }
 .parceiro small.duas { white-space: normal; }
 .parceiro.ativo { border-color: var(--mm-amarelo); box-shadow: 0 0 0 2px var(--mm-amarelo), inset 0 1.5px 0 rgba(255, 255, 255, 0.3), 0 3px 0 var(--mm-noite); }
+
+/* Vikings Run: grito "HUH!" dos vikings do lago */
+#huh { position: absolute; left: 0; right: 0; top: 40%; text-align: center; font-size: 52px; font-weight: 900; color: #fff;
+  letter-spacing: 2px; text-shadow: 0 4px 0 #8e2424, 0 10px 24px rgba(0, 0, 0, 0.45); pointer-events: none; }
+#huh[hidden] { display: none; }
+#huh.bate { animation: huh-bate 0.5s ease-out; }
+@keyframes huh-bate { 0% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(1); opacity: 0.2; } }

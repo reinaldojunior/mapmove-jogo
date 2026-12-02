@@ -734,7 +734,61 @@ function criarNpc(k) {
   const holder = new THREE.Group(); holder.add(grp, sombraContato(0.75, 0.95)); holder.visible = false; scene.add(holder);
   const mixer = new THREE.AnimationMixer(model), acao = mixer.clipAction(m.clip);
   acao.play(); mixer.update(Math.random() * m.clip.duration);
-  return { holder, mixer, npc: null };
+  // Vikings Run (autódromo): 1 em cada 3 do pelotão corre de capacete de chifre e escudo nas costas
+  let viking = null;
+  if (k % 3 === 0) {
+    const ossos = {}; model.traverse((o) => { if (['Head', 'headfront', 'Spine02'].includes(o.name)) ossos[o.name] = o; });
+    if (ossos.Head && ossos.headfront && ossos.Spine02) { viking = { ...ossos, ...trajeViking() }; holder.add(viking.capacete, viking.escudo); }
+  }
+  return { holder, mixer, npc: null, viking };
+}
+// capacete com chifres e escudo redondo (feitos no código, sem marca); geometrias e materiais compartilhados
+const VIK = (() => {
+  const metal = new THREE.MeshStandardMaterial({ color: 0x9aa3ad, roughness: 0.45, metalness: 0.6 });
+  const osso = new THREE.MeshStandardMaterial({ color: 0xf1e6cc, roughness: 0.7 });
+  const madeira = new THREE.MeshStandardMaterial({ color: 0x9a5b2e, roughness: 0.9 });
+  const pintura = new THREE.MeshStandardMaterial({ color: 0xc62828, roughness: 0.8 });
+  return {
+    metal, osso, madeira, pintura,
+    cupula: new THREE.SphereGeometry(0.125, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    aba: new THREE.TorusGeometry(0.124, 0.014, 6, 18).rotateX(Math.PI / 2),
+    chifre: new THREE.ConeGeometry(0.03, 0.17, 8).translate(0, 0.085, 0),
+    disco: new THREE.CylinderGeometry(0.27, 0.27, 0.03, 20).rotateX(Math.PI / 2),
+    faixa: new THREE.CylinderGeometry(0.2, 0.2, 0.034, 20, 1, false, 0, Math.PI / 2).rotateX(Math.PI / 2),
+    bossa: new THREE.SphereGeometry(0.06, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2)
+  };
+})();
+function trajeViking() {
+  const capacete = new THREE.Group();
+  capacete.add(new THREE.Mesh(VIK.cupula, VIK.metal), new THREE.Mesh(VIK.aba, VIK.metal));
+  for (const lado of [-1, 1]) {
+    const h = new THREE.Mesh(VIK.chifre, VIK.osso);
+    h.position.set(lado * 0.11, 0.05, 0); h.rotation.z = -lado * 0.95;
+    capacete.add(h);
+  }
+  const escudo = new THREE.Group();
+  escudo.add(new THREE.Mesh(VIK.disco, VIK.madeira));
+  for (const q of [0, 2]) { const f = new THREE.Mesh(VIK.faixa, VIK.pintura); f.rotation.z = (q * Math.PI) / 2; f.position.z = 0.002; escudo.add(f); }
+  const b = new THREE.Mesh(VIK.bossa, VIK.metal); b.position.z = 0.016; escudo.add(b);
+  for (const g of [capacete, escudo]) { g.visible = false; g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); }
+  return { capacete, escudo };
+}
+// acompanha a cabeça e as costas do boneco a cada quadro (posição dos ossos depois da animação)
+const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vC = new THREE.Vector3();
+function vestirViking(p) {
+  const v = p.viking;
+  if (!v) return;
+  const on = !!prova?.autodromo && p.holder.visible;
+  v.capacete.visible = v.escudo.visible = on;
+  if (!on) return;
+  p.holder.updateMatrixWorld(true);
+  const cab = p.holder.worldToLocal(v.Head.getWorldPosition(_vA));
+  const frente = p.holder.worldToLocal(v.headfront.getWorldPosition(_vB)).sub(cab); frente.y = 0; frente.normalize();
+  const costas = p.holder.worldToLocal(v.Spine02.getWorldPosition(_vC));
+  v.capacete.position.copy(cab).addScaledVector(frente, -0.01); v.capacete.position.y += 0.1;
+  v.capacete.rotation.y = Math.atan2(frente.x, frente.z);
+  v.escudo.position.copy(costas).addScaledVector(frente, -0.17);
+  v.escudo.rotation.y = Math.atan2(frente.x, frente.z);
 }
 function prepararPelotao() {
   pelotao = prova ? PL.criarPelotao(prova.parque ? NPC_PARQUE : NPC_TOTAL, estado.paceBase || R.PACE_BASE) : [];
@@ -886,7 +940,9 @@ function desenharPelotao(dt) {
     p.holder.visible = true;
     caoDoNpc(p, npcPool.indexOf(p), dt);
     p.mixer.update(s.modo === 'jogando' ? dt * rapidez() * (s.paceBase / c.pace) : 0);
+    vestirViking(p);
   }
+  for (const p of npcPool) if (p.viking && !p.holder.visible) p.viking.capacete.visible = p.viking.escudo.visible = false;
   desenharLideres();
 }
 
@@ -1206,7 +1262,7 @@ function construirVisual() {
   chao.rotation.x = -Math.PI / 2;
   chao.position.set(cx / amostras.length, minY - 1.5, cz / amostras.length);
   // prova no parque (relevo plano): o chão vai antes das áreas do mapa, senão cobre os lagos
-  chao.renderOrder = prova?.parque ? -3 : -2;
+  chao.renderOrder = prova?.parque || prova?.autodromo ? -3 : -2;
   visual.add(chao);
   // morros ao fundo (Pão de Açúcar e Corcovado) só no treino
   fundo.visible = !Number.isFinite(pista.total);
@@ -1411,7 +1467,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 
@@ -1535,8 +1591,26 @@ function capivara(s) {
   });
 }
 
+// autódromo: pneu solto rolando de um lado ao outro da pista (de pé, baixinho: dá para pular)
+const GEO_PNEU_PE = new THREE.TorusGeometry(0.3, 0.13, 10, 20);
+const GEO_ARO = new THREE.CylinderGeometry(0.2, 0.2, 0.16, 12).rotateX(Math.PI / 2);
+function pneuRolando(s) {
+  const g = new THREE.Group(), roda = new THREE.Group();
+  roda.position.y = 0.43; g.add(roda, sombraContato(0.7, 0.35));
+  const pneu = new THREE.Mesh(GEO_PNEU_PE, matPneu); pneu.castShadow = true; roda.add(pneu);
+  const aro = new THREE.Mesh(GEO_ARO, mat(0x9aa0a8)); roda.add(aro);
+  const raio = new THREE.Mesh(G.caixa, mat(0xd8dde3)); raio.scale.set(0.36, 0.05, 0.17); roda.add(raio); // mostra o giro
+  const lado = Math.random() < 0.5 ? -1 : 1;
+  return addEntidade({
+    tipo: 'cachorro', motivo: 'Tropeçou no pneu', obj: g, s, d: lado * 6.2, rot: lado > 0 ? Math.PI : 0,
+    larg: 0.9, prof: 0.4, h: 0.75, gatilho: 34, d0: lado * 6.2,
+    anima() { roda.rotation.z = -Math.abs(this.d - this.d0) / 0.43; }
+  });
+}
+
 function cachorro(s) {
   if (prova?.parque) return capivara(s);
+  if (prova?.autodromo) return pneuRolando(s);
   if (caoModelo) {
     const malha = clonarComOssos(caoModelo);
     const g = new THREE.Group(); g.add(malha, sombraContato(1.15, 0.5));
@@ -2204,6 +2278,7 @@ function construirOSM() {
   const mir = prova?.parque && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mirante;
   if (mir) { const { x, z } = posMirante(mir); areasSemArvore.push([x, z, 14]); }
   if (predios) grupoOSM.add(predios);
+  barcoViking = prova?.autodromo ? montarBarcoViking() : null; // antes das árvores: abre a vista do barco
   plantarArvores();
   colocarPedalinhos();
   // com o mapa real, a faixa de grama da beira fica estreita para os parques e lagos aparecerem
@@ -2234,6 +2309,125 @@ function posMirante(ll) {
 
 // prova no parque: a barragem de captação (o caminho passa por cima dela) e a torre do mirante, nas posições do mapa
 // do parque. Só enfeite, sem colisão; o muro fica fora do limite da pista (7,6 m)
+// ─── VIKINGS RUN: BARCO VIKING NO LAGO DO AUTÓDROMO ─────────────────────────
+// drakkar com escudos, vela listrada e uma torcida viking a bordo; quando o corredor passa, eles puxam o grito
+// "HUH!" (palmas e batidas cada vez mais rápidas, som sintetizado em src/som.js). Só enfeite: nada muda na pista
+let barcoViking = null;
+function montarBarcoViking() {
+  const lago = osm?.areas.filter((a) => a.tipo === 'agua').map((a) => {
+    let cx = 0, cz = 0; for (const [x, z] of a.pts) { cx += x; cz += z; }
+    cx /= a.pts.length; cz /= a.pts.length;
+    return { a, cx, cz, dist: pista.pertoDe(cx, cz, 400)?.dist ?? 1e9 };
+  }).sort((p, q) => p.dist - q.dist)[0];
+  if (!lago || lago.dist > 150) return null;
+  // dentro do lago (com 8 m de água em volta), no ponto que fica de frente para quem corre (a tela em pé mostra pouco
+  // dos lados) pelo maior trecho do percurso, entre 25 e 110 m de distância
+  const dentro = (x, z) => pontoNoPoligono(x, z, lago.a.pts);
+  const [x0, z0, x1, z1] = lago.a.caixa;
+  const visto = [];
+  for (let sv = 0; sv < pista.total; sv += 5) { const p = pista.em(sv); visto.push([p.x, p.z, ...frente(p.ang)]); }
+  let x = lago.cx, z = lago.cz, melhor = -1;
+  for (let px = x0; px <= x1; px += 3) for (let pz = z0; pz <= z1; pz += 3) {
+    if (![[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8], [6, 6], [-6, 6], [6, -6], [-6, -6]].every(([a, b]) => dentro(px + a, pz + b))) continue;
+    let nota = 0;
+    for (const [vx, vz, fx, fz] of visto) {
+      const dx = px - vx, dz = pz - vz, dd = Math.hypot(dx, dz);
+      if (dd > 25 && dd < 110 && (dx * fx + dz * fz) / dd > 0.97) nota++;
+    }
+    if (nota > melhor) { melhor = nota; x = px; z = pz; }
+  }
+  const q = pista.em(pista.pertoDe(x, z, 400).s);
+  const ux = (q.x - x) / (Math.hypot(q.x - x, q.z - z) || 1), uz = (q.z - z) / (Math.hypot(q.x - x, q.z - z) || 1);
+  const g = new THREE.Group();
+  const madeira = mat(0x7a4a26), escura = mat(0x4e2e17), pele = [mat(0xf1c9a5), mat(0xd9a67e), mat(0xb7825a)];
+  const casco = malha(G.esfera, madeira, 0, 0.35, 0); casco.scale.set(4.6, 1.0, 1.3); g.add(casco);
+  const borda = malha(G.caixa, escura, 0, 0.95, 0); borda.scale.set(8.4, 0.12, 2.5); g.add(borda);
+  // proa com cabeça de dragão e popa enrolada
+  const pescoco = malha(G.capsula, madeira, 4.6, 1.9, 0); pescoco.scale.set(0.28, 1.1, 0.28); pescoco.rotation.z = -0.35; g.add(pescoco);
+  const cabeca = malha(G.caixa, madeira, 5.05, 2.95, 0); cabeca.scale.set(0.9, 0.42, 0.4); g.add(cabeca);
+  for (const l of [-1, 1]) { const olho = malha(G.esfera, mat(0xffd54a), 5.25, 3.05, l * 0.21); olho.scale.setScalar(0.07); g.add(olho); }
+  const chifreD = malha(G.cone, escura, 4.75, 3.35, 0); chifreD.scale.set(0.12, 0.45, 0.12); chifreD.rotation.z = 0.6; g.add(chifreD);
+  const popa = malha(G.capsula, madeira, -4.6, 1.8, 0); popa.scale.set(0.26, 1.0, 0.26); popa.rotation.z = 0.4; g.add(popa);
+  const ponta = malha(G.esfera, madeira, -4.95, 2.75, 0); ponta.scale.set(0.38, 0.38, 0.3); g.add(ponta);
+  // mastro e vela listrada (vermelho e branco)
+  const mastro = malha(G.cilindro, escura, 0.4, 3.6, 0); mastro.scale.set(0.12, 5.4, 0.12); g.add(mastro);
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+  const cg = cv.getContext('2d'); for (let i = 0; i < 6; i++) { cg.fillStyle = i % 2 ? '#f4efe4' : '#c62828'; cg.fillRect(i * (64 / 6), 0, 64 / 6 + 1, 64); }
+  const texVela = new THREE.CanvasTexture(cv); texVela.colorSpace = THREE.SRGBColorSpace;
+  const vela = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.4), new THREE.MeshStandardMaterial({ map: texVela, side: THREE.DoubleSide, roughness: 0.9 }));
+  vela.position.set(0.55, 4.4, 0.15); g.add(vela); // de frente para a pista (dá para ver as listras)
+  const verga = malha(G.cilindro, escura, 0.55, 6.15, 0); verga.scale.set(0.09, 4.6, 0.09); verga.rotation.z = Math.PI / 2; g.add(verga);
+  // escudos redondos nas duas laterais
+  const cores = [0xc62828, 0xf2c230, 0x1e5bb8, 0xf4efe4];
+  for (const l of [-1, 1]) for (let i = 0; i < 7; i++) {
+    const e = new THREE.Mesh(VIK.disco, mat(cores[i % 4])); e.scale.setScalar(1.7); e.position.set(-3 + i, 0.95, l * 1.3); e.rotation.y = l > 0 ? 0 : Math.PI; g.add(e);
+    const b = new THREE.Mesh(VIK.bossa, VIK.metal); b.scale.setScalar(1.7); b.position.set(-3 + i, 0.95, l * 1.33); b.rotation.y = l > 0 ? 0 : Math.PI; g.add(b);
+  }
+  const fixo = achatar(g);
+  // vikings a bordo (bonecos simples: túnica, barba ruiva, capacete de chifre); os braços sobem a cada "HUH!"
+  const tripulacao = [];
+  for (let i = 0; i < 5; i++) {
+    const v = new THREE.Group(), tunica = mat([0x6d4c41, 0x2e7d32, 0x1565c0, 0x8e2424, 0x5d4037][i]);
+    const corpo = malha(G.capsula, tunica, 0, 1.0, 0); corpo.scale.set(0.5, 0.5, 0.42); v.add(corpo);
+    const cab = malha(G.esfera, pele[i % 3], 0, 1.68, 0); cab.scale.setScalar(0.22); v.add(cab);
+    const barba = malha(G.esfera, mat(i % 2 ? 0xd2691e : 0xc9a24a), 0, 1.55, 0.13); barba.scale.set(0.2, 0.2, 0.12); v.add(barba);
+    const cap = trajeViking().capacete; cap.visible = true; cap.scale.setScalar(1.75); cap.position.y = 1.72; v.add(cap);
+    const bracos = [];
+    for (const l of [-1, 1]) {
+      const ombro = new THREE.Group(); ombro.position.set(l * 0.36, 1.38, 0); v.add(ombro);
+      const b = malha(G.capsula, pele[i % 3], 0, -0.32, 0); b.scale.set(0.11, 0.32, 0.11); ombro.add(b);
+      bracos.push({ ombro, l });
+    }
+    v.position.set(-2.6 + i * 1.25, 0.55, 0);
+    g.add(v); tripulacao.push({ v, bracos, fase: Math.random() });
+  }
+  const barco = new THREE.Group(); barco.add(fixo, ...tripulacao.map((t) => t.v));
+  barco.position.set(x, -0.25, z); barco.scale.setScalar(1.4); // maior que o real: aparece de longe
+  // de lado para a pista (os escudos e a tripulação de frente para quem passa)
+  barco.rotation.y = -Math.atan2(uz, ux) + Math.PI / 2;
+  for (const t of tripulacao) t.v.rotation.y = -Math.PI / 2; // olhando para a pista
+  grupoOSM.add(barco);
+  // sem árvore no barco nem entre ele e a pista
+  for (let d = 0; d <= 1; d += 0.1) areasSemArvore.push([x + (q.x - x) * d, z + (q.z - z) * d, d === 0 ? 14 : 11]);
+  return { barco, tripulacao, x, z, batidas: null, inicio: 0, proximo: 0 };
+}
+function animarBarcoViking() {
+  const b = barcoViking;
+  if (!b) return;
+  const agora = performance.now() / 1000, s = estado;
+  b.barco.position.y = -0.25 + Math.sin(agora * 0.9) * 0.06; b.barco.rotation.z = Math.sin(agora * 0.7) * 0.02; // balanço na água
+  // o corredor chegando perto do lago: começa o grito (de novo só depois de 1 min: o percurso passa várias vezes ali)
+  // (com o barco à frente, dentro da vista)
+  const dx = b.x - s.x, dz = b.z - s.z, dd = Math.hypot(dx, dz), [fx, fz] = frente(s.ang), aFrente = (dx * fx + dz * fz) / (dd || 1);
+  if (s.modo === 'jogando' && agora > b.proximo && dd < 100 && aFrente > 0.96) {
+    b.batidas = som.huh(); b.inicio = agora + 0.05; b.proximo = agora + 60; b.vistas = 0;
+    aviso('⚔️ Os vikings do lago puxaram o grito!', 'km', 2400);
+  }
+  let erguer = 0;
+  if (b.batidas) {
+    const t = agora - b.inicio;
+    if (t > b.batidas[b.batidas.length - 1] + 1.5) b.batidas = null;
+    else {
+      // braços sobem antes de cada batida e batem palma em cima da cabeça
+      const prox = b.batidas.find((bt) => bt + 0.08 > t);
+      erguer = prox == null ? 0 : Math.max(0, 1 - (prox - t) / 0.45);
+      const k = b.batidas.filter((bt) => bt <= t).length;
+      if (k > (b.vistas || 0)) { b.vistas = k; mostrarHuh(); }
+    }
+  }
+  for (const tr of b.tripulacao) for (const { ombro, l } of tr.bracos) {
+    const sobe = b.batidas ? 0.6 + erguer * 2.3 : 0.25 + 0.1 * Math.sin(agora * 2 + tr.fase * 6);
+    ombro.rotation.x = 0; ombro.rotation.z = l * sobe;
+  }
+}
+// "HUH!" grande na tela a cada batida
+function mostrarHuh() {
+  const el = $('#huh');
+  if (!el) return;
+  el.hidden = false; el.classList.remove('bate'); void el.offsetWidth; el.classList.add('bate');
+  clearTimeout(mostrarHuh.t); mostrarHuh.t = setTimeout(() => { el.hidden = true; }, 700);
+}
+
 function marcosDoParque() {
   const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG) || {};
   const concreto = mat(0xbdbcb4), face = mat(0xa3a39a), espuma = mat(0xeef6fb), aguaM = mat(0x3f9fd6);
@@ -2974,6 +3168,7 @@ function postosDaProva(rotulo) {
 let osmPronto = null; // ruas do mapa (chegam depois, de forma assíncrona)
 function* passosDoPercurso(escolha) {
   ultimaEscolha = escolha;
+  barcoViking = null; // volta a ser montado com o mapa (só na Vikings Run)
   limparEntidades();
   limparPlacas();
   if (escolha.tipo === 'prova') {
@@ -3633,6 +3828,7 @@ function passoContagem(dt) {
     return;
   }
   s.contagem -= dt;
+  if (prova?.autodromo) return semaforoDeLargada(s);
   const n = Math.ceil(s.contagem);
   if (n !== s.ultimoNumero) {
     s.ultimoNumero = n;
@@ -3644,6 +3840,20 @@ function passoContagem(dt) {
     }
     hud.contagem.hidden = false;
   }
+}
+
+// autódromo: no lugar do 3-2-1, o semáforo de largada (5 luzes vermelhas acendem uma a uma; apagaram, é largada).
+// Mesmo tempo da contagem de sempre
+function semaforoDeLargada(s) {
+  const n = s.contagem > 0 ? Math.min(5, Math.floor((3.999 - s.contagem) / 0.62) + 1) : 0;
+  if (n === s.ultimoNumero) return;
+  s.ultimoNumero = n;
+  const luzes = (k) => `<div class="semaforo">${[0, 1, 2, 3, 4].map((i) => `<span class="${i < k ? 'acesa' : ''}"></span>`).join('')}</div>`;
+  hud.contagem.hidden = false;
+  if (n > 0) { hud.contagem.innerHTML = luzes(n); hud.contagem.className = 'com-semaforo'; bip(440, 0.16); return; }
+  hud.contagem.innerHTML = `${luzes(0)}<b>VAI!</b>`; hud.contagem.className = 'com-semaforo vai'; som.largada();
+  setTimeout(() => { hud.contagem.hidden = true; }, 900);
+  s.modo = 'jogando';
 }
 
 function pausar() {
@@ -4263,6 +4473,7 @@ function desenhar(dt) {
   desenharPelotao(Math.min(dt || 0.016, 0.05));
   desenharStaffs(Math.min(dt || 0.016, 0.05));
   desenharFantasma(Math.min(dt || 0.016, 0.05));
+  animarBarcoViking();
   renderer.render(scene, camera);
 }
 
