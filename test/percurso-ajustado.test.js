@@ -64,12 +64,15 @@ test('o arquivo do jogo é o resultado da etapa 2 sem esticar: distância geomé
   // espeto do 42K (km 40,6, 4,7 m na Alameda CIESP e volta) removido; o retorno de verdade da CIESP (40–49 m) fica
   assert.deepEqual(arquivo.distancias['42K'].espetosRemovidos.map((e) => e.km), [40.62]);
   assert.deepEqual(arquivo.distancias['21K'].espetosRemovidos, []);
-  // Indaiatuba 21K: altitude do Portal mantida (nada trocado pelo terreno); o percurso de 06/12/2026 já é coerente
+  // Indaiatuba 21K: altitude do Portal mantida (nada trocado pelo terreno); o percurso de 06/12/2026 já é coerente.
+  // Desde 06/12/2026 (altitudePorLugar) ela é a média das amostras do GPS perto de cada lugar (gaussiana de 40 m):
+  // o pico e o vale ficam até ~2 m mais rasos que no GPS bruto (antes a tolerância era 1 m, com o GPS ponto a ponto)
   const ind = ler('../public/percursos/1-meia-maratona-de-indaiatuba-2026-12-13.json').distancias['21K'];
   assert.equal(ind.altitudeGpsCoerente, true);
   const gps = ler('../dados/percursos/1-meia-maratona-de-indaiatuba-2026-12-13.json').distancias.find((d) => d.rotulo === '21K').percurso.map((p) => p[2]);
   const alt = ind.percurso.map((p) => p[2]);
-  assert.ok(Math.abs(Math.max(...alt) - Math.max(...gps)) < 1 && Math.abs(Math.min(...alt) - Math.min(...gps)) < 1);
+  assert.ok(Math.abs(Math.max(...alt) - Math.max(...gps)) < 2 && Math.abs(Math.min(...alt) - Math.min(...gps)) < 2);
+  assert.ok(Math.max(...alt) <= Math.max(...gps) + 0.01 && Math.min(...alt) >= Math.min(...gps) - 0.01); // média: nunca sai da faixa do GPS
 });
 
 test('pista de hoje continua igual: janela padrão 40/80 m e mesmas distâncias de antes da etapa 3', () => {

@@ -363,7 +363,23 @@ export function montarRuas(pista, dados, { eixo = null } = {}) {
   for (const rm of dados.remendos || []) { const n0 = out.length; remendoTris(pista, rm, out); for (let k = n0; k < out.length; k++) { out[k].faixas = [[rm.s0 - 30, rm.s1 + 30]]; out[k].s = out[k].t.map(([x, z]) => E.alturaEm(x, z, null, out[k].faixas).s); } }
   // nada por cima do corredor: pedaço de rua do mapa que fique 0,15–5,5 m acima da faixa de OUTRA passagem (ex.:
   // ligação entre duas pistas com altitudes diferentes no Portal, Indaiatuba 21K) não é desenhado
-  const limpos = out.filter((q) => !cobreOutraPassagem(q, E, q.faixas));
+  // calçada que cobriria só em parte (ex.: canteiro estreito entre as duas pistas de uma avenida em alturas
+  // diferentes, Indaiatuba 21K km 0,9): o triângulo é partido em 4 (até 3 vezes) e fica o que não cobre — antes
+  // saía o triângulo inteiro, com a calçada junto da própria rua, e a faixa do corredor ficava sem calçada
+  const limpos = [], CALC = new Set(['calcada', 'alargamentoCalcada', 'tocoCalcada']);
+  const meio = (a, b) => (a == null ? null : (a + b) / 2);
+  const partir = (q) => {
+    const [A, B, C] = q.t, m = (i, j) => [(q.t[i][0] + q.t[j][0]) / 2, (q.t[i][1] + q.t[j][1]) / 2];
+    const v = (arr, i, j) => (arr ? (i === j ? arr[i] : meio(arr[i], arr[j])) : null);
+    const pts = [[0, 0], [1, 1], [2, 2], [0, 1], [1, 2], [2, 0]], tris = [[0, 3, 5], [3, 1, 4], [5, 4, 2], [3, 4, 5]];
+    const P = pts.map(([i, j]) => (i === j ? q.t[i] : m(i, j)));
+    return tris.map((k) => ({ ...q, t: k.map((i) => P[i]), y: k.map((i) => v(q.y, ...pts[i])), s: q.s ? k.map((i) => v(q.s, ...pts[i])) : q.s, a: q.a ? k.map((i) => v(q.a, ...pts[i])) : q.a }));
+  };
+  const tenta = (q, nivel) => {
+    if (!cobreOutraPassagem(q, E, q.faixas)) limpos.push(q);
+    else if (CALC.has(q.tipo) && nivel < 3) for (const f of partir(q)) tenta(f, nivel + 1);
+  };
+  for (const q of out) tenta(q, 0);
   // calçada nunca em cima de asfalto: onde duas ruas se encontram (sem o recorte dos cruzamentos, que vem na 4c) a
   // calçada de uma passaria por cima do asfalto da outra numa rampa
   const asf = limpos.filter((q) => q.tipo === 'asfalto' || q.tipo === 'alargamento' || q.tipo === 'cruzamento' || q.tipo === 'acostamento'), ia = indice(8);
@@ -372,11 +388,20 @@ export function montarRuas(pista, dados, { eixo = null } = {}) {
   const sobreAsfalto = (q) => {
     const pts = [[(q.t[0][0] + q.t[1][0] + q.t[2][0]) / 3, (q.t[0][1] + q.t[1][1] + q.t[2][1]) / 3, (q.y[0] + q.y[1] + q.y[2]) / 3]];
     if (q.tipo === 'toco' || q.tipo === 'tocoCalcada') q.t.forEach((p, j) => pts.push([p[0], p[1], q.y[j]]));
+    // calçada: também perto dos vértices (10% para dentro) — triângulo comprido com o centro fora do asfalto e uma
+    // ponta em cima dele aparecia por cima da faixa do corredor nas esquinas e retornos
+    else if (CALC.has(q.tipo)) q.t.forEach((p, j) => pts.push([p[0] * 0.9 + pts[0][0] * 0.1, p[1] * 0.9 + pts[0][1] * 0.1, q.y[j] * 0.9 + pts[0][2] * 0.1]));
     for (const [x, z, y] of pts) for (const k of ia.perto(x, z)) { const a = asf[k]; if (!dentroTri(x, z, a.t, -1e-3)) continue; const dy = y - alturaNoTri(x, z, a); if (dy > ACIMA && dy < 1.5) return true; }
     return false;
   };
   // (rua que cruza também nunca por cima do asfalto da rua do percurso nem do cruzamento)
-  const semCobrir = limpos.filter((q) => !['calcada', 'alargamentoCalcada', 'toco', 'tocoCalcada'].includes(q.tipo) || !sobreAsfalto(q));
+  // (calçada em parte por cima do asfalto: partida em 4, até 3 vezes, fica o que não está por cima)
+  const semCobrir = [];
+  const confere = (q, nivel) => {
+    if (!['calcada', 'alargamentoCalcada', 'toco', 'tocoCalcada'].includes(q.tipo) || !sobreAsfalto(q)) semCobrir.push(q);
+    else if (CALC.has(q.tipo) && nivel < 3) for (const f of partir(q)) confere(f, nivel + 1);
+  };
+  for (const q of limpos) confere(q, 0);
   // rua que cruza (toco) é plana na altura de onde sai do percurso: onde ela encontra outro asfalto (outra pista do
   // percurso, outro cruzamento, outro toco) em altura diferente (> 10 cm), ela para ali — senão vira degrau
   const base = semCobrir.filter((q) => q.tipo === 'asfalto' || q.tipo === 'alargamento' || q.tipo === 'cruzamento' || q.tipo === 'acostamento'), ib = indice(8);
@@ -392,18 +417,34 @@ export function montarRuas(pista, dados, { eixo = null } = {}) {
   // a calçada do toco acompanha: só onde o asfalto do mesmo toco ficou (mesmo trecho de rua, pelas passagens)
   return semCobrir.filter((q) => q.tipo !== 'toco' ? (q.tipo !== 'tocoCalcada' || !bate(q)) : fica.has(q));
 }
+// ponto mais perto de (x, z) em cada passagem do eixo que chega a `raio` (as amostras perto, separadas em passagens
+// pelo s): { d, y, s } de cada uma. Tem que ser o pé da perpendicular na passagem, não uma amostra qualquer a até
+// `raio`: numa rampa de 6%, a amostra 7 m à frente na MESMA rua já está 0,4 m mais alta, e isso fazia a segunda volta
+// "cobrir" a calçada da primeira (21K de Indaiatuba: calçada faltando no canteiro e fita de sempre em 30% da prova)
+export function maisPertoPorPassagem(E, x, z, raio, pular = null) {
+  const cand = [...E.ix.perto(x, z, raio)].filter((a) => !pular || !pular(a)).sort((a, b) => a.s - b.s), out = [];
+  let melhor = null, ultimo = -Infinity;
+  for (const a of cand) {
+    if (a.s - ultimo > 6 && melhor) { out.push(melhor); melhor = null; }
+    ultimo = a.s;
+    for (const b of [E.eixo[a.k - 1], E.eixo[a.k + 1]]) {
+      if (!b) continue;
+      const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
+      const d = Math.hypot(x - a.x - dx * t, z - a.z - dz * t);
+      if (!melhor || d < melhor.d) melhor = { d, y: a.y + (b.y - a.y) * t, s: a.s + (b.s - a.s) * t };
+    }
+  }
+  if (melhor) out.push(melhor);
+  return out;
+}
 function cobreOutraPassagem(q, E, proprias) {
+  const propria = proprias ? (a) => proprias.some(([s0, s1]) => a.s >= s0 && a.s <= s1) : null; // a própria passagem desta rua
   for (let k = 0; k < 4; k++) {
     const [x, z] = k < 3 ? q.t[k] : [(q.t[0][0] + q.t[1][0] + q.t[2][0]) / 3, (q.t[0][1] + q.t[1][1] + q.t[2][1]) / 3];
     const y = k < 3 ? q.y[k] : (q.y[0] + q.y[1] + q.y[2]) / 3;
-    for (const a of E.ix.perto(x, z, LIMITE + 1)) {
-      if (proprias && proprias.some(([s0, s1]) => a.s >= s0 && a.s <= s1)) continue; // a própria passagem desta rua
-      for (const b of [E.eixo[a.k - 1], E.eixo[a.k + 1]]) {
-        if (!b) continue;
-        const dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / l2));
-        const dy = y - (a.y + (b.y - a.y) * t);
-        if (dy > 0.15 && dy < 5.5 && Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < LIMITE + 0.5) return true;
-      }
+    for (const m of maisPertoPorPassagem(E, x, z, LIMITE + 1, propria)) {
+      const dy = y - m.y;
+      if (dy > 0.15 && dy < 5.5 && m.d < LIMITE + 0.5) return true;
     }
   }
   return false;
@@ -436,7 +477,8 @@ export function medirFaixa(pista, tris, { passo = 1, zonas = [], eixo = null } =
   // ali ela termina onde a outra começa, como a fita de sempre faz (folgaLateral) — não precisa ir até 7,6 m
   const E = eixo || eixoDaPista(pista);
   const calcadaCompartilhada = (x, z, s, y) => {
-    for (const a of E.ix.perto(x, z, LIMITE + 1)) if (Math.abs(a.s - s) > 60 && Math.abs(a.y - y) > 0.3 && Math.hypot(a.x - x, a.z - z) < LIMITE) return true;
+    // (mesmos limites de cobreOutraPassagem: a calçada que ela tira é a que aqui não se exige)
+    for (const m of maisPertoPorPassagem(E, x, z, LIMITE + 1, (a) => Math.abs(a.s - s) <= 60)) if (Math.abs(m.y - y) > 0.15 && m.d < LIMITE + 0.5) return true;
     return false;
   };
   const it = indice(8);

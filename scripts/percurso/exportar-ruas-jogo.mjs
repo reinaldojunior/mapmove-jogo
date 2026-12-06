@@ -9,7 +9,7 @@ import { PistaReal } from '../../src/pista.js';
 import { JANELA } from '../../src/percursoAjustado.js';
 import { MEIA_RUA, LIMITE_CALCADA } from '../../src/regras.js';
 import { prepararOSM, viadutosDoPercurso } from '../../src/osm.js';
-import { montarRede, cruzamentos, trecho, comprimento, eixoDaPista, montarRuas, fitaDasZonas, medirFaixa, CALCADA_M } from '../../src/ruasOSM.js';
+import { montarRede, cruzamentos, trecho, comprimento, eixoDaPista, montarRuas, fitaDasZonas, medirFaixa, CALCADA_M, maisPertoPorPassagem } from '../../src/ruasOSM.js';
 import { METADE } from './exportar-jogo.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -116,12 +116,13 @@ export function dadosDistancia(slug, rot) {
   for (const [a, b] of ajust.fallbackKm || []) zonas.push([a * 1000 * fator - 15, b * 1000 * fator + 15, 'fallback']);
   // duas passagens lado a lado (< 9,5 m: as faixas de asfalto ±4 m se encostam; a calçada entre elas é compartilhada) em alturas diferentes (0,3–5,5 m,
   // sem ser viaduto): qualquer rua desenhada para uma cobriria a outra. Ali fica a fita de sempre, que se encolhe.
+  // A altura da outra passagem é a do ponto dela mais perto deste (interpolada no segmento), não a de uma amostra a
+  // até 9,5 m: numa rampa de 6% duas amostras a 8 m uma da outra na MESMA rua já diferem 0,5 m (era o que marcava as
+  // duas voltas da 21K de Indaiatuba inteiras como "alturas diferentes").
   {
     const am = E.eixo.filter((_, k) => k % 2 === 0), marcados = [];
-    for (const a of am) for (const b of E.ix.perto(a.x, a.z, 10)) {
-      if (Math.abs(a.s - b.s) < 60) continue;
-      const dy = Math.abs(a.y - b.y);
-      if (Math.hypot(a.x - b.x, a.z - b.z) < 9.5 && dy > 0.3 && dy < 5.5) { marcados.push(a.s); break; }
+    for (const a of am) {
+      if (maisPertoPorPassagem(E, a.x, a.z, 10, (b) => Math.abs(a.s - b.s) < 60).some((m) => m.d < 9.5 && Math.abs(a.y - m.y) > 0.3 && Math.abs(a.y - m.y) < 5.5)) marcados.push(a.s);
     }
     let ini = null, ant = null;
     for (const s of marcados) { if (ini !== null && s - ant > 12) { zonas.push([ini - 10, ant + 10, 'alturas diferentes lado a lado']); ini = null; } if (ini === null) ini = s; ant = s; }
@@ -153,6 +154,15 @@ export function dadosDistancia(slug, rot) {
   }
   // (degrau/fresta num cruzamento torto do mapa entram na mesma conta)
   const ruimTudo = (mm) => { const j = juntas(montarRuas(pista, dados, { eixo: E }), dados, E); return [...ruim(mm), ...j.degraus.map((p) => p.s), ...j.frestas.map((p) => p.s)].sort((a, b) => a - b); };
+  if (process.env.DEPURAR) {
+    const j = juntas(montarRuas(pista, dados, { eixo: E }), dados, E), km = (l) => [...new Set(l.map((s) => +(s / 1000).toFixed(2)))].slice(0, 40);
+    const gr = {}; for (const f of m.falta) { const k = f.tipo + ' ' + f.lado + ' d' + f.d.toFixed(1); (gr[k] = gr[k] || []).push(+(f.s / 1000).toFixed(2)); }
+    for (const [k, v] of Object.entries(gr)) console.log('  falta', k, v.length, JSON.stringify([...new Set(v)].slice(0, 12)));
+    console.log('remendos', JSON.stringify(dados.remendos.filter((r) => r.s0 < 1500).map((r) => [r.tipo, r.lado, Math.round(r.s0), Math.round(r.s1), r.passada])));
+    console.log('falta', km(m.falta.map((f) => f.s)), '\nporCima outra', km(m.porCima.filter((p) => p.tipo === 'outra').map((p) => p.s)),
+      '\nbeira própria > 0,5', km(m.porCima.filter((p) => p.tipo !== 'outra' && Math.abs(p.d) <= MEIA_RUA && p.dy > 0.5).map((p) => p.s)),
+      '\ndegraus', JSON.stringify(j.degraus.slice(0, 30).map((d) => [d.km, +d.dy.toFixed(2), d.par])), '\nfrestas', JSON.stringify(j.frestas.slice(0, 20)));
+  }
   for (let volta = 0, r = ruimTudo(m); r.length && volta < 6; volta++, m = medir(), r = ruimTudo(m)) {
     let ini = null, ant = null;
     const fecha = () => { if (ini !== null) { dados.zonasFita.push([Math.round(ini - 15), Math.round(ant + 15)]); zonas.push([ini - 15, ant + 15, 'remendo não cabe, ou degrau/fresta num cruzamento do mapa']); } ini = null; };

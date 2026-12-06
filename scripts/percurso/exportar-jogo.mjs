@@ -5,15 +5,15 @@
 //
 // - Geometria: a linha do matching como está (sem esticar para a distância oficial). Trechos sem casamento já vêm
 //   com os pontos do GPS (método alternativo), ligados só nesses pontos.
-// - Altitude: a do GPS do Portal levada para o km do traçado ajustado (dados/elevacao, série `gps`), inclusive onde
-//   ela é incoerente (Indaiatuba 21K): nada é trocado pelo terreno.
+// - Altitude: a do GPS do Portal (dados/elevacao, série `gps`) como campo do lugar: média ponderada das amostras
+//   do percurso perto do ponto, de todas as passagens (altitudePorLugar). Nada é trocado pelo terreno.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ler = (p) => JSON.parse(fs.readFileSync(path.join(RAIZ, p)));
-export const VERSAO = 'etapa3-v2'; // v2: sem espetos de ida-e-volta curtos (semEspetos)
+export const VERSAO = 'etapa3-v3'; // v2: sem espetos de ida-e-volta curtos (semEspetos); v3: altitude por lugar
 
 const interp = (xs, ys, x) => {
   let lo = 0, hi = xs.length - 1;
@@ -76,12 +76,48 @@ export function semEspetos(casado) {
     espetos: fora.map((f) => ({ km: +(f.de / 1000).toFixed(3), m: +f.m.toFixed(1) })) };
 }
 
+// Altitude por lugar: uma rua do mapa é uma superfície só, e lugares a poucos metros um do outro têm quase a mesma
+// altura. O GPS não garante isso: cada passagem traz a altitude daquele momento (barômetro do relógio), e duas
+// passagens no mesmo lugar ou lado a lado diferem — 21K de Indaiatuba: as duas pistas da Estrada General Motors, a
+// 15 m uma da outra, saíam até 3 m diferentes no GPS (o terreno diz ~1 m, ao contrário), e a 2ª volta ~0,5 m da 1ª.
+// No jogo isso virava rua em cima de rua, calçada faltando no canteiro e a fita de sempre em 43% da prova.
+// Aqui a altitude é um campo do LUGAR: a média ponderada (gaussiana, SIGMA m) das altitudes do GPS de todas as
+// amostras do percurso perto do ponto, de qualquer passagem. Duas passagens no mesmo lugar ficam com o mesmo valor;
+// lado a lado, quase o mesmo. Ao longo do caminho é uma suavização curta (o jogo já suaviza ~120 m).
+// Exceção: ponte, viaduto e túnel (camada ≠ 0 no OSM) não se misturam com OUTRA passagem por baixo/por cima — só com
+// a própria vizinhança no caminho (|Δs| ≤ PROPRIA m), para a rampa continuar sem degrau.
+export const SIGMA = 40, PROPRIA = 150;
+export function altitudePorLugar(casado, elevacao) {
+  const serie = elevacao.serie, L = casado.linha;
+  const lat0 = L[0][0], kx = 111320 * Math.cos((lat0 * Math.PI) / 180), ky = 110540;
+  const sl = L.map((q) => q[2]), la = L.map((q) => q[0]), lo = L.map((q) => q[1]);
+  const ps = casado.passagens.filter((p) => !p.semCasamento);
+  const alto = (s) => { const p = ps.find((q) => s >= q.sDe * 1000 - 0.01 && s <= q.sAte * 1000 + 0.01); return !!p && (p.ponte || p.tunel || (p.camada || 0) !== 0); };
+  const pos = (s) => ({ x: interp(sl, lo, s) * kx, z: interp(sl, la, s) * ky });
+  const amostras = serie.filter((q) => Number.isFinite(q.gps)).map((q) => { const s = q.km * 1000; return { s, ...pos(s), h: q.gps, alto: alto(s) }; });
+  const C = 3 * SIGMA, grade = new Map(), ch = (a, b) => a * 100003 + b;
+  for (const q of amostras) { const k = ch(Math.floor(q.x / C), Math.floor(q.z / C)); if (!grade.has(k)) grade.set(k, []); grade.get(k).push(q); }
+  return (s) => {
+    const p = pos(s), aP = alto(s), cx = Math.floor(p.x / C), cz = Math.floor(p.z / C);
+    let sw = 0, sh = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of grade.get(ch(cx + a, cz + b)) || []) {
+      const propria = Math.abs(q.s - s) <= PROPRIA;
+      if (!propria && (aP || q.alto)) continue;
+      const d2 = (q.x - p.x) ** 2 + (q.z - p.z) ** 2;
+      if (d2 > C * C) continue;
+      const w = Math.exp(-d2 / (2 * SIGMA * SIGMA));
+      sw += w; sh += w * q.h;
+    }
+    return sw > 0 ? sh / sw : interp(amostras.map((q) => q.s), amostras.map((q) => q.h), s);
+  };
+}
+
 // pontos a cada ≤ PASSO m (retas longas do grafo ganham pontos no meio só para carregar a altitude do GPS)
 const PASSO = 20;
 export function percursoDoJogo(casado, elevacao) {
-  const xs = elevacao.serie.map((q) => q.km * 1000), ys = elevacao.serie.map((q) => q.gps);
+  const alt = altitudePorLugar(casado, elevacao);
   const out = [], sOut = [];
-  const por = (la, lo, s) => { out.push([+la.toFixed(6), +lo.toFixed(6), +interp(xs, ys, s).toFixed(1)]); sOut.push(s); };
+  const por = (la, lo, s) => { out.push([+la.toFixed(6), +lo.toFixed(6), +alt(s).toFixed(1)]); sOut.push(s); };
   const L = metadeDaRua(casado);
   for (let i = 0; i < L.length; i++) {
     const [la, lo, s] = L[i];

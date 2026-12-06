@@ -123,8 +123,39 @@ Personagens sempre anônimos (nada de rosto de pessoa real) e sem marcas.
   novo é coerente (a anomalia de 18 m do 21K antigo acabou). O matching ganhou folga para retorno pela passagem do
   canteiro com GPS espaçado (`desvioRetorno`, só com meia-volta do GPS e pista de chegada no sentido oposto);
   Sorocaba ficou igual.
-- Pendente: com `?ruas=osm` a 21K usa a "fita de sempre" em 43% (antes 18%): nas duas voltas pela mesma avenida a
-  altitude do GPS difere entre as passagens ("alturas diferentes lado a lado").
+- ~~Pendente: fita de sempre em 43% com `?ruas=osm`~~ — corrigido em 06/12/2026 (abaixo).
+
+### 21K de Indaiatuba: desenho e eixo corrigidos (06/12/2026)
+
+- **Causas medidas**: (1) o critério "alturas diferentes lado a lado" (e o `cobreOutraPassagem` que tira calçada e
+  remendo) comparava a **amostra mais próxima** da outra passagem; numa rampa de 6% amostras a 8 m diferem 0,5 m,
+  e o dy real entre as voltas era ≤0,23 m. (2) as duas pistas da Estrada General Motors, a ~15 m, saíam até 3 m
+  diferentes no GPS. (3) um triângulo de calçada inteiro saía quando só um pedaço cobria a outra passagem (faixa de
+  grama/fresta na borda da fita, km 0,26). (4) a fita era desenhada só nas amostras dentro da zona e 6 cm abaixo do
+  desenho novo (degrau na emenda). (5) `colarVoltas` colava trechos curtos da 2ª volta no retorno da 1ª (curvinha de
+  5 m no km 11,33 do teste e 10,85–10,90 da produção) e colava passagens em sentido contrário a 5–6 m (km 14,65).
+- **O que mudou**: `altitudePorLugar` em `scripts/percurso/exportar-jogo.mjs` (altitude do GPS como campo do lugar,
+  média gaussiana σ 40 m de todas as passagens; ponte/túnel não se mistura com outra passagem; versão etapa3-v3);
+  `maisPertoPorPassagem` em `src/ruasOSM.js` (pé da perpendicular por passagem) usado no critério da zona, no
+  `cobreOutraPassagem` e na calçada compartilhada; calçada que cobre outra passagem é partida em 4 (até 3 níveis) em
+  vez de sair inteira; fita da zona vai 4 m além das bordas e 6 cm acima (`fitaNaZona`/`ACIMA_RUA` em `src/main.js`).
+  Modo de teste (`JANELA` em `src/percursoAjustado.js`): `colaMax 0,5` (só une o que já é a mesma linha do OSM),
+  `rampa 0`, `altitudePronta` (a `PistaReal` não ressuaviza a altitude que já vem por lugar). Produção
+  (`colarVoltas` em `src/pista.js`): trecho colado com menos de 60 m não cola (`minTrecho`, exceto a chegada sobre a
+  largada), colagem não segue a passagem anterior quando ela vira (retorno da 1ª volta), ponta do segmento que vira
+  não conta, e ponto colado que faria o eixo andar para trás não cola.
+- **Números** (antes → depois): fita 21K 42,7% → 3,4%; 10K 12,7% → 2,6%; 6K 1,6% → 0%; Sorocaba 21K 2,7% → 2,6%,
+  42K 3,3% → 3,0%; degraus/frestas/falta/porCima 0 em todas. Eixo do teste × linha casada: desvio máx 4,8 → 2,4 m
+  (o que sobra é arredondamento nos retornos). Piloto automático no navegador (teste): chega a 21,33 km, 0 recuos,
+  lateral máx 2,6 m. Produção 21K: 2ª volta sai reta no km 10,88; ida-volta 0, piloto 0 recuos. Sorocaba produção:
+  42K ida-volta 14 → 0 m, recuos 177 → 135, "rua sobre rua" 5,8 → 0 m²; 21K igual.
+- **Pendente**: ~28 zonas curtas de fita ainda no 21K, em cruzamentos e retornos (km 0,1, 2,4, 3,1, 3,7, 5,8, 7,9,
+  8,6, 9,2, 11,8, 12,9–14,7, 20,5–21,3: "outra passagem por cima" no canteiro e uma ligação entre pistas com 0,96 m
+  de desnível no km 9,19); saltos de 4–7 m nas curvas automáticas dos retornos do teste (maior no km 13,43); na
+  produção (GPS do Portal) a pista oposta da Estrada GM ainda é colada a ~12 m em alguns pontos (S no canteiro) —
+  não mexido para não mudar Sorocaba, cujas ida e volta ficam a distâncias parecidas; semáforo na curva automática do
+  km 12,12. Mirim e Vikings não puderam ser medidos offline (Supabase inacessível): as mudanças do `colarVoltas` de
+  produção valem para elas.
 
 ## Projeto de percursos (arquitetura híbrida GPS + grafo OSM)
 

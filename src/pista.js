@@ -120,7 +120,36 @@ export function unificarAlturas(x, z, s, y0, raio = 14) {
 // contraMax: passagens em sentidos contrários só colam até essa distância (padrão: até `raio`, como sempre). O
 // percurso ajustado ao OSM usa 6 m: ali ida e volta a ~11 m são as duas pistas de uma avenida dupla, cada uma com o
 // seu asfalto, e colar levaria o corredor por cima do canteiro.
-export function colarVoltas(x, z, s, { raio = 12, alcance = 30, minDs = 100, rampa = 10, contraMax = Infinity } = {}) {
+// colaMax: só cola o ponto que já está a menos disso da passagem anterior (padrão: sem limite além de `raio`). O
+// percurso ajustado ao OSM já vem na linha central da rua, com a segunda passagem exatamente sobre a primeira: lá
+// colar mais longe só serve para puxar o corredor para a curva da outra passagem (ex.: a 1ª volta entra no retorno e
+// a 2ª segue reto — a 2ª ganhava uma "curvinha" de 5 m na reta). Com rampa 0, nada em volta é arrastado.
+// minTrecho: pedaço colado mais curto que isso (m) não cola (segunda rodada com ele proibido). Colar 20–40 m e soltar
+// de novo, com as rampas de 50 m de cada lado, é um "S" na reta: é o que acontecia na Estrada General Motors (21K de
+// Indaiatuba), com as duas pistas da avenida a ~12 m no GPS — ora colava, ora não, atravessando o canteiro.
+export function colarVoltas(x, z, s, op = {}) {
+  const minTrecho = op.minTrecho ?? 60;
+  const x0 = Float64Array.from(x), z0 = Float64Array.from(z);
+  const r = colarUmaVez(x, z, s, op, null);
+  if (!(minTrecho > 0)) return r.dup;
+  const n = x.length, proibido = new Uint8Array(n);
+  let algum = false;
+  // colado que faz o eixo andar para trás (foi além do ponto em que esta passagem se separa da anterior, ex.: 2ª volta
+  // seguindo reto ao lado do retorno da 1ª): não cola, a rampa leva até ali sem "grampo"
+  for (const i of r.recua) for (let k = Math.max(0, i - 1); k <= Math.min(n - 1, i + 2); k++) if (r.cola[k]) { proibido[k] = 1; algum = true; }
+  for (let i = 0; i < n;) {
+    if (!r.cola[i]) { i++; continue; }
+    let j = i; while (j + 1 < n && r.cola[j + 1]) j++;
+    // (o fim do percurso colado na largada fica: a chegada passa por ali)
+    if (s[j] - s[i] < minTrecho && j < n - 1) { for (let k = i; k <= j; k++) proibido[k] = 1; algum = true; }
+    i = j + 1;
+  }
+  if (!algum) return r.dup;
+  x.set ? x.set(x0) : x0.forEach((v, i) => { x[i] = v; });
+  z.set ? z.set(z0) : z0.forEach((v, i) => { z[i] = v; });
+  return colarUmaVez(x, z, s, op, proibido).dup;
+}
+function colarUmaVez(x, z, s, { raio = 12, alcance = 30, minDs = 100, rampa = 10, contraMax = Infinity, colaMax = Infinity } = {}, proibido = null) {
   const n = x.length, C = 20, grade = new Map(), dup = new Uint8Array(n);
   const ch = (a, b) => a + ',' + b;
   const x0 = Float64Array.from(x), z0 = Float64Array.from(z);
@@ -165,6 +194,16 @@ export function colarVoltas(x, z, s, { raio = 12, alcance = 30, minDs = 100, ram
         if (alinh < alinhMin) continue;
         const tt = ((x0[i] - x[j]) * dx + (z0[i] - z[j]) * dz) / l2;
         if (j === 0 && tt < 0) continue; // antes da largada: não amontoa os pontos no começo do percurso
+        // o pé da perpendicular passa mais de 1 m da ponta do segmento e o segmento vizinho daquele lado vira (a
+        // passagem anterior entrou numa curva que esta não faz, ex.: retorno pela passagem do canteiro): a ponta não
+        // é o "ponto mais perto da rua" dela
+        if (alinhMin > 0) {
+          const L = Math.sqrt(l2), v = tt * L < -1 ? j - 1 : (tt - 1) * L > 1 ? j + 1 : -1;
+          if (v >= 0 && v < n - 1) {
+            const vx = x[v + 1] - x[v], vz = z[v + 1] - z[v];
+            if (Math.abs(ex * vx + ez * vz) / ((Math.hypot(ex, ez) * Math.hypot(vx, vz)) || 1) < alinhMin) continue;
+          }
+        }
         const t = Math.max(0, Math.min(1, tt));
         const qx = x[j] + dx * t, qz = z[j] + dz * t, d = Math.hypot(x0[i] - qx, z0[i] - qz);
         // continuidade: perto de um cruzamento de duas passagens anteriores, segue na mesma em que o ponto de trás colou
@@ -185,17 +224,20 @@ export function colarVoltas(x, z, s, { raio = 12, alcance = 30, minDs = 100, ram
       const sj = Math.max(Math.min(a, b), Math.min(Math.max(a, b), alvo[i].sj, s[i] - minDs));
       const k = Math.max(0, Math.min(n - 2, Math.floor(sj / passoS))), f = Math.max(0, Math.min(1, (sj - s[k]) / (s[k + 1] - s[k] || 1)));
       const qx = x[k] + (x[k + 1] - x[k]) * f, qz = z[k] + (z[k + 1] - z[k]) * f;
-      alvo[i] = { d: Math.hypot(x0[i] - qx, z0[i] - qz), qx, qz, sj, nota: 0, oposto: alvo[i].oposto };
+      // (só se a passagem anterior ali ainda anda na direção desta: se ela entrou numa curva — a 1ª volta entra no
+      // retorno e a 2ª segue reto —, seguir nela arrastaria esta passagem para dentro da curva)
+      const kx = x[k + 1] - x[k], kz = z[k + 1] - z[k], al = Math.abs(ex * kx + ez * kz) / ((Math.hypot(ex, ez) * Math.hypot(kx, kz)) || 1);
+      if (al >= 0.9) alvo[i] = { d: Math.hypot(x0[i] - qx, z0[i] - qz), qx, qz, sj, nota: 0, oposto: alvo[i].oposto };
     }
     // as duas ruas (8 m cada) se encostariam ou ficariam uma por cima da outra: vira uma rua só
-    if (alvo[i] && alvo[i].d < (alvo[i].oposto ? Math.min(raio, contraMax) : raio)) {
+    if (alvo[i] && !proibido?.[i] && alvo[i].d < Math.min(colaMax, alvo[i].oposto ? Math.min(raio, contraMax) : raio)) {
       cola[i] = 1;
       // buraco curto entre dois pedaços colados (a passagem de agora "corta" a esquina da anterior): cola também,
       // no ponto mais próximo da passagem anterior, sem exigir a mesma direção — nada de ilhota de rua na esquina
       let p = i - 1;
       while (p >= Math.max(0, i - 8) && !cola[p]) p--;
       if (p >= 0 && p >= i - 8 && p < i - 1 && cola[p]) {
-        for (let j = p + 1; j < i; j++) { const q = procurar(j, 0); if (q) { alvo[j] = q; cola[j] = 1; } }
+        for (let j = p + 1; j < i; j++) { const q = procurar(j, 0); if (q && q.d < colaMax && !proibido?.[j]) { alvo[j] = q; cola[j] = 1; } }
       }
     }
     if (i - rampa >= 0) finalizar(i - rampa);
@@ -204,11 +246,16 @@ export function colarVoltas(x, z, s, { raio = 12, alcance = 30, minDs = 100, ram
   // passo maior que o normal entre dois pontos mexidos (colou em passagens diferentes, ou rampa curta demais):
   // alisa só ali, puxando o ponto para o meio dos vizinhos
   const passo = (i) => Math.hypot(x[i + 1] - x[i], z[i + 1] - z[i]) / Math.max(0.5, s[i + 1] - s[i]);
+  const recua = [];
+  for (let i = 0; i < n - 1; i++) if ((x[i + 1] - x[i]) * (x0[i + 1] - x0[i]) + (z[i + 1] - z[i]) * (z0[i + 1] - z0[i]) < 0) recua.push(i);
   const mexido = (i) => x[i] !== x0[i] || z[i] !== z0[i];
+  // trecho que passou a andar para trás (o colado foi além do ponto em que esta passagem se separa da anterior, ex.:
+  // 2ª volta seguindo reto ao lado do retorno da 1ª): também alisa, senão o eixo faz um "grampo" de poucos metros
+  const re = (i) => (x[i + 1] - x[i]) * (x0[i + 1] - x0[i]) + (z[i + 1] - z[i]) * (z0[i + 1] - z0[i]) < 0;
   for (let volta = 0; volta < 40; volta++) {
     let algum = false;
     for (let i = 1; i < n - 1; i++) {
-      if (!mexido(i) || Math.max(passo(i - 1), passo(i)) < 1.25) continue;
+      if (!mexido(i) || (Math.max(passo(i - 1), passo(i)) < 1.25 && !re(i - 1) && !re(i))) continue;
       x[i] = (x[i - 1] + x[i + 1]) / 2; z[i] = (z[i - 1] + z[i + 1]) / 2; algum = true;
     }
     if (!algum) break;
@@ -221,7 +268,7 @@ export function colarVoltas(x, z, s, { raio = 12, alcance = 30, minDs = 100, ram
     const k = (s[n - 1] - s[n - 2]) / Math.max(1e-6, s[n - 2] - s[n - 3]);
     x[n - 1] = x[n - 2] + (x[n - 2] - x[n - 3]) * k; z[n - 1] = z[n - 2] + (z[n - 2] - z[n - 3]) * k;
   }
-  return dup;
+  return { dup, cola, recua };
 }
 
 // faixa coberta pela rua (meia largura `meiaRua`) do segmento a→b ao longo da reta p + t·r: intervalo [t0, t1] ou null
@@ -386,7 +433,11 @@ export class PistaReal {
     const validos = pontosLatLng.filter((p) => Array.isArray(p) && p.length >= 2);
     this.paraLocal = conversorLocal(validos[0][0], validos[0][1]);
     let pts = projetarLatLng(validos);
-    const eSuave = mediaMovel(pts.map((p) => p.e), 1);
+    // altitudePronta: a altitude já vem como campo do lugar (percurso ajustado: o gerador do arquivo já tirou a média das passagens perto):
+    // sem as suavizações ao longo do caminho, que davam alturas diferentes a duas passagens no mesmo lugar (cada uma
+    // tira a média de vizinhos diferentes)
+    const pronta = !!janela?.altitudePronta;
+    const eSuave = pronta ? pts.map((p) => p.e) : mediaMovel(pts.map((p) => p.e), 1);
     pts = chaikin(pts.map((p, i) => ({ ...p, e: eSuave[i] })), 2);
 
     // reamostra em passos fixos ao longo do caminho
@@ -412,13 +463,15 @@ export class PistaReal {
     }
 
     // segunda volta / mesmo trecho de rua passado de novo: cola no desenho da primeira passagem (sem pista duplicada)
-    this.dup = colarVoltas(x, z, s, janela?.contraMax != null ? { contraMax: janela.contraMax } : {});
+    const opCola = {};
+    for (const k of ['contraMax', 'colaMax', 'rampa', 'minTrecho']) if (janela?.[k] != null) opCola[k] = janela[k];
+    this.dup = colarVoltas(x, z, s, opCola);
     this.x = x; this.z = z; this.e = e; this.s = s;
     // espaço livre de cada lado (até outro trecho do percurso) e raio das curvas: limitam o desenho de calçada e grama
     Object.assign(this, folgaLateral(x, z, s, this.dup));
     this.total = s[s.length - 1];
     // altura do desenho: sem os picos do GPS, suave e com inclinação limitada (a do jogo continua vindo de `inc`)
-    const eDesenho = suavizarAltitude(e);
+    const eDesenho = pronta ? e.slice() : suavizarAltitude(e);
     let y = eDesenho.map((v) => (v - eDesenho[0]) * exagero);
     for (let i = 0; i < 4; i++) y = limitarInclinacao(s, unificarAlturas(x, z, s, y), 0.12); // as duas regras juntas
     this.y = y;

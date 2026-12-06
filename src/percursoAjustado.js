@@ -53,8 +53,12 @@ export async function aplicarPercursoAjustado(slug, distancias, buscar = globalT
 
 // janela de projeção da PistaReal no percurso ajustado (ver PistaReal): o corredor anda menos de 1 m por quadro
 // opções da pista no percurso ajustado: janela curta da projeção e, em `contraMax`, até que distância passagens em
-// sentidos contrários viram uma linha só (6 m: mesma rua, sim; as duas pistas de uma avenida dupla, não)
-export const JANELA = { atras: 15, frente: 15, contraMax: 6 };
+// sentidos contrários viram uma linha só (6 m: mesma rua, sim; as duas pistas de uma avenida dupla, não); em
+// `colaMax`/`rampa`, a segunda passagem só cola onde já está em cima da primeira (até 0,5 m) e sem arrastar os vizinhos:
+// o traçado ajustado já põe as duas passagens na mesma linha central, e colar mais longe criava curvinhas nas retas
+// onde a primeira passagem faz uma curva e a segunda segue reto (21K de Indaiatuba, saída da 2ª volta)
+// `altitudePronta`: a altitude do arquivo já é uma por lugar (média das passagens perto), o jogo não suaviza de novo
+export const JANELA = { atras: 15, frente: 15, contraMax: 6, colaMax: 0.5, rampa: 0, minTrecho: 0, altitudePronta: true };
 
 // sufixo das chaves locais (recorde, travessas) da distância
 export const sufixo = (d) => (d?.ajustado ? SUFIXO : '');

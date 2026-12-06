@@ -1235,18 +1235,23 @@ function construirVisual() {
   const MATS = { rua: matRua, calcada: prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : matCalcada, grama: matGrama };
   visual.userData.amostras = amostras;
   visual.userData.grama = [];
-  const desenharFita = (amo) => {
+  const desenharFita = (amo, acimaRua = 0) => {
+    const amoRua = acimaRua ? amo.map((q) => ({ ...q, y: q.y + acimaRua })) : amo;
     for (const [d0, d1, tipo, opts] of faixasComuns(false)) {
-      if (tipo === 'rua') { ruaComBorda(amo, visual, opts); continue; }
+      if (tipo === 'rua') { ruaComBorda(amoRua, visual, opts); continue; }
       const f = fita(amo, d0, d1, MATS[tipo], opts);
       if (tipo === 'grama') { f.renderOrder = -1; visual.userData.grama.push(f); }
       visual.add(f);
     }
   };
+  const fitaNaZona = (a, b) => { const amo = amostras.filter((q) => q.s >= a - 4 && q.s <= b + 4); if (amo.length > 1) desenharFita(amo, ACIMA_RUA); };
+  // (*) nas zonas a fita vai uma amostra além de cada ponta — o desenho novo tira o triângulo que fica todo dentro da
+  // zona, e sem isso sobrava uma fresta de grama de 1–4 m na emenda — e o asfalto dela fica na altura do asfalto do
+  // desenho novo (ACIMA_RUA), para a emenda não virar degrau de 6 cm
   if (prova?.ruasOSM) {
     // ruas do mapa (etapa 4, ?ruas=osm): a fita de sempre só nas zonas listadas no arquivo (fallback, alturas que não
     // batem, cruzamento torto do mapa); a ponte (4d) usa o desenho novo, com a estrutura de src/viaduto.js
-    for (const [a, b] of prova.ruasOSM.zonasFita) { const amo = amostras.filter((q) => q.s >= a && q.s <= b); if (amo.length > 1) desenharFita(amo); }
+    for (const [a, b] of prova.ruasOSM.zonasFita) fitaNaZona(a, b); // (*)
     visual.add(malhasRuasOSM(prova.ruasOSM));
   } else desenharFita(amostras);
   construirViadutos(amostras);
