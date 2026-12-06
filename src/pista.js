@@ -63,16 +63,21 @@ export function suavizarAltitude(e, meiaMediana = 4, meiaMedia = 12) {
 
 // nenhum trecho do desenho mais inclinado que `max` (ida e volta no array até estabilizar)
 export function limitarInclinacao(s, y0, max = 0.12) {
+  // os dois pontos de um trecho íngreme demais vão um em direção ao outro (metade do excesso cada). Antes o ponto de
+  // trás ficava parado e o da frente era puxado: a altitude da largada (o GPS do relógio ainda calibrando) decidia a
+  // altura de tudo depois dela, e a rampa de 12% que sobrava ficava 1 m abaixo da outra passagem ao lado (21K de
+  // Indaiatuba, largada × retorno da 1ª volta, km 0,26 × 5,58: degrau de 1,07 m na fita)
   const y = y0.slice();
-  for (let volta = 0; volta < 6; volta++) {
+  for (let volta = 0; volta < 200; volta++) {
+    let pior = 0;
     for (let i = 1; i < y.length; i++) {
-      const lim = max * (s[i] - s[i - 1]);
-      if (y[i] - y[i - 1] > lim) y[i] = y[i - 1] + lim; else if (y[i - 1] - y[i] > lim) y[i] = y[i - 1] - lim;
+      const lim = max * (s[i] - s[i - 1]), dy = y[i] - y[i - 1], ex = Math.abs(dy) - lim;
+      if (ex <= 0) continue;
+      pior = Math.max(pior, ex);
+      const m = (Math.sign(dy) * ex) / 2;
+      y[i] -= m; y[i - 1] += m;
     }
-    for (let i = y.length - 2; i >= 0; i--) {
-      const lim = max * (s[i + 1] - s[i]);
-      if (y[i] - y[i + 1] > lim) y[i] = y[i + 1] + lim; else if (y[i + 1] - y[i] > lim) y[i] = y[i + 1] - lim;
-    }
+    if (pior < 1e-3) break;
   }
   return y;
 }
@@ -128,7 +133,7 @@ export function unificarAlturas(x, z, s, y0, raio = 14) {
 // de novo, com as rampas de 50 m de cada lado, é um "S" na reta: é o que acontecia na Estrada General Motors (21K de
 // Indaiatuba), com as duas pistas da avenida a ~12 m no GPS — ora colava, ora não, atravessando o canteiro.
 export function colarVoltas(x, z, s, op = {}) {
-  const minTrecho = op.minTrecho ?? 60;
+  const minTrecho = op.minTrecho ?? 60, contraMediana = op.contraMediana ?? 11;
   const x0 = Float64Array.from(x), z0 = Float64Array.from(z);
   const r = colarUmaVez(x, z, s, op, null);
   if (!(minTrecho > 0)) return r.dup;
@@ -142,6 +147,13 @@ export function colarVoltas(x, z, s, op = {}) {
     let j = i; while (j + 1 < n && r.cola[j + 1]) j++;
     // (o fim do percurso colado na largada fica: a chegada passa por ali)
     if (s[j] - s[i] < minTrecho && j < n - 1) { for (let k = i; k <= j; k++) proibido[k] = 1; algum = true; }
+    // sentido contrário a uma distância típica (mediana) de quase `raio`: são as duas pistas de uma avenida com canteiro,
+    // não a mesma rua — cada uma fica no seu lugar (colando, ora sim ora não, a volta atravessava o canteiro em "S":
+    // Estrada General Motors, 21K de Indaiatuba, mediana 11,3–11,9 m; ida e volta na mesma rua em Sorocaba: 7,4–10,6 m)
+    const ops = [], ds = [];
+    for (let k = i; k <= j; k++) if (r.alvo[k]) { ops.push(r.alvo[k].oposto); ds.push(r.alvo[k].d); }
+    ds.sort((a, b) => a - b);
+    if (ops.filter(Boolean).length * 2 > ops.length && ds.length && ds[ds.length >> 1] > contraMediana) { for (let k = i; k <= j; k++) proibido[k] = 1; algum = true; }
     i = j + 1;
   }
   if (!algum) return r.dup;
@@ -268,7 +280,7 @@ function colarUmaVez(x, z, s, { raio = 12, alcance = 30, minDs = 100, rampa = 10
     const k = (s[n - 1] - s[n - 2]) / Math.max(1e-6, s[n - 2] - s[n - 3]);
     x[n - 1] = x[n - 2] + (x[n - 2] - x[n - 3]) * k; z[n - 1] = z[n - 2] + (z[n - 2] - z[n - 3]) * k;
   }
-  return { dup, cola, recua };
+  return { dup, cola, recua, alvo };
 }
 
 // faixa coberta pela rua (meia largura `meiaRua`) do segmento a→b ao longo da reta p + t·r: intervalo [t0, t1] ou null
@@ -422,6 +434,10 @@ export function limitesLaterais(f, raio) {
   const curvaD = raio > 0 ? raio * 0.85 : Infinity, curvaE = raio < 0 ? -raio * 0.85 : Infinity;
   return { ruaD: f.ruaD, ruaE: f.ruaE, limD: Math.min(f.limD, curvaD), limE: Math.min(f.limE, curvaE) };
 }
+
+// quanto o s do corredor pode avançar num quadro em que ele andou `andou` m: na ponta de um retorno a projeção salta de
+// uma perna para a outra; o s vai até lá no dobro do ritmo, sem pulo (o jogo e a simulação de scripts usam o mesmo)
+export const avancoMax = (andou) => 2 * Math.max(0, andou) + 0.02;
 
 export class PistaReal {
   // janela: quanto projetar() procura atrás/à frente da dica quando quem chama não diz (padrão 40/80 m). O percurso

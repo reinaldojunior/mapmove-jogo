@@ -247,9 +247,11 @@ const emZona = (s, zonas) => zonas.some(([a, b]) => s >= a && s <= b);
 
 // eixo da pista a cada 2 m e a altura "da rua" num ponto: o ponto mais perto do eixo (interpolado), só nas passagens
 // que andam nesta rua (faixas) e na mesma camada (viaduto ou chão)
+// trecho repetido (2ª volta colada na 1ª: PistaReal.dup) — o jogo não desenha a fita ali (planoFita), só na 1ª passagem
+export const dupEm = (pista, s) => { const d = pista.dup, p = pista.s ? pista.s[1] - pista.s[0] : 5; return !!d?.[Math.min(d.length - 1, Math.max(0, Math.round(s / p)))]; };
 export function eixoDaPista(pista) {
   const eixo = [], ix = indice(10);
-  for (let s = 0; s <= pista.total; s += 2) { const q = pista.em(s); const a = { s, k: eixo.length, x: q.x, z: q.z, y: q.y, alto: (pista.elevacao?.(s) || 0) > 0.3 }; eixo.push(a); ix.por(q.x, q.z, q.x, q.z, a); }
+  for (let s = 0; s <= pista.total; s += 2) { const q = pista.em(s); const a = { s, k: eixo.length, x: q.x, z: q.z, y: q.y, alto: (pista.elevacao?.(s) || 0) > 0.3, dup: dupEm(pista, s) }; eixo.push(a); ix.por(q.x, q.z, q.x, q.z, a); }
   const alturaEm = (x, z, camada, faixas = null, raio = 40) => {
     let melhor = null, melhorQ = null;
     for (const a of ix.perto(x, z, raio)) {
@@ -314,6 +316,8 @@ export function montarRuas(pista, dados, { eixo = null } = {}) {
     const x = (t[0][0] + t[1][0] + t[2][0]) / 3, z = (t[0][1] + t[1][1] + t[2][1]) / 3, h = E.alturaEm(x, z, null, null, 12);
     return (pista.elevacao?.(h.s) || 0) > 0.3 && h.d > LIMITE + 0.15;
   };
+  // (passagem repetida não conta: lá o jogo não desenha a fita)
+  const naFita = (x, z) => maisPertoPorPassagem(E, x, z, LIMITE + 1, (a) => a.dup).some((m) => m.d < LIMITE + 0.2 && emZona(m.s, zonas));
   for (const r of dados.ramos) {
     const pts = densificar(r.pts, 4), tipoR = r.tipo || 'rota', rota = tipoR === 'rota';
     // altura: rua do percurso pelas próprias passagens; ligação pelas passagens dos nós; rua que cruza (toco) fica na
@@ -339,8 +343,11 @@ export function montarRuas(pista, dados, { eixo = null } = {}) {
     for (const [tipo, d0, d1] of partes) {
       for (const t of faixaTriangulos(pts, d0, d1)) {
         const hs = t.map(yDe);
-        // pedaço dentro de uma zona de fita (fallback, alturas que não batem): fica com a fita de sempre
-        if (r.faixas && hs.every((h) => emZona(h.s, zonas))) continue;
+        // pedaço dentro de uma zona de fita (fallback, alturas que não batem): fica com a fita de sempre. Vértice cuja
+        // passagem mais perto é repetida (2ª volta colada, onde o jogo não desenha fita): só se a fita de uma passagem
+        // desenhada o cobre — senão a 1ª volta ficava sem asfalto a 3 m do eixo (21K de Indaiatuba km 3,63, zona da 2ª
+        // volta no km 9,17)
+        if (r.faixas && t.every(([x, z], j) => (dupEm(pista, hs[j].s) ? naFita(x, z) : emZona(hs[j].s, zonas)))) continue;
         if (foraDoTabuleiro(t)) continue;
         out.push({ t, tipo, camada: r.camada, y: hs.map((h) => h.y), s: hs.map((h) => h.s), faixas: r.faixas, a: tipoR === 'toco' ? t.map(alfa) : null });
       }
@@ -353,6 +360,8 @@ export function montarRuas(pista, dados, { eixo = null } = {}) {
     const [cx, cz] = c.centro;
     const pol = c.pol.map(([x, z]) => { const dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz) || 1; return [x + (dx / l) * 0.3, z + (dz / l) * 0.3]; });
     const tris = poligonoTriangulos(pol).map((t) => ({ t, hs: t.map(yDe) }));
+    // (cruzamento: como sempre, pela passagem mais perto de cada vértice, repetida ou não — embaixo da rampa da ponte de
+    // Sorocaba o da 2ª volta ficava a 1,5 m do tabuleiro)
     if (tris.length && tris.every((q) => q.hs.every((h) => emZona(h.s, zonas)))) continue;
     for (const q of tris) if (!foraDoTabuleiro(q.t)) out.push({ t: q.t, tipo: 'cruzamento', camada: c.camada, y: q.hs.map((h) => h.y), s: q.hs.map((h) => h.s), faixas: c.faixas });
     for (const curva of c.cantos || []) {
@@ -360,7 +369,22 @@ export function montarRuas(pista, dados, { eixo = null } = {}) {
       for (let k = 0; k < curva.length - 1; k++) for (const t of [[curva[k], fora[k], curva[k + 1]], [fora[k], fora[k + 1], curva[k + 1]]]) if (!foraDoTabuleiro(t)) out.push({ t, tipo: 'calcada', camada: c.camada, y: t.map((p) => yDe(p).y), faixas: c.faixas });
     }
   }
-  for (const rm of dados.remendos || []) { const n0 = out.length; remendoTris(pista, rm, out); for (let k = n0; k < out.length; k++) { out[k].faixas = [[rm.s0 - 30, rm.s1 + 30]]; out[k].s = out[k].t.map(([x, z]) => E.alturaEm(x, z, null, out[k].faixas).s); } }
+  // remendo de asfalto: altura de cada vértice pelo ponto mais perto da própria passagem (não a da amostra que gerou o disco ou a
+  // tira): num retorno em rampa os discos a cada 2 m ficavam planos, cada um numa altura, e o de cima aparecia em
+  // degraus de 7–10 cm (21K de Indaiatuba km 3,07 e 8,62, com as duas voltas uma sobre a outra)
+  for (const rm of dados.remendos || []) {
+    const n0 = out.length; remendoTris(pista, rm, out);
+    for (let k = n0; k < out.length; k++) {
+      out[k].faixas = [[rm.s0 - 30, rm.s1 + 30]];
+      const hs = out[k].t.map(([x, z]) => E.alturaEm(x, z, null, out[k].faixas));
+      out[k].s = hs.map((h) => h.s);
+      // (na ponte e na rampa dela fica a altura da amostra: o ponto mais perto pode ser a rampa mais abaixo)
+      if (out[k].camada || hs.some((h) => (pista.elevacao?.(h.s) || 0) > 0.3)) continue;
+      // (a calçada do remendo fica na mais baixa entre a altura do lugar e a da amostra: só a do lugar, no lado de dentro
+      // da curva ela aparecia por cima do asfalto; só a da amostra, ficava em degraus acima da fita nas esquinas)
+      out[k].y = out[k].tipo === 'alargamento' ? hs.map((h) => h.y) : hs.map((h, j) => Math.min(h.y, out[k].y[j]));
+    }
+  }
   // nada por cima do corredor: pedaço de rua do mapa que fique 0,15–5,5 m acima da faixa de OUTRA passagem (ex.:
   // ligação entre duas pistas com altitudes diferentes no Portal, Indaiatuba 21K) não é desenhado
   // calçada que cobriria só em parte (ex.: canteiro estreito entre as duas pistas de uma avenida em alturas
@@ -396,9 +420,20 @@ export function montarRuas(pista, dados, { eixo = null } = {}) {
   };
   // (rua que cruza também nunca por cima do asfalto da rua do percurso nem do cruzamento)
   // (calçada em parte por cima do asfalto: partida em 4, até 3 vezes, fica o que não está por cima)
+  // nas zonas de fita o asfalto é a fita de sempre (rua ±MEIA, ACIMA, 4 m além das pontas — main.js): calçada do mapa
+  // (canto de cruzamento, calçada da rua que cruza) que fique acima dela atravessava a faixa do corredor de um lado a
+  // outro (21K de Indaiatuba km 0,1, 13,1, 13,5, 20,5, 20,7, 21,25: 8–19 cm acima da fita)
+  const zonasF = zonas.map(([a, b]) => [a - 4, b + 4]);
+  const sobreFita = (q) => {
+    if (!zonasF.length) return false;
+    const c = [(q.t[0][0] + q.t[1][0] + q.t[2][0]) / 3, (q.t[0][1] + q.t[1][1] + q.t[2][1]) / 3, (q.y[0] + q.y[1] + q.y[2]) / 3];
+    const pts = [c, ...q.t.map((p, j) => [p[0] * 0.9 + c[0] * 0.1, p[1] * 0.9 + c[1] * 0.1, q.y[j] * 0.9 + c[2] * 0.1])];
+    for (const [x, z, y] of pts) for (const m of maisPertoPorPassagem(E, x, z, MEIA + 1)) if (m.d < MEIA + 0.1 && emZona(m.s, zonasF) && y > m.y - 0.5 && y < m.y + 5.5) return true;
+    return false;
+  };
   const semCobrir = [];
   const confere = (q, nivel) => {
-    if (!['calcada', 'alargamentoCalcada', 'toco', 'tocoCalcada'].includes(q.tipo) || !sobreAsfalto(q)) semCobrir.push(q);
+    if (!['calcada', 'alargamentoCalcada', 'toco', 'tocoCalcada'].includes(q.tipo) || !(sobreAsfalto(q) || (CALC.has(q.tipo) && sobreFita(q)))) semCobrir.push(q);
     else if (CALC.has(q.tipo) && nivel < 3) for (const f of partir(q)) confere(f, nivel + 1);
   };
   for (const q of limpos) confere(q, 0);
@@ -452,7 +487,13 @@ function cobreOutraPassagem(q, E, proprias) {
 
 // para medir (node): a fita de sempre nas zonas de fita, como o jogo desenha (rua ±4 m, calçada até 7,6 m)
 export function fitaDasZonas(pista, zonas, out = []) {
-  for (const [a, b] of zonas) { faixaDoEixo(pista, a, b, -MEIA, MEIA, 'fita', out); faixaDoEixo(pista, a, b, -LIMITE, -MEIA, 'fitaCalcada', out); faixaDoEixo(pista, a, b, MEIA, LIMITE, 'fitaCalcada', out); }
+  // (só onde o jogo desenha: trecho repetido fica de fora, ver dupEm)
+  const partes = [];
+  for (const [a, b] of zonas) {
+    let ini = null;
+    for (let s = a; s <= b + 1e-9; s += 2) { const d = dupEm(pista, s); if (!d && ini == null) ini = s; if ((d || s + 2 > b + 1e-9) && ini != null) { const fim = d ? s - 2 : s; if (fim > ini) partes.push([ini, fim]); ini = null; } }
+  }
+  for (const [a, b] of partes) { faixaDoEixo(pista, a, b, -MEIA, MEIA, 'fita', out); faixaDoEixo(pista, a, b, -LIMITE, -MEIA, 'fitaCalcada', out); faixaDoEixo(pista, a, b, MEIA, LIMITE, 'fitaCalcada', out); }
   return out;
 }
 

@@ -157,6 +157,40 @@ Personagens sempre anônimos (nada de rosto de pessoa real) e sem marcas.
   km 12,12. Mirim e Vikings não puderam ser medidos offline (Supabase inacessível): as mudanças do `colarVoltas` de
   produção valem para elas.
 
+### 21K de Indaiatuba: 2ª rodada (06/12/2026)
+
+- **Calçada do mapa por cima da fita** (teste, km 0,1, 13,1, 13,5, 20,5, 20,7, 21,25; 10K km 2,88 e 3,33): calçada de
+  canto de cruzamento ou de rua que cruza, 8–19 cm acima da fita, atravessava a faixa do corredor. `montarRuas`
+  (`src/ruasOSM.js`) agora parte/tira a calçada que fica acima da fita de uma zona (`sobreFita`, rua ±4 m da passagem,
+  zona +4 m como no jogo).
+- **Retornos com asfalto serrilhado** (km 3,07 e 8,62): o remendo de asfalto era um disco plano a cada 2 m na altura
+  da amostra; numa rampa os discos ficavam em degraus de 7–10 cm e as duas voltas diferiam até 0,18 m. Agora cada
+  vértice do remendo de asfalto tem a altura do ponto mais perto da própria passagem (fora da ponte e da rampa dela);
+  a calçada do remendo fica na mais baixa entre essa e a da amostra.
+- **Chão aparecendo a 3 m do eixo** (km 3,63 e 9,17): o pedaço da rua saía quando a passagem mais perto era a 2ª volta,
+  numa zona de fita, mas ali o jogo não desenha a fita (trecho repetido). Agora vértice em trecho repetido só sai se a
+  fita de uma passagem desenhada o cobre (`dupEm`, `naFita`); `fitaDasZonas` (medidor) também não conta trecho repetido.
+- **Saltos da câmera/distância na curva automática** (teste km 13,43, 5,80, 21,26…, 10K 3,22; produção 3,16 e 8,48):
+  cortando a ponta do retorno a projeção passava de uma perna para a outra (4–9 m num quadro). O `s` do corredor
+  agora avança no máximo o dobro do que ele andou e alcança a projeção logo depois (`avancoMax` em `src/pista.js`,
+  usado no laço do jogo em `src/main.js`). Piloto automático no navegador: 21K teste 8 saltos → 0, 10K 6 → 0,
+  21K produção 8 → 0, Sorocaba 42K produção 9 saltos e 1 recuo de 3,97 m → 0 e 0.
+- **Produção, pistas opostas da Estrada GM coladas** (S no canteiro, km 3,61–4,06 e 8,93–9,38): `colarVoltas` não
+  cola mais um trecho em sentido contrário cuja distância típica (mediana) passa de 11 m (`contraMediana`): são as duas
+  pistas de uma avenida com canteiro. Medido: Estrada GM 11,3–11,9 m; ida e volta de Sorocaba 7,4–10,6 m (nada muda
+  lá: colado 5125 m no 21K e 25645 m no 42K, igual). Curvinhas na produção do 21K: 35 → 25.
+- **Produção, degrau de 1,07 m no km 5,57–5,59** (retorno da 1ª volta × rampa da largada no km 0,26):
+  `limitarInclinacao` puxava sempre o ponto da frente, e a altitude da largada (GPS ainda calibrando) decidia a altura
+  do resto; agora os dois pontos de um trecho íngreme demais vão um em direção ao outro. Só a prova com relevo
+  (Indaiatuba) muda; Sorocaba, Mirim e Vikings têm relevo 0.
+- **Simulação de Sorocaba (salto 17,4 → 20 m no 21K; 17,2 → 20,6 no 42K de teste)**: o eixo nesses retornos é o mesmo
+  da HEAD ponto a ponto (diferença 0,00 m em km 19–19,8); o salto da simulação muda com a fase da oscilação lateral
+  (HEAD com outras velocidades/oscilações vai de 10 a 87 m no mesmo retorno). Não é mudança de geometria.
+- **Pendente**: dobra da fita numa esquina íngreme (km 2,40, 0,15 m; km 7,94, 0,09 m); ligação entre pistas no
+  km 20,77 (é a troca de pista real pela alça, 14,6°); Rua Martinho Lutero na produção continua colada (mediana
+  10,4–10,7 m, igual a Sorocaba: não dá para separar pela distância), com curvinhas de ~9° nas pontas; 10K e 21K de
+  produção ainda com pontos isolados sem chão nos retornos (já existiam).
+
 ## Projeto de percursos (arquitetura híbrida GPS + grafo OSM)
 
 Aprovado em 25/11/2026 (alternativa C). **Etapa 1 feita** (fundação, sem mudar o jogo): grafo OSM exportado

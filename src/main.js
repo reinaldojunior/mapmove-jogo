@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
-import { PistaReal, PistaReta, frente, direita, difAngulo } from './pista.js';
+import { PistaReal, PistaReta, frente, direita, difAngulo, avancoMax } from './pista.js';
 import * as R from './regras.js';
 import { criarControles } from './controles.js';
 import { encontrarTravessas, travessasGenericas, buscarVias } from './travessas.js';
@@ -4242,7 +4242,10 @@ function passo(dt) {
     const [fx, fz] = frente(s.ang);
     s.x += fx * W * dt; s.z += fz * W * dt;
     const q = pista.projetar(s.x, s.z, s.s);
-    s.s = Math.max(-20, q.s); s.d = q.d;
+    // cortando a ponta de um retorno a projeção passa de uma perna para a outra de uma vez (4–9 m num quadro): a
+    // distância, a altura do chão e a câmera davam um pulo. O s avança no máximo o dobro do que o corredor andou e
+    // alcança a projeção em seguida (avancoMax em src/pista.js)
+    s.s = Math.max(-20, Math.min(q.s, s.s + avancoMax(W * dt))); s.d = q.d;
     s.sMax = Math.max(s.sMax, s.s);
     s.pontos += W * dt * 0.05;
     s.fase += dt * W * 0.6;
