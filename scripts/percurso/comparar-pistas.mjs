@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PistaReal, difAngulo } from '../../src/pista.js';
+import { PistaReal, difAngulo, avancoMax } from '../../src/pista.js';
 import { refinarDistancias } from '../../src/refino.js';
 import { percursoValido, JANELA } from '../../src/percursoAjustado.js';
 import { POSTO_PADRAO_M, LIMITE_CALCADA } from '../../src/regras.js';
@@ -46,9 +46,10 @@ export function idaEVolta(p, passo = 2) {
 }
 
 // corrida simulada como no jogo: anda na direção que escolhe (mira 10 m à frente, com oscilação lateral de até
-// `lado` m), e s = projetar(x, z, s) a cada quadro
+// `lado` m), e s = projetarCorrendo(x, z, s) a cada quadro, avançando no máximo avancoMax (como no jogo)
 export function simular(p, { v = 4.5, dt = 1 / 30, lado = 2.5 } = {}) {
   const ini = p.em(0);
+  let maiorAtraso = 0, ondeAtraso = 0;
   let x = ini.x, z = ini.z, s = 0, t = 0, recuos = 0, maiorRecuo = 0, maiorSalto = 0, ondeSalto = 0, maxD = 0, foraDaRua = 0;
   const passoEsperado = v * dt;
   while (s < p.total - 1 && t < 4 * 3600) {
@@ -57,13 +58,15 @@ export function simular(p, { v = 4.5, dt = 1 / 30, lado = 2.5 } = {}) {
     const alvo = p.em(Math.min(p.total, s + 10)), [rx, rz] = [Math.cos(alvo.ang), Math.sin(alvo.ang)];
     const ax = alvo.x + rx * off, az = alvo.z + rz * off, L = Math.hypot(ax - x, az - z) || 1;
     x += ((ax - x) / L) * passoEsperado; z += ((az - z) / L) * passoEsperado;
-    const q = p.projetar(x, z, s), ns = Math.max(-20, q.s);
+    const q = p.projetarCorrendo(x, z, s, passoEsperado), ns = Math.max(-20, Math.min(q.s, s + avancoMax(passoEsperado)));
     if (ns < s - 0.01) { recuos++; maiorRecuo = Math.max(maiorRecuo, s - ns); }
     if (ns - s > maiorSalto) { maiorSalto = ns - s; ondeSalto = s; }
+    // atraso: quanto o corredor está à frente (ou atrás) do ponto em(s), ao longo da pista
+    { const e = p.em(Math.max(0, ns)), [fx, fz] = [Math.sin(e.ang), -Math.cos(e.ang)], at = Math.abs((x - e.x) * fx + (z - e.z) * fz); if (at > maiorAtraso) { maiorAtraso = at; ondeAtraso = ns; } }
     s = Math.max(s, ns); // o jogo guarda o máximo em sMax; aqui s segue o máximo para medir o resto da volta
     maxD = Math.max(maxD, Math.abs(q.d)); if (Math.abs(q.d) > LIMITE_CALCADA) foraDaRua++;
   }
-  return { tempoMin: t / 60, chegou: s >= p.total - 1, recuos, maiorRecuoM: maiorRecuo, maiorSaltoM: maiorSalto, ondeSalto, passoEsperadoM: passoEsperado, maxLateralM: maxD, quadrosForaDaRua: foraDaRua };
+  return { tempoMin: t / 60, chegou: s >= p.total - 1, recuos, maiorRecuoM: maiorRecuo, maiorSaltoM: maiorSalto, ondeSalto, maiorAtrasoM: maiorAtraso, ondeAtraso, passoEsperadoM: passoEsperado, maxLateralM: maxD, quadrosForaDaRua: foraDaRua };
 }
 
 // retornos e curvas muito fechadas: rumo 20 m antes × 20 m depois virando mais de 150°
@@ -113,7 +116,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       const r = comparar(new PistaReal(d.percurso, { exagero: prova.relevo }), new PistaReal(a.percurso, { exagero: prova.relevo, janela: JANELA }), marc?.[d.rotulo] || []);
       r.kmOficial = d.km; r.kmGeometrico = a.kmGeometrico; r.postosDoPortal = marc ? (marc[d.rotulo] || []).length : 'sem rede';
       resultado[`${prova.nome} ${d.rotulo}`] = r;
-      const l = (x) => `${x.totalKm} km · subida ${x.subidaM} m · repetido ${x.repetidoKm} km · retornos [${x.retornosKm}] · eixo passo ${x.continuidade.maxPasso.toFixed(2)} m, virada máx ${x.continuidade.maxViradaGrausPorM.toFixed(1)}°/m · ida-volta ${x.idaEVolta.maxErroM.toFixed(2)} m · sim: ${x.simulacao.chegou ? 'chegou' : 'NÃO chegou'} ${x.simulacao.tempoMin.toFixed(0)} min, recuos ${x.simulacao.recuos} (máx ${x.simulacao.maiorRecuoM.toFixed(2)} m), salto máx ${x.simulacao.maiorSaltoM.toFixed(2)} m, lateral máx ${x.simulacao.maxLateralM.toFixed(1)} m · postos ${x.postosMarcados.map((q) => q.km).join(' ')}`;
+      const l = (x) => `${x.totalKm} km · subida ${x.subidaM} m · repetido ${x.repetidoKm} km · retornos [${x.retornosKm}] · eixo passo ${x.continuidade.maxPasso.toFixed(2)} m, virada máx ${x.continuidade.maxViradaGrausPorM.toFixed(1)}°/m · ida-volta ${x.idaEVolta.maxErroM.toFixed(2)} m · sim: ${x.simulacao.chegou ? 'chegou' : 'NÃO chegou'} ${x.simulacao.tempoMin.toFixed(0)} min, recuos ${x.simulacao.recuos} (máx ${x.simulacao.maiorRecuoM.toFixed(2)} m), salto máx ${x.simulacao.maiorSaltoM.toFixed(2)} m, atraso máx ${x.simulacao.maiorAtrasoM.toFixed(1)} m (km ${(x.simulacao.ondeAtraso / 1000).toFixed(2)}), lateral máx ${x.simulacao.maxLateralM.toFixed(1)} m · postos ${x.postosMarcados.map((q) => q.km).join(' ')}`;
       console.log(`\n${prova.nome} ${d.rotulo} (oficial ${d.km} km)\n  antes: ${l(r.antigo)}\n  agora: ${l(r.novo)}`);
     }
   }

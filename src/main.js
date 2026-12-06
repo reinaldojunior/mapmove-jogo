@@ -31,7 +31,7 @@ import { manchasDeGrama, criarTufos, balancoDeArvore } from './grama.js';
 import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso } from './osm.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
-import { posicaoEstendida, amostrasDoPercurso, planoFita, faixasAvenida, faixasComuns, amostrasAvenida } from './faixas.js';
+import { posicaoEstendida, amostrasDoPercurso, planoFita, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
 import { prepararOSM, zonasDoPercurso, zonaEm, areaEm, pontoNoPoligono, placasDoPercurso, abreviarRua } from './osm.js';
 
 const SUPABASE_URL = 'https://ssfsxdmzbubvygctdjgf.supabase.co';
@@ -1194,6 +1194,32 @@ function ruaComBorda(amostras, grupo, opts) {
   const partes = [[-b0, b0, mr, o], [b1, M, mr, o], [-M, -b1, mr, o], [b0, b1, mb, {}], [-b1, -b0, mb, {}]];
   for (const [d0, d1, m, op] of partes) grupo.add(fita(amostras, d0, d1, m, op));
 }
+// remendo dos buracos que a fita deixa perto do eixo (buracosDaRua em src/faixas.js): um quadrado de asfalto em cada
+// ponto sem rua, 1 cm abaixo da fita (onde encosta nela, a fita fica por cima), com a mesma textura e cor
+function remendosDaRua(amostras, grupo) {
+  const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA;
+  const bur = buracosDaRua(amostras, pista, [[-b0, b0], [b1, M], [-M, -b1], [b0, b1], [-b1, -b0]]);
+  if (!bur.length) return;
+  const pos = [], uv = [], cor = [], idx = [], c = new THREE.Color();
+  for (const { s, d0, d1 } of bur) {
+    const base = pos.length / 3;
+    for (const sv of [Math.max(0, s - 0.5), Math.min(pista.total, s + 0.5)]) {
+      const q = pista.em(sv), [rx, rz] = direita(q.ang);
+      corInclinacao(q.inclinacao || 0, c);
+      for (const d of [d0, d1]) { pos.push(q.x + rx * d, q.y - 0.01, q.z + rz * d); uv.push((d + M) / (2 * M), sv / 8); cor.push(c.r, c.g, c.b); }
+    }
+    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, prova?.parque ? matTrilha : matRua);
+  m.receiveShadow = true;
+  grupo.add(m);
+}
 const matCalcada = new THREE.MeshStandardMaterial({ map: texCalcada, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const matGrama = new THREE.MeshStandardMaterial({ map: texGrama, roughness: 1, depthWrite: false });
 // prova no parque: caminho sem pintura de rua e grama no lugar da calçada (mesma geometria, só muda o material)
@@ -1253,7 +1279,7 @@ function construirVisual() {
     // batem, cruzamento torto do mapa); a ponte (4d) usa o desenho novo, com a estrutura de src/viaduto.js
     for (const [a, b] of prova.ruasOSM.zonasFita) fitaNaZona(a, b); // (*)
     visual.add(malhasRuasOSM(prova.ruasOSM));
-  } else desenharFita(amostras);
+  } else { desenharFita(amostras); remendosDaRua(amostras, visual); }
   construirViadutos(amostras);
   let minY = 0, cx = 0, cz = 0;
   for (const a of amostras) { minY = Math.min(minY, a.y); cx += a.x; cz += a.z; }
@@ -4241,10 +4267,9 @@ function passo(dt) {
     const W = s.v * escalaTempo();
     const [fx, fz] = frente(s.ang);
     s.x += fx * W * dt; s.z += fz * W * dt;
-    const q = pista.projetar(s.x, s.z, s.s);
-    // cortando a ponta de um retorno a projeção passa de uma perna para a outra de uma vez (4–9 m num quadro): a
-    // distância, a altura do chão e a câmera davam um pulo. O s avança no máximo o dobro do que o corredor andou e
-    // alcança a projeção em seguida (avancoMax em src/pista.js)
+    // projeção que não troca de perna na ponta de um retorno (projetarCorrendo em src/pista.js); avancoMax fica de
+    // rede de segurança: o s nunca avança mais que o dobro do que o corredor andou no quadro
+    const q = pista.projetarCorrendo(s.x, s.z, s.s, W * dt);
     s.s = Math.max(-20, Math.min(q.s, s.s + avancoMax(W * dt))); s.d = q.d;
     s.sMax = Math.max(s.sMax, s.s);
     s.pontos += W * dt * 0.05;

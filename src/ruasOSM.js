@@ -306,6 +306,19 @@ export function remendoTris(pista, r, out) {
   }
 }
 
+// divide cada triângulo pelo meio do lado mais comprido até nenhum lado passar de `max` m
+export function dividirTriangulos(tris, max) {
+  const out = [], pilha = [...tris];
+  while (pilha.length) {
+    const t = pilha.pop(), l = [0, 1, 2].map((k) => Math.hypot(t[(k + 1) % 3][0] - t[k][0], t[(k + 1) % 3][1] - t[k][1]));
+    const k = l.indexOf(Math.max(...l));
+    if (l[k] <= max || out.length + pilha.length > 200000) { out.push(t); continue; }
+    const a = t[k], b = t[(k + 1) % 3], c = t[(k + 2) % 3], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    pilha.push([a, m, c], [m, b, c]);
+  }
+  return out;
+}
+
 // triângulos do desenho novo (sem as zonas de fita, que o jogo desenha com o código de sempre)
 // tipos: asfalto, calcada (ruas do mapa), alargamento, alargamentoCalcada (remendos D1)
 export function montarRuas(pista, dados, { eixo = null } = {}) {
@@ -353,13 +366,54 @@ export function montarRuas(pista, dados, { eixo = null } = {}) {
       }
     }
   }
+  // perto de alguma rua: centro do triângulo a menos de meia largura + RAIO_CANTO + 0,5 m do eixo de um ramo (ou do
+  // eixo do percurso, a menos de MEIA + 0,5 m)
+  const C = 16, gradeR = new Map(), chR = (i, j) => i * 100003 + j;
+  for (const r of dados.ramos) for (let k = 0; k < r.pts.length - 1; k++) {
+    const [ax, az] = r.pts[k], [bx, bz] = r.pts[k + 1], seg = { ax, az, bx, bz, m: r.w / 2 + RAIO_CANTO + 0.5 };
+    for (let i = Math.floor(Math.min(ax, bx) / C) - 1; i <= Math.floor(Math.max(ax, bx) / C) + 1; i++) for (let j = Math.floor(Math.min(az, bz) / C) - 1; j <= Math.floor(Math.max(az, bz) / C) + 1; j++) {
+      const k2 = chR(i, j); if (!gradeR.has(k2)) gradeR.set(k2, []); gradeR.get(k2).push(seg);
+    }
+  }
+  const naRua = (t, extra) => {
+    const x = (t[0][0] + t[1][0] + t[2][0]) / 3, z = (t[0][1] + t[1][1] + t[2][1]) / 3;
+    for (const g of [...extra, ...(gradeR.get(chR(Math.floor(x / C), Math.floor(z / C))) || [])]) {
+      const dx = g.bx - g.ax, dz = g.bz - g.az, l2 = dx * dx + dz * dz || 1, u = Math.max(0, Math.min(1, ((x - g.ax) * dx + (z - g.az) * dz) / l2));
+      if (Math.hypot(x - g.ax - dx * u, z - g.az - dz * u) <= g.m) return true;
+    }
+    return E.alturaEm(x, z, null, null, MEIA + 0.5).d <= MEIA + 0.5;
+  };
   // cruzamentos (etapa 4c): polígono único, cantos arredondados, um pouco maior (0,3 m) para encostar sem fresta nas
   // pontas recortadas das ruas; calçada acompanhando o meio-fio dos cantos
   for (const c of dados.cruzamentos || []) {
     const yDe = ([x, z]) => E.alturaEm(x, z, c.camada, c.faixas);
     const [cx, cz] = c.centro;
     const pol = c.pol.map(([x, z]) => { const dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz) || 1; return [x + (dx / l) * 0.3, z + (dz / l) * 0.3]; });
-    const tris = poligonoTriangulos(pol).map((t) => ({ t, hs: t.map(yDe) }));
+    // (triângulos grandes divididos até ~3 m de lado: com o relevo, um triângulo de 15 m ligando três alturas do
+    // percurso ficava até 0,2 m acima do asfalto em volta — degrau na entrada do cruzamento)
+    // (pedaço solto: com as ruas curvas, o polígono reto até o encontro das guias saía da rua e ficava sobre a grama —
+    // Indaiatuba 21K, km 3,07, 8,62 e 12,12; fica só o que está na rua de algum ramo, no canto arredondado ou na faixa
+    // do corredor)
+    // (pedaço solto: com as ruas curvas, o polígono reto até o encontro das guias saía da rua e ficava sobre a grama —
+    // Indaiatuba 21K, km 3,07, 8,62 e 12,12. Fica o que está na rua de algum ramo — ou no prolongamento dela até o
+    // centro do nó, onde os ramos foram recortados —, no canto arredondado ou na faixa do corredor)
+    const bracos = [];
+    for (const r of dados.ramos) for (const p of [r.pts[0], r.pts[r.pts.length - 1]]) if (Math.hypot(p[0] - cx, p[1] - cz) < 35) bracos.push({ ax: cx, az: cz, bx: p[0], bz: p[1], m: r.w / 2 + RAIO_CANTO + 0.5 });
+    // (cada vértice novo fica na altura do percurso ali, mas no máximo 0,4 m longe da do triângulo grande: perto da
+    // ponte de Sorocaba o percurso mais perto pode ser a rampa, e o asfalto subia até o tabuleiro)
+    const tris = [];
+    for (const T of poligonoTriangulos(pol)) {
+      const hT = T.map(yDe), [[ax, az], [bx, bz], [qx, qz]] = T, D = (bz - qz) * (ax - qx) + (qx - bx) * (az - qz);
+      const yLin = ([x, z]) => {
+        if (Math.abs(D) < 1e-9) return hT[0].y;
+        const l1 = ((bz - qz) * (x - qx) + (qx - bx) * (z - qz)) / D, l2 = ((qz - az) * (x - qx) + (ax - qx) * (z - qz)) / D;
+        return l1 * hT[0].y + l2 * hT[1].y + (1 - l1 - l2) * hT[2].y;
+      };
+      for (const t of dividirTriangulos([T], 3)) {
+        if (!naRua(t, bracos)) continue;
+        tris.push({ t, hs: t.map((p) => { const h = yDe(p), yl = yLin(p); return Math.abs(h.y - yl) <= 0.4 ? h : { ...h, y: yl }; }) });
+      }
+    }
     // (cruzamento: como sempre, pela passagem mais perto de cada vértice, repetida ou não — embaixo da rampa da ponte de
     // Sorocaba o da 2ª volta ficava a 1,5 m do tabuleiro)
     if (tris.length && tris.every((q) => q.hs.every((h) => emZona(h.s, zonas)))) continue;

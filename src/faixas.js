@@ -302,3 +302,42 @@ export function faixasComuns(comMapa) {
     [L, (a) => (elevado(a) ? L : G), 'grama', { vCada: 4, dy: -0.04 }]
   ];
 }
+
+// buracos que sobram no asfalto da fita perto do eixo: ponta de retorno em V (o lado de dentro do leque fica no eixo),
+// o lado de dentro de uma esquina onde o percurso sai de um trecho repetido, a emenda da chegada com a largada...
+// Testa o eixo a cada `passo` m com afastamentos de -limite a +limite e devolve os pedaços sem asfalto de nenhuma das
+// `partes` ([d0, d1] desenhadas com planoFita, as mesmas da rua): [{ s, d0, d1 }] com uma folga de `entre` m de cada lado
+// (o remendo em main.js é um quadrado de asfalto um pouco abaixo da fita, para não brigar com ela onde se encostam)
+export function buracosDaRua(amostras, pista, partes, { passo = 0.5, limite = MEIA_RUA - 0.3, entre = 0.25 } = {}) {
+  const T = [];
+  for (const [d0, d1] of partes) {
+    const { xz, ativo } = planoFita(amostras, d0, d1);
+    for (let i = 0; i < amostras.length - 1; i++) if (ativo[i]) {
+      const A = i * 4, B = A + 4;
+      T.push([xz[A], xz[A + 1], xz[A + 2], xz[A + 3], xz[B], xz[B + 1]], [xz[A + 2], xz[A + 3], xz[B + 2], xz[B + 3], xz[B], xz[B + 1]]);
+    }
+  }
+  const C = 4, g = new Map(), ch = (i, j) => i * 100003 + j;
+  for (const t of T) {
+    const i0 = Math.floor(Math.min(t[0], t[2], t[4]) / C), i1 = Math.floor(Math.max(t[0], t[2], t[4]) / C);
+    const j0 = Math.floor(Math.min(t[1], t[3], t[5]) / C), j1 = Math.floor(Math.max(t[1], t[3], t[5]) / C);
+    if (i1 - i0 > 20 || j1 - j0 > 20) continue;
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const k = ch(i, j); if (!g.has(k)) g.set(k, []); g.get(k).push(t); }
+  }
+  const dentro = (x, z) => (g.get(ch(Math.floor(x / C), Math.floor(z / C))) || []).some((t) => {
+    const a = (t[2] - t[0]) * (z - t[1]) - (t[3] - t[1]) * (x - t[0]), b = (t[4] - t[2]) * (z - t[3]) - (t[5] - t[3]) * (x - t[2]);
+    const c = (t[0] - t[4]) * (z - t[5]) - (t[1] - t[5]) * (x - t[4]);
+    return (a >= -1e-9 && b >= -1e-9 && c >= -1e-9) || (a <= 1e-9 && b <= 1e-9 && c <= 1e-9);
+  });
+  const out = [], n = Math.round((2 * limite) / entre);
+  for (let s = 0; s <= pista.total; s += passo) {
+    const q = pista.em(s), [rx, rz] = direita(q.ang);
+    let lo = Infinity, hi = -Infinity;
+    for (let k = 0; k <= n; k++) {
+      const d = -limite + k * entre;
+      if (!dentro(q.x + rx * d, q.z + rz * d)) { lo = Math.min(lo, d); hi = Math.max(hi, d); }
+    }
+    if (lo <= hi) out.push({ s, d0: Math.max(-MEIA_RUA, lo - entre), d1: Math.min(MEIA_RUA, hi + entre) });
+  }
+  return out;
+}
