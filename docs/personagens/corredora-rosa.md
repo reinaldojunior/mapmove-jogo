@@ -12,6 +12,10 @@ instaladas numa pasta à parte):
    copia as animações da Corredora osso a osso (mesma ordem dos 24 ossos; nomes diferentes). Só o quadril anda,
    na proporção da altura do quadril (1,023).
 3. `tex.mjs entrada.glb saida.glb 80`: recomprime as texturas (3,2 MB → 0,7 MB).
+4. **Braços alongados (06/12/2026)**: `alongar-bracos.mjs entrada.glb saida.glb 1.3 1.4` (braço × 1,3, antebraço × 1,4).
+   Estavam curtos perto das pernas (braço 17 cm e antebraço 15 cm, contra 23 e 26 cm na Corredora, com a mesma altura
+   e pernas parecidas): o punho ficava bem acima do quadril. Agora 22 e 22 cm, punho na altura do quadril. Ossos e
+   malha andam juntos (a mão não aumenta nem engrossa); as animações só giram os ossos do braço e continuam iguais.
 
 `animacoes.png`: corrida, comemoração e polichinelo copiados para o modelo novo.
 

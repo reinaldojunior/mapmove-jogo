@@ -1,5 +1,9 @@
 # Corredor de Colete (30/11/2026)
 
+**Tirado do jogo em 06/12/2026** (junto com o Corredor liso), a pedido do dono. O `.glb` saiu de `public/modelos/`
+(fica no histórico do git); quem tinha escolhido um dos dois volta para o Corredor Mapmove. O método abaixo continua
+servindo para outros modelos sem esqueleto.
+
 Modelo do Meshy **sem esqueleto** (~10 mil triângulos, texturas 1024), enviado em pose T/A. Arquivo no jogo:
 `public/modelos/corredor-colete.glb` (id `corredorColete` em `PERSONAGENS`).
 

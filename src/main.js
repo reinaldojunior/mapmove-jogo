@@ -468,23 +468,17 @@ const ALTURA_ATLETA = 2.15;
 const PERSONAGENS = {
   portal: { nome: 'Corredor Mapmove', desc: 'O atleta do simulador do Portal, com boné, óculos e colete.', emoji: '🏃',
     anims: [['correr', 'atleta-corrida.glb', 0], ['parado', 'atleta-parado.glb', 37], ['comemorar', 'atleta-comemora.glb', 0]] },
-  liso: { nome: 'Corredor liso', desc: 'Experimental: regata e shorts lisos, ideal para os acessórios da loja.', emoji: '🏃‍♂️',
-    anims: [['correr', 'corredor-corrida.glb', 0], ['parado', 'corredor-parado.glb', 0], ['comemorar', 'corredor-comemora.glb', 0]] },
   corredora: { nome: 'Corredora',
-    // a cabeça dela fica mais baixa no osso que a do corredor liso (onde os acessórios foram calibrados)
+    // a cabeça dela fica mais baixa no osso que a do antigo corredor liso (onde os acessórios foram calibrados)
     cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.93, oculos: { pos: [-0.006, 0.046, 0.048], tam: 0.08 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.15, largura: 0.62 } }, desc: 'Feita no Meshy: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾‍♀️',
     // um arquivo com várias animações: estado do jogo → nome da animação no arquivo
     arquivo: 'corredora.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
   corredoraRosa: { nome: 'Corredora Rosa',
     // modelo enviado já com esqueleto (padrão Mixamo, mesma ordem dos 24 ossos do Meshy); as animações são as da
-    // Corredora, copiadas osso a osso (ver docs/personagens/corredora-rosa.md). Cabeça calibrada como a da Corredora
+    // Corredora, copiadas osso a osso, e os braços alongados (ver docs/personagens/corredora-rosa.md). Cabeça calibrada
+    // como a da Corredora
     cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.93, oculos: { pos: [-0.006, 0.046, 0.048], tam: 0.08 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.15, largura: 0.62 } }, desc: 'Top rosa com patinha: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♀️',
     arquivo: 'corredora-rosa.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
-  corredorColete: { nome: 'Corredor de Colete',
-    // modelo do Meshy sem esqueleto: ganhou o esqueleto e as animações da Corredora Rosa por transferência de pesos
-    // (docs/personagens/corredor-colete.md); logos, marca do tênis e relógio apagados da textura
-    cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.97, oculos: { pos: [-0.006, 0.046, 0.05], tam: 0.084 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.152, largura: 0.66 } }, desc: 'Colete de hidratação e camiseta azul: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♂️',
-    arquivo: 'corredor-colete.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
   maratonista: { nome: 'Maratonista',
     cabeca: { dx: 0, dy: -0.028, dz: -0.014, rx: -4, esc: 0.96, oculos: { pos: [0, 0.056, 0.05], tam: 0.085 }, bandana: { pos: [0, 0.075, 0.02], rot: [-8, 0, 0], tam: 0.142, largura: 0.72 } }, desc: 'Feito no Meshy a partir das fichas de 3 vistas.', emoji: '🏃🏾',
     anims: [['correr', 'maratonista-corrida.glb', 0], ['parado', 'maratonista-parado.glb', 0], ['comemorar', 'maratonista-comemora.glb', 0]] }
@@ -4677,6 +4671,9 @@ $('#btnProvasVoltar').addEventListener('click', () => abrirPainel(null));
 // ─── PERFIL DO CORREDOR (salvo no aparelho; conta e ranking vêm depois) ────────
 const CHAVE_PERFIL = 'mapmove-perfil-v1';
 let perfil = (() => { try { return P.lerPerfil(localStorage.getItem(CHAVE_PERFIL)); } catch { return P.perfilNovo(); } })();
+// personagem que saiu do jogo (Corredor liso e Corredor de Colete, 12/2026) volta para o padrão
+const personagemValido = (p) => (p.personagem && !PERSONAGENS[p.personagem] ? { ...p, personagem: 'portal' } : p);
+perfil = personagemValido(perfil);
 function salvarPerfil() {
   try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ }
   agendarNuvem();
@@ -4779,7 +4776,7 @@ async function entrouNaConta(u) {
   iniciarStrava();
   try {
     const nuvem = await Conta.lerPerfilNuvem(u);
-    perfil = Conta.mesclarPerfis(perfil, nuvem);
+    perfil = personagemValido(Conta.mesclarPerfis(perfil, nuvem));
     salvarPerfil();
     if (estado.modo === 'inicio') mostrarInicio();
     if (perfil.personagem && corredor.atleta?.id !== perfil.personagem) carregarAtleta(corredor, perfil.personagem).catch(() => {});
