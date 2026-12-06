@@ -32,3 +32,15 @@ test('reta do treino', () => {
   assert.deepEqual(p.projetar(2, -100), { s: 100, d: 2 });
   assert.equal(p.total, Infinity);
 });
+
+test('passagensPerto: posto num trecho percorrido duas vezes vale nas duas passagens; longe do percurso, nenhuma', () => {
+  // ~1 km para o norte, retorno, de volta à largada e de novo para o norte (2 voltas do mesmo trecho)
+  const ida = Array.from({ length: 11 }, (_, i) => [-23.1 + i * 0.0009, -47.2, 500]);
+  const volta = [...ida].reverse().slice(1).map(([la, lo, al]) => [la, lo + 0.00004, al]); // volta ~4 m ao lado
+  const p = new PistaReal([...ida, ...volta, ...ida.slice(1)]);
+  const q = p.passagensPerto(-23.1 + 5 * 0.0009, -47.2, 60);
+  assert.equal(q.length, 3, JSON.stringify(q));
+  assert.ok(q[0].s > 400 && q[0].s < 600 && q[1].s > 1300 && q[2].s > 2300, JSON.stringify(q));
+  assert.ok(q.every((x) => Math.abs(x.d) < 10));
+  assert.deepEqual(p.passagensPerto(-23.1 + 5 * 0.0009, -47.21, 60), []); // ~1 km a oeste
+});

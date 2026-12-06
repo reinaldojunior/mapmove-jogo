@@ -565,6 +565,25 @@ export class PistaReal {
     return this.projetar(x, z, this.total / 2, this.total, this.total);
   }
 
+  // todas as passagens do percurso a até `raio` m do ponto (ida e volta na mesma rua, voltas repetidas), na ordem;
+  // cada uma com s e d como em localizar. Passagens a menos de `separacao` m de s uma da outra contam como uma só
+  passagensPerto(lat, lng, raio = 60, separacao = 300) {
+    const { x, z } = this.paraLocal(lat, lng), achadas = [];
+    let melhor = null;
+    for (let s = 0; s <= this.total + 5; s += 5) {
+      const e = this.em(Math.min(s, this.total)), dist = Math.hypot(e.x - x, e.z - z);
+      if (dist <= raio && s <= this.total) { if (!melhor || dist < melhor.dist) melhor = { s: Math.min(s, this.total), dist }; }
+      else if (melhor) { achadas.push(melhor); melhor = null; }
+    }
+    const out = [];
+    for (const a of achadas) {
+      const q = this.projetar(x, z, a.s, 30, 30);
+      if (out.length && q.s - out[out.length - 1].s < separacao) continue;
+      out.push({ s: q.s, d: q.d });
+    }
+    return out;
+  }
+
   // ponto do percurso mais próximo de (x, z) em qualquer trecho: altura visual e distância até a rua
   pertoDe(x, z, raioMax = 400) {
     const C = 40;

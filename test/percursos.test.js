@@ -297,7 +297,9 @@ for (const rot of ['6K', '10K', '21K']) {
     const af = afastamento(gps, r.linha);
     assert.ok(af.media < 2 && af.max < 5, `GPS → traçado médio ${af.media.toFixed(1)} m, máx ${af.max.toFixed(1)} m`);
     let L = 0; for (let i = 1; i < gps.length; i++) L += Math.hypot(gps[i].x - gps[i - 1].x, gps[i].y - gps[i - 1].y);
-    assert.ok(Math.abs(r.comprimento - L) / L < 0.01);
+    // 21K (percurso de 06/12/2026, um ponto a cada ~70 m): o GPS corta os retornos pela passagem do canteiro da Av.
+    // Horst Frederico João Heer e as esquinas; o traçado nas ruas fica até 2% mais longo
+    assert.ok(Math.abs(r.comprimento - L) / L < (rot === '21K' ? 0.02 : 0.01), `${(r.comprimento / 1000).toFixed(3)} × ${(L / 1000).toFixed(3)} km`);
   });
 }
 
@@ -316,14 +318,14 @@ test('distâncias · oficial, GPS, jogo hoje e geométrica separadas; o jogo nã
   }
 });
 
-test('elevação · três séries separadas; Indaiatuba 21K marcado como altitude do GPS incoerente, sem correção', () => {
+test('elevação · três séries separadas; altitude do GPS coerente nas provas reais, sem correção', () => {
   const so = ler(`../dados/elevacao/${SORO}.json`), ind = ler(`../dados/elevacao/${INDA}.json`);
   for (const e of [...Object.values(so.distancias), ...Object.values(ind.distancias)]) {
     const s = e.serie[0];
     assert.ok('gps' in s && 'terreno' in s && 'terrenoBruto' in s && 'alturaEstrutura' in s);
   }
-  assert.equal(ind.distancias['21K'].resumo.altitudeGpsCoerente, false);
-  for (const rot of ['6K', '10K']) assert.equal(ind.distancias[rot].resumo.altitudeGpsCoerente, true);
+  // (o 21K de Indaiatuba tinha a altitude incoerente, erro de 18 m; o percurso novo do Portal, 06/12/2026, não tem)
+  for (const rot of ['6K', '10K', '21K']) assert.equal(ind.distancias[rot].resumo.altitudeGpsCoerente, true);
   for (const rot of ['21K', '42K']) assert.equal(so.distancias[rot].resumo.altitudeGpsCoerente, true);
   // a série do GPS continua sendo a do Portal (não foi trocada pelo terreno)
   const gps21 = ler(`../dados/percursos/${INDA}.json`).distancias.find((d) => d.rotulo === '21K').percurso.map((p) => p[2]);

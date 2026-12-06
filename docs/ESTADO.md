@@ -109,6 +109,23 @@ Personagens sempre anônimos (nada de rosto de pessoa real) e sem marcas.
   - Conferido jogando (Playwright): largada com asfalto atrás do tapete, retornos 21K km 19,3 e 42K km 39,1 sem
     buraco, ponte com a câmera normal ok. Não conferida a câmera afastada na ponte.
 
+## Percurso da 21K de Indaiatuba trocado no Portal (06/12/2026)
+
+- O Portal trocou o GPS da 21K (361 → 297 pontos): agora são duas voltas na Av. Horst Frederico João Heer (retorno
+  pela passagem do canteiro) e a chegada uns 130 m depois da antiga; o trecho antigo do km 2,7–9,6 saiu. 6K e 10K
+  não mudaram. No jogo de produção (GPS direto do Portal) a 21K tem 20,72 km.
+- **Postos de água** (`postosDaProva` em `src/main.js`, `PistaReal.passagensPerto` em `src/pista.js`): o posto vale
+  em toda passagem pela mesma rua (H4 e H7 ficam no trecho feito duas vezes) e marcação a mais de 60 m do percurso
+  fica de fora (H5 e H6 continuam no Portal no caminho antigo, a 1,4–1,9 km). Sem isso o 1º posto seria no km 7,8 e
+  a água zeraria antes. Ficaram 7 postos: km 2,5 / 4,3 / 7,8 / 9,6 / 12,7 / 15,6 / 17,6. Nada mudou no Portal.
+- Modo de teste regerado (`dados/percursos`, `dados/grafos`, `dados/casados`, `dados/elevacao`, `public/percursos`,
+  `public/ruas`) e `public/osm` com o entorno do trecho novo. Ajustado: 21,38 km, 100% casado; a altitude do GPS
+  novo é coerente (a anomalia de 18 m do 21K antigo acabou). O matching ganhou folga para retorno pela passagem do
+  canteiro com GPS espaçado (`desvioRetorno`, só com meia-volta do GPS e pista de chegada no sentido oposto);
+  Sorocaba ficou igual.
+- Pendente: com `?ruas=osm` a 21K usa a "fita de sempre" em 43% (antes 18%): nas duas voltas pela mesma avenida a
+  altitude do GPS difere entre as passagens ("alturas diferentes lado a lado").
+
 ## Projeto de percursos (arquitetura híbrida GPS + grafo OSM)
 
 Aprovado em 25/11/2026 (alternativa C). **Etapa 1 feita** (fundação, sem mudar o jogo): grafo OSM exportado

@@ -3150,11 +3150,19 @@ function limparEntidades() {
   postos = [];
 }
 
-// pontos de hidratação marcados no KML/GPX da prova (H1, H2…); sem marcação, a cada 2 km
+// pontos de hidratação marcados no KML/GPX da prova (H1, H2…); sem marcação, a cada 2 km. O posto vale em toda
+// passagem do percurso por ele (voltas repetidas, ida e volta na mesma rua: Indaiatuba 21K de 12/2026 passa duas
+// vezes no H4 e no H7). Marcação a mais de POSTO_LONGE_M do percurso fica de fora: é de um traçado antigo (o mesmo
+// 21K ficou com H5 e H6 no caminho de antes, a 1,4–1,9 km); sem o filtro ela cairia no ponto mais perto da rua
+const POSTO_LONGE_M = 60;
 function postosDaProva(rotulo) {
   const marcados = (dadosProva?.marcadores?.[rotulo] || [])
     .filter((m) => /^H\d+/i.test(m.orig || '') || /hidrat/i.test(m.name || ''))
-    .map((m, i) => { const q = pista.localizar(m.la, m.lo); return { s: q.s, lado: Math.abs(q.d) > 2 ? Math.sign(q.d) : (i % 2 ? -1 : 1) }; })
+    .flatMap((m, i) => {
+      // só as passagens pela mesma rua do marcador (a outra pista da avenida ou uma rua vizinha ficam de fora)
+      const qs = pista.passagensPerto(m.la, m.lo, POSTO_LONGE_M), perto = Math.min(...qs.map((q) => Math.abs(q.d)));
+      return qs.filter((q) => Math.abs(q.d) <= perto + 10).map((q) => ({ s: q.s, lado: Math.abs(q.d) > 2 ? Math.sign(q.d) : (i % 2 ? -1 : 1) }));
+    })
     .filter((m) => m.s > 60 && m.s < pista.total - 60)
     .sort((a, b) => a.s - b.s);
   if (marcados.length) return marcados;

@@ -64,9 +64,9 @@ test('o arquivo do jogo é o resultado da etapa 2 sem esticar: distância geomé
   // espeto do 42K (km 40,6, 4,7 m na Alameda CIESP e volta) removido; o retorno de verdade da CIESP (40–49 m) fica
   assert.deepEqual(arquivo.distancias['42K'].espetosRemovidos.map((e) => e.km), [40.62]);
   assert.deepEqual(arquivo.distancias['21K'].espetosRemovidos, []);
-  // Indaiatuba 21K: altitude do Portal mantida (anomalia preservada, nada trocado pelo terreno)
+  // Indaiatuba 21K: altitude do Portal mantida (nada trocado pelo terreno); o percurso de 06/12/2026 já é coerente
   const ind = ler('../public/percursos/1-meia-maratona-de-indaiatuba-2026-12-13.json').distancias['21K'];
-  assert.equal(ind.altitudeGpsCoerente, false);
+  assert.equal(ind.altitudeGpsCoerente, true);
   const gps = ler('../dados/percursos/1-meia-maratona-de-indaiatuba-2026-12-13.json').distancias.find((d) => d.rotulo === '21K').percurso.map((p) => p[2]);
   const alt = ind.percurso.map((p) => p[2]);
   assert.ok(Math.abs(Math.max(...alt) - Math.max(...gps)) < 1 && Math.abs(Math.min(...alt) - Math.min(...gps)) < 1);
@@ -74,7 +74,7 @@ test('o arquivo do jogo é o resultado da etapa 2 sem esticar: distância geomé
 
 test('pista de hoje continua igual: janela padrão 40/80 m e mesmas distâncias de antes da etapa 3', () => {
   // (42K: 41,522 km com o GPS que está no Portal desde 25/11/2026, o mesmo número que o jogo mostra hoje)
-  const esperado = { [SORO]: { '21K': 20.928, '42K': 41.522 }, '1-meia-maratona-de-indaiatuba-2026-12-13': { '6K': 6.123, '10K': 9.938, '21K': 20.837 } };
+  const esperado = { [SORO]: { '21K': 20.928, '42K': 41.522 }, '1-meia-maratona-de-indaiatuba-2026-12-13': { '6K': 6.123, '10K': 9.938, '21K': 20.725 } }; // 21K: percurso novo no Portal (06/12/2026)
   for (const { slug, relevo } of PROVAS) {
     const perc = ler(`../dados/percursos/${slug}.json`);
     for (const d of refinarDistancias(perc.distancias.map((x) => ({ rotulo: x.rotulo, km: x.kmOficial, percurso: x.percurso })))) {
@@ -103,12 +103,17 @@ for (const { slug, nome, relevo } of PROVAS) {
       assert.ok(n.idaEVolta.maxErroM < 1, `ida e volta ${n.idaEVolta.maxErroM} m em ${n.idaEVolta.onde}`);
       // corrida simulada: chega, s nunca recua, nenhum salto maior que um corte de esquina (≤ 25 m)
       assert.ok(n.simulacao.chegou);
-      assert.equal(n.simulacao.recuos, 0);
+      // (Indaiatuba 21K km 13,4: esquina em V, Rua Jabaquara → Rua Butantã; quem corta a ponta volta até 0,3 m na
+      // projeção, sem efeito no jogo, que guarda o máximo. A pista de hoje recua igual em 180 quadros no km 8,5)
+      assert.ok(n.simulacao.recuos === 0 || (n.simulacao.maiorRecuoM < 0.5 && n.simulacao.recuos <= Math.max(10, r.antigo.simulacao.recuos)), `${n.simulacao.recuos} recuos, maior ${n.simulacao.maiorRecuoM.toFixed(2)} m`);
       assert.ok(n.simulacao.maiorSaltoM <= 25, `salto ${n.simulacao.maiorSaltoM.toFixed(1)} m no km ${(n.simulacao.ondeSalto / 1000).toFixed(2)}`);
       assert.ok(n.simulacao.maiorSaltoM <= Math.max(12, r.antigo.simulacao.maiorSaltoM), 'não pode pular mais que a pista de hoje');
       // retornos: os mesmos da pista de hoje (±150 m), nenhum inventado
       // (o km muda um pouco porque o traçado ajustado é mais longo: tolerância de 0,25 km + 1,2% do km)
-      for (const k of n.retornosKm) assert.ok(r.antigo.retornosKm.some((v) => Math.abs(v - k) < 0.25 + k * 0.012), `retorno ${k} não existe na pista de hoje`);
+      // (ou na mesma proporção do percurso: o 21K de Indaiatuba de 06/12/2026 fica 3% mais longo, os retornos pela
+      // passagem do canteiro somam metros que o GPS cortava)
+      const escala = n.totalKm / r.antigo.totalKm;
+      for (const k of n.retornosKm) assert.ok(r.antigo.retornosKm.some((v) => Math.abs(v - k) < 0.25 + k * 0.012 || Math.abs(v * escala - k) < 0.25), `retorno ${k} não existe na pista de hoje`);
       // marcos de km e postos padrão: os que cabem na distância (mesma regra do jogo)
       assert.equal(n.marcosKm, Math.max(0, Math.ceil((n.totalKm * 1000 - 150) / 1000) - 1));
       assert.ok(Math.abs(n.postosPadrao - r.antigo.postosPadrao) <= 1);

@@ -12,7 +12,7 @@
 
 const P = {
   raio: 30, maxCand: 8, sigma: 6, beta: 8, direcao: 3, contramao: 1, pe: 1.5, servico: 0.4,
-  saltoM: 25, retorno: 40, semCasamento: 14, semCasamentoComRua: 20, entraSai: 4, saltoMax: 2, bordaGap: 8, desvioMax: 60, desvioRel: 0.6, semConexao: 30, retornoGps: 8, pontaRetornoRad: (35 * Math.PI) / 180,
+  saltoM: 25, retorno: 40, semCasamento: 14, semCasamentoComRua: 20, entraSai: 4, saltoMax: 2, bordaGap: 8, desvioMax: 60, desvioRetorno: 60, desvioRel: 0.6, semConexao: 30, retornoGps: 8, pontaRetornoRad: (35 * Math.PI) / 180,
 };
 
 export function casar(grafo, gpsOriginal, opcoes = {}) {
@@ -73,7 +73,7 @@ export function casar(grafo, gpsOriginal, opcoes = {}) {
       if (!grafo.permite(c.aresta, sent)) custo += o.contramao;
       if (c.aresta.pe) custo += o.pe;
       else if (c.aresta.tipo === 'service') custo += o.servico;
-      lista.push({ a: c.aresta, pos: c.pos, sent, dist: c.dist, x: c.x, y: c.y, emissao: custo });
+      lista.push({ a: c.aresta, pos: c.pos, sent, dist: c.dist, x: c.x, y: c.y, dir: c.dir, emissao: custo });
     }
     // sem casamento: barato só quando não há rua perto; com rua perto fica caro (senão o modelo "pularia" retornos)
     lista.push({ gap: true, emissao: lista.length ? o.semCasamentoComRua : o.semCasamento });
@@ -116,11 +116,14 @@ export function casar(grafo, gpsOriginal, opcoes = {}) {
         let primeira = null, u = entrada;
         while (u !== saida) { const q = dj.get(u); primeira = q.a; u = q.prev; }
         const volta = primeira ? primeira === s.a : t.a === s.a && t.sent !== s.sent;
-        opcoes.push({ d: ex + r.d + en, ret: volta ? (beco(saida) ? 0 : o.retorno) : 0, tipo: 'rede', saida, entrada });
+        opcoes.push({ d: ex + r.d + en, ret: volta ? (beco(saida) ? 0 : o.retorno) : 0, tipo: 'rede', saida, entrada, volta });
       }
     }
     return opcoes;
   }
+
+  // de uma rua para outra no sentido oposto (as duas pistas de uma avenida, ligadas pela passagem do canteiro)
+  const meiaVoltaNoMapa = (s, t) => s.dir && t.dir && (s.dir[0] * t.dir[0] + s.dir[1] * t.dir[1]) * s.sent * t.sent < -0.8;
 
   // ── Viterbi ──
   // cada estado lembra o último estado casado do seu melhor caminho: ao sair de um trecho sem casamento, a continuidade
@@ -150,7 +153,11 @@ export function casar(grafo, gpsOriginal, opcoes = {}) {
               if (op.ret && evidencia && t.a.mao === 'dupla' && ref.e.a.mao === 'dupla') op.ret = o.retornoGps;
               // caminho pelo grafo muito maior que o do GPS = a ligação que a corrida usou não está no mapa:
               // não inventa desvio (o trecho vira "sem casamento" e vai para o método alternativo)
-              if (op.d - d > Math.max(o.desvioMax, o.desvioRel * d)) continue;
+              // (com meia-volta do próprio GPS no ponto de chegada e o retorno feito por outra ligação, como a passagem do
+              // canteiro, a folga cresce `desvioRetorno`: GPS espaçado corta a ponta do retorno e o caminho de verdade fica
+              // bem maior que a reta entre os pontos (só se a pista de chegada corre ao contrário da de saída); meia-volta na mesma rua não ganha folga (viraria espeto);
+              // ex.: Indaiatuba 21K, retorno na Av. Horst Frederico João Heer, percurso de 06/12/2026)
+              if (op.d - d > Math.max(o.desvioMax, o.desvioRel * d) + (op.tipo === 'rede' && !op.volta && ref.i === i - 1 && meiaVolta[i] && meiaVoltaNoMapa(ref.e, t) ? o.desvioRetorno : 0)) continue;
               tr = Math.min(tr, Math.abs(op.d - d) / o.beta + op.ret);
             }
             // saindo de um trecho sem casamento sem ligação plausível: retoma com custo fixo (marca o método alternativo)
