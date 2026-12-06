@@ -330,6 +330,7 @@ export function buracosDaRua(amostras, pista, partes, { passo = 0.5, limite = ME
     return (a >= -1e-9 && b >= -1e-9 && c >= -1e-9) || (a <= 1e-9 && b <= 1e-9 && c <= 1e-9);
   });
   const out = [], n = Math.round((2 * limite) / entre);
+  if (!Number.isFinite(pista.total)) return out; // pista reta (treino): não tem fim
   for (let s = 0; s <= pista.total; s += passo) {
     const q = pista.em(s), [rx, rz] = direita(q.ang);
     let lo = Infinity, hi = -Infinity;

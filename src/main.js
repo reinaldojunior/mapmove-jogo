@@ -1279,7 +1279,7 @@ function construirVisual() {
     // batem, cruzamento torto do mapa); a ponte (4d) usa o desenho novo, com a estrutura de src/viaduto.js
     for (const [a, b] of prova.ruasOSM.zonasFita) fitaNaZona(a, b); // (*)
     visual.add(malhasRuasOSM(prova.ruasOSM));
-  } else { desenharFita(amostras); remendosDaRua(amostras, visual); }
+  } else { desenharFita(amostras); if (Number.isFinite(pista.total)) remendosDaRua(amostras, visual); } // (pista reta: sem fim)
   construirViadutos(amostras);
   let minY = 0, cx = 0, cz = 0;
   for (const a of amostras) { minY = Math.min(minY, a.y); cx += a.x; cz += a.z; }
