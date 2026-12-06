@@ -16,6 +16,10 @@ instaladas numa pasta à parte):
    Estavam curtos perto das pernas (braço 17 cm e antebraço 15 cm, contra 23 e 26 cm na Corredora, com a mesma altura
    e pernas parecidas): o punho ficava bem acima do quadril. Agora 22 e 22 cm, punho na altura do quadril. Ossos e
    malha andam juntos (a mão não aumenta nem engrossa); as animações só giram os ossos do braço e continuam iguais.
+5. **Ombros levantados na corrida e na caminhada (06/12/2026)**: `levantar-ombros.mjs entrada.glb saida.glb 12 Run_02,Walking`.
+   A corrida copiada da Corredora abaixa a clavícula 11–28°; nela não aparece tanto, mas na Rosa (ombros estreitos,
+   traço de desenho) parecia ombro caído. O script soma 12° de giro para cima nas clavículas, em volta do eixo da
+   frente do peito, em todos os quadros desses dois clipes. Polichinelo, comemoração e salto ficam como estavam.
 
 `animacoes.png`: corrida, comemoração e polichinelo copiados para o modelo novo.
 
