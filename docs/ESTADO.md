@@ -217,7 +217,13 @@ Personagens sempre anônimos (nada de rosto de pessoa real) e sem marcas.
   13,54). Com isso as zonas de fita dos km 3,05, 12,11 e 13,41 deixaram de ser necessárias (fita 2,2% → 1,9% no 21K).
   Pedaço de cruzamento longe de qualquer rua (centro a mais de meia largura + 3,5 m do eixo de um ramo e fora do
   corredor) não é desenhado.
-- **Pendente**: pedaços de cruzamento ainda saindo da rua no km 12,12 (teste); degrau da fita numa esquina íngreme
+- **piloto3 no navegador (lag = projeção da janela − s)**: praticamente igual ao de antes — Sorocaba 21K teste 24,7 → 24,9 m
+  (longeDoS 12 → 5, máx 5,66 → 4,9 m), 42K 20,8 → 20,9 m, Indaiatuba 21K teste 6,55 → 6,57 m, produção 8,31 → 8,52 m.
+  No retorno-gancho de Sorocaba (km 19,49) as duas pernas estão a 0,4 m: o "ponto mais perto" é ambíguo e o lag
+  medido continua. Sem buracos no chão da produção: 21K 41 → 6 pontos, 10K 26 → 2, Mirim 17 → 0, Vikings 25 → 13.
+  Curvinhas na produção: 21K 25 → 21 (Martinho Lutero 5 → 1), 10K 7 → 3.
+- **Pendente**: lag no gancho de Sorocaba (precisa decidir pela direção do corredor); pedaços de cruzamento ainda
+  saindo da rua no km 12,12 (teste); degrau da fita numa esquina íngreme
   (km 2,40, 7% de rampa); as 2 frestas de 1 ponto que sobram em Sorocaba.
 
 ## Projeto de percursos (arquitetura híbrida GPS + grafo OSM)
