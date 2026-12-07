@@ -185,8 +185,19 @@
           <small id="jogarProva">Escolha a cidade e a prova</small>
         </button>
 
+        <!-- treino do dia em destaque: grátis (abre o painel; o pop-up do dia executa direto) ou feito, com o de amanhã -->
+        <button class="treino-destaque" id="btnTileTreino" aria-label="Treino do dia">
+          <span class="td-icone" aria-hidden="true"><svg viewBox="0 0 64 64"><rect x="6" y="10" width="46" height="44" rx="7" fill="#fff" stroke="#061440" stroke-width="2.5"/><rect x="6" y="10" width="46" height="13" rx="7" fill="#ef3b3b" stroke="#061440" stroke-width="2.5"/><g fill="#c9d3e0"><rect x="12" y="28" width="7" height="6" rx="1"/><rect x="22" y="28" width="7" height="6" rx="1"/><rect x="32" y="28" width="7" height="6" rx="1"/><rect x="12" y="37" width="7" height="6" rx="1"/></g><circle cx="46" cy="46" r="13" fill="#2fc15a" stroke="#fff" stroke-width="3"/><path d="M40 46l4.5 4.5L53 41" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="td-txt">
+            <small class="td-rot" id="tdRotulo">Treino do dia</small>
+            <b class="td-nome" id="tdNome"></b>
+            <small class="td-info" id="tdInfo"></small>
+          </span>
+          <span class="td-lado" id="tdLado"></span>
+          <i class="selo" id="tileTreinoBadge" hidden>grátis</i>
+        </button>
+
         <nav class="atalhos">
-          <button class="atalho" id="btnTileTreino"><span class="c"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="46" height="44" rx="7" fill="#fff" stroke="#061440" stroke-width="2.5"/><rect x="6" y="10" width="46" height="13" rx="7" fill="#ef3b3b" stroke="#061440" stroke-width="2.5"/><g fill="#c9d3e0"><rect x="12" y="28" width="7" height="6" rx="1"/><rect x="22" y="28" width="7" height="6" rx="1"/><rect x="32" y="28" width="7" height="6" rx="1"/><rect x="12" y="37" width="7" height="6" rx="1"/></g><circle cx="46" cy="46" r="13" fill="#2fc15a" stroke="#fff" stroke-width="3"/><path d="M40 46l4.5 4.5L53 41" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="rot">Treino<br>do dia</span><i class="selo" id="tileTreinoBadge" hidden>grátis</i></button>
           <button class="atalho" id="btnTreino"><span class="c"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 50h44" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 8"/><path d="M14 40h30" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M40 26l12 14-12 14" fill="none" stroke="url(#gAmarelo)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 28h20" stroke="#9fd0ff" stroke-width="4" stroke-linecap="round"/></svg></span><span class="rot">Treino<br>de reta</span><i class="selo recorde" id="recordeTreino" hidden></i></button>
           <button class="atalho" id="btnPersonagem"><span class="c"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 62c1-13 10-20 22-20s21 7 22 20z" fill="#ffd21f" stroke="#061440" stroke-width="2.5"/><circle cx="32" cy="24" r="13" fill="#f2b88f" stroke="#061440" stroke-width="2.5"/><path d="M18 22c0-10 7-15 14-15s15 4 14 15c-3-4-7-6-10-5-4-3-12-2-18 5z" fill="#5a3418"/></svg></span><span class="rot">Perso-<br>nagem</span></button>
           <button class="atalho" id="btnLoja"><span class="c"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 22h40l-4 34H16z" fill="url(#gAmarelo)" stroke="#061440" stroke-width="2.5" stroke-linejoin="round"/><path d="M23 26v-6a9 9 0 0118 0v6" fill="none" stroke="#061440" stroke-width="3" stroke-linecap="round"/><path d="M26 38l4 4 9-9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="rot">Loja</span></button>
@@ -224,7 +235,8 @@
       <div class="painel" data-painel="treino">
         <h2>🏋️ Treino do dia</h2>
         <div class="cartao treino-dia" id="cartaoTreino">
-        <h3>🏋️ Treino do dia</h3>
+        <div class="treino-feito" id="treinoFeito" hidden></div>
+        <h3 id="treinoTitulo">🏋️ Treino do dia</h3>
         <b id="treinoNome"></b>
         <small id="treinoInfo"></small>
         <small class="treino-pace" id="treinoPace"></small>
@@ -233,6 +245,7 @@
           <button id="btnComprarTreino" class="cta pequeno secundario" hidden></button>
         </div>
         <small id="treinoSeq"></small>
+        <small class="treino-amanha" id="treinoAmanha"></small>
       </div>
       </div>
 
@@ -342,6 +355,23 @@
       <button id="btnLojaVoltar" class="cta secundario">Voltar</button>
     </section>
 
+    <!-- pop-up do treino do dia: uma vez por dia, ao abrir o jogo, só com o grátis disponível -->
+    <div class="convite popup-treino" id="popupTreino" hidden role="dialog" aria-modal="true" aria-labelledby="ptNome">
+      <div class="convite-card popup-treino-card">
+        <small class="pt-rot">🏋️ Treino do dia · grátis</small>
+        <h3 id="ptNome"></h3>
+        <p id="ptServe"></p>
+        <dl class="pt-dados">
+          <div><dt>Treino</dt><dd id="ptDetalhe"></dd></div>
+          <div><dt>Intensidade</dt><dd id="ptIntensidade"></dd></div>
+          <div><dt>Pace</dt><dd id="ptPace"></dd></div>
+          <div><dt>Ganho</dt><dd id="ptXp"></dd></div>
+        </dl>
+        <small class="pt-seq" id="ptSeq"></small>
+        <button id="btnPopupTreino" class="cta">EXECUTAR TREINO</button>
+        <button id="btnPopupAgoraNao" class="pt-agora-nao">Agora não</button>
+      </div>
+    </div>
     <div class="convite" id="convite" hidden>
       <div class="convite-card">
         <img id="conviteFoto" alt="" referrerpolicy="no-referrer" hidden>

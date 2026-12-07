@@ -4797,6 +4797,7 @@ async function entrouNaConta(u) {
     if (estado.modo === 'inicio') mostrarInicio();
     if (perfil.personagem && corredor.atleta?.id !== perfil.personagem) carregarAtleta(corredor, perfil.personagem).catch(() => {});
   } catch (e) { console.warn('perfil na nuvem', e); $('#contaSync').textContent = '⚠️ sem conexão'; }
+  conferirPopupTreino(); // depois de mesclar com a nuvem (ou sem conexão): o grátis de hoje já está certo
   aceitarConvitePendente();
   conferirTrofeuSemana();
 }
@@ -4914,7 +4915,7 @@ $('#btnAddAmigo').addEventListener('click', async () => {
   } catch (e) { aviso(/não encontrado/.test(e.message) ? 'Código não encontrado' : /seu código/.test(e.message) ? 'Esse é o seu código 😄' : e.message, 'alerta', 2200); }
 });
 Conta.aoMudarLogin((u) => { if (u) entrouNaConta(u); else { usuario = null; mostrarConta(); } });
-Conta.usuarioAtual().then((u) => entrouNaConta(u));
+Conta.usuarioAtual().then((u) => { entrouNaConta(u); if (!u) conferirPopupTreino(); }); // sem conta: o perfil do aparelho já é o certo
 if (Conta.PREVIA) { // prévia da Vercel: aviso fixo de que nada é gravado (em produção este bloco nem entra no build)
   const selo = document.createElement('div');
   selo.textContent = 'PRÉVIA DE TESTE · nada é gravado na conta';
@@ -4986,15 +4987,42 @@ function mostrarEvolucao(metros, concluiu) {
 // ─── TREINO DO DIA ─────────────────────────────────────────────────────────────
 const fmtPace = (seg) => `${R.formatarPace(R.mps(seg))}/km`;
 
+const txtSeq = (seq) => `🔥 ${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'}`;
+const txtMeta = (m, treinouHoje) => (m ? `${m.faltam === 1 ? `${treinouHoje ? 'amanhã' : 'hoje'} ganha` : `faltam ${m.faltam} dias para`} +${m.bonus} Move$` : '');
+// sem sequência ainda: convida a começar, sem "0 dias seguidos"
+const txtSeqMeta = (d) => (d.sequencia ? [txtSeq(d.sequencia), txtMeta(d.meta, d.treinouHoje)].filter(Boolean).join(' · ')
+  : d.meta ? `🔥 ${d.meta.dias} dias seguidos dão +${d.meta.bonus} Move$` : '');
+
 function mostrarTreinoDoDia() {
-  const forma = formaAtual(), st = P.situacao(forma.xp), hoje = TR.diaLocal();
-  const gratis = TR.treinoGratisDisponivel(perfil);
+  const forma = formaAtual(), st = P.situacao(forma.xp);
+  const d = TR.treinoDoDia(perfil, { xp: forma.xp }), gratis = d.gratis, t = d.treino;
   $('#tileTreinoBadge').hidden = !gratis;
-  const feitos = perfil.treinosHoje?.dia === hoje ? perfil.treinosHoje.n : 0;
-  const t = TR.prescrever(st.nivel, hoje, feitos);
+  // cartão em destaque na home: grátis disponível ou feito (com o de amanhã)
+  const card = $('#btnTileTreino');
+  card.classList.toggle('feito', !gratis);
+  if (gratis) {
+    $('#tdRotulo').textContent = 'Treino do dia';
+    $('#tdNome').textContent = t.nome;
+    $('#tdInfo').textContent = `${d.intensidade} · ${fmtPace(d.pace)}${d.sequencia ? ` · ${txtSeq(d.sequencia)}` : ''}`;
+    $('#tdLado').textContent = `+${d.xp} XP`;
+  } else {
+    $('#tdRotulo').textContent = `✓ Treino feito${d.feito ? ` · +${d.feito.xp} XP` : ''}`;
+    $('#tdNome').textContent = `Amanhã: ${d.amanha.nome}`;
+    $('#tdInfo').textContent = txtSeqMeta(d);
+    $('#tdLado').textContent = '';
+  }
+  card.setAttribute('aria-label', `${$('#tdRotulo').textContent}: ${$('#tdNome').textContent}`);
+  // painel: com o grátis feito, a faixa verde no topo e o treino de baixo vira o extra (Move$)
+  const feito = $('#treinoFeito');
+  feito.hidden = gratis;
+  if (!gratis) {
+    const nomeFeito = d.feito ? TR.CATALOGO.find((x) => x.id === d.feito.id)?.nome : null;
+    feito.textContent = `✓ Treino feito hoje${nomeFeito ? `: ${nomeFeito}` : ''}${d.feito ? ` · +${d.feito.xp} XP` : ''}`;
+  }
+  $('#treinoTitulo').textContent = gratis ? '🏋️ Treino do dia' : '➕ Treino extra';
   $('#treinoNome').textContent = t.nome;
-  const xpT = TR.xpTreino(st.indice);
-  $('#treinoInfo').textContent = `${TR.LOCAIS[t.local]} · ${t.detalhe} · +${xpT} XP`;
+  const xpT = d.xp;
+  $('#treinoInfo').textContent = `${TR.LOCAIS[t.local]} · ${t.detalhe} · ${d.intensidade} a ${fmtPace(d.pace)} · +${xpT} XP`;
   // deixa claro o que o treino faz: cada um aproxima o próximo degrau de pace
   const faltaXp = Math.max(0, st.xpDoDegrau - st.xpNoDegrau), nTreinos = Math.max(1, Math.ceil(faltaXp / xpT));
   $('#treinoPace').textContent = st.completo ? '📈 Você está no pace máximo: treinar mantém a forma.'
@@ -5010,11 +5038,40 @@ function mostrarTreinoDoDia() {
   comprar.textContent = temMoves
     ? `${gratis ? 'Treino extra' : 'Comprar treino'} · ${TR.PRECO_TREINO} Move$`
     : `${gratis ? 'Treino extra' : 'Próximo grátis à meia-noite'} · faltam ${TR.PRECO_TREINO - perfil.moves} Move$`;
-  const seq = perfil.ultimoDiaTreino && (perfil.ultimoDiaTreino === hoje || perfil.ultimoDiaTreino === TR.diaLocal(Date.now() - 86400000)) ? perfil.sequencia || 0 : 0;
-  const prox = Object.keys(TR.BONUS_SEQUENCIA).map(Number).find((d) => d > seq);
-  $('#treinoSeq').textContent = `🔥 ${seq} ${seq === 1 ? 'dia seguido' : 'dias seguidos'}${prox ? ` · bônus de ${TR.BONUS_SEQUENCIA[prox]} Move$ com ${prox} dias` : ''}`;
+  const prox = d.meta;
+  $('#treinoSeq').textContent = `${txtSeq(d.sequencia)}${prox ? ` · bônus de ${prox.bonus} Move$ com ${prox.dias} dias` : ''}`;
+  $('#treinoAmanha').hidden = gratis;
+  $('#treinoAmanha').textContent = gratis ? '' : `📅 Amanhã: ${d.amanha.nome}`;
 }
 
+// pop-up do treino do dia: uma vez por dia, na primeira abertura, só com o perfil já carregado
+let popupTreinoConferido = false;
+function conferirPopupTreino() {
+  if (popupTreinoConferido) return;
+  popupTreinoConferido = true;
+  if (estado.modo !== 'inicio' || $('#telaInicio').hidden || $('#telaInicio').dataset.painel || !$('#convite').hidden) return;
+  try { if (localStorage.getItem('mapmove-convite')) return; } catch { /* sem storage */ } // o convite de amizade vem primeiro
+  if (!TR.popupTreinoPendente(perfil)) return;
+  perfil = TR.marcarPopupTreino(perfil);
+  salvarPerfil();
+  const forma = formaAtual(), d = TR.treinoDoDia(perfil, { xp: forma.xp });
+  $('#ptNome').textContent = d.treino.nome;
+  $('#ptServe').textContent = d.treino.serve;
+  $('#ptDetalhe').textContent = `${TR.LOCAIS[d.treino.local]} · ${d.treino.detalhe}`;
+  $('#ptIntensidade').textContent = d.intensidade;
+  $('#ptPace').textContent = fmtPace(d.pace);
+  $('#ptXp').textContent = `+${d.xp} XP`;
+  $('#ptSeq').textContent = txtSeqMeta(d);
+  $('#popupTreino').hidden = false;
+  $('#btnPopupTreino').focus();
+}
+function fecharPopupTreino() { $('#popupTreino').hidden = true; }
+$('#btnPopupTreino').addEventListener('click', () => { fecharPopupTreino(); fazerTreino(false); });
+$('#btnPopupAgoraNao').addEventListener('click', fecharPopupTreino);
+$('#popupTreino').addEventListener('click', (e) => { if (e.target === e.currentTarget) fecharPopupTreino(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#popupTreino').hidden) fecharPopupTreino(); });
+
+let timerTreino = 0, rafTreino = 0;
 function fazerTreino(comprado) {
   // a perda de forma vale antes de treinar
   perfil = { ...perfil, xp: formaAtual().xp };
@@ -5024,30 +5081,52 @@ function fazerTreino(comprado) {
   salvarPerfil();
   const premios = entregarPremios();
   const el = $('#resultadoTreino');
-  el.innerHTML = `<div class="executando"><span>${TR.LOCAIS[r.treino.local]}</span><b>Executando: ${r.treino.nome}…</b><span class="barra"><i></i></span></div>`;
+  const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  clearTimeout(timerTreino); cancelAnimationFrame(rafTreino);
+  el.innerHTML = `<div class="executando"><span>${TR.LOCAIS[r.treino.local]}</span><b>Executando: ${r.treino.nome}…</b>
+    <span class="pace-alvo">${fmtPace(r.paceExecutado)}</span><span class="barra"><i></i></span><small class="pular">Toque para pular</small></div>`;
   $('#btnTreinoOk').hidden = true;
   mostrar('telaTreino');
-  requestAnimationFrame(() => requestAnimationFrame(() => { el.querySelector('.barra i').style.width = '100%'; }));
-  setTimeout(() => {
-    const st = r.depois;
-    const sobe = r.subiuNivel ? `🎉 Novo nível: ${st.rotulo}! Agora você corre a ${fmtPace(st.pace)}`
-      : r.subiuDegrau ? `⬆️ Subiu para ${st.rotulo}: ${fmtPace(st.pace)}` : '';
-    el.innerHTML = `
-      <span class="local">${TR.LOCAIS[r.treino.local]}${r.comprado ? ' · treino comprado' : ' · treino do dia'}</span>
-      <h2>✅ ${r.treino.nome}</h2>
-      <span class="detalhe">${r.treino.detalhe}</span>
-      <div class="bloco"><small>Pace executado</small><span class="grande">${fmtPace(r.paceExecutado)}</span></div>
-      <div class="bloco"><small>Para que serve</small><span>${r.treino.serve}</span></div>
-      <div class="bloco"><small>Evolução</small>
-        ${sobe ? `<span class="sobe">${sobe}</span>` : ''}
-        <span>+${r.xp} XP · ${st.rotulo} (${fmtPace(st.pace)})</span>
-        <span class="barra xp"><i style="width:${Math.round(st.progresso * 100)}%"></i></span>
-        <span>${st.completo ? 'Nível máximo!' : `${st.xpNoDegrau}/${st.xpDoDegrau} XP para ${fmtPace(st.proximo.pace)}`}</span>
-        ${premios.map((t) => `<span class="sobe">${t}</span>`).join('')}
-        <span>🔥 ${r.sequencia} ${r.sequencia === 1 ? 'dia seguido' : 'dias seguidos'}${r.bonus ? ` · bônus +${r.bonus} Move$!` : ''}${r.comprado ? ` · −${TR.PRECO_TREINO} Move$` : ''}</span>
-      </div>`;
-    $('#btnTreinoOk').hidden = false;
-  }, 1700);
+  const concluir = () => { if (!el.querySelector('.executando')) return; clearTimeout(timerTreino); concluirTreino(r, premios, reduzido); };
+  el.onclick = concluir; // tocar pula a execução
+  if (reduzido) { concluir(); return; }
+  requestAnimationFrame(() => requestAnimationFrame(() => { const b = el.querySelector('.barra i'); if (b) b.style.width = '100%'; }));
+  timerTreino = setTimeout(concluir, 1300);
+}
+
+// conclusão: XP subindo, barra do nível enchendo, a chama da sequência e a comemoração de nível
+function concluirTreino(r, premios, reduzido) {
+  const el = $('#resultadoTreino'), st = r.depois;
+  const sobe = r.subiuNivel ? `🎉 Novo nível: ${st.rotulo}! Agora você corre a ${fmtPace(st.pace)}`
+    : r.subiuDegrau ? `⬆️ Subiu para ${st.rotulo}: ${fmtPace(st.pace)}` : '';
+  const de = r.subiuDegrau ? 0 : r.antes.progresso, ate = st.progresso;
+  el.innerHTML = `
+    <span class="local">${TR.LOCAIS[r.treino.local]}${r.comprado ? ' · treino comprado' : ' · treino do dia'}</span>
+    <h2>✅ ${r.treino.nome}</h2>
+    <span class="detalhe">${r.treino.detalhe}</span>
+    ${sobe ? `<div class="comemora${r.subiuNivel ? ' nivel' : ''}">${sobe}</div>` : ''}
+    <div class="ganho-xp"><b>+<span id="xpConta">${reduzido ? r.xp : 0}</span></b> XP</div>
+    <div class="bloco"><small>Evolução</small>
+      <span>${st.rotulo} (${fmtPace(st.pace)})</span>
+      <span class="barra xp"><i style="width:${Math.round((reduzido ? ate : de) * 100)}%"></i></span>
+      <span>${st.completo ? 'Nível máximo!' : `${st.xpNoDegrau}/${st.xpDoDegrau} XP para ${fmtPace(st.proximo.pace)}`}</span>
+      ${premios.map((t) => `<span class="sobe">${t}</span>`).join('')}
+    </div>
+    <div class="bloco"><small>Pace executado</small><span class="grande">${fmtPace(r.paceExecutado)}</span></div>
+    <div class="bloco"><small>Para que serve</small><span>${r.treino.serve}</span></div>
+    <div class="sequencia-treino"><span class="chama">🔥</span><span>${r.sequencia} ${r.sequencia === 1 ? 'dia seguido' : 'dias seguidos'}${r.bonus ? ` · bônus +${r.bonus} Move$!` : ''}${r.comprado ? ` · −${TR.PRECO_TREINO} Move$` : ''}</span></div>`;
+  el.classList.toggle('animar', !reduzido);
+  $('#btnTreinoOk').hidden = false;
+  if (reduzido) return;
+  const conta = el.querySelector('#xpConta'), barra = el.querySelector('.barra.xp i'), t0 = performance.now(), dur = 900;
+  const quadro = (agora) => {
+    const k = Math.min(1, (agora - t0) / dur), e = 1 - (1 - k) ** 3;
+    conta.textContent = Math.round(r.xp * e);
+    barra.style.width = `${Math.round((de + (ate - de) * e) * 100)}%`;
+    if (k < 1) rafTreino = requestAnimationFrame(quadro);
+  };
+  rafTreino = requestAnimationFrame(quadro);
+  el.onclick = () => { cancelAnimationFrame(rafTreino); conta.textContent = r.xp; barra.style.width = `${Math.round(ate * 100)}%`; }; // tocar pula a contagem
 }
 
 // ─── LOJA, VESTIÁRIO E PRÊMIOS ─────────────────────────────────────────────────
@@ -5308,7 +5387,7 @@ $('#btnContinuar').addEventListener('click', continuar);
 $('#btnRecomecar').addEventListener('click', () => abrirClima());
 $('#btnTreinoDia').addEventListener('click', () => fazerTreino(false));
 $('#btnComprarTreino').addEventListener('click', () => fazerTreino(true));
-$('#btnTreinoOk').addEventListener('click', mostrarInicio);
+$('#btnTreinoOk').addEventListener('click', () => { cancelAnimationFrame(rafTreino); mostrarInicio(); });
 $('#btnLoja').addEventListener('click', () => abrirLoja());
 $('#btnLojaVoltar').addEventListener('click', mostrarInicio);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });

@@ -109,6 +109,8 @@ export function executarTreino(perfil, { comprado = false, agora = Date.now(), a
     moves: perfil.moves - (comprado ? PRECO_TREINO : 0) + bonus,
     ultimaCorrida: agora,
     treinoGratisEm: comprado ? perfil.treinoGratisEm : hoje,
+    // o que foi feito no grátis de hoje, para a home mostrar "Treino feito" com o XP ganho
+    ...(comprado ? {} : { treinoDoDia: { dia: hoje, id: treino.id, xp } }),
     treinosHoje: { dia: hoje, n: feitosHoje + 1 },
     sequencia: seq, ultimoDiaTreino: hoje,
     treinos: (perfil.treinos || 0) + 1
@@ -121,3 +123,40 @@ export function executarTreino(perfil, { comprado = false, agora = Date.now(), a
     subiuDegrau: depois.indice > antes.indice, subiuNivel: depois.nivel > antes.nivel
   };
 }
+
+// ── treino do dia em destaque (home, pop-up diário e estado "feito") ──
+export const INTENSIDADE = { leve: 'Leve', forte: 'Forte', longo: 'Longo e leve', regen: 'Bem leve' };
+const DIA_MS = 86400000;
+export const diaSeguinte = (dia) => diaLocal(Date.parse(`${dia}T12:00:00`) + DIA_MS);
+const diaAnterior = (dia) => diaLocal(Date.parse(`${dia}T12:00:00`) - DIA_MS);
+
+// sequência que ainda vale: treinou hoje ou ontem (senão zerou)
+export function sequenciaAtual(perfil, agora = Date.now()) {
+  const hoje = diaLocal(agora), u = perfil.ultimoDiaTreino;
+  return u && (u === hoje || u === diaAnterior(hoje)) ? perfil.sequencia || 0 : 0;
+}
+// próxima meta de bônus da sequência (3, 7, 14, 30 dias)
+export function proximaMetaSequencia(seq) {
+  const dias = Object.keys(BONUS_SEQUENCIA).map(Number).find((d) => d > seq);
+  return dias ? { dias, faltam: dias - seq, bonus: BONUS_SEQUENCIA[dias] } : null;
+}
+
+// tudo o que a home e o pop-up mostram; xp = XP de forma (com a perda de quem ficou parado)
+export function treinoDoDia(perfil, { agora = Date.now(), xp = perfil.xp } = {}) {
+  const hoje = diaLocal(agora), st = situacao(xp);
+  const feitosHoje = perfil.treinosHoje?.dia === hoje ? perfil.treinosHoje.n : 0;
+  const treino = prescrever(st.nivel, hoje, feitosHoje); // o próximo de hoje (grátis ou extra)
+  const sequencia = sequenciaAtual(perfil, agora);
+  return {
+    hoje, gratis: treinoGratisDisponivel(perfil, agora), treino,
+    xp: xpTreino(st.indice), intensidade: INTENSIDADE[treino.tipo], pace: Math.round(st.pace * treino.fator),
+    feito: perfil.treinoDoDia?.dia === hoje ? perfil.treinoDoDia : null, // conta antiga: sem o registro, só "feito"
+    amanha: prescrever(st.nivel, diaSeguinte(hoje), 0),
+    sequencia, treinouHoje: perfil.ultimoDiaTreino === hoje, meta: proximaMetaSequencia(sequencia)
+  };
+}
+
+// pop-up: uma vez por dia (dia local), só com o grátis disponível; o dia fica salvo no perfil
+export const popupTreinoPendente = (perfil, agora = Date.now()) =>
+  treinoGratisDisponivel(perfil, agora) && perfil.popupTreinoEm !== diaLocal(agora);
+export const marcarPopupTreino = (perfil, agora = Date.now()) => ({ ...perfil, popupTreinoEm: diaLocal(agora) });

@@ -1189,3 +1189,74 @@ kbd {
 #huh[hidden] { display: none; }
 #huh.bate { animation: huh-bate 0.5s ease-out; }
 @keyframes huh-bate { 0% { transform: scale(1.5); opacity: 1; } 100% { transform: scale(1); opacity: 0.2; } }
+
+/* ─── TREINO DO DIA EM DESTAQUE (etapa 2) ─────────────────────────────────────────────────────────────────────────
+   Cartão entre o JOGAR e os atalhos: grátis (selo verde, nome, intensidade, pace e XP) ou feito (✓ verde, o de
+   amanhã e a meta da sequência). Pop-up do dia com os dados do treino e EXECUTAR TREINO. Conclusão animada. */
+.treino-destaque { position: relative; flex: none; display: flex; align-items: center; gap: 10px; min-height: 56px; margin: 12px 8px 0; padding: 7px 12px 7px 8px; border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35); background: linear-gradient(180deg, rgba(44, 95, 214, 0.95), rgba(10, 31, 94, 0.95)); box-shadow: 0 3px 0 var(--mm-noite), 0 8px 14px rgba(0, 0, 0, 0.25);
+  color: #fff; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.treino-destaque:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--mm-noite); }
+.treino-destaque .td-icone { flex: none; width: 40px; height: 40px; display: grid; place-items: center; }
+.treino-destaque .td-icone svg { width: 36px; height: 36px; }
+.treino-destaque .td-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.1; }
+.treino-destaque .td-rot { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #a8ffbb; }
+.treino-destaque .td-nome { font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.treino-destaque .td-info { font-size: 11px; font-weight: 700; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.treino-destaque .td-lado { flex: none; font-size: 14px; font-weight: 900; color: var(--mm-amarelo); text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.3); }
+.treino-destaque .td-lado:empty { display: none; }
+.treino-destaque .selo { position: absolute; top: -7px; right: 12px; padding: 0 7px; border-radius: 999px; font-style: normal; font-size: 9.5px; font-weight: 800; line-height: 15px; text-transform: uppercase; color: #0b3d1a; background: #7dff9e; border: 1.5px solid var(--mm-noite); }
+.treino-destaque .selo[hidden] { display: none; }
+.treino-destaque.feito { background: linear-gradient(180deg, rgba(21, 110, 64, 0.95), rgba(8, 52, 34, 0.95)); border-color: rgba(125, 255, 158, 0.55); }
+.treino-destaque.feito .td-rot { color: #7dff9e; }
+.treino-destaque.feito .td-nome { font-size: 14px; }
+.inicio .home .atalhos { margin-top: clamp(10px, 2.2dvh, 20px); }
+@media (max-height: 700px) {
+  .treino-destaque { min-height: 48px; margin-top: 8px; padding-top: 5px; padding-bottom: 5px; }
+  .treino-destaque .td-icone { width: 32px; height: 32px; }
+  .treino-destaque .td-icone svg { width: 30px; height: 30px; }
+  .treino-destaque .td-info { display: none; }
+  .inicio .home .atalhos { margin-top: 10px; }
+}
+@media (max-height: 600px) {
+  .treino-destaque { min-height: 40px; margin-top: 6px; padding-top: 3px; padding-bottom: 3px; }
+  .treino-destaque .td-nome { font-size: 14px; }
+  .inicio .home .atalhos { margin-top: 6px; }
+}
+
+/* painel: faixa de feito e o de amanhã */
+.treino-feito { padding: 6px 10px; border-radius: 10px; background: rgba(47, 193, 90, 0.22); color: #9dffb6; font-weight: 800; font-size: 13px; }
+.treino-feito[hidden], .treino-amanha[hidden] { display: none; }
+.treino-amanha { color: #a8ffbb; font-weight: 700; }
+
+/* pop-up do dia */
+.popup-treino-card { gap: 8px; text-align: left; justify-items: stretch; }
+.popup-treino-card h3 { margin: 0; font-size: 22px; line-height: 1.1; }
+.popup-treino-card p { font-size: 14px; opacity: 0.9; }
+.popup-treino .pt-rot { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #7dff9e; }
+.pt-dados { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 2px 0; }
+.pt-dados div { padding: 6px 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); }
+.pt-dados div:first-child { grid-column: 1 / -1; }
+.pt-dados dt { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.7; }
+.pt-dados dd { margin: 1px 0 0; font-size: 14px; font-weight: 800; }
+.pt-seq { color: #ffd27a; font-weight: 700; }
+.pt-seq:empty { display: none; }
+.popup-treino .cta { width: 100%; }
+.pt-agora-nao { padding: 8px; border: 0; background: none; color: #fff; opacity: 0.8; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+/* conclusão animada */
+.executando .pace-alvo { font-size: 28px; font-weight: 900; }
+.executando .pular { opacity: 0.6; font-size: 12px; }
+.resultado-treino .ganho-xp { font-size: 18px; font-weight: 800; color: #ffd21f; }
+.resultado-treino .ganho-xp b { font-size: 40px; font-weight: 900; }
+.resultado-treino .comemora { padding: 10px 12px; border-radius: 14px; background: rgba(255, 210, 31, 0.18); color: #ffd21f; font-weight: 900; text-align: center; }
+.resultado-treino .comemora.nivel { font-size: 18px; box-shadow: 0 0 0 2px rgba(255, 210, 31, 0.6); }
+.sequencia-treino { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+.sequencia-treino .chama { font-size: 26px; display: inline-block; }
+.resultado-treino.animar .comemora { animation: td-entra 0.5s 0.25s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.resultado-treino.animar .comemora.nivel { animation: td-entra 0.5s 0.25s cubic-bezier(0.2, 1.4, 0.4, 1) both, td-brilho 1.2s 0.8s ease-in-out 2; }
+.resultado-treino.animar .sequencia-treino .chama { animation: td-chama 0.6s 0.9s ease-out both; }
+@keyframes td-entra { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes td-brilho { 50% { box-shadow: 0 0 0 2px rgba(255, 210, 31, 0.6), 0 0 24px rgba(255, 210, 31, 0.7); } }
+@keyframes td-chama { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.35); opacity: 1; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .resultado-treino.animar .comemora, .resultado-treino.animar .sequencia-treino .chama { animation: none; } }
