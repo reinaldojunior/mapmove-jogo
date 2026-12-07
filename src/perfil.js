@@ -96,13 +96,14 @@ export const PERDA_POR_DIA = 0.2;
 export const DEGRAUS_MAX_PERDA = 2;
 const DIA_MS = 86400000;
 
-export function xpComDestreino(xp, ultimaCorrida, agora = Date.now()) {
+// fatorPerda: Recuperação (etapa 4) perde menos por dia; 1 = como sempre
+export function xpComDestreino(xp, ultimaCorrida, agora = Date.now(), fatorPerda = 1) {
   if (!ultimaCorrida) return { xp, dias: 0, perdido: 0 };
   const dias = Math.floor((agora - ultimaCorrida) / DIA_MS);
   if (dias <= DIAS_SEM_PERDA) return { xp, dias, perdido: 0 };
   const i = situacao(xp).indice;
   const piso = XP_INICIO[Math.max(0, i - DEGRAUS_MAX_PERDA)];
-  const perda = Math.round((dias - DIAS_SEM_PERDA) * PERDA_POR_DIA * custoDegrau(i));
+  const perda = Math.round((dias - DIAS_SEM_PERDA) * PERDA_POR_DIA * fatorPerda * custoDegrau(i));
   const novo = Math.max(piso, xp - perda);
   return { xp: novo, dias, perdido: xp - novo };
 }
@@ -112,14 +113,14 @@ export function xpComDestreino(xp, ultimaCorrida, agora = Date.now()) {
 // e a última corrida passa a ser a dela, então quem corre na rua não perde forma por não abrir o jogo.
 // Atividade com ritmo de veículo (motivo do servidor) não conta para a forma; a que passou do limite de km do dia conta.
 export const XP_POR_KM_STRAVA = 10;
-export function aplicarStrava(perfil, novas) {
+export function aplicarStrava(perfil, novas, { fatorPerda = 1 } = {}) {
   let xp = perfil.xp, ultima = perfil.ultimaCorrida || 0, km = 0;
   const lista = [...(novas || [])].sort((a, b) => Date.parse(a.inicio || 0) - Date.parse(b.inicio || 0));
   for (const n of lista) {
     const kmValido = Math.max(0, Number(n.km_valido) || 0);
     const t = Date.parse(n.inicio || '');
     if (!n.motivo && Number.isFinite(t) && t > ultima) {
-      xp = xpComDestreino(xp, ultima, t).xp;
+      xp = xpComDestreino(xp, ultima, t, fatorPerda).xp;
       ultima = t;
     }
     xp += kmValido * XP_POR_KM_STRAVA;
@@ -132,8 +133,8 @@ export function aplicarStrava(perfil, novas) {
 export const perfilNovo = () => ({ versao: 1, xp: 0, moves: 0, ultimaCorrida: 0, corridas: 0, kmTotal: 0 });
 
 // aplica uma corrida ao perfil (já considerando a perda de forma até agora) e diz se subiu de degrau/nível
-export function registrarCorrida(perfil, c, agora = Date.now()) {
-  const forma = xpComDestreino(perfil.xp, perfil.ultimaCorrida, agora);
+export function registrarCorrida(perfil, c, agora = Date.now(), { fatorPerda = 1 } = {}) {
+  const forma = xpComDestreino(perfil.xp, perfil.ultimaCorrida, agora, fatorPerda);
   const antes = situacao(forma.xp);
   const ganho = ganhoDaCorrida(c);
   const novo = {

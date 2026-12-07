@@ -1297,3 +1297,15 @@ kbd {
 .bau-tela.aberto .bau-itens li:nth-child(3) { animation-delay: 0.24s; }
 @keyframes bau-sacode { 25% { transform: rotate(-12deg) scale(1.05); } 75% { transform: rotate(12deg) scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .atalho .selo.bau, .bau-tela .bau-icone, .bau-tela.aberto .bau-itens li { animation: none; } }
+
+/* ─── EVOLUÇÃO EM EIXOS (etapa 4) ──────────────────────────────────────────────────────────────────────────────── */
+.cartao.eixos { display: grid; gap: 8px; text-align: left; }
+.cartao.eixos h3 { margin: 0; }
+.eixo { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.eixo .nome { font-weight: 800; font-size: 14px; }
+.eixo b { font-weight: 900; color: #ffd21f; font-size: 14px; }
+.eixo .barra { grid-column: 1 / -1; position: relative; display: block; height: 6px; border-radius: 999px; background: rgba(6, 20, 64, 0.7); overflow: hidden; }
+.eixo .barra i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #7dd3ff, #2f8cff); }
+.eixo-rec .barra i { background: linear-gradient(90deg, #b9a6ff, #7a5cff); }
+.eixo-forma .barra i { background: linear-gradient(90deg, #9dffb6, #2fc15a); }
+.eixo small { grid-column: 1 / -1; font-size: 11.5px; opacity: 0.8; line-height: 1.3; }

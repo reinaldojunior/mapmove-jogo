@@ -12,6 +12,7 @@ import { criarSom } from './som.js';
 import * as P from './perfil.js';
 import * as TR from './treinos.js';
 import * as MS from './missoes.js';
+import * as EX from './eixos.js';
 import * as L from './loja.js';
 import * as Conta from './conta.js';
 import { rigarQuadrupede, animarQuadrupede } from './quadrupede.js';
@@ -3227,7 +3228,7 @@ function reiniciar(jaMontado = false) {
   Object.assign(estado, {
     t: 0, tempoReal: 0, x: p.x, z: p.z, ang: p.ang, camAng: p.ang, s: 0, sMax: 0, d: 0, v: 0, y: 0, vy: 0,
     agachado: 0, geis: 0, geisComprados: 0, gelAtivo: 0, giroPend: 0, parado: 0, voltar: false, fase: 0, agua: 100, pontos: 0,
-    energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(),
+    energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(),
     fatorTenis: 1, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
     penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0
   });
@@ -3542,8 +3543,9 @@ function atualizarHud() {
   hud.aguaBox.classList.toggle('medio', s.agua >= 25 && s.agua < 50);
   hud.energia.style.strokeDashoffset = `${100 - Math.max(0, Math.min(100, s.energia))}`;
   hud.energiaTxt.textContent = `${Math.round(s.energia)}%`;
-  hud.energiaBox.classList.toggle('baixa', s.energia < R.ENERGIA_BAIXA);
-  hud.energiaBox.classList.toggle('medio', s.energia >= R.ENERGIA_BAIXA && s.energia < 55);
+  const baixa = s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA;
+  hud.energiaBox.classList.toggle('baixa', s.energia < baixa);
+  hud.energiaBox.classList.toggle('medio', s.energia >= baixa && s.energia < 55);
   // relógio GPS: distância até o próximo posto de água
   const proxPosto = s.relogio && prova ? postos.find((q) => q.s > s.s + 1) : null;
   if (proxPosto) hud.relogioTxt.textContent = `Água em ${Math.round((proxPosto.s - s.s) / 10) * 10} m`;
@@ -4085,9 +4087,10 @@ function usarGel() {
   }
   s.geis--;
   s.gelAtivo = R.GEL_DURACAO;
-  s.energia = R.reporEnergia(s.energia, R.ENERGIA_GEL);
+  const recarga = Math.round(R.ENERGIA_GEL * (s.eixos?.fatorRecarga || 1)); // Recuperação: o gel rende mais
+  s.energia = R.reporEnergia(s.energia, recarga);
   s.energiaAvisada = false;
-  aviso(`⚡ Gel! ${R.formatarPace(R.mps(R.paceDoGel(s.paceBase)))}/km por 15 s · 🔋 +${R.ENERGIA_GEL}`);
+  aviso(`⚡ Gel! ${R.formatarPace(R.mps(R.paceDoGel(s.paceBase)))}/km por 15 s · 🔋 +${recarga}`);
   atualizarHud();
 }
 
@@ -4098,9 +4101,10 @@ function tomarIsotonico() {
   perfil = r.perfil; salvarPerfil(); // sai da mochila na hora (o que não tomar continua guardado)
   s.isotonicos = perfil.consumiveis.isotonico || 0;
   s.agua = R.hidratar(s.agua, R.ISOTONICO_AGUA);
-  s.energia = R.reporEnergia(s.energia, R.ISOTONICO_ENERGIA);
+  const recarga = Math.round(R.ISOTONICO_ENERGIA * (s.eixos?.fatorRecarga || 1));
+  s.energia = R.reporEnergia(s.energia, recarga);
   s.energiaAvisada = false;
-  aviso(`🥤 Isotônico! 💧 +${R.ISOTONICO_AGUA}% · 🔋 +${R.ISOTONICO_ENERGIA}%`);
+  aviso(`🥤 Isotônico! 💧 +${R.ISOTONICO_AGUA}% · 🔋 +${recarga}%`);
   atualizarHud();
 }
 
@@ -4232,12 +4236,12 @@ function passo(dt) {
     }
     s.gelAtivo = Math.max(0, s.gelAtivo - dt);
     s.freio = Math.max(0, (s.freio || 0) - dt);
-    s.energia = R.gastarEnergia(s.energia, dt * rapidez(), { inclinacao: p.inclinacao, gel: s.gelAtivo > 0, sede: s.agua < 25, freando: s.freio > 0, calor: CL.fatorEnergiaClima(cl) });
-    if (s.energia < R.ENERGIA_BAIXA && !s.energiaAvisada) {
+    s.energia = R.gastarEnergia(s.energia, dt * rapidez(), { inclinacao: p.inclinacao, gel: s.gelAtivo > 0, sede: s.agua < 25, freando: s.freio > 0, calor: CL.fatorEnergiaClima(cl), fator: s.eixos?.fatorGasto || 1 });
+    if (s.energia < (s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA) && !s.energiaAvisada) {
       s.energiaAvisada = true;
       aviso(s.geis ? '🔋 Energia baixa! Use um gel ⚡' : '🔋 Energia baixa! Pegue um gel ⚡', 'alerta', 1800);
     }
-    const alvo = R.velocidadeAlvo({ gel: s.gelAtivo > 0, inclinacao: p.inclinacao, naCalcada: Math.abs(s.d) > R.MEIA_RUA, energia: s.energia, pace: s.paceBase / s.fatorTenis, freando: s.freio > 0 });
+    const alvo = R.velocidadeAlvo({ gel: s.gelAtivo > 0, inclinacao: p.inclinacao, naCalcada: Math.abs(s.d) > R.MEIA_RUA, energia: s.energia, pace: s.paceBase / s.fatorTenis, freando: s.freio > 0, energiaBaixa: s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA });
     s.v = R.aproximarVelocidade(s.v, alvo * CL.fatorVento(cl, s.ang) * R.fatorHidratacao(s.agua, s.semAgua || 0), dt); // vento; sem água vai perdendo força
     // curva fechada ou retorno à frente (ou ainda virando): tira o pé sozinho, mais rápido do que o soltar normal
     let fCurva = R.fatorCurva(Math.max(curvaEm(s.s), Math.abs(difAngulo(p.ang, s.ang))));
@@ -4746,7 +4750,8 @@ async function sincronizarStrava(forcar = false, manual = false) {
     if (!r.novas?.length) { if (manual) aviso('🟠 Nenhuma atividade nova no Strava', 'km', 2500); return; }
     const g = Conta.ganhoStrava(r.novas);
     const antes = P.situacao(perfil.xp);
-    perfil = P.aplicarStrava(perfil, r.novas); // XP, Move$ e a forma: a corrida real conta como dia de corrida
+    perfil = P.aplicarStrava(perfil, r.novas, { fatorPerda: fatorPerda() }); // XP, Move$ e a forma: a corrida real conta como dia de corrida
+    perfil = EX.registrar(perfil, { tipo: 'strava', atividades: r.novas }).perfil; // Resistência (8 km+) e Forma da semana
     salvarPerfil();
     const depois = P.situacao(perfil.xp);
     const premios = entregarPremios();
@@ -4934,13 +4939,17 @@ $('#btnStravaLista').addEventListener('click', () => { if ($('#stravaLista').hid
 $('#btnStrava').addEventListener('click', () => Conta.irParaStrava().catch((e) => aviso(e.message, 'alerta', 3000)));
 $('#btnStravaSair').addEventListener('click', async () => { try { await Conta.stravaDesconectar(); stravaConectado = false; mostrarStrava(); } catch (e) { aviso(e.message, 'alerta', 2500); } });
 // situação de hoje, já com a perda de forma de quem ficou parado
-const formaAtual = () => P.xpComDestreino(perfil.xp, perfil.ultimaCorrida);
-function paceDoPerfil() { return P.situacao(formaAtual().xp).pace; }
+// Recuperação (etapa 4): perde menos forma parado
+const fatorPerda = () => EX.efeitos(perfil).fatorPerda;
+const formaAtual = () => P.xpComDestreino(perfil.xp, perfil.ultimaCorrida, Date.now(), fatorPerda());
+const efeitosEixos = () => EX.efeitos(perfil, { xp: formaAtual().xp });
+// pace do nível com a Forma da semana (até 2% mais rápido para quem está ativo)
+function paceDoPerfil() { return Math.round(P.situacao(formaAtual().xp).pace * efeitosEixos().fatorPace); }
 
 function mostrarPerfil() {
   const forma = formaAtual(), st = P.situacao(forma.xp);
   $('#chipNivel').textContent = st.rotulo;
-  $('#perfilPace').textContent = R.formatarPace(R.mps(st.pace));
+  $('#perfilPace').textContent = R.formatarPace(R.mps(paceDoPerfil()));
   $('#perfilBarra').style.width = `${Math.round(st.progresso * 100)}%`;
   $('#perfilXP').textContent = st.completo ? 'Nível máximo!' : `${st.xpNoDegrau} / ${st.xpDoDegrau} XP`;
   $('#perfilProximo').textContent = st.completo ? 'nível máximo' : `próximo nível ${R.formatarPace(R.mps(st.proximo?.pace || st.pace))}`;
@@ -4959,7 +4968,7 @@ function mostrarEvolucao(metros, concluiu) {
     copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, agua: estado.agua,
     premios: estado.resultado && prova ? PL.premioColocacao(estado.resultado, prova.rotulo) : [],
     clima: estado.clima ? { nome: estado.clima.nome, emoji: estado.clima.emoji, bonus: CL.bonusClima(estado.clima) } : null
-  });
+  }, Date.now(), { fatorPerda: fatorPerda() });
   perfil = r.perfil;
   salvarPerfil();
   const extras = entregarPremios();
@@ -4973,6 +4982,7 @@ function mostrarEvolucao(metros, concluiu) {
     perfil = c.perfil; salvarPerfil();
     for (const id of c.novas) extras.push(`🏅 Conquista: ${L.item(id).nome}`);
   }
+  extras.push(...registrarEixos({ tipo: 'corrida', xp: r.ganho.xp, rotulo: prova?.rotulo, concluiu, metros }));
   if (!prova?.ajustado) { // modo de teste (percurso ajustado) não conta para as missões
     extras.push(...registrarMissao({ tipo: 'corrida', metros, prova: !!prova, concluiu, tropecos: estado.tropecos, penalidades: estado.penal,
       copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, geral: prova && estado.resultado ? estado.resultado.geral : 0 }));
@@ -5027,7 +5037,7 @@ function mostrarTreinoDoDia() {
   $('#treinoTitulo').textContent = gratis ? '🏋️ Treino do dia' : '➕ Treino extra';
   $('#treinoNome').textContent = t.nome;
   const xpT = d.xp;
-  $('#treinoInfo').textContent = `${TR.LOCAIS[t.local]} · ${t.detalhe} · ${d.intensidade} a ${fmtPace(d.pace)} · +${xpT} XP`;
+  $('#treinoInfo').textContent = `${TR.LOCAIS[t.local]} · ${t.detalhe} · ${d.intensidade} a ${fmtPace(d.pace)} · +${xpT} XP · treina ${TREINA[t.tipo]}`;
   // deixa claro o que o treino faz: cada um aproxima o próximo degrau de pace
   const faltaXp = Math.max(0, st.xpDoDegrau - st.xpNoDegrau), nTreinos = Math.max(1, Math.ceil(faltaXp / xpT));
   $('#treinoPace').textContent = st.completo ? '📈 Você está no pace máximo: treinar mantém a forma.'
@@ -5045,6 +5055,7 @@ function mostrarTreinoDoDia() {
     : `${gratis ? 'Treino extra' : 'Próximo grátis à meia-noite'} · faltam ${TR.PRECO_TREINO - perfil.moves} Move$`;
   const prox = d.meta;
   $('#treinoSeq').textContent = `${txtSeq(d.sequencia)}${prox ? ` · bônus de ${prox.bonus} Move$ com ${prox.dias} dias` : ''}${d.folgasPendentes ? ' · 🛡️ a folga segura a sequência: treine hoje' : ''}`;
+  mostrarEixos();
   $('#treinoAmanha').hidden = gratis;
   $('#treinoAmanha').textContent = gratis ? '' : `📅 Amanhã: ${d.amanha.nome}`;
 }
@@ -5063,7 +5074,7 @@ function conferirPopupTreino() {
   $('#ptNome').textContent = d.treino.nome;
   $('#ptServe').textContent = d.treino.serve;
   $('#ptDetalhe').textContent = `${TR.LOCAIS[d.treino.local]} · ${d.treino.detalhe}`;
-  $('#ptIntensidade').textContent = d.intensidade;
+  $('#ptIntensidade').textContent = `${d.intensidade} · treina ${TREINA[d.treino.tipo]}`;
   $('#ptPace').textContent = fmtPace(d.pace);
   $('#ptXp').textContent = `+${d.xp} XP`;
   $('#ptSeq').textContent = txtSeqMeta(d);
@@ -5086,6 +5097,7 @@ function fazerTreino(comprado) {
   salvarPerfil();
   const premios = entregarPremios();
   premios.push(...registrarMissao({ tipo: 'treino', comprado: r.comprado }));
+  premios.push(...registrarEixos({ tipo: 'treino', tipoTreino: r.treino.tipo, xp: r.xp, sequencia: r.sequencia, comprado: r.comprado }));
   if (r.folgas) premios.unshift(`🛡️ ${r.folgas === 1 ? 'Uma folga segurou' : `${r.folgas} folgas seguraram`} sua sequência`);
   const el = $('#resultadoTreino');
   const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -5134,6 +5146,25 @@ function concluirTreino(r, premios, reduzido) {
   };
   rafTreino = requestAnimationFrame(quadro);
   el.onclick = () => { cancelAnimationFrame(rafTreino); conta.textContent = r.xp; barra.style.width = `${Math.round(ate * 100)}%`; }; // tocar pula a contagem
+}
+
+// ─── EVOLUÇÃO EM EIXOS (Ritmo, Resistência, Recuperação, Forma da semana) ───────
+const TREINA = { forte: 'Ritmo', longo: 'Resistência', regen: 'Recuperação', leve: 'Resistência e Recuperação' };
+function registrarEixos(ev) {
+  const r = EX.registrar(perfil, ev);
+  if (r.perfil === perfil) return [];
+  perfil = r.perfil; salvarPerfil();
+  const linhas = [];
+  if (r.res) linhas.push(`🫁 Resistência +${r.res}`);
+  if (r.rec) linhas.push(`💤 Recuperação +${r.rec}`);
+  return linhas;
+}
+function mostrarEixos() {
+  const el = $('#cartaoEixos');
+  if (!el) return;
+  const lista = EX.descrever(perfil, { xp: formaAtual().xp });
+  el.innerHTML = `<h3>📊 Sua evolução</h3>${lista.map((e) => `<div class="eixo eixo-${e.id}"><span class="nome">${e.nome}</span><b>${e.valor}</b>
+    ${e.nivel != null ? `<span class="barra"><i style="width:${Math.round(Math.min(1, e.nivel) * 100)}%"></i></span>` : ''}<small>${e.efeito}</small></div>`).join('')}`;
 }
 
 // ─── MISSÕES, BAÚS E FOLGAS ────────────────────────────────────────────────────
