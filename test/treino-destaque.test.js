@@ -26,8 +26,9 @@ test('treino do dia: disponível, depois "feito" com o XP ganho, e libera de nov
   assert.equal(dia2.gratis, true);
   assert.equal(dia2.feito, null);
   assert.equal(dia2.sequencia, 1);
-  // dois dias sem treinar: a sequência zera
-  assert.equal(T.treinoDoDia(r.perfil, { agora: hora('2026-12-12', '08:00') }).sequencia, 0);
+  // um dia sem treinar: a folga da semana segura (etapa 3); dois dias na mesma semana: zera
+  assert.equal(T.treinoDoDia(r.perfil, { agora: hora('2026-12-12', '08:00') }).sequencia, 1);
+  assert.equal(T.treinoDoDia(r.perfil, { agora: hora('2026-12-13', '08:00') }).sequencia, 0);
 });
 
 test('treino comprado não marca o treino do dia como feito', () => {

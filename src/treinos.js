@@ -101,7 +101,9 @@ export function executarTreino(perfil, { comprado = false, agora = Date.now(), a
   // sequência de dias com treino
   let seq = perfil.sequencia || 0;
   const ultimo = perfil.ultimoDiaTreino;
-  if (ultimo !== hoje) seq = ultimo && diasEntre(ultimo, hoje) === 1 ? seq + 1 : 1;
+  // dias sem treino no meio: a folga da semana (e as compradas) seguram a sequência
+  const folgas = ultimo && ultimo !== hoje && diasEntre(ultimo, hoje) > 1 ? cobrirFolgas(perfil, hoje) : null;
+  if (ultimo !== hoje) seq = ultimo && (diasEntre(ultimo, hoje) === 1 || folgas) ? seq + 1 : 1;
   const bonus = ultimo !== hoje ? BONUS_SEQUENCIA[seq] || 0 : 0;
   const novo = {
     ...perfil,
@@ -113,6 +115,7 @@ export function executarTreino(perfil, { comprado = false, agora = Date.now(), a
     ...(comprado ? {} : { treinoDoDia: { dia: hoje, id: treino.id, xp } }),
     treinosHoje: { dia: hoje, n: feitosHoje + 1 },
     sequencia: seq, ultimoDiaTreino: hoje,
+    ...(folgas ? { folgasUsadas: [...(perfil.folgasUsadas || []), ...folgas.usadas].slice(-8), folgasExtras: (perfil.folgasExtras || 0) - folgas.extras } : {}),
     treinos: (perfil.treinos || 0) + 1
   };
   const depois = situacao(novo.xp);
@@ -120,6 +123,7 @@ export function executarTreino(perfil, { comprado = false, agora = Date.now(), a
   const paceExecutado = Math.round(antes.pace * treino.fator * (0.98 + aleatorio() * 0.04));
   return {
     perfil: novo, treino, xp, bonus, sequencia: seq, comprado, paceExecutado, antes, depois,
+    folgas: folgas ? folgas.usadas.length + folgas.extras : 0,
     subiuDegrau: depois.indice > antes.indice, subiuNivel: depois.nivel > antes.nivel
   };
 }
@@ -130,10 +134,48 @@ const DIA_MS = 86400000;
 export const diaSeguinte = (dia) => diaLocal(Date.parse(`${dia}T12:00:00`) + DIA_MS);
 const diaAnterior = (dia) => diaLocal(Date.parse(`${dia}T12:00:00`) - DIA_MS);
 
-// sequência que ainda vale: treinou hoje ou ontem (senão zerou)
+// ── proteção da sequência: uma folga grátis por semana (segunda a domingo) e folgas extras compradas ──
+export const PRECO_FOLGA = 60;
+export const FOLGAS_MAX = 3;
+// segunda-feira da semana do dia (a semana do ranking também começa na segunda)
+export function semanaDe(dia) {
+  const t = Date.parse(`${dia}T12:00:00`);
+  return diaLocal(t - ((new Date(t).getDay() + 6) % 7) * DIA_MS);
+}
+// os dias sem treino entre o último e hoje cabem nas folgas? Devolve as que seriam usadas, ou null (a sequência zera)
+export function cobrirFolgas(perfil, hoje) {
+  const u = perfil.ultimoDiaTreino;
+  if (!u) return null;
+  const gap = diasEntre(u, hoje);
+  if (gap <= 1) return { usadas: [], extras: 0 };
+  if (gap > 60) return null;
+  const usadas = new Set(perfil.folgasUsadas || []), novas = [];
+  let extras = Math.max(0, perfil.folgasExtras || 0), gastas = 0;
+  for (let k = 1; k < gap; k++) {
+    const sem = semanaDe(diaLocal(Date.parse(`${u}T12:00:00`) + k * DIA_MS));
+    if (!usadas.has(sem)) { usadas.add(sem); novas.push(sem); } else if (extras > 0) { extras--; gastas++; } else return null;
+  }
+  return { usadas: novas, extras: gastas };
+}
+export const folgaDaSemanaLivre = (perfil, agora = Date.now()) => !(perfil.folgasUsadas || []).includes(semanaDe(diaLocal(agora)));
+export function comprarFolga(perfil) {
+  if ((perfil.folgasExtras || 0) >= FOLGAS_MAX) return { erro: `No máximo ${FOLGAS_MAX} folgas guardadas` };
+  if (perfil.moves < PRECO_FOLGA) return { erro: 'Move$ insuficientes' };
+  return { perfil: { ...perfil, moves: perfil.moves - PRECO_FOLGA, folgasExtras: (perfil.folgasExtras || 0) + 1 } };
+}
+
+// sequência que ainda vale: treinou hoje ou ontem, ou os dias sem treino cabem nas folgas (senão zerou)
 export function sequenciaAtual(perfil, agora = Date.now()) {
   const hoje = diaLocal(agora), u = perfil.ultimoDiaTreino;
-  return u && (u === hoje || u === diaAnterior(hoje)) ? perfil.sequencia || 0 : 0;
+  if (!u) return 0;
+  return u === hoje || u === diaAnterior(hoje) || cobrirFolgas(perfil, hoje) ? perfil.sequencia || 0 : 0;
+}
+// quantas folgas seguram a sequência agora (0 = não precisa)
+export function folgasPendentes(perfil, agora = Date.now()) {
+  const hoje = diaLocal(agora), u = perfil.ultimoDiaTreino;
+  if (!u || u === hoje || u === diaAnterior(hoje)) return 0;
+  const c = cobrirFolgas(perfil, hoje);
+  return c ? c.usadas.length + c.extras : 0;
 }
 // próxima meta de bônus da sequência (3, 7, 14, 30 dias)
 export function proximaMetaSequencia(seq) {
@@ -152,7 +194,8 @@ export function treinoDoDia(perfil, { agora = Date.now(), xp = perfil.xp } = {})
     xp: xpTreino(st.indice), intensidade: INTENSIDADE[treino.tipo], pace: Math.round(st.pace * treino.fator),
     feito: perfil.treinoDoDia?.dia === hoje ? perfil.treinoDoDia : null, // conta antiga: sem o registro, só "feito"
     amanha: prescrever(st.nivel, diaSeguinte(hoje), 0),
-    sequencia, treinouHoje: perfil.ultimoDiaTreino === hoje, meta: proximaMetaSequencia(sequencia)
+    sequencia, treinouHoje: perfil.ultimoDiaTreino === hoje, meta: proximaMetaSequencia(sequencia),
+    folgasPendentes: sequencia ? folgasPendentes(perfil, agora) : 0
   };
 }
 

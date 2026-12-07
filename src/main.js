@@ -11,6 +11,7 @@ import { encontrarTravessas, travessasGenericas, buscarVias } from './travessas.
 import { criarSom } from './som.js';
 import * as P from './perfil.js';
 import * as TR from './treinos.js';
+import * as MS from './missoes.js';
 import * as L from './loja.js';
 import * as Conta from './conta.js';
 import { rigarQuadrupede, animarQuadrupede } from './quadrupede.js';
@@ -4693,7 +4694,7 @@ function salvarPerfil() {
   try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ }
   agendarNuvem();
   // na tela inicial, saldo e treino do dia sempre atualizados (o botão de comprar depende dos Move$)
-  if (typeof estado !== 'undefined' && estado.modo === 'inicio') queueMicrotask(() => { try { mostrarPerfil(); mostrarTreinoDoDia(); } catch { /* ainda carregando */ } });
+  if (typeof estado !== 'undefined' && estado.modo === 'inicio') queueMicrotask(() => { try { mostrarPerfil(); mostrarTreinoDoDia(); mostrarMissoes(); } catch { /* ainda carregando */ } });
 }
 
 // ─── CONTA (login Google) E PERFIL NA NUVEM ───────────────────────────────────
@@ -4752,7 +4753,7 @@ async function sincronizarStrava(forcar = false, manual = false) {
     const subiu = depois.indice > antes.indice ? ` · ⬆️ ${depois.rotulo}!` : '';
     aviso(`🟠 Strava: ${r.novas.length} ${r.novas.length > 1 ? 'atividades' : 'atividade'}, ${g.km.toFixed(1).replace('.', ',')} km · +${g.xp} XP +${g.moves} Move$${subiu}`, 'km', 4000);
     if (premios.length) setTimeout(() => aviso(premios[0], 'km', 3000), 4200);
-    if (estado.modo === 'inicio') { mostrarPerfil(); mostrarTreinoDoDia(); }
+    if (estado.modo === 'inicio') { mostrarPerfil(); mostrarTreinoDoDia(); mostrarMissoes(); }
   } catch (e) { console.warn('strava', e); if (manual) aviso(`Não deu para buscar no Strava: ${e.message}`, 'alerta', 3500); }
 }
 async function iniciarStrava() {
@@ -4972,6 +4973,10 @@ function mostrarEvolucao(metros, concluiu) {
     perfil = c.perfil; salvarPerfil();
     for (const id of c.novas) extras.push(`🏅 Conquista: ${L.item(id).nome}`);
   }
+  if (!prova?.ajustado) { // modo de teste (percurso ajustado) não conta para as missões
+    extras.push(...registrarMissao({ tipo: 'corrida', metros, prova: !!prova, concluiu, tropecos: estado.tropecos, penalidades: estado.penal,
+      copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, geral: prova && estado.resultado ? estado.resultado.geral : 0 }));
+  }
   const linhas = r.ganho.itens.map((i) => `<li><span>${i.rotulo}</span><b>+${i.xp} XP</b></li>`);
   for (const t of extras) linhas.push(`<li><span>${t}</span></li>`);
   for (const m of r.ganho.missoes) if (!m.ok) linhas.push(`<li class="falhou"><span>Missão: ${m.nome}</span><b>✗</b></li>`);
@@ -5039,7 +5044,7 @@ function mostrarTreinoDoDia() {
     ? `${gratis ? 'Treino extra' : 'Comprar treino'} · ${TR.PRECO_TREINO} Move$`
     : `${gratis ? 'Treino extra' : 'Próximo grátis à meia-noite'} · faltam ${TR.PRECO_TREINO - perfil.moves} Move$`;
   const prox = d.meta;
-  $('#treinoSeq').textContent = `${txtSeq(d.sequencia)}${prox ? ` · bônus de ${prox.bonus} Move$ com ${prox.dias} dias` : ''}`;
+  $('#treinoSeq').textContent = `${txtSeq(d.sequencia)}${prox ? ` · bônus de ${prox.bonus} Move$ com ${prox.dias} dias` : ''}${d.folgasPendentes ? ' · 🛡️ a folga segura a sequência: treine hoje' : ''}`;
   $('#treinoAmanha').hidden = gratis;
   $('#treinoAmanha').textContent = gratis ? '' : `📅 Amanhã: ${d.amanha.nome}`;
 }
@@ -5080,6 +5085,8 @@ function fazerTreino(comprado) {
   perfil = r.perfil;
   salvarPerfil();
   const premios = entregarPremios();
+  premios.push(...registrarMissao({ tipo: 'treino', comprado: r.comprado }));
+  if (r.folgas) premios.unshift(`🛡️ ${r.folgas === 1 ? 'Uma folga segurou' : `${r.folgas} folgas seguraram`} sua sequência`);
   const el = $('#resultadoTreino');
   const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   clearTimeout(timerTreino); cancelAnimationFrame(rafTreino);
@@ -5128,6 +5135,72 @@ function concluirTreino(r, premios, reduzido) {
   rafTreino = requestAnimationFrame(quadro);
   el.onclick = () => { cancelAnimationFrame(rafTreino); conta.textContent = r.xp; barra.style.width = `${Math.round(ate * 100)}%`; }; // tocar pula a contagem
 }
+
+// ─── MISSÕES, BAÚS E FOLGAS ────────────────────────────────────────────────────
+// registra um evento nas missões; devolve as linhas para mostrar (missão cumprida, baú liberado)
+function registrarMissao(ev) {
+  const r = MS.registrar(perfil, ev);
+  if (r.perfil === perfil) return [];
+  perfil = r.perfil; salvarPerfil();
+  const linhas = r.concluidas.map((c) => `🎯 Missão ${c.lista === 'dia' ? 'do dia' : 'da semana'}: ${c.nome} · +${c.moves} Move$`);
+  for (const b of r.baus) linhas.push(`🎁 ${MS.BAU[b].nome} liberado! Abra em Missões`);
+  return linhas;
+}
+function textoProgresso(m) {
+  if (m.km) return `${(m.prog / 1000).toFixed(1).replace('.', ',')} / ${m.meta / 1000} km`;
+  return m.meta > 1 ? `${m.prog} / ${m.meta}` : (m.feita ? 'feita' : '');
+}
+function mostrarMissoes() {
+  const r = MS.resumo(perfil);
+  const selo = $('#missoesSelo');
+  selo.hidden = false;
+  selo.classList.toggle('bau', r.baus > 0);
+  selo.textContent = r.baus ? `🎁 ${r.baus > 1 ? r.baus : 'baú'}` : r.feitasDia === 3 ? '✓' : `${r.feitasDia}/3`;
+  const li = (m) => `<li class="${m.feita ? 'feita' : ''}"><span class="nome">${m.feita ? '✓ ' : ''}${m.nome}</span><span class="premio">+${m.moves} M$</span>
+    <span class="barra"><i style="width:${Math.round((m.prog / m.meta) * 100)}%"></i></span><small>${textoProgresso(m)}</small></li>`;
+  $('#missoesDia').innerHTML = r.diarias.map(li).join('');
+  $('#missoesSemana').innerHTML = r.semanais.map(li).join('');
+  $('#missoesDiaInfo').textContent = r.feitasDia === 3 ? '· baú do dia conquistado' : `· ${r.feitasDia}/3 · as 3 abrem o baú do dia`;
+  $('#missoesSemanaInfo').textContent = r.feitasSemana === 3 ? '· baú da semana conquistado' : `· ${r.feitasSemana}/3 · até domingo`;
+  const bau = $('#btnAbrirBau');
+  bau.hidden = !r.baus;
+  bau.textContent = r.baus > 1 ? `🎁 Abrir baú (${r.baus})` : '🎁 Abrir baú';
+  // folgas
+  const livre = TR.folgaDaSemanaLivre(perfil), extras = perfil.folgasExtras || 0;
+  $('#folgaInfo').textContent = `Um dia sem treino por semana não quebra a sequência. Folga desta semana: ${livre ? 'disponível' : 'usada'} · folgas extras: ${extras}/${TR.FOLGAS_MAX}`;
+  const b = $('#btnComprarFolga');
+  b.disabled = extras >= TR.FOLGAS_MAX || perfil.moves < TR.PRECO_FOLGA;
+  b.textContent = extras >= TR.FOLGAS_MAX ? 'Folgas extras no máximo' : `Comprar folga extra · ${TR.PRECO_FOLGA} Move$`;
+}
+function abrirBau() {
+  const r = MS.abrirBau(perfil);
+  if (r.erro) { mostrarMissoes(); return; }
+  perfil = r.perfil; salvarPerfil(); vestirAtleta();
+  const b = r.bau, nomeCons = { gel: ['gel', 'géis'], isotonico: ['isotônico', 'isotônicos'] }[b.consumivel] || [b.consumivel, b.consumivel];
+  $('#bauNome').textContent = b.nome;
+  $('#bauItens').innerHTML = [
+    `<li><img src="/icones/moeda.webp" alt=""> +${b.moves} Move$${b.extraItem ? ` (${b.extraItem} no lugar de um item que você já tem)` : ''}</li>`,
+    `<li>${b.consumivel === 'gel' ? '⚡' : '🥤'} +${b.qtd} ${b.qtd > 1 ? nomeCons[1] : nomeCons[0]} na mochila</li>`,
+    ...(b.item ? [`<li class="raro">✨ Item de coleção: ${L.item(b.item).nome} (já no seu vestiário)</li>`] : [])
+  ].join('');
+  const tela = $('#bauTela');
+  tela.classList.remove('aberto');
+  tela.hidden = false;
+  const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (reduzido) tela.classList.add('aberto'); else setTimeout(() => tela.classList.add('aberto'), 700); // sacode e abre
+  $('#btnBauOk').focus();
+  mostrarMissoes();
+}
+$('#btnMissoes').addEventListener('click', () => { mostrarMissoes(); abrirPainel('missoes'); });
+$('#btnAbrirBau').addEventListener('click', abrirBau);
+$('#btnBauOk').addEventListener('click', () => { $('#bauTela').hidden = true; });
+$('#bauTela').addEventListener('click', (e) => { if (e.target === e.currentTarget) $('#bauTela').hidden = true; });
+$('#btnComprarFolga').addEventListener('click', () => {
+  const r = TR.comprarFolga(perfil);
+  if (r.erro) { aviso(r.erro, 'alerta', 2200); return; }
+  perfil = r.perfil; salvarPerfil(); mostrarMissoes();
+  aviso('🛡️ Folga extra guardada: segura um dia sem treino', 'km', 2400);
+});
 
 // ─── LOJA, VESTIÁRIO E PRÊMIOS ─────────────────────────────────────────────────
 let abaLoja = 'equip';
@@ -5361,6 +5434,7 @@ function mostrarInicio() {
   entregarPremios(); // quem já tinha subido de nível antes da loja existir também ganha
   mostrarPerfil();
   mostrarTreinoDoDia();
+  mostrarMissoes();
   estado.modo = 'inicio';
   prepararPercurso({ tipo: 'treino' });
   const p = emEst(0);

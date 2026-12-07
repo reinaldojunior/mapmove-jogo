@@ -604,7 +604,8 @@ kbd {
 .inicio[data-painel="provas"] .painel[data-painel="provas"],
 .inicio[data-painel="treino"] .painel[data-painel="treino"],
 .inicio[data-painel="conta"] .painel[data-painel="conta"],
-.inicio[data-painel="ajuda"] .painel[data-painel="ajuda"] { display: grid; }
+.inicio[data-painel="ajuda"] .painel[data-painel="ajuda"],
+.inicio[data-painel="missoes"] .painel[data-painel="missoes"] { display: grid; }
 .voltar-painel { display: none; }
 .inicio[data-painel] .voltar-painel { display: inline-flex; }
 .cartao.ajuda ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.35; }
@@ -1260,3 +1261,39 @@ kbd {
 @keyframes td-brilho { 50% { box-shadow: 0 0 0 2px rgba(255, 210, 31, 0.6), 0 0 24px rgba(255, 210, 31, 0.7); } }
 @keyframes td-chama { 0% { transform: scale(0.4); opacity: 0; } 60% { transform: scale(1.35); opacity: 1; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .resultado-treino.animar .comemora, .resultado-treino.animar .sequencia-treino .chama { animation: none; } }
+
+/* ─── MISSÕES, BAÚ E FOLGAS (etapa 3) ─────────────────────────────────────────────────────────────────────────── */
+.atalho .selo.bau { color: #3a1d00; background: linear-gradient(180deg, #ffe066, #ffb800); animation: bau-pulsa 1.4s ease-in-out infinite; }
+@keyframes bau-pulsa { 50% { transform: scale(1.12); } }
+.cartao.missoes, .cartao.folgas { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.cartao.missoes h3, .cartao.folgas h3 { margin: 6px 0 0; }
+.cartao.missoes h3 small { font-size: 12px; font-weight: 700; opacity: 0.75; }
+.lista-missoes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.lista-missoes li { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.lista-missoes .nome { font-weight: 800; font-size: 14px; }
+.lista-missoes .premio { font-weight: 900; color: #ffd21f; font-size: 13px; }
+.lista-missoes .barra { grid-column: 1 / -1; position: relative; display: block; height: 7px; border-radius: 999px; background: rgba(6, 20, 64, 0.7); overflow: hidden; }
+.lista-missoes .barra i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(180deg, #ffe98a, #ffb400); }
+.lista-missoes small { grid-column: 1 / -1; font-size: 11px; opacity: 0.75; }
+.lista-missoes small:empty { display: none; }
+.lista-missoes li.feita { background: rgba(47, 193, 90, 0.18); }
+.lista-missoes li.feita .nome { color: #9dffb6; }
+.lista-missoes li.feita .barra i { background: #2fc15a; }
+.missoes-nota { opacity: 0.7; font-size: 11.5px; }
+.bau-cta { width: 100%; }
+.bau-cta[hidden] { display: none; }
+.cartao.folgas small { opacity: 0.85; }
+.bau-card { gap: 10px; }
+.bau-card .bau-icone { font-size: 72px; line-height: 1; display: inline-block; }
+.bau-card h3 { margin: 0; font-size: 22px; }
+.bau-itens { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; text-align: left; }
+.bau-itens li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); font-weight: 800; }
+.bau-itens li img { width: 22px; height: 22px; }
+.bau-itens li.raro { background: rgba(255, 210, 31, 0.2); color: #ffd21f; }
+.bau-tela:not(.aberto) .bau-icone { animation: bau-sacode 0.35s ease-in-out 2; }
+.bau-tela:not(.aberto) .bau-card h3, .bau-tela:not(.aberto) .bau-itens, .bau-tela:not(.aberto) #btnBauOk { visibility: hidden; }
+.bau-tela.aberto .bau-itens li { animation: td-entra 0.4s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.bau-tela.aberto .bau-itens li:nth-child(2) { animation-delay: 0.12s; }
+.bau-tela.aberto .bau-itens li:nth-child(3) { animation-delay: 0.24s; }
+@keyframes bau-sacode { 25% { transform: rotate(-12deg) scale(1.05); } 75% { transform: rotate(12deg) scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .atalho .selo.bau, .bau-tela .bau-icone, .bau-tela.aberto .bau-itens li { animation: none; } }
