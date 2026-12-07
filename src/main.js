@@ -4729,7 +4729,8 @@ async function listarStrava() {
     ul.innerHTML = atividades.map((a) => {
       const [ano, mes, dia] = a.dia.split('-');
       const km = Number(a.km), kmv = Number(a.km_valido), xp = Math.round(kmv * Conta.XP_POR_KM_REAL);
-      const limite = kmv < km ? ` · ${kmv.toFixed(1).replace('.', ',')} km valeram (limite do dia)` : '';
+      const limite = a.motivo === 'ritmo_de_veiculo' ? ' · não valeu: ritmo acima do possível a pé'
+        : kmv < km ? ` · ${kmv.toFixed(1).replace('.', ',')} km valeram (limite do dia)` : '';
       return `<li><span>${ICONE_ATIV[a.tipo] || '🏃'}</span><span class="nome">${escHtml(a.nome || 'Atividade')}<small>${dia}/${mes} · ${km.toFixed(1).replace('.', ',')} km${limite}</small></span><span class="xp">+${xp} XP<br>+${Math.floor(kmv)} M$</span></li>`;
     }).join('');
   } catch (e) { ul.innerHTML = `<li class="vazia">Não deu para carregar: ${escHtml(e.message)}</li>`; }
@@ -4744,7 +4745,7 @@ async function sincronizarStrava(forcar = false, manual = false) {
     if (!r.novas?.length) { if (manual) aviso('🟠 Nenhuma atividade nova no Strava', 'km', 2500); return; }
     const g = Conta.ganhoStrava(r.novas);
     const antes = P.situacao(perfil.xp);
-    perfil = { ...perfil, xp: perfil.xp + g.xp, moves: perfil.moves + g.moves, kmStrava: (perfil.kmStrava || 0) + g.km };
+    perfil = P.aplicarStrava(perfil, r.novas); // XP, Move$ e a forma: a corrida real conta como dia de corrida
     salvarPerfil();
     const depois = P.situacao(perfil.xp);
     const premios = entregarPremios();

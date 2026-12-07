@@ -107,6 +107,27 @@ export function xpComDestreino(xp, ultimaCorrida, agora = Date.now()) {
   return { xp: novo, dias, perdido: xp - novo };
 }
 
+// ── corridas reais do Strava ──
+// Cada atividade conta como um dia de corrida: a forma perdida até ela é aplicada (como numa corrida do jogo)
+// e a última corrida passa a ser a dela, então quem corre na rua não perde forma por não abrir o jogo.
+// Atividade com ritmo de veículo (motivo do servidor) não conta para a forma; a que passou do limite de km do dia conta.
+export const XP_POR_KM_STRAVA = 10;
+export function aplicarStrava(perfil, novas) {
+  let xp = perfil.xp, ultima = perfil.ultimaCorrida || 0, km = 0;
+  const lista = [...(novas || [])].sort((a, b) => Date.parse(a.inicio || 0) - Date.parse(b.inicio || 0));
+  for (const n of lista) {
+    const kmValido = Math.max(0, Number(n.km_valido) || 0);
+    const t = Date.parse(n.inicio || '');
+    if (!n.motivo && Number.isFinite(t) && t > ultima) {
+      xp = xpComDestreino(xp, ultima, t).xp;
+      ultima = t;
+    }
+    xp += kmValido * XP_POR_KM_STRAVA;
+    km += kmValido;
+  }
+  return { ...perfil, xp: Math.round(xp), moves: perfil.moves + Math.floor(km), kmStrava: (perfil.kmStrava || 0) + km, ultimaCorrida: ultima };
+}
+
 // ── perfil salvo ──
 export const perfilNovo = () => ({ versao: 1, xp: 0, moves: 0, ultimaCorrida: 0, corridas: 0, kmTotal: 0 });
 

@@ -132,7 +132,12 @@ export function dadosDaCorrida(u, { modo, pontos, km, tempo, concluiu, sessao = 
 }
 export async function registrarCorridaNuvem(u, corrida) {
   naPrevia();
-  const { error } = await cliente().from('jogo_corridas').insert(dadosDaCorrida(u, corrida));
+  const dados = dadosDaCorrida(u, corrida);
+  let { error } = await cliente().from('jogo_corridas').insert(dados);
+  // banco ainda sem as colunas novas (código publicado antes da migração): manda do jeito antigo
+  if (error && (dados.sessao_id || dados.cliente_id) && /sessao_id|cliente_id|PGRST204/.test(`${error.code} ${error.message}`)) {
+    ({ error } = await cliente().from('jogo_corridas').insert(dadosDaCorrida(u, { ...corrida, sessao: null, clienteId: null })));
+  }
   if (error) throw error;
 }
 // funções do Supabase que só leem (liberadas na prévia)

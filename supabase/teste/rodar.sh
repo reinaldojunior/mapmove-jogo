@@ -18,3 +18,7 @@ echo "== ranking antes x desfeito (o nome corrigido fica) =="
 diff <(cut -d'|' -f1,2,5- "$SAIDA/antes.txt") <(cut -d'|' -f1,2,5- "$SAIDA/desfeito.txt") && echo "pontos, posições e corridas iguais"
 echo "== testes da etapa 1 =="
 $P -d etapa1_depois -f supabase/teste/etapa1.sql 2>&1 | sed -E 's/^psql:[^:]*:[0-9]+: //' | grep -E '^(NOTICE|[0-9]|ERROR)'
+echo "== corridas reais reenviadas depois da migração =="
+$P -c "drop database if exists etapa1_reenvio" -c "create database etapa1_reenvio" >/dev/null 2>&1
+$P -d etapa1_reenvio -f supabase/teste/base-producao.sql -f supabase/teste/dados-antigos.sql -f supabase/migrations/20261207_etapa1_protecao.sql >/dev/null 2>&1
+$P -d etapa1_reenvio -f supabase/teste/reenvio.sql 2>&1 | sed -E 's/^psql:[^:]*:[0-9]+: //' | grep -v '^$'

@@ -3,11 +3,10 @@
 // (só esta função lê, com a chave de serviço) e devolvemos as corridas novas, cada uma contada uma vez só.
 // Variáveis na Vercel: STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, SUPABASE_SERVICE_KEY.
 
+import { ehValida, linhasDasAtividades, auditoriaDasLinhas } from './_stravaRegras.js';
+
 const SUPABASE_URL = 'https://ssfsxdmzbubvygctdjgf.supabase.co';
 const SUPABASE_PUBLICA = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
-const KM_DIA_MAX = 21;
-// corrida e caminhada (trilha a pé conta como caminhada)
-const TIPOS_VALIDOS = new Set(['Run', 'TrailRun', 'VirtualRun', 'Walk', 'Hike']);
 
 const db = (caminho, opcoes = {}) => fetch(`${SUPABASE_URL}/rest/v1/${caminho}`, {
   ...opcoes,
@@ -81,7 +80,7 @@ export default async function handler(req, res) {
       const depois = Math.floor((conectou - BRT) / 86400) * 86400 + BRT;
       const r = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${depois}&per_page=100`, { headers: { Authorization: `Bearer ${c.access_token}` } });
       if (!r.ok) throw new Error(`Strava ${r.status}`);
-      const atividades = (await r.json()).filter((a) => TIPOS_VALIDOS.has(a.sport_type || a.type) && a.distance > 0);
+      const atividades = (await r.json()).filter(ehValida);
       if (!atividades.length) return res.json({ conectado: true, novas: [] });
       // já contadas
       const ids = atividades.map((a) => a.id).join(',');
@@ -94,22 +93,23 @@ export default async function handler(req, res) {
       const usados = await (await db(`jogo_strava_atividades?user_id=eq.${u.id}&dia=in.(${dias.join(',')})&select=dia,km_valido`)).json();
       const porDia = {};
       for (const x of usados) porDia[x.dia] = (porDia[x.dia] || 0) + Number(x.km_valido);
-      const novas = novasAtiv.map((a) => {
-        const dia = a.start_date_local.slice(0, 10), km = a.distance / 1000;
-        const valido = Math.max(0, Math.min(km, KM_DIA_MAX - (porDia[dia] || 0)));
-        porDia[dia] = (porDia[dia] || 0) + valido;
-        return { activity_id: a.id, user_id: u.id, dia, km: +km.toFixed(2), km_valido: +valido.toFixed(2), nome: a.name, tipo: a.sport_type || a.type, inicio: a.start_date, segundos: a.moving_time };
-      });
-      const ins = await db('jogo_strava_atividades?on_conflict=activity_id', {
+      // ritmo de veículo não vale km; atividade manual vale, mas fica registrada para revisão
+      const novas = linhasDasAtividades(novasAtiv, u.id, porDia);
+      const gravar = (linhas) => db('jogo_strava_atividades?on_conflict=activity_id', {
         method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=representation' },
-        body: JSON.stringify(novas)
+        body: JSON.stringify(linhas)
       });
+      let ins = await gravar(novas);
+      // banco ainda sem as colunas motivo e manual (função publicada antes da migração): grava do jeito antigo
+      if (!ins.ok) ins = await gravar(novas.map(({ motivo, manual, ...n }) => n));
       const gravadas = new Set((await ins.json()).map((x) => Number(x.activity_id)));
+      const audit = auditoriaDasLinhas(novas.filter((n) => gravadas.has(n.activity_id)));
+      if (audit.length) await db('jogo_auditoria', { method: 'POST', body: JSON.stringify(audit) }).catch(() => {});
       await db(`jogo_strava?user_id=eq.${u.id}`, { method: 'PATCH', body: JSON.stringify({ ultima_sync: new Date().toISOString() }) });
       return res.json({ conectado: true, novas: novas.filter((n) => gravadas.has(n.activity_id)).map(({ user_id, ...n }) => n) });
     }
     if (acao === 'lista') {
-      const r = await db(`jogo_strava_atividades?user_id=eq.${u.id}&select=activity_id,dia,km,km_valido,nome,tipo,inicio,segundos&order=dia.desc,inicio.desc.nullslast&limit=30`);
+      const r = await db(`jogo_strava_atividades?user_id=eq.${u.id}&select=activity_id,dia,km,km_valido,nome,tipo,inicio,segundos,motivo&order=dia.desc,inicio.desc.nullslast&limit=30`);
       return res.json({ atividades: await r.json() });
     }
     return res.status(400).json({ erro: 'Ação desconhecida.' });

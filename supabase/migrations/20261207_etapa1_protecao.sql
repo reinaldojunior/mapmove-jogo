@@ -36,7 +36,7 @@ create table if not exists public.jogo_auditoria (
 create index if not exists jogo_auditoria_user on public.jogo_auditoria (user_id, criado_em desc);
 create index if not exists jogo_auditoria_pendente on public.jogo_auditoria (criado_em desc) where not revisado;
 alter table public.jogo_auditoria enable row level security; -- sem política: só o painel (postgres) e o servidor leem
-grant select, update on public.jogo_auditoria to service_role;
+grant select, insert, update on public.jogo_auditoria to service_role; -- api/strava.js registra atividades suspeitas
 
 create or replace function public.jogo_auditar(p_user uuid, p_origem text, p_ref text, p_motivos text[], p_dados jsonb)
 returns void language sql security definer set search_path to '' as $$
