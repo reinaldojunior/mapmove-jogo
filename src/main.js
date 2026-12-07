@@ -3805,6 +3805,11 @@ function iniciar(escolha, clima, { jaMontado = false } = {}) {
   estado.festaEm = prova && PROVA_SLUG === PROVA_DO_CARRO ? proximoCarroKm(0, true) : 0;
   // grava o ritmo da prova (posição a cada 10 s de prova) para virar fantasma num desafio
   estado.gravacao = prova ? { passo: 10, amostras: [0], prox: 10 } : null;
+  // ranking: o servidor anota a hora da largada (confere depois se o tempo da prova cabe no tempo real)
+  // e cada corrida leva um código próprio, para um reenvio não contar duas vezes
+  estado.nuvemCorrida = usuario && !prova?.ajustado
+    ? { id: Conta.novoIdCorrida(), sessao: Conta.iniciarCorridaNuvem(prova ? prova.rotulo : 'treino').catch(() => null) }
+    : null;
   // desafio fantasma só no mesmo percurso em que foi gravado (os fantasmas são do percurso de sempre)
   estado.desafioAtivo = !!(desafio && prova && !prova.ajustado && desafio.prova === PROVA_SLUG && desafio.rotulo === prova.rotulo);
   if (desafio && prova && prova.ajustado && desafio.prova === PROVA_SLUG && desafio.rotulo === prova.rotulo)
@@ -4035,8 +4040,10 @@ function terminar(titulo, concluiu = false) {
   mostrarEvolucao(dist, concluiu);
   // corrida vale para o ranking de pontos (só com conta Google)
   if (usuario && pontos > 0 && dist > 50 && !prova?.ajustado) { // modo de teste do percurso ajustado fica fora do ranking
-    Conta.registrarCorridaNuvem(usuario, { modo: prova ? prova.rotulo : 'treino', pontos, km: dist / 1000, tempo: s.tempoReal, concluiu })
-      .catch((e) => console.warn('ranking', e));
+    const nc = s.nuvemCorrida;
+    Promise.resolve(nc?.sessao).then((sessao) => Conta.registrarCorridaNuvem(usuario, {
+      modo: prova ? prova.rotulo : 'treino', pontos, km: dist / 1000, tempo: s.tempoReal, concluiu, sessao, clienteId: nc?.id
+    })).catch((e) => console.warn('ranking', e));
   }
   setTimeout(() => { if (estado.modo === 'fim') mostrar('telaFim'); }, concluiu ? 300 : 800);
 }

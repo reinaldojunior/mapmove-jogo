@@ -117,12 +117,22 @@ export function ganhoStrava(novas) {
 }
 
 // ── Ranking de pontos (soma da semana / 30 dias) e amigos ──
-export async function registrarCorridaNuvem(u, { modo, pontos, km, tempo, concluiu }) {
-  naPrevia();
-  const { error } = await cliente().from('jogo_corridas').insert({
+// a largada fica anotada no servidor (função jogo_iniciar_corrida): na chegada ele confere se o tempo da prova
+// cabe no tempo real que passou. Sem a largada (sem rede na hora) a corrida ainda entra, só fica marcada.
+export const iniciarCorridaNuvem = (modo) => rpc('jogo_iniciar_corrida', { p_modo: modo });
+export const novoIdCorrida = () => (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : null);
+export function dadosDaCorrida(u, { modo, pontos, km, tempo, concluiu, sessao = null, clienteId = null }) {
+  const d = {
     user_id: u.id, modo, pontos: Math.max(0, Math.round(pontos)), km: Math.round(km * 100) / 100,
     tempo_s: Math.max(0, Math.round(tempo || 0)), concluiu: !!concluiu
-  });
+  };
+  if (sessao) d.sessao_id = sessao;
+  if (clienteId) d.cliente_id = clienteId;
+  return d;
+}
+export async function registrarCorridaNuvem(u, corrida) {
+  naPrevia();
+  const { error } = await cliente().from('jogo_corridas').insert(dadosDaCorrida(u, corrida));
   if (error) throw error;
 }
 // funções do Supabase que só leem (liberadas na prévia)
