@@ -627,6 +627,23 @@ kbd {
 .ranking-tela .aba-r { padding: 6px 14px; border: 2px solid rgba(120, 170, 255, 0.6); border-radius: 12px; background: linear-gradient(180deg, #1d4fae, #0f2f73); color: #fff; font: inherit; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 #071a45; }
 .ranking-tela .aba-r.ativa { background: linear-gradient(180deg, #ffe55a, #f5a300); color: #10265e; border-color: #fff3b0; box-shadow: 0 3px 0 #b86d00; }
 .ranking-tela .ranking-dica { font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+/* filtro de provas */
+.ranking-provas { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.aba-prova { padding: 4px 10px; border: 1.5px solid rgba(120, 170, 255, 0.5); border-radius: 999px; background: rgba(20, 60, 140, 0.6); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.aba-prova.ativa { background: linear-gradient(180deg, #ffe55a, #f5a300); color: #10265e; border-color: #fff3b0; }
+/* rival */
+.ranking-rival { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: linear-gradient(135deg, rgba(255, 60, 0, 0.3), rgba(200, 20, 0, 0.2)); border: 2px solid rgba(255, 120, 60, 0.7); font-size: 14px; }
+.rival-titulo { font-weight: 800; color: #ffb060; white-space: nowrap; }
+.rival-nome { flex: 1; font-weight: 700; }
+.rival-pts { font-weight: 800; font-variant-numeric: tabular-nums; color: #ffd21f; }
+.ranking-rival img, .ranking-rival .sem-foto { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255, 180, 90, 0.9); object-fit: cover; background: rgba(255,255,255,0.2); display: grid; place-items: center; font-weight: 800; }
+/* badges de divisão nas linhas do ranking geral */
+.divisao-badge { display: inline-block; font-size: 10px; font-weight: 800; border-radius: 6px; padding: 1px 5px; margin-left: 4px; vertical-align: middle; opacity: 0.9; }
+.divisao-badge.div0 { background: #5d7a9e; color: #e8f0ff; }
+.divisao-badge.div1 { background: #3a8c3f; color: #d4ffdb; }
+.divisao-badge.div2 { background: #2275b8; color: #c8e8ff; }
+.divisao-badge.div3 { background: #7b3ba0; color: #eed9ff; }
+.divisao-badge.div4 { background: #c47700; color: #fff3cc; }
 .ranking-tela .ranking-lista { padding: 6px; border-radius: 16px; background: rgba(8, 24, 70, 0.82); border: 2px solid rgba(120, 170, 255, 0.5); max-height: 40vh; }
 .ranking-tela .ranking-lista li { grid-template-columns: 36px 36px 1fr auto; background: linear-gradient(180deg, rgba(40, 80, 170, 0.6), rgba(20, 50, 120, 0.6)); padding: 6px 10px; }
 .ranking-tela .ranking-lista li.top1 { background: linear-gradient(180deg, #ffd84a, #f2a900); color: #10265e; }

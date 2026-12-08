@@ -26,6 +26,7 @@ import { refinarDistancias, repetirVolta } from './refino.js';
 import { modoPercurso, aplicarPercursoAjustado, sufixo, JANELA as JANELA_AJUSTADO, modoRuas, aplicarRuasOSM } from './percursoAjustado.js';
 import { montarRuas, pinturaRuas, conesDosRetornos, eixoDaPista } from './ruasOSM.js';
 import * as PL from './pelotao.js';
+import * as LG from './ligas.js';
 import * as MD from './medalhas.js';
 import { gerarCartao } from './cartao.js';
 import * as FT from './fantasma.js';
@@ -787,7 +788,7 @@ function vestirViking(p) {
   v.escudo.rotation.y = Math.atan2(frente.x, frente.z);
 }
 function prepararPelotao() {
-  pelotao = prova ? PL.criarPelotao(prova.parque ? NPC_PARQUE : NPC_TOTAL, estado.paceBase || R.PACE_BASE) : [];
+  pelotao = prova ? PL.criarPelotao(prova.parque ? NPC_PARQUE : NPC_TOTAL, estado.paceBase || R.PACE_BASE, Math.random, LG.limitesNPC(LG.divisaoPorXp(perfil.xp || 0))) : [];
   const n = npcModelos.length ? npcVisiveis() : 0;
   while (npcPool.length < n) npcPool.push(criarNpc(npcPool.length));
   for (const p of npcPool) { p.npc = null; p.holder.visible = false; }
@@ -4886,13 +4887,16 @@ async function conferirTrofeuSemana() {
     aviso(`🏆 Você ficou em ${r.posicao}º no ranking da semana passada! Troféu da semana`, 'km', 3800);
   } catch (e) { console.warn('troféu da semana', e); }
 }
-let filtroRanking = { periodo: 'semana', amigos: false };
+// quem: 'geral' | 'divisao' | 'amigos'
+let filtroRanking = { periodo: 'semana', quem: 'geral', prova: null };
 async function abrirRanking() {
   mostrar('telaRanking');
   if (!usuario) {
     $('#rankingDica').textContent = 'Entre com o Google (tela inicial) para aparecer no ranking e adicionar amigos.';
     $('#rankingLista').innerHTML = '';
     $('#amigosBox').hidden = true;
+    $('#rankingRival').hidden = true;
+    $('#rankingProvas').hidden = true;
     return;
   }
   $('#amigosBox').hidden = false;
@@ -4900,17 +4904,51 @@ async function abrirRanking() {
   carregarAmigos();
 }
 const escapar = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function renderizarLinha(r, mostrarDivisao = false) {
+  const medalha = (p) => `<i class="num${p <= 3 ? ` p${p}` : ''}">${p}</i>`;
+  const divBadge = mostrarDivisao && r.divisao != null ? `<span class="divisao-badge div${r.divisao}">${LG.NOMES_DIVISAO[r.divisao]}</span>` : '';
+  return `<li class="${r.eu ? 'eu' : ''}${Number(r.posicao) === 1 && !r.eu ? ' top1' : ''}">` +
+    `<span class="pos">${medalha(Number(r.posicao))}</span>` +
+    (r.foto ? `<img src="${escapar(r.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="sem-foto">${escapar((r.nome || '?')[0])}</span>`) +
+    `<span class="nome">${r.eu ? 'Você' : escapar(r.nome)}${divBadge}<small>${r.corridas} ${Number(r.corridas) === 1 ? 'corrida' : 'corridas'}</small></span>` +
+    `<span class="pts">⭐ ${Number(r.pontos).toLocaleString('pt-BR')}</span></li>`;
+}
 async function carregarRanking() {
-  for (const b of document.querySelectorAll('.aba-r[data-periodo]')) b.classList.toggle('ativa', b.dataset.periodo === filtroRanking.periodo);
-  for (const b of document.querySelectorAll('.aba-r[data-quem]')) b.classList.toggle('ativa', (b.dataset.quem === 'amigos') === filtroRanking.amigos);
-  $('#rankingDica').textContent = filtroRanking.periodo === 'semana' ? 'Soma dos pontos desde segunda. Top 3 ganha o Troféu da semana.' : 'Soma dos pontos dos últimos 30 dias.';
+  const { periodo, quem, prova } = filtroRanking;
+  for (const b of document.querySelectorAll('.aba-r[data-periodo]')) b.classList.toggle('ativa', b.dataset.periodo === periodo);
+  for (const b of document.querySelectorAll('.aba-r[data-quem]')) b.classList.toggle('ativa', b.dataset.quem === quem);
+  const dicaBase = periodo === 'semana' ? 'Soma dos pontos desde segunda. Top 3 ganha o Troféu da semana.' : 'Soma dos pontos dos últimos 30 dias.';
+  const divisaoJogador = LG.divisaoPorXp(perfil.xp || 0);
+  const nomeDivisao = LG.NOMES_DIVISAO[divisaoJogador];
+  $('#rankingProvas').hidden = quem === 'amigos';
+  for (const b of document.querySelectorAll('.aba-prova')) b.classList.toggle('ativa', b.dataset.prova === (prova || ''));
   const ul = $('#rankingLista');
   ul.innerHTML = '<li class="vazio">Carregando…</li>';
+  $('#rankingRival').hidden = true;
   try {
-    const lista = await Conta.ranking(filtroRanking.periodo, filtroRanking.amigos);
-    if (!lista?.length) { ul.innerHTML = `<li class="vazio">${filtroRanking.amigos ? 'Nenhum amigo correu ainda. Convide alguém!' : 'Ninguém pontuou ainda. Seja o primeiro!'}</li>`; return; }
-    const medalha = (p) => `<i class="num${p <= 3 ? ` p${p}` : ''}">${p}</i>`;
-    ul.innerHTML = lista.map((r) => `<li class="${r.eu ? 'eu' : ''}${Number(r.posicao) === 1 && !r.eu ? ' top1' : ''}"><span class="pos">${medalha(Number(r.posicao))}</span>${r.foto ? `<img src="${escapar(r.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="sem-foto">${escapar((r.nome || '?')[0])}</span>`}<span class="nome">${r.eu ? 'Você' : escapar(r.nome)}<small>${r.corridas} ${Number(r.corridas) === 1 ? 'corrida' : 'corridas'}</small></span><span class="pts">⭐ ${Number(r.pontos).toLocaleString('pt-BR')}</span></li>`).join('');
+    if (quem === 'amigos') {
+      $('#rankingDica').textContent = dicaBase;
+      const lista = await Conta.ranking(periodo, true);
+      if (!lista?.length) { ul.innerHTML = '<li class="vazio">Nenhum amigo correu ainda. Convide alguém!</li>'; return; }
+      ul.innerHTML = lista.map((r) => renderizarLinha(r)).join('');
+    } else {
+      const divFiltro = quem === 'divisao' ? divisaoJogador : null;
+      $('#rankingDica').textContent = quem === 'divisao' ? `${dicaBase} Divisão ${nomeDivisao}.` : dicaBase;
+      const lista = await Conta.rankingDivisao(periodo, divFiltro, prova || null);
+      if (!lista?.length) { ul.innerHTML = '<li class="vazio">Ninguém pontuou ainda. Seja o primeiro!</li>'; return; }
+      ul.innerHTML = lista.map((r) => renderizarLinha(r, quem === 'geral')).join('');
+      if (quem === 'divisao') {
+        const rival = LG.encontrarRival(lista);
+        if (rival) {
+          const el = $('#rankingRival');
+          el.hidden = false;
+          el.innerHTML = `<span class="rival-titulo">🎯 Seu rival</span>` +
+            (rival.foto ? `<img src="${escapar(rival.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="sem-foto">${escapar((rival.nome || '?')[0])}</span>`) +
+            `<span class="rival-nome">${escapar(rival.nome)}</span>` +
+            `<span class="rival-pts">⭐ ${Number(rival.pontos).toLocaleString('pt-BR')}</span>`;
+        }
+      }
+    }
   } catch (e) { ul.innerHTML = `<li class="vazio">Não deu para carregar o ranking: ${escapar(e.message)}</li>`; }
 }
 async function carregarAmigos() {
@@ -4925,7 +4963,12 @@ async function carregarAmigos() {
 $('#btnRanking').addEventListener('click', abrirRanking);
 $('#btnRankingVoltar').addEventListener('click', mostrarInicio);
 for (const b of document.querySelectorAll('.aba-r')) b.addEventListener('click', () => {
-  if (b.dataset.periodo) filtroRanking.periodo = b.dataset.periodo; else filtroRanking.amigos = b.dataset.quem === 'amigos';
+  if (b.dataset.periodo) filtroRanking.periodo = b.dataset.periodo;
+  else if (b.dataset.quem) filtroRanking.quem = b.dataset.quem;
+  carregarRanking();
+});
+for (const b of document.querySelectorAll('.aba-prova')) b.addEventListener('click', () => {
+  filtroRanking.prova = b.dataset.prova || null;
   carregarRanking();
 });
 $('#btnConvidar').addEventListener('click', async () => {
@@ -4942,7 +4985,7 @@ $('#btnAddAmigo').addEventListener('click', async () => {
     const nome = await Conta.adicionarAmigo(c);
     $('#codigoAmigo').value = '';
     aviso(`👥 Agora você e ${nome} são amigos!`, 'km', 2600);
-    carregarAmigos(); if (filtroRanking.amigos) carregarRanking();
+    carregarAmigos(); if (filtroRanking.quem === 'amigos') carregarRanking();
   } catch (e) { aviso(/não encontrado/.test(e.message) ? 'Código não encontrado' : /seu código/.test(e.message) ? 'Esse é o seu código 😄' : e.message, 'alerta', 2200); }
 });
 Conta.aoMudarLogin((u) => { if (u) entrouNaConta(u); else { usuario = null; mostrarConta(); } });
