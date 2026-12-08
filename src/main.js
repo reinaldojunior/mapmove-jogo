@@ -3259,7 +3259,7 @@ function reiniciar(jaMontado = false) {
     t: 0, tempoReal: 0, x: p.x, z: p.z, ang: p.ang, camAng: p.ang, s: 0, sMax: 0, d: 0, v: 0, y: 0, vy: 0,
     agachado: 0, geis: 0, geisComprados: 0, gelAtivo: 0, giroPend: 0, parado: 0, voltar: false, fase: 0, agua: 100, pontos: 0,
     energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(), maestria: efeitosMaestria(),
-    fatorTenis: 1, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
+    fatorTenis: 1, fatorAderenciaTenis: 0, fatorSubidaTenis: 1, ritmoAlvo: false, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
     penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0,
     posicaoPior: null
   });
@@ -3580,6 +3580,12 @@ function atualizarHud() {
   // relógio GPS: distância até o próximo posto de água
   const proxPosto = s.relogio && prova ? postos.find((q) => q.s > s.s + 1) : null;
   if (proxPosto) hud.relogioTxt.textContent = `Água em ${Math.round((proxPosto.s - s.s) / 10) * 10} m`;
+  // relógio avançado: alerta de pace abaixo do alvo (pace atual pior que alvo em > 10 s/km)
+  const paceAtualS = s.v > 0.5 ? Math.round(1000 / s.v) : 0;
+  const paceAlvoS = Math.round(s.paceBase);
+  const paceAtrasado = s.ritmoAlvo && paceAtualS > 0 && paceAtualS > paceAlvoS + 10;
+  if (paceAtrasado && !proxPosto) hud.relogioTxt.textContent = `⌚ Alvo: ${R.formatarPace(1000 / paceAlvoS)}/km`;
+  hud.relogio?.classList.toggle('alerta', paceAtrasado && !proxPosto);
   hud.pontos.textContent = Math.floor(s.pontos).toLocaleString('pt-BR');
   mostrarGanhoPontos(s.pontos);
   const pct = Math.round(inc * 100);
@@ -3597,6 +3603,7 @@ function atualizarHud() {
     [hud.relogio, !!proxPosto && proxPosto.s - s.s < 400],
     [hud.inc, Math.abs(pct) >= 3],
     [hud.relogio, !!proxPosto],
+    [hud.relogio, paceAtrasado],
     [hud.inc, Math.abs(pct) >= 1]
   ];
   const mostrado = avisos.find(([, on]) => on)?.[0];
@@ -3683,8 +3690,8 @@ function aplicarEquipamento() {
   const r = L.usarConsumiveis(perfil, { gelMax: R.GEL_MAX + ef.gelMax });
   perfil = r.perfil; salvarPerfil();
   // geis = total no bolso; geisComprados = quantos deles vieram da mochila (os demais são da pista e somem no fim)
-  Object.assign(estado, { fatorTenis: ef.velocidade, gelMax: R.GEL_MAX + ef.gelMax, relogio: ef.distanciaAgua, geis: r.geis, geisComprados: r.geis, isotonicos: r.isotonicos });
-  const extras = [r.geis ? `⚡ ${r.geis} ${r.geis > 1 ? 'géis' : 'gel'} no bolso` : '', r.isotonicos ? `🥤 ${r.isotonicos} ${r.isotonicos > 1 ? 'isotônicos' : 'isotônico'}` : '', ef.velocidade > 1 ? '👟 placa de carbono +3%' : ''].filter(Boolean);
+  Object.assign(estado, { fatorTenis: ef.velocidade, fatorAderenciaTenis: ef.aderencia, fatorSubidaTenis: ef.subida, ritmoAlvo: ef.ritmoAlvo, gelMax: R.GEL_MAX + ef.gelMax, relogio: ef.distanciaAgua, geis: r.geis, geisComprados: r.geis, isotonicos: r.isotonicos });
+  const extras = [r.geis ? `⚡ ${r.geis} ${r.geis > 1 ? 'géis' : 'gel'} no bolso` : '', r.isotonicos ? `🥤 ${r.isotonicos} ${r.isotonicos > 1 ? 'isotônicos' : 'isotônico'}` : '', ef.velocidade > 1 ? '👟 placa de carbono +3%' : '', ef.aderencia > 0 ? '👟 tênis de aderência' : '', ef.subida < 1 ? '🏔️ tênis de trilha' : '', ef.ritmoAlvo ? '⌚ pace-alvo ativo' : ''].filter(Boolean);
   if (extras.length) setTimeout(() => aviso(extras.join(' · '), 'km', 2200), 5300);
 }
 
@@ -4308,7 +4315,7 @@ function passo(dt) {
     s.giroPend += controles.consumirToques() * GIRO_POR_TOQUE;
     // na chuva o tênis escorrega: a curva sai mais lenta. No jogo mais rápido (ajustado) vira na mesma proporção: a curva
     // fica do mesmo tamanho no chão
-    const ader = CL.aderencia(cl) * rapidez();
+    const ader = Math.min(1, CL.aderencia(cl) + s.fatorAderenciaTenis) * rapidez();
     s.ang += giro * GIRO_RAD_S * ader * dt;
     if (s.giroPend) {
       const passoGiro = Math.sign(s.giroPend) * Math.min(Math.abs(s.giroPend), GIRO_RAD_S * 1.2 * ader * dt);
@@ -4343,7 +4350,7 @@ function passo(dt) {
     }
     s.gelAtivo = Math.max(0, s.gelAtivo - dt);
     s.freio = Math.max(0, (s.freio || 0) - dt);
-    s.energia = R.gastarEnergia(s.energia, dt * rapidez(), { inclinacao: p.inclinacao, gel: s.gelAtivo > 0, sede: s.agua < 25, freando: s.freio > 0, calor: CL.fatorEnergiaClima(cl), fator: s.eixos?.fatorGasto || 1 });
+    s.energia = R.gastarEnergia(s.energia, dt * rapidez(), { inclinacao: p.inclinacao, gel: s.gelAtivo > 0, sede: s.agua < 25, freando: s.freio > 0, calor: CL.fatorEnergiaClima(cl), fator: s.eixos?.fatorGasto || 1, fatorSubida: s.fatorSubidaTenis });
     // Maestria Res: reduz o limiar de energia baixa em até 10 pp (ex.: avisa em 20% em vez de 30%)
     const limiarEnergia = Math.max(5, (s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA) - (s.maestria?.reducaoLimiar || 0));
     if (s.energia < limiarEnergia && !s.energiaAvisada) {

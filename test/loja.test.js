@@ -69,6 +69,64 @@ test('conquistas da prova: medalha da distância e camiseta finisher, uma vez', 
   assert.equal(L.comprar(iniciante(1000), 'medalha-6k').erro, 'bloqueado');
 });
 
+test('tênis de aderência: bloqueado no Iniciante, compra no Avançado, efeito aderencia 0.25', () => {
+  assert.equal(L.estadoItem(iniciante(1000), 'tenis-aderencia'), 'nivel');
+  const r = L.comprar(avancado(700), 'tenis-aderencia');
+  assert.equal(r.perfil.moves, 100);
+  assert.equal(r.perfil.usando.pes, 'tenis-aderencia');
+  assert.equal(L.efeitos(r.perfil).aderencia, 0.25);
+  assert.equal(L.efeitos(r.perfil).velocidade, 1); // não aumenta velocidade
+});
+
+test('tênis de trilha: efeito subida 0.7, sem mexer em velocidade ou aderência', () => {
+  const r = L.comprar(avancado(700), 'tenis-subida');
+  assert.equal(r.perfil.usando.pes, 'tenis-subida');
+  const e = L.efeitos(r.perfil);
+  assert.equal(e.subida, 0.7);
+  assert.equal(e.velocidade, 1);
+  assert.equal(e.aderencia, 0);
+});
+
+test('relógio avançado: dado como prêmio do Elite, efeito distanciaAgua + ritmoAlvo', () => {
+  assert.equal(L.estadoItem(iniciante(), 'relogio-avancado'), 'premio');
+  const r = L.receberPremios({ ...iniciante(), xp: 60751 }); // XP do Elite
+  const rAdv = r.novos.find((n) => n.id === 'relogio-avancado');
+  assert.ok(rAdv, 'deve receber relogio-avancado como prêmio');
+  // equipa manualmente (o slot pode estar ocupado pelo relógio básico)
+  const p = L.equipar(r.perfil, 'relogio-avancado');
+  assert.equal(p.usando.pulso, 'relogio-avancado');
+  const e = L.efeitos(p);
+  assert.equal(e.distanciaAgua, true);
+  assert.equal(e.ritmoAlvo, true);
+});
+
+test('efeitos padrão sem equipamentos: aderencia 0, subida 1, ritmoAlvo false', () => {
+  const e = L.efeitos(iniciante());
+  assert.equal(e.aderencia, 0);
+  assert.equal(e.subida, 1);
+  assert.equal(e.ritmoAlvo, false);
+  assert.equal(e.distanciaAgua, false);
+});
+
+test('flag competitivo: tênis com efeito tem competitivo:false, visual não tem', () => {
+  assert.equal(L.item('tenis-carbono').competitivo, false);
+  assert.equal(L.item('tenis-aderencia').competitivo, false);
+  assert.equal(L.item('tenis-subida').competitivo, false);
+  assert.equal(L.item('pochete').competitivo, false);
+  assert.equal(L.item('tenis-dourado').competitivo, false);
+  assert.equal(L.item('relogio').competitivo, undefined); // informação, não competitivo
+  assert.equal(L.item('bone').competitivo, undefined);
+});
+
+test('slot pes: um tênis por vez — comprar tenis-aderencia troca o tenis-carbono', () => {
+  const c = L.comprar(avancado(700), 'tenis-carbono').perfil;
+  assert.equal(c.usando.pes, 'tenis-carbono');
+  const a = L.comprar({ ...c, moves: 700 }, 'tenis-aderencia').perfil;
+  assert.equal(a.usando.pes, 'tenis-aderencia');
+  assert.equal(L.efeitos(a).velocidade, 1);
+  assert.equal(L.efeitos(a).aderencia, 0.25);
+});
+
 test('gel comprado só sai da mochila quando é usado; sem gel, não gasta', () => {
   let p = L.comprar(iniciante(200), 'kit-geis').perfil;
   assert.equal(p.consumiveis.gel, 3);

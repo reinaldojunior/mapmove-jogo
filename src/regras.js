@@ -46,9 +46,9 @@ export const ISOTONICO_ENERGIA = 15;
 // deslizar para baixo: reduz o ritmo por um tempo (e poupa energia)
 export const FREIO = { fator: 0.7, duracao: 2.5, economia: 0.5 };
 
-// fator: Resistência (etapa 4) gasta um pouco menos; 1 = como sempre
-export function gastarEnergia(e, dt, { inclinacao = 0, gel = false, sede = false, freando = false, calor = 1, fator = 1 } = {}) {
-  let gasto = (ENERGIA_GASTO + Math.max(0, inclinacao) * ENERGIA_SUBIDA) * calor * fator;
+// fator: Resistência (etapa 4) gasta um pouco menos; fatorSubida: tênis de trilha reduz custo das subidas; 1 = como sempre
+export function gastarEnergia(e, dt, { inclinacao = 0, gel = false, sede = false, freando = false, calor = 1, fator = 1, fatorSubida = 1 } = {}) {
+  let gasto = (ENERGIA_GASTO + Math.max(0, inclinacao) * ENERGIA_SUBIDA * fatorSubida) * calor * fator;
   if (freando) gasto *= FREIO.economia;
   if (gel) gasto *= 0.3; // com gel fazendo efeito, quase não gasta
   if (sede) gasto *= 1.8; // com pouca água, gasta quase o dobro
