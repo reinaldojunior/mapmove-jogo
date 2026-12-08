@@ -1326,3 +1326,14 @@ kbd {
 .eixo-rec .barra i { background: linear-gradient(90deg, #b9a6ff, #7a5cff); }
 .eixo-forma .barra i { background: linear-gradient(90deg, #9dffb6, #2fc15a); }
 .eixo small { grid-column: 1 / -1; font-size: 11.5px; opacity: 0.8; line-height: 1.3; }
+
+/* ── Maestria: estrelas pós-Elite ─────────────────────────────────────── */
+.maestria-stars { font-size: 13px; letter-spacing: 1px; color: #ffd21f; text-shadow: 0 0 6px rgba(255, 210, 31, 0.6); }
+.maestria-barra i { background: linear-gradient(90deg, #ffd21f, #f59e0b) !important; }
+/* animação discreta ao ganhar uma nova estrela */
+@keyframes maestria-pulse {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+.maestria-stars.nova-estrela { animation: maestria-pulse 0.6s ease-out; }

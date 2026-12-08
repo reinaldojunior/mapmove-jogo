@@ -27,6 +27,7 @@ import { modoPercurso, aplicarPercursoAjustado, sufixo, JANELA as JANELA_AJUSTAD
 import { montarRuas, pinturaRuas, conesDosRetornos, eixoDaPista } from './ruasOSM.js';
 import * as PL from './pelotao.js';
 import * as LG from './ligas.js';
+import * as MA from './maestria.js';
 import * as MD from './medalhas.js';
 import { gerarCartao } from './cartao.js';
 import * as FT from './fantasma.js';
@@ -3255,7 +3256,7 @@ function reiniciar(jaMontado = false) {
   Object.assign(estado, {
     t: 0, tempoReal: 0, x: p.x, z: p.z, ang: p.ang, camAng: p.ang, s: 0, sMax: 0, d: 0, v: 0, y: 0, vy: 0,
     agachado: 0, geis: 0, geisComprados: 0, gelAtivo: 0, giroPend: 0, parado: 0, voltar: false, fase: 0, agua: 100, pontos: 0,
-    energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(),
+    energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(), maestria: efeitosMaestria(),
     fatorTenis: 1, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
     penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0
   });
@@ -4264,11 +4265,13 @@ function passo(dt) {
     s.gelAtivo = Math.max(0, s.gelAtivo - dt);
     s.freio = Math.max(0, (s.freio || 0) - dt);
     s.energia = R.gastarEnergia(s.energia, dt * rapidez(), { inclinacao: p.inclinacao, gel: s.gelAtivo > 0, sede: s.agua < 25, freando: s.freio > 0, calor: CL.fatorEnergiaClima(cl), fator: s.eixos?.fatorGasto || 1 });
-    if (s.energia < (s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA) && !s.energiaAvisada) {
+    // Maestria Res: reduz o limiar de energia baixa em até 10 pp (ex.: avisa em 20% em vez de 30%)
+    const limiarEnergia = Math.max(5, (s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA) - (s.maestria?.reducaoLimiar || 0));
+    if (s.energia < limiarEnergia && !s.energiaAvisada) {
       s.energiaAvisada = true;
       aviso(s.geis ? '🔋 Energia baixa! Use um gel ⚡' : '🔋 Energia baixa! Pegue um gel ⚡', 'alerta', 1800);
     }
-    const alvo = R.velocidadeAlvo({ gel: s.gelAtivo > 0, inclinacao: p.inclinacao, naCalcada: Math.abs(s.d) > R.MEIA_RUA, energia: s.energia, pace: s.paceBase / s.fatorTenis, freando: s.freio > 0, energiaBaixa: s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA });
+    const alvo = R.velocidadeAlvo({ gel: s.gelAtivo > 0, inclinacao: p.inclinacao, naCalcada: Math.abs(s.d) > R.MEIA_RUA, energia: s.energia, pace: s.paceBase / s.fatorTenis, freando: s.freio > 0, energiaBaixa: limiarEnergia });
     s.v = R.aproximarVelocidade(s.v, alvo * CL.fatorVento(cl, s.ang) * R.fatorHidratacao(s.agua, s.semAgua || 0), dt); // vento; sem água vai perdendo força
     // curva fechada ou retorno à frente (ou ainda virando): tira o pé sozinho, mais rápido do que o soltar normal
     let fCurva = R.fatorCurva(Math.max(curvaEm(s.s), Math.abs(difAngulo(p.ang, s.ang))));
@@ -5008,19 +5011,28 @@ $('#btnStrava').addEventListener('click', () => Conta.irParaStrava().catch((e) =
 $('#btnStravaSair').addEventListener('click', async () => { try { await Conta.stravaDesconectar(); stravaConectado = false; mostrarStrava(); } catch (e) { aviso(e.message, 'alerta', 2500); } });
 // situação de hoje, já com a perda de forma de quem ficou parado
 // Recuperação (etapa 4): perde menos forma parado
-const fatorPerda = () => EX.efeitos(perfil).fatorPerda;
+// Maestria Rec: reduz a perda de forma em até 25% além do que o eixo já reduz
+const fatorPerda = () => Math.max(0, EX.efeitos(perfil).fatorPerda - MA.estadoMaestria(perfil).efeitos.reducaoPerda);
 const formaAtual = () => P.xpComDestreino(perfil.xp, perfil.ultimaCorrida, Date.now(), fatorPerda());
 const efeitosEixos = () => EX.efeitos(perfil, { xp: formaAtual().xp });
-// pace do nível com a Forma da semana (até 2% mais rápido para quem está ativo)
-function paceDoPerfil() { return Math.round(P.situacao(formaAtual().xp).pace * efeitosEixos().fatorPace); }
+// pace do nível com a Forma da semana (até 2% mais rápido para quem está ativo) + Maestria Ritmo (−1 s/km por ★)
+function paceDoPerfil() { return MA.paceComMaestria(Math.round(P.situacao(formaAtual().xp).pace * efeitosEixos().fatorPace), perfil); }
+// efeitos da Maestria de Res e Rec (aplicados sobre os efeitos de eixo existentes)
+const efeitosMaestria = () => MA.estadoMaestria(perfil).efeitos;
 
 function mostrarPerfil() {
   const forma = formaAtual(), st = P.situacao(forma.xp);
   $('#chipNivel').textContent = st.rotulo;
   $('#perfilPace').textContent = R.formatarPace(R.mps(paceDoPerfil()));
   $('#perfilBarra').style.width = `${Math.round(st.progresso * 100)}%`;
-  $('#perfilXP').textContent = st.completo ? 'Nível máximo!' : `${st.xpNoDegrau} / ${st.xpDoDegrau} XP`;
-  $('#perfilProximo').textContent = st.completo ? 'nível máximo' : `próximo nível ${R.formatarPace(R.mps(st.proximo?.pace || st.pace))}`;
+  const mae = MA.estadoMaestria(perfil);
+  const temMaestria = mae.temMaestria || st.completo;
+  $('#perfilXP').textContent = st.completo
+    ? (mae.temMaestria ? `Maestria ${MA.rotuloEstrelas(mae.ritmo.estrelas)} Ritmo` : 'Elite — Maestria desbloqueada!')
+    : `${st.xpNoDegrau} / ${st.xpDoDegrau} XP`;
+  $('#perfilProximo').textContent = st.completo
+    ? (mae.ritmo.estrelas < MA.NUM_ESTRELAS ? `próxima ★ Ritmo: ${(MA.LIMIAR[mae.ritmo.estrelas] - mae.ritmo.pontos).toLocaleString('pt-BR')} XP` : '★★★★★ Ritmo máximo!')
+    : `próximo nível ${R.formatarPace(R.mps(st.proximo?.pace || st.pace))}`;
   $('#perfilMoves').textContent = perfil.moves;
   const aviso = $('#perfilAviso');
   aviso.hidden = !(forma.dias > P.DIAS_SEM_PERDA - 1);
@@ -5231,8 +5243,15 @@ function mostrarEixos() {
   const el = $('#cartaoEixos');
   if (!el) return;
   const lista = EX.descrever(perfil, { xp: formaAtual().xp });
-  el.innerHTML = `<h3>📊 Sua evolução</h3>${lista.map((e) => `<div class="eixo eixo-${e.id}"><span class="nome">${e.nome}</span><b>${e.valor}</b>
-    ${e.nivel != null ? `<span class="barra"><i style="width:${Math.round(Math.min(1, e.nivel) * 100)}%"></i></span>` : ''}<small>${e.efeito}</small></div>`).join('')}`;
+  const mae = MA.estadoMaestria(perfil);
+  const maeMap = { ritmo: mae.ritmo, res: mae.res, rec: mae.rec };
+  el.innerHTML = `<h3>📊 Sua evolução</h3>${lista.map((e) => {
+    const m = maeMap[e.id];
+    const stars = m ? `<span class="maestria-stars" title="Maestria ${e.nome}: ${m.estrelas}/5 estrelas">${MA.rotuloEstrelas(m.estrelas)}</span>` : '';
+    const maeProg = m && m.estrelas < MA.NUM_ESTRELAS ? `<span class="barra maestria-barra"><i style="width:${Math.round(m.progresso * 100)}%" title="Progresso para próxima estrela"></i></span>` : '';
+    return `<div class="eixo eixo-${e.id}"><span class="nome">${e.nome}</span><b>${e.valor}</b>${stars}
+    ${e.nivel != null ? `<span class="barra"><i style="width:${Math.round(Math.min(1, e.nivel) * 100)}%"></i></span>` : ''}${maeProg}<small>${e.efeito}</small></div>`;
+  }).join('')}`;
 }
 
 // ─── MISSÕES, BAÚS E FOLGAS ────────────────────────────────────────────────────
