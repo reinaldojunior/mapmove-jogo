@@ -28,6 +28,7 @@ import { montarRuas, pinturaRuas, conesDosRetornos, eixoDaPista } from './ruasOS
 import * as PL from './pelotao.js';
 import * as LG from './ligas.js';
 import * as MA from './maestria.js';
+import * as RC from './recordes.js';
 import * as MD from './medalhas.js';
 import { gerarCartao } from './cartao.js';
 import * as FT from './fantasma.js';
@@ -3989,6 +3990,21 @@ $('#btnDesafiar').addEventListener('click', async () => {
   } catch (e) { aviso(`Não deu para criar o desafio: ${e.message}`, 'alerta', 2600); }
   b.disabled = false;
 });
+$('#btnDesafiarRecorde').addEventListener('click', async () => {
+  if (!prova) return;
+  const chvRec = RC.chave(PROVA_SLUG, prova.rotulo);
+  const rec = RC.lerRecorde(perfil, chvRec);
+  if (!rec?.fantasmaId) return;
+  const b = $('#btnDesafiarRecorde');
+  b.disabled = true; b.textContent = '🏅 Carregando…';
+  try {
+    const f = await Conta.lerFantasma(rec.fantasmaId);
+    if (!f) throw new Error('fantasma não encontrado');
+    desafio = { id: rec.fantasmaId, nome: 'Meu recorde', prova: f.prova, rotulo: f.rotulo, tempo: f.tempo_s, passo: f.passo_s, amostras: f.amostras };
+    abrirClima();
+  } catch (e) { aviso(`Não deu para carregar o recorde: ${e.message}`, 'alerta', 2600); }
+  b.disabled = false; b.textContent = '🏅 Desafiar meu recorde';
+});
 $('#btnCompartilhar').addEventListener('click', async () => {
   if (!ultimoResultado) return;
   const b = $('#btnCompartilhar'); b.disabled = true;
@@ -4046,11 +4062,45 @@ function terminar(titulo, concluiu = false) {
     ...(s.posicao ? [cel('Colocação', `${s.posicao.posicao}º de ${s.posicao.total}`)] : [])
   ].join('');
   let rec = '';
+  $('#btnDesafiarRecorde').hidden = true;
   if (prova) {
-    const chave = `mapmove-recorde-${PROVA_SLUG}-${prova.rotulo}${prova.ajustado ? '-ajustado' : ''}`;
-    const anterior = lerRecorde(chave);
-    if (concluiu && (!anterior || s.tempoReal < anterior)) { salvarRecorde(chave, s.tempoReal); rec = '🏅 Novo recorde neste percurso!'; }
-    else if (anterior) rec = `Seu recorde no ${prova.rotulo}: ${R.formatarTempo(anterior)}`;
+    // localStorage (compat com versões anteriores)
+    const chvLocal = `mapmove-recorde-${PROVA_SLUG}-${prova.rotulo}${prova.ajustado ? '-ajustado' : ''}`;
+    const antLocal = lerRecorde(chvLocal);
+    if (concluiu && (!antLocal || s.tempoReal < antLocal)) salvarRecorde(chvLocal, s.tempoReal);
+
+    if (!prova.ajustado) {
+      const chvRec = RC.chave(PROVA_SLUG, prova.rotulo);
+      if (concluiu) {
+        const res = RC.registrarResultado(perfil, chvRec, s.tempoReal, paceMedio || null);
+        salvarPerfil();
+        if (res.melhorou) {
+          const melhora = RC.formatarMelhora(res.diff_s);
+          rec = melhora ? `🏅 Novo recorde! ${melhora}` : '🏅 Primeiro recorde neste percurso!';
+          if (s.gravacao && usuario) {
+            (async () => {
+              try {
+                s.fantasmaSalvo ||= await Conta.salvarFantasma(usuario, { prova: PROVA_SLUG, rotulo: prova.rotulo, tempo: s.tempoReal, passo: s.gravacao.passo, amostras: s.gravacao.amostras });
+                RC.salvarFantasmaNoRecorde(perfil, chvRec, s.fantasmaSalvo);
+                salvarPerfil();
+                $('#btnDesafiarRecorde').hidden = false;
+              } catch { /* non-critical */ }
+            })();
+          }
+        } else {
+          const r = RC.lerRecorde(perfil, chvRec);
+          const faltou = res.diff_s > 0 ? ` · faltou ${R.formatarTempo(Math.round(res.diff_s))}` : '';
+          rec = r ? `Recorde: ${R.formatarTempo(r.tempo_s)}${faltou}` : '';
+          $('#btnDesafiarRecorde').hidden = !r?.fantasmaId;
+        }
+      } else {
+        const r = RC.lerRecorde(perfil, chvRec);
+        if (r) rec = `Recorde: ${R.formatarTempo(r.tempo_s)}`;
+        $('#btnDesafiarRecorde').hidden = !r?.fantasmaId;
+      }
+    } else {
+      if (antLocal) rec = `Recorde: ${R.formatarTempo(antLocal)}`;
+    }
   } else {
     const anterior = lerRecorde('mapmove-recorde') || 0;
     if (pontos > anterior) { salvarRecorde('mapmove-recorde', pontos); rec = '🏅 Novo recorde de pontos!'; }
@@ -5251,6 +5301,24 @@ function mostrarEixos() {
     const maeProg = m && m.estrelas < MA.NUM_ESTRELAS ? `<span class="barra maestria-barra"><i style="width:${Math.round(m.progresso * 100)}%" title="Progresso para próxima estrela"></i></span>` : '';
     return `<div class="eixo eixo-${e.id}"><span class="nome">${e.nome}</span><b>${e.valor}</b>${stars}
     ${e.nivel != null ? `<span class="barra"><i style="width:${Math.round(Math.min(1, e.nivel) * 100)}%"></i></span>` : ''}${maeProg}<small>${e.efeito}</small></div>`;
+  }).join('')}`;
+  mostrarRecordes();
+}
+
+function mostrarRecordes() {
+  const el = $('#cartaoRecordes');
+  if (!el) return;
+  const lista = RC.todosRecordes(perfil).filter((r) => r.chave !== 'treino');
+  if (!lista.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<h3>🏅 Recordes pessoais</h3>${lista.map((r) => {
+    const partes = r.chave.split('/');
+    const nomeProva = PROVAS.find((p) => p.slug === partes[0])?.curto || partes[0];
+    const rot = partes[1] || '';
+    const pace = r.pace_spm ? ` · ${R.formatarPace(1000 / r.pace_spm)}/km` : '';
+    const melhora = r.anterior ? RC.formatarMelhora(r.anterior.tempo_s - r.tempo_s) : null;
+    const tagMelhora = melhora ? ` <span class="recorde-melhora">${melhora}</span>` : '';
+    return `<div class="recorde-linha"><span class="recorde-nome">${nomeProva} ${rot}</span><b>${R.formatarTempo(r.tempo_s)}${pace}</b>${tagMelhora}<small>${r.data || ''} · ${r.corridas} corrida${r.corridas !== 1 ? 's' : ''}</small></div>`;
   }).join('')}`;
 }
 

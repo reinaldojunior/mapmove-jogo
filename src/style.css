@@ -1337,3 +1337,12 @@ kbd {
   100% { transform: scale(1); }
 }
 .maestria-stars.nova-estrela { animation: maestria-pulse 0.6s ease-out; }
+
+/* ── Recordes pessoais ────────────────────────────────────────────────── */
+.cartao.recordes { display: grid; gap: 6px; text-align: left; }
+.cartao.recordes h3 { margin: 0; }
+.recorde-linha { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.recorde-nome { font-weight: 800; font-size: 13px; opacity: 0.85; }
+.recorde-linha b { font-weight: 900; color: #ffd21f; font-size: 14px; white-space: nowrap; }
+.recorde-melhora { color: #2fc15a; font-size: 12px; font-weight: 700; }
+.recorde-linha small { grid-column: 1 / -1; font-size: 11px; opacity: 0.6; }
