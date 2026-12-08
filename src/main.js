@@ -29,6 +29,7 @@ import * as PL from './pelotao.js';
 import * as LG from './ligas.js';
 import * as MA from './maestria.js';
 import * as RC from './recordes.js';
+import * as DS from './desafios.js';
 import * as MD from './medalhas.js';
 import { gerarCartao } from './cartao.js';
 import * as FT from './fantasma.js';
@@ -3259,7 +3260,8 @@ function reiniciar(jaMontado = false) {
     agachado: 0, geis: 0, geisComprados: 0, gelAtivo: 0, giroPend: 0, parado: 0, voltar: false, fase: 0, agua: 100, pontos: 0,
     energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(), maestria: efeitosMaestria(),
     fatorTenis: 1, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
-    penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0
+    penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0,
+    posicaoPior: null
   });
   fundo.position.z = 0;
   controles.reset();
@@ -4061,7 +4063,7 @@ function terminar(titulo, concluiu = false) {
     cel('Água', `${Math.round(s.agua)}%`),
     ...(s.posicao ? [cel('Colocação', `${s.posicao.posicao}º de ${s.posicao.total}`)] : [])
   ].join('');
-  let rec = '';
+  let rec = '', queBrouRecorde = false;
   $('#btnDesafiarRecorde').hidden = true;
   if (prova) {
     // localStorage (compat com versões anteriores)
@@ -4075,6 +4077,7 @@ function terminar(titulo, concluiu = false) {
         const res = RC.registrarResultado(perfil, chvRec, s.tempoReal, paceMedio || null);
         salvarPerfil();
         if (res.melhorou) {
+          queBrouRecorde = true;
           const melhora = RC.formatarMelhora(res.diff_s);
           rec = melhora ? `🏅 Novo recorde! ${melhora}` : '🏅 Primeiro recorde neste percurso!';
           if (s.gravacao && usuario) {
@@ -4107,6 +4110,32 @@ function terminar(titulo, concluiu = false) {
     else rec = `Recorde do treino: ${anterior.toLocaleString('pt-BR')} pontos`;
   }
   $('#fimRecorde').textContent = rec;
+  // desafios de domínio
+  {
+    const ctxDesafio = {
+      prova: !!prova, concluiu,
+      tropecos: s.tropecos, penal: s.penal, agua: s.agua,
+      coposPegos: s.coposPegos, postos: postos.length, dist,
+      geis: s.geis, geral: s.resultado?.geral ?? null,
+      posicaoPior: s.posicaoPior ?? null,
+      desafioAtivo: s.desafioAtivo, tempoReal: s.tempoReal,
+      desafioTempo: desafio?.tempo ?? null,
+      quebrou_recorde: queBrouRecorde, pontos,
+      pelotao, pistaTotal: pista?.total,
+    };
+    const metIds = DS.verificar(ctxDesafio);
+    const novosDesafios = DS.registrar(perfil, metIds);
+    if (novosDesafios.length) {
+      DS.aplicarRecompensas(perfil, novosDesafios);
+      salvarPerfil();
+      for (const id of novosDesafios) {
+        const d = DS.porId(id);
+        if (d) linhasMot.push(`🏆 Desafio concluído: ${d.nome}! +${d.moves} Move$`);
+      }
+      mot.hidden = false;
+      mot.innerHTML = linhasMot.map((t) => `<span>${t}</span>`).join('');
+    }
+  }
   // dados para o cartão de compartilhar
   ultimoResultado = {
     titulo: concluiu ? (prova ? `${prova.rotulo} concluído!` : 'Treino concluído!') : titulo.replace(/[^\p{L}\p{N} !.,º°-]/gu, '').trim(),
@@ -4359,6 +4388,7 @@ function passo(dt) {
         if (marco) aviso(marco === 1 ? '🏆 Você assumiu a liderança!' : marco <= 3 ? `🥇 Zona de pódio: ${pos.posicao}º!` : `📈 Subiu para ${pos.posicao}º`, 'km', 1800);
       }
       s.posicao = pos;
+      if (pos.posicao > (s.posicaoPior ?? 1)) s.posicaoPior = pos.posicao;
       if (pos.ultrapassagens) s.pontos += 5 * pos.ultrapassagens;
       // esbarrão: perde um pouco de velocidade, sem penalidade
       for (const c of pelotao) {
@@ -5303,6 +5333,7 @@ function mostrarEixos() {
     ${e.nivel != null ? `<span class="barra"><i style="width:${Math.round(Math.min(1, e.nivel) * 100)}%"></i></span>` : ''}${maeProg}<small>${e.efeito}</small></div>`;
   }).join('')}`;
   mostrarRecordes();
+  mostrarDesafios();
 }
 
 function mostrarRecordes() {
@@ -5320,6 +5351,26 @@ function mostrarRecordes() {
     const tagMelhora = melhora ? ` <span class="recorde-melhora">${melhora}</span>` : '';
     return `<div class="recorde-linha"><span class="recorde-nome">${nomeProva} ${rot}</span><b>${R.formatarTempo(r.tempo_s)}${pace}</b>${tagMelhora}<small>${r.data || ''} · ${r.corridas} corrida${r.corridas !== 1 ? 's' : ''}</small></div>`;
   }).join('')}`;
+}
+
+function mostrarDesafios() {
+  const el = $('#cartaoDesafios');
+  if (!el) return;
+  const feitos = DS.concluidos(perfil);
+  if (!feitos.length) { el.hidden = true; return; }
+  el.hidden = false;
+  const porCat = {};
+  for (const id of feitos) {
+    const d = DS.porId(id);
+    if (!d) continue;
+    if (!porCat[d.categoria]) porCat[d.categoria] = [];
+    porCat[d.categoria].push(d);
+  }
+  el.innerHTML = `<h3>🏆 Desafios concluídos</h3>${Object.entries(porCat).map(([cat, lista]) =>
+    `<div class="desafio-categoria"><span class="desafio-cat-nome">${DS.CATEGORIAS[cat] || cat}</span>${lista.map((d) =>
+      `<div class="desafio-linha"><span class="desafio-nome">${d.nome}</span><small>${d.desc}</small><b>+${d.moves} Move$</b></div>`
+    ).join('')}</div>`
+  ).join('')}`;
 }
 
 // ─── MISSÕES, BAÚS E FOLGAS ────────────────────────────────────────────────────

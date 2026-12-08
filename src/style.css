@@ -1346,3 +1346,12 @@ kbd {
 .recorde-linha b { font-weight: 900; color: #ffd21f; font-size: 14px; white-space: nowrap; }
 .recorde-melhora { color: #2fc15a; font-size: 12px; font-weight: 700; }
 .recorde-linha small { grid-column: 1 / -1; font-size: 11px; opacity: 0.6; }
+/* ── Desafios de Domínio ──────────────────────────────────────────────── */
+.cartao.desafios { display: grid; gap: 10px; text-align: left; }
+.cartao.desafios h3 { margin: 0; }
+.desafio-categoria { display: grid; gap: 5px; }
+.desafio-cat-nome { font-size: 11px; font-weight: 800; text-transform: uppercase; opacity: 0.55; letter-spacing: .06em; }
+.desafio-linha { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.desafio-nome { font-weight: 800; font-size: 13px; }
+.desafio-linha small { grid-column: 1 / -1; font-size: 11px; opacity: 0.6; }
+.desafio-linha b { font-weight: 900; color: #ffd21f; font-size: 13px; white-space: nowrap; }
