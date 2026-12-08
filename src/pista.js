@@ -133,7 +133,7 @@ export function unificarAlturas(x, z, s, y0, raio = 14) {
 // de novo, com as rampas de 50 m de cada lado, é um "S" na reta: é o que acontecia na Estrada General Motors (21K de
 // Indaiatuba), com as duas pistas da avenida a ~12 m no GPS — ora colava, ora não, atravessando o canteiro.
 export function colarVoltas(x, z, s, op = {}) {
-  const minTrecho = op.minTrecho ?? 60, contraMediana = op.contraMediana ?? 11;
+  const minTrecho = op.minTrecho ?? 60, contraMediana = op.contraMediana ?? 11, contraSeparadas = op.contraSeparadas ?? 8.75;
   const x0 = Float64Array.from(x), z0 = Float64Array.from(z);
   const r = colarUmaVez(x, z, s, op, null);
   if (!(minTrecho > 0)) return r.dup;
@@ -142,6 +142,7 @@ export function colarVoltas(x, z, s, op = {}) {
   // colado que faz o eixo andar para trás (foi além do ponto em que esta passagem se separa da anterior, ex.: 2ª volta
   // seguindo reto ao lado do retorno da 1ª): não cola, a rampa leva até ali sem "grampo"
   for (const i of r.recua) for (let k = Math.max(0, i - 1); k <= Math.min(n - 1, i + 2); k++) if (r.cola[k]) { proibido[k] = 1; algum = true; }
+  const trechos = [];
   for (let i = 0; i < n;) {
     if (!r.cola[i]) { i++; continue; }
     let j = i; while (j + 1 < n && r.cola[j + 1]) j++;
@@ -153,8 +154,24 @@ export function colarVoltas(x, z, s, op = {}) {
     const ops = [], ds = [];
     for (let k = i; k <= j; k++) if (r.alvo[k]) { ops.push(r.alvo[k].oposto); ds.push(r.alvo[k].d); }
     ds.sort((a, b) => a - b);
-    if (ops.filter(Boolean).length * 2 > ops.length && ds.length && ds[ds.length >> 1] > contraMediana) { for (let k = i; k <= j; k++) proibido[k] = 1; algum = true; }
+    const contra = ops.filter(Boolean).length * 2 > ops.length;
+    if (contra && ds.length && ds[ds.length >> 1] > contraMediana) { for (let k = i; k <= j; k++) proibido[k] = 1; algum = true; }
+    // sentido contrário com as duas passagens sempre afastadas (90% dos pontos a mais de `contraSeparadas`): as duas
+    // ruas de 8 m cabem lado a lado, com canteiro no meio — avenida de duas pistas, uma para cada perna (Rua Martinho
+    // Lutero, Indaiatuba: 8,8–9,5 m; em Sorocaba, onde as pernas chegam mais perto e colar é o certo, no máximo 8,5 m)
+    else if (contra && ds.length) trechos.push({ i, j, separada: ds[Math.floor(ds.length * 0.1)] >= contraSeparadas });
     i = j + 1;
+  }
+  // trechos seguidos (a menos de 200 m um do outro) vão juntos: se a maior parte é de pernas separadas, nenhum cola
+  // (um pedaço curto colado no meio de uma avenida de duas pistas a deixava em pedaços, com "curvinhas" nas emendas)
+  for (let a = 0; a < trechos.length;) {
+    let b = a; while (b + 1 < trechos.length && s[trechos[b + 1].i] - s[trechos[b].j] < 200) b++;
+    const g = trechos.slice(a, b + 1), L = (t) => s[t.j] - s[t.i];
+    if (g.filter((t) => t.separada).reduce((m, t) => m + L(t), 0) * 3 >= g.reduce((m, t) => m + L(t), 0) * 2) {
+      for (const t of g) for (let k = t.i; k <= t.j; k++) proibido[k] = 1;
+      algum = true;
+    }
+    a = b + 1;
   }
   if (!algum) return r.dup;
   x.set ? x.set(x0) : x0.forEach((v, i) => { x[i] = v; });
@@ -628,6 +645,34 @@ export class PistaReal {
     return { s: melhor.s, d: melhor.d };
   }
 
+  // projeção do corredor a cada quadro: o mínimo LOCAL da distância a partir do s atual (desce pela pista para a frente
+  // e para trás enquanto a distância diminui), não o mínimo da janela inteira. Perto da ponta de um retorno (ida e volta
+  // a 4–12 m) o ponto mais perto trocava de perna de uma vez quando o corredor passava do meio entre elas (salto de
+  // 5–25 m no s); aqui o s segue na perna em que está e dá a volta pela ponta junto com o corredor
+  projetarCorrendo(px, pz, sDica = 0, andou = 0, { atras = this.janelaAtras, frente = this.janelaFrente, tol = 0.02 } = {}) {
+    const i0 = this.indice(Math.max(0, sDica - atras)), i1 = Math.min(this.s.length - 2, this.indice(sDica + frente) + 1);
+    const pe = (i) => {
+      const ax = this.x[i], az = this.z[i], dx = this.x[i + 1] - ax, dz = this.z[i + 1] - az;
+      const l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
+      const qx = ax + dx * t, qz = az + dz * t, [rx, rz] = direita(anguloDe(dx, dz));
+      return { dist: Math.hypot(px - qx, pz - qz), s: this.s[i] + (this.s[i + 1] - this.s[i]) * t, d: (px - qx) * rx + (pz - qz) * rz };
+    };
+    const k = Math.max(i0, Math.min(i1, this.indice(sDica)));
+    let f = k, pf = pe(k);
+    while (f < i1) { const q = pe(f + 1); if (q.dist > pf.dist + tol) break; f++; pf = q; }
+    let b = k, pb = pe(k);
+    while (b > i0) { const q = pe(b - 1); if (q.dist > pb.dist + tol) break; b--; pb = q; }
+    const m = pb.dist < pf.dist - tol ? pb : pf;
+    // se o ponto mais perto da janela está mais à frente (o corredor cortou a ponta de um retorno colado, ou já passou
+    // do meio entre as pernas), o s vai até ele andando um pouco mais rápido que o corredor (fator 1,25), sem salto
+    const g = this.projetar(px, pz, sDica);
+    if (g.s > m.s && andou > 0) {
+      const s = Math.min(g.s, Math.max(m.s, sDica + 1.25 * andou));
+      if (s > m.s) return { s, d: s >= g.s ? g.d : m.d };
+    }
+    return { s: m.s, d: m.d };
+  }
+
   // posição de um ponto lat/lng qualquer no percurso (busca no percurso inteiro)
   localizar(lat, lng) {
     const { x, z } = this.paraLocal(lat, lng);
@@ -700,4 +745,5 @@ export class PistaReta {
   constructor() { this.total = Infinity; this.subidaM = 0; }
   em(s) { return { x: 0, z: -s, y: 0, ang: 0, inclinacao: 0 }; }
   projetar(px, pz) { return { s: -pz, d: px }; }
+  projetarCorrendo(px, pz) { return this.projetar(px, pz); }
 }

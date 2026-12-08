@@ -191,6 +191,41 @@ Personagens sempre anônimos (nada de rosto de pessoa real) e sem marcas.
   10,4–10,7 m, igual a Sorocaba: não dá para separar pela distância), com curvinhas de ~9° nas pontas; 10K e 21K de
   produção ainda com pontos isolados sem chão nos retornos (já existiam).
 
+### 21K de Indaiatuba: 3ª rodada (06/12/2026)
+
+- **Projeção do corredor sem trocar de perna** (`projetarCorrendo` em `src/pista.js`, laço do jogo em `src/main.js`
+  e `simular` em `scripts/percurso/comparar-pistas.mjs`): o `s` segue o mínimo LOCAL da distância a partir do `s`
+  atual (desce pela pista para a frente e para trás enquanto a distância diminui), em vez do ponto mais perto da janela
+  inteira. Se o mais perto da janela está mais à frente (cortou a ponta de um retorno colado), o `s` vai até ele
+  andando 1,25 × o que o corredor andou, sem salto. `avancoMax` (2 ×) fica só de rede de segurança. Simulação
+  (`comparar-pistas.mjs`): todas as provas chegam, 0 recuos, salto máx 0,32 m; atraso máx 4,6–8,2 m (nos retornos
+  colados de Sorocaba, km 19,45–19,50, onde as duas pernas estão a 0,4 m).
+- **Buracos na fita de produção** (21K: km 2,68, 3,17, 5,56–5,58, 8,00, 8,48, 10,87, 13,2–13,8, 14,13; 10K: 3,50–4,44;
+  Sorocaba e Mirim também): ponta de retorno em V (o lado de dentro do leque fica no eixo), esquina onde o percurso
+  sai de um trecho repetido, emenda da chegada com a largada. `buracosDaRua` (`src/faixas.js`) testa o eixo a cada
+  0,5 m (de -3,7 a +3,7 m) contra as mesmas faixas da rua (`planoFita`) e `remendosDaRua` (`src/main.js`) põe um
+  quadrado de asfalto 1 cm abaixo da fita em cada ponto sem rua. Medido sem navegador (pontos a ±3 m do eixo sem
+  asfalto): Indaiatuba 21K 21 → 0, 10K 11 → 0, Sorocaba 21K 53 → 2, 42K 128 → 2. Custo: ~0,25 s na montagem do 42K.
+- **Rua Martinho Lutero na produção** (21K km 13,2–14,1; 10K km 3,5–4,4): cada perna fica na sua pista da avenida.
+  A distância típica não separa de Sorocaba; o critério novo é a separação constante: trecho em sentido contrário com
+  90% dos pontos a ≥ 8,75 m (`contraSeparadas`; as duas ruas de 8 m cabem lado a lado) não cola, e trechos seguidos
+  (< 200 m) vão juntos quando a maior parte (2/3 do comprimento) é assim. Martinho Lutero: 8,8–9,5 m; Sorocaba: no
+  máximo 8,5 m — colado continua 5125 m no 21K e 25645 m no 42K, igual. Indaiatuba 21K: colado 5975 → 5285 m;
+  10K 710 → 0 m. Mirim e Vikings: eixo idêntico (diferença 0,00 m).
+- **Cruzamentos do desenho novo (teste) em triângulos de até 3 m** (`dividirTriangulos` em `src/ruasOSM.js`): com o
+  relevo, um triângulo de 15 m ligando três alturas do percurso ficava até 0,2 m acima do asfalto em volta (km 12,12 e
+  13,54). Com isso as zonas de fita dos km 3,05, 12,11 e 13,41 deixaram de ser necessárias (fita 2,2% → 1,9% no 21K).
+  Pedaço de cruzamento longe de qualquer rua (centro a mais de meia largura + 3,5 m do eixo de um ramo e fora do
+  corredor) não é desenhado.
+- **piloto3 no navegador (lag = projeção da janela − s)**: praticamente igual ao de antes — Sorocaba 21K teste 24,7 → 24,9 m
+  (longeDoS 12 → 5, máx 5,66 → 4,9 m), 42K 20,8 → 20,9 m, Indaiatuba 21K teste 6,55 → 6,57 m, produção 8,31 → 8,52 m.
+  No retorno-gancho de Sorocaba (km 19,49) as duas pernas estão a 0,4 m: o "ponto mais perto" é ambíguo e o lag
+  medido continua. Sem buracos no chão da produção: 21K 41 → 6 pontos, 10K 26 → 2, Mirim 17 → 0, Vikings 25 → 13.
+  Curvinhas na produção: 21K 25 → 21 (Martinho Lutero 5 → 1), 10K 7 → 3.
+- **Pendente**: lag no gancho de Sorocaba (precisa decidir pela direção do corredor); pedaços de cruzamento ainda
+  saindo da rua no km 12,12 (teste); degrau da fita numa esquina íngreme
+  (km 2,40, 7% de rampa); as 2 frestas de 1 ponto que sobram em Sorocaba.
+
 ## Projeto de percursos (arquitetura híbrida GPS + grafo OSM)
 
 Aprovado em 25/11/2026 (alternativa C). **Etapa 1 feita** (fundação, sem mudar o jogo): grafo OSM exportado
