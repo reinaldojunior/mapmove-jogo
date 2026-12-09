@@ -981,6 +981,15 @@ kbd {
 .mapa-prova canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .mapa-prova .selo-real { position: absolute; left: 8px; top: 8px; display: flex; align-items: center; gap: 4px; padding: 1px 9px 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(6, 20, 64, 0.8); border: 1.5px solid rgba(255, 255, 255, 0.3); }
 .mapa-prova .selo-real svg { width: 13px; height: 13px; }
+/* dificuldade da prova: selo no mapa e pontinho na aba */
+.mapa-prova .dif-prova { position: absolute; right: 8px; top: 8px; }
+.selo-dif { display: inline-flex; align-items: center; gap: 5px; padding: 1px 9px 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 800; background: rgba(6, 20, 64, 0.8); border: 1.5px solid var(--cor-dif); color: #fff; }
+.selo-dif .barras { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+.selo-dif .barras b { width: 3px; border-radius: 1px; background: rgba(255, 255, 255, 0.28); }
+.selo-dif .barras b:nth-child(1) { height: 5px; } .selo-dif .barras b:nth-child(2) { height: 8px; } .selo-dif .barras b:nth-child(3) { height: 11px; }
+.selo-dif .barras b.on { background: var(--cor-dif); }
+.dif-facil { --cor-dif: #2fc15a; } .dif-media { --cor-dif: #ffd21f; } .dif-dificil { --cor-dif: #ff4d4d; }
+.ponto-dif { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--cor-dif, transparent); vertical-align: 1px; box-shadow: 0 0 0 1.5px rgba(6, 20, 64, 0.6); }
 .mapa-prova .legenda { position: absolute; right: 8px; bottom: 6px; display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; opacity: 0.85; }
 .mapa-prova .legenda i { display: inline-block; width: 9px; height: 9px; }
 .mapa-prova .legenda .bola { border-radius: 50%; background: #2fc15a; border: 1.5px solid #fff; }

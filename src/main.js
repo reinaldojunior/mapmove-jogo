@@ -49,9 +49,12 @@ const SUPABASE_URL = 'https://ssfsxdmzbubvygctdjgf.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
 // provas do jogo: percurso vem do Portal (Supabase) e o entorno de public/osm/<slug>.json.
 // O nome mostrado é genérico (sem o nome oficial do evento, para não usar a marca dos organizadores).
+// dificuldade: selo na escolha da prova (só informação; não muda nada na corrida)
+const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média', n: 2 }, dificil: { nome: 'Difícil', n: 3 } };
 const PROVAS = [
-  { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba' },
+  { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media' }, // retornos e subidas
   { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
+    dificuldade: 'facil', // plano, sem carros e sem retorno
     // prova dentro do parque (caminhos do parque, represa de captação): sem carros e sem pintura de rua
     // o 10K são duas voltas do circuito do 5K (o GPX de 10K do Portal veio errado: outro começo e o fim cortado)
     voltas: { '10K': ['5K', 2] },
@@ -62,8 +65,9 @@ const PROVAS = [
   // a rua ficava em barrancos e com placas flutuando). A subida/descida continua valendo no jogo e no HUD.
   // dentro do autódromo de Piracicaba (Esporte Clube Piracicabano de Automobilismo): volta na pista grande, trecho no
   // kartódromo e outra volta na pista grande; as voltas passam pelo mesmo asfalto (relevo plano, como no parque)
-  { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, nome: 'Vikings Run', curto: 'Vikings Run' },
-  { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K' }
+  { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, nome: 'Vikings Run', curto: 'Vikings Run',
+    dificuldade: 'dificil' }, // curvas fechadas e meias-voltas do autódromo e do kartódromo
+  { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)
 const MODO_PERCURSO = modoPercurso();
@@ -3482,8 +3486,8 @@ const staffs = [];
 const CONES_MAX = 60;
 let conesCurva = null, conesChave = '';
 function desenharStaffs(dt) {
-  if (!staffs.length && !prova?.ajustado) return;
-  const s = estado.s, curvas = prova?.ajustado ? curvasDaPista().filter((c) => c.s > s - 25 && c.s < s + 230).slice(0, 2) : [];
+  if (!staffs.length && !curvasGuiadas()) return;
+  const s = estado.s, curvas = curvasGuiadas() ? curvasDaPista().filter((c) => c.s > s - 25 && c.s < s + 230).slice(0, 2) : [];
   const perto = curvas.flatMap((c) => c.staffs);
   while (staffs.length < perto.length) staffs.push(criarStaff());
   const t = relogio.elapsedTime, y0 = prova?.ruasOSM ? ACIMA_RUA : 0;
@@ -3564,8 +3568,8 @@ function desenharMinimapa() {
     for (let a = 0; a < 4; a++) for (let c = 0; c < 4; c++) if ((a + c) % 2 === 0) g.fillRect(x - 13 + a * 6.5, y - 13 + c * 6.5, 6.5, 6.5);
     g.strokeStyle = '#061440'; g.lineWidth = 3; g.strokeRect(x - 13, y - 13, 26, 26);
   }
-  // percurso ajustado (teste): marca da próxima curva forte
-  const curva = prova.ajustado ? proximaCurva(s) : null;
+  // curvas guiadas (percurso ajustado e autódromo): marca da próxima curva forte
+  const curva = curvasGuiadas() ? proximaCurva(s) : null;
   if (curva && curva.d > 0) {
     const [x, y] = tela(emEst(curva.s));
     g.beginPath(); g.arc(x, y, 15, 0, Math.PI * 2); g.fillStyle = '#ffd21f'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#061440'; g.stroke();
@@ -4506,6 +4510,11 @@ const RAPIDO_AJUSTADO = 1;
 const rapidez = () => (prova?.ajustado ? RAPIDO_AJUSTADO : 1);
 const escalaTempo = () => R.ESCALA_TEMPO * rapidez();
 const RETORNO_AUTO = 1.75;
+// curvas guiadas: curva automática nos retornos e curvas muito fechadas (> ~100°), cones e staffs na curva, marca no
+// minimapa e nada de obstáculo em volta. No percurso ajustado (teste) e no autódromo (Vikings Run: o traçado do Portal
+// tem meias-voltas de raio < 4 m que não dá para fazer no dedo)
+function curvasGuiadas() { return !!(prova?.ajustado || prova?.autodromo); }
+const RAIO_AUTO = 3; // m: raio máximo da curva automática, em qualquer velocidade
 const FREIO_RETORNO_AUTO = 0.85; // na curva automática mantém 85% da velocidade (a curva normal desce até 50%) // rad (~100°): acima disso, no percurso ajustado, a curva é automática
 const GIRO_POR_TOQUE = 0.22;
 
@@ -4555,9 +4564,9 @@ function passo(dt) {
       const dif = difAngulo(p.ang, s.ang);
       if (Math.abs(dif) < 0.35) s.ang += dif * Math.min(1, 2.5 * ader * dt);
     }
-    // percurso ajustado (teste): retorno ou curva muito fechada (> ~100°) vira sozinho, seguindo a rua; o jogador
-    // ainda desvia para os lados (com comando dele, a curva automática espera)
-    if (prova?.ajustado) {
+    // curvas guiadas (percurso ajustado e autódromo): retorno ou curva muito fechada (> ~100°) vira sozinho, seguindo a
+    // rua; o jogador ainda desvia para os lados (com comando dele, a curva automática espera)
+    if (curvasGuiadas()) {
       const c = curvaEm(s.s), difR = Math.abs(difAngulo(p.ang, s.ang));
       if (c > RETORNO_AUTO) s.retornoAuto = true;
       else if (s.retornoAuto && c < 1.2 && difR < 0.2) s.retornoAuto = false;
@@ -4565,7 +4574,9 @@ function passo(dt) {
         // segue o rumo da pista no ponto em que está (sem mirar à frente: num retorno estreito isso cortaria a ponta),
         // corrigindo devagar só se estiver a mais de 1,5 m do meio
         const d = s.d || 0, alvoAng = p.ang - Math.atan(0.3 * (d - Math.max(-1.5, Math.min(1.5, d))));
-        const da = difAngulo(alvoAng, s.ang), max = GIRO_RAD_S * 2.5 * ader * dt;
+        // rapidez do giro: no mínimo a de sempre e, correndo rápido, o bastante para a volta caber em ~3 m de raio (no
+        // autódromo há meias-voltas de raio < 4 m; com o giro fixo, um sub-elite abria até a beira e levava penalidade)
+        const da = difAngulo(alvoAng, s.ang), max = Math.max(GIRO_RAD_S * 2.5 * ader, (s.v * escalaTempo()) / RAIO_AUTO) * dt;
         s.ang += Math.max(-max, Math.min(max, da));
         if (!s.retornoAvisado) { s.retornoAvisado = true; aviso('↩️ Curva automática!', 'km', 1400); }
       }
@@ -4590,10 +4601,10 @@ function passo(dt) {
     s.v = R.aproximarVelocidade(s.v, alvo * CL.fatorVento(cl, s.ang) * R.fatorHidratacao(s.agua, s.semAgua || 0), dt); // vento; sem água vai perdendo força
     // curva fechada ou retorno à frente (ou ainda virando): tira o pé sozinho, mais rápido do que o soltar normal
     let fCurva = R.fatorCurva(Math.max(curvaEm(s.s), Math.abs(difAngulo(p.ang, s.ang))));
-    // percurso ajustado: na curva automática (retorno) quase não freia
-    if (prova?.ajustado && (s.retornoAuto || curvaEm(s.s) > RETORNO_AUTO)) fCurva = Math.max(fCurva, FREIO_RETORNO_AUTO);
+    // curvas guiadas: na curva automática (retorno) quase não freia
+    if (curvasGuiadas() && (s.retornoAuto || curvaEm(s.s) > RETORNO_AUTO)) fCurva = Math.max(fCurva, FREIO_RETORNO_AUTO);
     if (s.v > alvo * fCurva) s.v = Math.max(alvo * fCurva, s.v - R.CURVA.freio * dt);
-    if (fCurva < 0.8 && !s.curvaAvisada && !(prova?.ajustado && (s.retornoAuto || s.contaRetorno))) { s.curvaAvisada = true; aviso('↪️ Curva fechada: tirando o pé', '', 900); }
+    if (fCurva < 0.8 && !s.curvaAvisada && !(curvasGuiadas() && (s.retornoAuto || s.contaRetorno))) { s.curvaAvisada = true; aviso('↪️ Curva fechada: tirando o pé', '', 900); }
     if (fCurva > 0.97) s.curvaAvisada = false;
     const W = s.v * escalaTempo();
     const [fx, fz] = frente(s.ang);
@@ -4659,7 +4670,7 @@ function passo(dt) {
     const longeDeTravessa = !travessas.some((t) => Math.abs(t.s - s.proximoSpawn) < 14 + (t.vao || 0) / 2);
     // modo novo: nada de cone/obstáculo perto das curvas com staff e cones fechando a rua (os dois cones laranja
     // juntos confundiam qual era o caminho); de 70 m antes a 40 m depois da curva, só a sinalização
-    const longeDeCurva = !prova?.ajustado || !curvasDaPista().some((c) => s.proximoSpawn > c.s - 70 - 30 && s.proximoSpawn < c.s + 40);
+    const longeDeCurva = !curvasGuiadas() || !curvasDaPista().some((c) => s.proximoSpawn > c.s - 70 - 30 && s.proximoSpawn < c.s + 40);
     let extra = 0;
     if (dentro && livre(s.proximoSpawn, 40) && longeDeTravessa && longeDeCurva) extra = gerarPadrao(s.proximoSpawn, nivel);
     s.proximoSpawn += extra + aleat(75, 120) - nivel * 15;
@@ -4891,15 +4902,22 @@ function loop() {
 
 // escolha em dois passos: cidade e, embaixo, as provas daquela cidade
 let cidadeEscolhida = null;
+// selo de dificuldade: três barrinhas, acesas conforme o nível
+function seloDificuldade(dif, classe = '') {
+  const d = DIFICULDADES[dif];
+  if (!d) return '';
+  return `<span class="selo-dif dif-${dif} ${classe}" title="Dificuldade: ${d.nome}"><i class="barras">${[1, 2, 3].map((k) => `<b class="${k <= d.n ? 'on' : ''}"></b>`).join('')}</i>${d.nome}</span>`;
+}
 function mostrarAbasProvas() {
   const box = $('#provasAbas');
   const atual = PROVAS.find((p) => p.slug === PROVA_SLUG);
+  $('#provaDif').innerHTML = seloDificuldade(atual.dificuldade);
   cidadeEscolhida ||= atual.cidade;
   const cidades = [...new Set(PROVAS.map((p) => p.cidade))];
   const daCidade = PROVAS.filter((p) => p.cidade === cidadeEscolhida);
   // cidades num seletor segmentado; a fila de provas só aparece quando a cidade tem mais de uma
   box.innerHTML = `<div class="seg-cidades">${cidades.map((c) => `<button data-cidade="${c}" class="${c === cidadeEscolhida ? 'ativa' : ''}"><svg><use href="#i-pino-simples"/></svg>${c}</button>`).join('')}</div>
-    ${daCidade.length > 1 ? `<div class="linha-abas">${daCidade.map((p) => `<button data-slug="${p.slug}" class="${p.slug === PROVA_SLUG ? 'ativa' : ''}">${p.curto}</button>`).join('')}</div>` : ''}`;
+    ${daCidade.length > 1 ? `<div class="linha-abas">${daCidade.map((p) => `<button data-slug="${p.slug}" class="${p.slug === PROVA_SLUG ? 'ativa' : ''}">${p.curto}<i class="ponto-dif dif-${p.dificuldade}" title="${DIFICULDADES[p.dificuldade]?.nome || ''}"></i></button>`).join('')}</div>` : ''}`;
   for (const b of box.querySelectorAll('button[data-cidade]')) b.addEventListener('click', () => {
     if (b.dataset.cidade === cidadeEscolhida) return;
     cidadeEscolhida = b.dataset.cidade;
