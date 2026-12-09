@@ -8,7 +8,7 @@ test('pódio dá medalha e Move$ (distância longa vale mais); fora do pódio n�
   assert.equal(r.perfil.moves, 120);
   r = M.registrarMedalha(r.perfil, '21K', 3);
   assert.equal(r.perfil.moves, 120 + 75);
-  assert.deepEqual(M.estoque(r.perfil), { ouro: 1, prata: 0, bronze: 1 });
+  assert.deepEqual(M.estoque(r.perfil), { ouro: 1, prata: 0, bronze: 1, maestria: 0 });
   assert.equal(M.registrarMedalha(r.perfil, '6K', 4).tipo, null);
 });
 
@@ -32,4 +32,34 @@ test('troca 5 medalhas iguais por Move$', () => {
   assert.equal(r.perfil.moves, antes + M.TROCA.prata);
   assert.equal(M.estoque(r.perfil).prata, 1);
   assert.equal(M.trocarMedalhas(r.perfil, 'prata').erro, 'faltam');
+});
+
+test('maestria: 1º lugar com temMaestria=true dá tipo maestria e Move$ corretos', () => {
+  const r = M.registrarMedalha({ moves: 0 }, '10K', 1, { temMaestria: true });
+  assert.equal(r.tipo, 'maestria');
+  assert.equal(r.perfil.moves, Math.round(100 * M.multDistancia('10K'))); // 150
+  assert.ok(r.linhas[0].includes('maestria'));
+});
+
+test('maestria: posicao=1 sem flag ainda dá ouro; posicao=2 com flag dá prata', () => {
+  assert.equal(M.registrarMedalha({ moves: 0 }, '6K', 1).tipo, 'ouro');
+  assert.equal(M.registrarMedalha({ moves: 0 }, '6K', 1, { temMaestria: false }).tipo, 'ouro');
+  assert.equal(M.registrarMedalha({ moves: 0 }, '6K', 2, { temMaestria: true }).tipo, 'prata');
+});
+
+test('estoque inclui chave maestria; TROCA.maestria definido', () => {
+  const p = M.registrarMedalha({ moves: 0 }, '21K', 1, { temMaestria: true }).perfil;
+  const est = M.estoque(p);
+  assert.ok('maestria' in est);
+  assert.equal(est.maestria, 1);
+  assert.equal(est.ouro, 0);
+  assert.ok(typeof M.TROCA.maestria === 'number');
+});
+
+test('troca 5 medalhas maestria por Move$', () => {
+  let p = { moves: 0 };
+  for (let i = 0; i < 6; i++) p = M.registrarMedalha(p, '6K', 1, { temMaestria: true }).perfil;
+  const r = M.trocarMedalhas(p, 'maestria');
+  assert.equal(M.estoque(r.perfil).maestria, 1);
+  assert.equal(r.perfil.moves - p.moves, M.TROCA.maestria);
 });

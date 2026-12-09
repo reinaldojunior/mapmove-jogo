@@ -1,13 +1,13 @@
 // Medalhas de pódio (1º ouro, 2º prata, 3º bronze) por distância, prêmios na hora, marcos a cada 5 medalhas
 // e troca de medalhas por Move$. Funções puras (testadas em test/medalhas.test.js).
 
-export const TIPOS = ['ouro', 'prata', 'bronze'];
-export const EMOJI = { ouro: '🥇', prata: '🥈', bronze: '🥉' };
+export const TIPOS = ['ouro', 'prata', 'bronze', 'maestria'];
+export const EMOJI = { ouro: '🥇', prata: '🥈', bronze: '🥉', maestria: '🌟' };
 
 // distâncias mais longas valem mais (qualquer distância nova entra pelos km do rótulo)
 export const multDistancia = (rotulo) => ({ '6K': 1, '10K': 1.5, '21K': 2.5, '42K': 4 }[rotulo] ?? Math.max(1, (parseFloat(rotulo) || 5) / 6));
-const MOVES_MEDALHA = { ouro: 80, prata: 50, bronze: 30 };
-export const TROCA = { bronze: 200, prata: 350, ouro: 600 }; // Move$ por 5 medalhas iguais
+const MOVES_MEDALHA = { ouro: 80, prata: 50, bronze: 30, maestria: 100 };
+export const TROCA = { bronze: 200, prata: 350, ouro: 600, maestria: 900 }; // Move$ por 5 medalhas iguais
 export const KIT = { gel: 3, isotonico: 1 };
 // itens exclusivos da coleção: total de medalhas já ganhas → item
 export const ITENS_COLECAO = { 10: 'viseira-dourada', 20: 'oculos-dourado' };
@@ -17,16 +17,17 @@ const somar = (c, kit) => { const n = { ...c }; for (const [k, v] of Object.entr
 
 // quantas medalhas de cada tipo o jogador tem agora (todas as distâncias)
 export function estoque(perfil) {
-  const p = base(perfil), t = { ouro: 0, prata: 0, bronze: 0 };
+  const p = base(perfil), t = { ouro: 0, prata: 0, bronze: 0, maestria: 0 };
   for (const d of Object.values(p.medalhas)) for (const k of TIPOS) t[k] += d[k] || 0;
   return t;
 }
 
 // terminou a prova em `posicao`: dá a medalha (se pódio), o prêmio dela e os dos marcos alcançados
-export function registrarMedalha(perfil, rotulo, posicao) {
+// temMaestria: true quando o jogador tem pelo menos ★ em algum eixo e ganhou o 1º lugar → medalha Maestria
+export function registrarMedalha(perfil, rotulo, posicao, { temMaestria = false } = {}) {
   const p = base(perfil);
   if (posicao > 3) return { perfil: p, linhas: [], tipo: null };
-  const tipo = TIPOS[posicao - 1], linhas = [];
+  const tipo = posicao === 1 && temMaestria ? 'maestria' : TIPOS[posicao - 1], linhas = [];
   const doTipo = { ...(p.medalhas[rotulo] || {}) };
   doTipo[tipo] = (doTipo[tipo] || 0) + 1;
   const ganhas = p.medalhasGanhas + 1, naDist = (p.medalhasPorDistancia[rotulo] || 0) + 1;
