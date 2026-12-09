@@ -1289,7 +1289,12 @@ function ondeTufo(s, d) {
 }
 function montarTufos() { tufos.montar(TUFOS_POR_NIVEL[nivel] || 0, estado?.s || 0, ondeTufo); }
 
+function descartarGrupo(grupo) {
+  grupo.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+}
+
 function construirVisual() {
+  descartarGrupo(visual);
   scene.remove(visual);
   visual = new THREE.Group();
   // amostras a cada 4 m (sem o pedaço extra depois da chegada num circuito, que caía em cima da largada)
@@ -1502,7 +1507,7 @@ function posicionarCenario(item, s) {
 }
 
 function construirCenario() {
-  for (const it of cenario) scene.remove(it.obj);
+  for (const it of cenario) { descartarGrupo(it.obj); scene.remove(it.obj); }
   cenario = [];
   MOLDES.forEach((m, k) => {
     if (prova?.autodromo ? m.foraDoAutodromo : m.autodromo) return; // pneus e eucaliptos só no autódromo
@@ -2310,6 +2315,7 @@ function colocarPedalinhos() {
 }
 
 function construirOSM() {
+  descartarGrupo(grupoOSM);
   scene.remove(grupoOSM);
   grupoOSM = new THREE.Group();
   chunksArvores = []; pedalinhos = [];
