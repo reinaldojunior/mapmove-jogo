@@ -48,6 +48,35 @@ test('participouHoje / registrarParticipacao', () => {
   assert.equal(D.participouHoje(p1, SEGUNDA_07_12_2026), false);
 });
 
+const climasFixture = [
+  { id: 'sol',    peso: 3, temp: 24, umidade: 55, chuva: 0, vento: 2, nuvens: 0.35 },
+  { id: 'chuva',  peso: 2, temp: 19, umidade: 95, chuva: 1, vento: 4, nuvens: 0.95 },
+  { id: 'frio',   peso: 1, temp: 12, umidade: 60, chuva: 0, vento: 3, nuvens: 0.4  },
+];
+
+test('climaDeHoje: determinístico para a mesma data', () => {
+  const c1 = D.climaDeHoje(climasFixture, QUARTA_09_12_2026);
+  const c2 = D.climaDeHoje(climasFixture, QUARTA_09_12_2026);
+  assert.equal(c1.id, c2.id);
+  assert.equal(c1.temp, c2.temp);
+  assert.ok(typeof c1.ventoDe === 'number');
+});
+
+test('climaDeHoje: dias diferentes produzem climas possivelmente diferentes', () => {
+  const c1 = D.climaDeHoje(climasFixture, SEGUNDA_07_12_2026);
+  const c2 = D.climaDeHoje(climasFixture, DOMINGO_13_12_2026);
+  // sementes diferentes: ao menos uma propriedade muda (id, temp ou ventoDe)
+  assert.ok(c1.id !== c2.id || c1.temp !== c2.temp || Math.abs(c1.ventoDe - c2.ventoDe) > 0.001);
+});
+
+test('climaDeHoje: resultado sempre é um dos climas do array', () => {
+  const c = D.climaDeHoje(climasFixture, TERCA_08_12_2026);
+  assert.ok(climasFixture.some((x) => x.id === c.id));
+  // temp dentro de ±2 do base
+  const base = climasFixture.find((x) => x.id === c.id).temp;
+  assert.ok(Math.abs(c.temp - base) <= 2);
+});
+
 test('rotuloDia: retorna dia da semana em pt-BR', () => {
   const rot = D.rotuloDia(TERCA_08_12_2026);
   assert.ok(rot.includes('Terça'));

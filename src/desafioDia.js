@@ -17,6 +17,22 @@ function lcg(semente, max) {
   return v % max;
 }
 
+// gerador de números pseudo-aleatórios em [0,1) a partir de uma semente inteira
+function lcgSeq(semente) {
+  let s = Math.abs(semente | 0) || 1;
+  return () => { s = Math.abs((s * 1664525 + 1013904223) | 0) || 1; return s / 0x7FFFFFFF; };
+}
+
+// clima fixo do dia: mesmo resultado para todos os jogadores no mesmo dia UTC
+// recebe o array CLIMAS de src/clima.js para manter o módulo puro (sem import circular)
+export function climaDeHoje(climas, agora = Date.now()) {
+  const rnd = lcgSeq(sementeHoje(agora));
+  const total = climas.reduce((a, c) => a + c.peso, 0);
+  let r = rnd() * total, c = climas[0];
+  for (const x of climas) { r -= x.peso; if (r <= 0) { c = x; break; } }
+  return { ...c, temp: c.temp + Math.round((rnd() - 0.5) * 4), ventoDe: rnd() * Math.PI * 2 };
+}
+
 // gera o desafio do dia a partir da lista de provas disponíveis
 export function desafioDeHoje(provas, agora = Date.now()) {
   const semente = sementeHoje(agora);

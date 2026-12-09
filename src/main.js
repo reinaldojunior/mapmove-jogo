@@ -3734,7 +3734,11 @@ $('#parceiros').addEventListener('click', (ev) => {
 
 function abrirClima(escolha) {
   escolhaDaLargada = escolha;
-  climaDaLargada = CL.sortearClima();
+  const desafioDia = DD.desafioDeHoje(PROVAS);
+  const eDesafioDia = escolha?.tipo === 'prova' &&
+    PROVA_SLUG === desafioDia.prova?.slug &&
+    escolha.distancia?.rotulo === desafioDia.distancia;
+  climaDaLargada = eDesafioDia ? DD.climaDeHoje(CL.CLIMAS) : CL.sortearClima();
   aplicarClima(climaDaLargada);
   const c = climaDaLargada, x = CL.explicarClima(c, perfil.consumiveis || {});
   const alvo = escolha || ultimaEscolha;
@@ -5452,12 +5456,14 @@ function mostrarDesafioDia() {
   const participou = DD.participouHoje(perfil);
   const rot = DD.rotuloDia();
   const nomeProva = desafio.prova.curto || desafio.prova.rotulo || desafio.prova.slug;
+  const clima = DD.climaDeHoje(CL.CLIMAS);
   el.hidden = false;
   el.innerHTML = `<h3>📅 Desafio do Dia <small>${rot}</small></h3>
     <div class="desafio-dia-info${participou ? ' feito' : ''}">
       <span>${participou ? '✓ ' : ''}${nomeProva} · ${desafio.distancia}</span>
       <b>+${DD.PONTOS_DESAFIO} pts</b>
     </div>
+    <div class="desafio-dia-clima">${clima.emoji} ${clima.nome} · ${clima.temp} °C</div>
     ${!participou ? `<small>Corra esta prova hoje para ganhar +${DD.PONTOS_DESAFIO} pontos de temporada.</small>` : '<small>Parabéns! Você participou do desafio hoje.</small>'}`;
 }
 
