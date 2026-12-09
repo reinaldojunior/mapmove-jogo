@@ -19,6 +19,9 @@ só mudam as características (gênero, corpo, pele, cabelo, rosto) e a roupa.
 - **Sem logotipos ou marcas** em roupa e tênis (o gerador inventa logos de marcas reais se não for proibido);
   sempre incluir "no logos, no brand marks, plain clothing and shoes".
 - Sem acessórios que a loja já vende (boné, viseira, bandana, óculos, relógio, pochete), a menos que o pedido diga o contrário.
+- **Rosto simpático e sorrindo**, no estilo desenho animado 3D: os modelos não têm rosto animado, então a expressão
+  da imagem vale para o jogo, o avatar do perfil e a arte de compartilhar. Bloco de estilo e pedidos dos personagens
+  atuais em `docs/personagens/sorriso-2026-12/`.
 
 **Animais (cachorro, mascote de quatro patas)**: no lugar da pose A, em pé com as quatro patas retas e afastadas
 (espaço visível entre as patas da frente e entre as de trás), cabeça olhando para a frente, boca fechada, rabo
