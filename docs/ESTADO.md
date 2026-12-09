@@ -289,6 +289,26 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
 - **Correção do viaduto falso da Rua Ubirajara:** `viadutosDoPercurso(..., { mesmaPassagem })` em `src/osm.js`, só no
   percurso ajustado.
 
+## Arte de compartilhar e foto do perfil (09/12/2026, publicado)
+
+- **Arte de compartilhar** (`src/cartao.js`, `src/cartaoLayout.js`, `src/fotoAtleta.js`): 1080×1350, mapa OSM com o
+  percurso real atrás do personagem do jogador, em amarelo ou neon azul. Janela com prévia, Compartilhar (Web Share
+  com arquivo) e Salvar imagem. Fontes Barlow locais em `public/fontes/`.
+- **Foto do perfil** (tela de conta): Google, Strava ou Avatar (o personagem comemorando, de frente). O aparelho guarda
+  só `perfil.fotoFonte`. Imagens fixas dos personagens para o ranking em `public/avatares/` (refazer quando os
+  personagens mudarem). A `api/strava.js` guarda o endereço da foto do atleta.
+- **Pendente (o dono decidiu esperar):**
+  - rodar `supabase/migrations/20261209_foto_escolhida.sql` no SQL Editor. Ela precisa da etapa 1 e para sozinha se
+    a etapa 1 faltar. Teste local: `supabase/teste/rodar-foto.sh`. Até lá, o ranking e os amigos mostram a foto do
+    Google;
+  - refazer os 4 personagens com sorriso, em desenho animado 3D: pedidos em `docs/personagens/sorriso-2026-12/`.
+    Esperando os GLBs do Higgsfield e do Meshy.
+  - Depois que os GLBs chegarem:
+    - copiar as animações (`scripts/modelos/anim.mjs`);
+    - recalibrar os acessórios na cabeça;
+    - refazer `public/avatares/`.
+- Testado só em emulação (Android, iPhone, navegador sem Web Share); falta conferir em celulares de verdade.
+
 ## Próximos passos sugeridos
 
 - **Encaixar o percurso nas ruas reais do OpenStreetMap (map matching, ex.: OSRM ou Valhalla)** em vez de desenhar
