@@ -32,6 +32,8 @@ import * as RC from './recordes.js';
 import * as DS from './desafios.js';
 import * as MD from './medalhas.js';
 import * as PR from './prestigio.js';
+import * as TMP from './temporadas.js';
+import * as DD from './desafioDia.js';
 import { gerarCartao } from './cartao.js';
 import * as FT from './fantasma.js';
 import { manchasDeGrama, criarTufos, balancoDeArvore } from './grama.js';
@@ -5172,6 +5174,21 @@ function mostrarEvolucao(metros, concluiu) {
     extras.push(...registrarMissao({ tipo: 'corrida', metros, prova: !!prova, concluiu, tropecos: estado.tropecos, penalidades: estado.penal,
       copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, geral: prova && estado.resultado ? estado.resultado.geral : 0 }));
   }
+  if (concluiu && prova) {
+    const fonteTemp = DD.participouHoje(perfil) && DD.desafioDeHoje(PROVAS).prova?.slug === prova?.slug ? 'desafioDia' : 'corrida';
+    const pt = TMP.ganharPontos(perfil, fonteTemp);
+    if (pt.ganhos) {
+      perfil = pt.perfil;
+      const { novos } = TMP.verificarMarcos(perfil);
+      if (novos.length) {
+        const ap = TMP.aplicarRecompensasMarcos(perfil, novos);
+        perfil = ap.perfil;
+        for (const l of ap.linhas) extras.push(`🏆 ${l}`);
+      } else { perfil = pt.perfil; }
+      salvarPerfil();
+      extras.push(`📅 +${pt.ganhos} pts temporada`);
+    }
+  }
   const linhas = r.ganho.itens.map((i) => `<li><span>${i.rotulo}</span><b>+${i.xp} XP</b></li>`);
   for (const t of extras) linhas.push(`<li><span>${t}</span></li>`);
   for (const m of r.ganho.missoes) if (!m.ok) linhas.push(`<li class="falhou"><span>Missão: ${m.nome}</span><b>✗</b></li>`);
@@ -5359,6 +5376,8 @@ function mostrarEixos() {
   }).join('')}`;
   mostrarRecordes();
   mostrarDesafios();
+  mostrarTemporada();
+  mostrarDesafioDia();
   mostrarPrestigio();
   mostrarVitrine();
 }
@@ -5398,6 +5417,44 @@ function mostrarDesafios() {
       `<div class="desafio-linha"><span class="desafio-nome">${d.nome}</span><small>${d.desc}</small><b>+${d.moves} Move$</b></div>`
     ).join('')}</div>`
   ).join('')}`;
+}
+
+function mostrarTemporada() {
+  const el = $('#cartaoTemporada');
+  if (!el) return;
+  const t = TMP.temporadaAtual();
+  const prog = TMP.progressoTrilha(perfil);
+  const pts = prog.pts;
+  const pct = Math.round(prog.pct * 100);
+  const feitos = perfil.marcosTemporada || [];
+  const marcosHtml = TMP.MARCOS.map((m) => {
+    const ok = feitos.includes(m.id);
+    const r = m.recompensa;
+    const desc = [r.moves ? `+${r.moves} M$` : '', r.bau ? '🎁' : '', r.titulo ? '🏅' : ''].filter(Boolean).join(' ');
+    return `<div class="marco${ok ? ' ok' : ''}${!ok && prog.proximo?.id === m.id ? ' proximo' : ''}"><b>${m.pontos}</b><small>${desc}</small></div>`;
+  }).join('');
+  el.hidden = false;
+  el.innerHTML = `<h3>🌟 Temporada ${t.numero} <small>semana ${t.semanaLocal}/8</small></h3>
+    <div class="temporada-trilha">${marcosHtml}</div>
+    <div class="temporada-prog"><span class="barra"><i style="width:${pct}%"></i></span>
+    <span>${pts}${prog.proximo ? `/${prog.proximo.pontos} pts` : ' pts — trilha completa!'}</span></div>`;
+}
+
+function mostrarDesafioDia() {
+  const el = $('#cartaoDesafioDia');
+  if (!el) return;
+  const desafio = DD.desafioDeHoje(PROVAS);
+  if (!desafio.prova) { el.hidden = true; return; }
+  const participou = DD.participouHoje(perfil);
+  const rot = DD.rotuloDia();
+  const nomeProva = desafio.prova.curto || desafio.prova.rotulo || desafio.prova.slug;
+  el.hidden = false;
+  el.innerHTML = `<h3>📅 Desafio do Dia <small>${rot}</small></h3>
+    <div class="desafio-dia-info${participou ? ' feito' : ''}">
+      <span>${participou ? '✓ ' : ''}${nomeProva} · ${desafio.distancia}</span>
+      <b>+${DD.PONTOS_DESAFIO} pts</b>
+    </div>
+    ${!participou ? `<small>Corra esta prova hoje para ganhar +${DD.PONTOS_DESAFIO} pontos de temporada.</small>` : '<small>Parabéns! Você participou do desafio hoje.</small>'}`;
 }
 
 function mostrarPrestigio() {
@@ -5442,6 +5499,10 @@ function registrarMissao(ev) {
   if (r.perfil === perfil) return [];
   perfil = r.perfil; salvarPerfil();
   const linhas = r.concluidas.map((c) => `🎯 Missão ${c.lista === 'dia' ? 'do dia' : 'da semana'}: ${c.nome} · +${c.moves} Move$`);
+  for (const c of r.concluidas.filter((c) => c.lista === 'semana')) {
+    const pt = TMP.ganharPontos(perfil, 'missaoSemanal');
+    if (pt.ganhos) { perfil = pt.perfil; salvarPerfil(); linhas.push(`📅 +${pt.ganhos} pts temporada`); }
+  }
   for (const b of r.baus) linhas.push(`🎁 ${MS.BAU[b].nome} liberado! Abra em Missões`);
   return linhas;
 }

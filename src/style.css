@@ -1387,3 +1387,42 @@ kbd {
 .garrafa[hidden] { display: none; }
 .garrafa .ico { font-size: 26px; line-height: 1; margin-top: -10px; }
 .garrafa b { position: absolute; bottom: 5px; font-size: 15px; color: #04202e; }
+
+/* ─── Temporadas (Etapa 6) ───────────────────────────────────────────────── */
+.cartao.temporada { padding: 14px 16px 16px; }
+.cartao.temporada h3 { margin: 0 0 12px; font-size: 15px; }
+.cartao.temporada h3 small { font-weight: 400; opacity: 0.6; margin-left: 6px; font-size: 12px; }
+
+.temporada-trilha {
+  display: flex; gap: 4px; justify-content: space-between; margin-bottom: 10px;
+}
+.marco {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 4px; border-radius: 10px;
+  background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.1);
+  transition: background 0.2s;
+}
+.marco b { font-size: 11px; color: rgba(255,255,255,0.75); }
+.marco small { font-size: 10px; color: rgba(255,255,255,0.5); }
+.marco.ok { background: rgba(255,210,31,0.18); border-color: rgba(255,210,31,0.5); }
+.marco.ok b { color: #ffd21f; }
+.marco.proximo { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.12); }
+
+.temporada-prog { display: flex; align-items: center; gap: 10px; }
+.temporada-prog .barra { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.temporada-prog .barra i { display: block; height: 100%; background: #ffd21f; border-radius: 3px; }
+.temporada-prog span { font-size: 12px; opacity: 0.7; white-space: nowrap; }
+
+/* ─── Desafio do Dia (Etapa 6) ──────────────────────────────────────────── */
+.cartao.desafio-dia { padding: 14px 16px; }
+.cartao.desafio-dia h3 { margin: 0 0 10px; font-size: 15px; }
+.cartao.desafio-dia h3 small { font-weight: 400; opacity: 0.6; margin-left: 6px; font-size: 12px; }
+.desafio-dia-info {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px; border-radius: 10px;
+  background: rgba(255,255,255,0.08); margin-bottom: 8px;
+}
+.desafio-dia-info.feito { background: rgba(100,220,100,0.15); }
+.desafio-dia-info span { font-size: 14px; }
+.desafio-dia-info b { color: #ffd21f; font-size: 13px; }
+.cartao.desafio-dia small { font-size: 12px; opacity: 0.6; }
