@@ -6,6 +6,13 @@
 
 begin;
 
+-- sem a etapa 1 o gatilho novo quebraria o salvar do perfil: para tudo antes de mudar qualquer coisa
+do $$ begin
+  if to_regclass('public.jogo_perfis_historico') is null or to_regprocedure('public.jogo_auditar(uuid, text, text, text[], jsonb)') is null then
+    raise exception 'Aplique antes a etapa 1 (20261207_etapa1_protecao.sql). Nada foi alterado.';
+  end if;
+end $$;
+
 -- foto do atleta no Strava (gravada pela api/strava.js ao conectar; só o servidor lê esta tabela)
 alter table public.jogo_strava add column if not exists foto text;
 
