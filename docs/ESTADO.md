@@ -301,11 +301,8 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   - rodar `supabase/migrations/20261209_foto_escolhida.sql` no SQL Editor. Ela precisa da etapa 1 e para sozinha se
     a etapa 1 faltar. Teste local: `supabase/teste/rodar-foto.sh`. Até lá, o ranking e os amigos mostram a foto do
     Google;
-  - refazer os 4 personagens com sorriso, em desenho animado 3D: pedidos em `docs/personagens/sorriso-2026-12/`.
-    Esperando os GLBs do Higgsfield e do Meshy.
-  - Depois que os GLBs chegarem:
-    - copiar as animações (`scripts/modelos/anim.mjs`);
-    - recalibrar os acessórios na cabeça.
+  - personagens com sorriso (desenho animado 3D): **adiado pelo dono (09/12/2026)**, sem previsão. Os pedidos ficam
+    prontos em `docs/personagens/sorriso-2026-12/` para quando ele quiser retomar.
 - Testado só em emulação (Android, iPhone, navegador sem Web Share); falta conferir em celulares de verdade.
 
 ## Próximos passos sugeridos
