@@ -3260,7 +3260,7 @@ function reiniciar(jaMontado = false) {
     t: 0, tempoReal: 0, x: p.x, z: p.z, ang: p.ang, camAng: p.ang, s: 0, sMax: 0, d: 0, v: 0, y: 0, vy: 0,
     agachado: 0, geis: 0, geisComprados: 0, gelAtivo: 0, giroPend: 0, parado: 0, voltar: false, fase: 0, agua: 100, pontos: 0,
     energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(), maestria: efeitosMaestria(),
-    fatorTenis: 1, fatorAderenciaTenis: 0, fatorSubidaTenis: 1, ritmoAlvo: false, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
+    fatorTenis: 1, fatorAderenciaTenis: 0, fatorSubidaTenis: 1, ritmoAlvo: false, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, garrafas: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
     penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0,
     posicaoPior: null
   });
@@ -3612,6 +3612,8 @@ function atualizarHud() {
   hud.gelQtd.textContent = s.geis;
   $('#btnIso').hidden = !s.isotonicos;
   $('#isoQtd').textContent = s.isotonicos;
+  $('#btnGarrafa').hidden = !s.garrafas;
+  $('#garrafaQtd').textContent = s.garrafas;
   hud.gel.disabled = !s.geis || s.gelAtivo > 0;
   hud.gel.style.setProperty('--gel', `${(s.gelAtivo / R.GEL_DURACAO) * 360}deg`);
   hud.dica.classList.toggle('some', s.t > 7);
@@ -3691,8 +3693,8 @@ function aplicarEquipamento() {
   const r = L.usarConsumiveis(perfil, { gelMax: R.GEL_MAX + ef.gelMax });
   perfil = r.perfil; salvarPerfil();
   // geis = total no bolso; geisComprados = quantos deles vieram da mochila (os demais são da pista e somem no fim)
-  Object.assign(estado, { fatorTenis: ef.velocidade, fatorAderenciaTenis: ef.aderencia, fatorSubidaTenis: ef.subida, ritmoAlvo: ef.ritmoAlvo, gelMax: R.GEL_MAX + ef.gelMax, relogio: ef.distanciaAgua, geis: r.geis, geisComprados: r.geis, isotonicos: r.isotonicos });
-  const extras = [r.geis ? `⚡ ${r.geis} ${r.geis > 1 ? 'géis' : 'gel'} no bolso` : '', r.isotonicos ? `🥤 ${r.isotonicos} ${r.isotonicos > 1 ? 'isotônicos' : 'isotônico'}` : '', ef.velocidade > 1 ? '👟 placa de carbono +3%' : '', ef.aderencia > 0 ? '👟 tênis de aderência' : '', ef.subida < 1 ? '🏔️ tênis de trilha' : '', ef.ritmoAlvo ? '⌚ pace-alvo ativo' : ''].filter(Boolean);
+  Object.assign(estado, { fatorTenis: ef.velocidade, fatorAderenciaTenis: ef.aderencia, fatorSubidaTenis: ef.subida, ritmoAlvo: ef.ritmoAlvo, gelMax: R.GEL_MAX + ef.gelMax, relogio: ef.distanciaAgua, geis: r.geis, geisComprados: r.geis, isotonicos: r.isotonicos, garrafas: r.garrafas });
+  const extras = [r.geis ? `⚡ ${r.geis} ${r.geis > 1 ? 'géis' : 'gel'} no bolso` : '', r.isotonicos ? `🥤 ${r.isotonicos} ${r.isotonicos > 1 ? 'isotônicos' : 'isotônico'}` : '', r.garrafas ? `🫙 ${r.garrafas} ${r.garrafas > 1 ? 'garrafinhas' : 'garrafinha'} de água` : '', ef.velocidade > 1 ? '👟 placa de carbono +3%' : '', ef.aderencia > 0 ? '👟 tênis de aderência' : '', ef.subida < 1 ? '🏔️ tênis de trilha' : '', ef.ritmoAlvo ? '⌚ pace-alvo ativo' : ''].filter(Boolean);
   if (extras.length) setTimeout(() => aviso(extras.join(' · '), 'km', 2200), 5300);
 }
 
@@ -4223,6 +4225,17 @@ function tomarIsotonico() {
   atualizarHud();
 }
 
+function tomarGarrafa() {
+  const s = estado;
+  const r = L.tomarGarrafa(perfil);
+  if (!r.ok) return;
+  perfil = r.perfil; salvarPerfil();
+  s.garrafas = perfil.consumiveis.garrafa || 0;
+  s.agua = R.hidratar(s.agua, R.GARRAFA_AGUA);
+  aviso(`🫙 Água! 💧 +${R.GARRAFA_AGUA}%`);
+  atualizarHud();
+}
+
 const CAMERAS = { normal: { tras: 7.6, alto: 4.3, olhar: 9 }, longe: { tras: 12, alto: 7.2, olhar: 15 } };
 let modoCamera = lerRecorde('mapmove-camera') === 'longe' ? 'longe' : 'normal';
 function trocarCamera() {
@@ -4254,10 +4267,11 @@ function acao(tipo) {
   else if (tipo === 'agua') beber();
   else if (tipo === 'gel') usarGel();
   else if (tipo === 'iso') tomarIsotonico();
+  else if (tipo === 'garrafa') tomarGarrafa();
 }
 
 const controles = criarControles({ area: palco, onAcao: acao });
-for (const [id, tipo] of [['#btnGel', 'gel'], ['#btnIso', 'iso'], ['#btnAgua', 'agua'], ['#btnCamera', 'camera'], ['#btnPular', 'pular']]) {
+for (const [id, tipo] of [['#btnGel', 'gel'], ['#btnIso', 'iso'], ['#btnGarrafa', 'garrafa'], ['#btnAgua', 'agua'], ['#btnCamera', 'camera'], ['#btnPular', 'pular']]) {
   $(id).addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); acao(tipo); });
 }
 

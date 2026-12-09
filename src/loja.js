@@ -24,6 +24,7 @@ export const ITENS = [
   { id: 'gel', cat: 'consumivel', nome: 'Gel avulso', preco: 20, consumo: { gel: 1 }, desc: 'Começa a próxima corrida com +1 gel no bolso.' },
   { id: 'kit-geis', cat: 'consumivel', nome: 'Kit de 3 géis', preco: 50, consumo: { gel: 3 }, desc: 'Começa a próxima corrida com +3 géis no bolso.' },
   { id: 'isotonico', cat: 'consumivel', nome: 'Isotônico', preco: 25, consumo: { isotonico: 1 }, desc: 'Vai na mochila. Na corrida, toque no 🥤 para tomar: +30% de água e +15% de energia.' },
+  { id: 'garrafa-agua', cat: 'consumivel', nome: 'Garrafinha de água', preco: 18, consumo: { garrafa: 1 }, desc: 'Vai na mochila. Na corrida, toque no 🫙 para beber: +20% de água. Mais barata que o isotônico, sem bônus de energia.' },
   { id: 'medalha-6k', cat: 'conquista', nome: 'Medalha 6K', desc: 'Termine a prova de 6K.' },
   { id: 'medalha-10k', cat: 'conquista', nome: 'Medalha 10K', desc: 'Termine a prova de 10K.' },
   { id: 'medalha-21k', cat: 'conquista', nome: 'Medalha 21K', desc: 'Termine a meia maratona.' },
@@ -106,7 +107,7 @@ export function efeitos(perfil) {
 // comprado e não usado nunca some (nem se a corrida for abandonada). Os isotônicos também ficam até serem tomados.
 export function usarConsumiveis(perfil, { gelMax }) {
   const p = base(perfil), c = p.consumiveis;
-  return { perfil: p, geis: Math.min(gelMax, c.gel || 0), isotonicos: c.isotonico || 0 };
+  return { perfil: p, geis: Math.min(gelMax, c.gel || 0), isotonicos: c.isotonico || 0, garrafas: c.garrafa || 0 };
 }
 
 // usou na corrida um gel comprado (os pegos na pista não passam por aqui)
@@ -121,6 +122,13 @@ export function tomarIsotonico(perfil) {
   const p = base(perfil), n = p.consumiveis.isotonico || 0;
   if (n <= 0) return { perfil: p, ok: false };
   return { perfil: { ...p, consumiveis: { ...p.consumiveis, isotonico: n - 1 } }, ok: true };
+}
+
+// tomou a garrafinha de água durante a corrida (só hidrata, sem boost de energia)
+export function tomarGarrafa(perfil) {
+  const p = base(perfil), n = p.consumiveis.garrafa || 0;
+  if (n <= 0) return { perfil: p, ok: false };
+  return { perfil: { ...p, consumiveis: { ...p.consumiveis, garrafa: n - 1 } }, ok: true };
 }
 
 // conquistas de uma prova concluída

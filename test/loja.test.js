@@ -139,3 +139,32 @@ test('gel comprado só sai da mochila quando é usado; sem gel, não gasta', () 
   assert.equal(g.perfil.consumiveis.gel, 0);
   assert.equal(L.gastarGel(g.perfil).ok, false);
 });
+
+test('garrafa-agua: compra, usarConsumiveis retorna garrafas, tomarGarrafa consome', () => {
+  const p0 = iniciante(100);
+  assert.equal(L.estadoItem(p0, 'garrafa-agua'), 'comprar');
+  const p1 = L.comprar(p0, 'garrafa-agua').perfil;
+  assert.equal(p1.moves, 100 - 18);
+  assert.equal(p1.consumiveis.garrafa, 1);
+  // comprar de novo acumula
+  const p2 = L.comprar(p1, 'garrafa-agua').perfil;
+  assert.equal(p2.consumiveis.garrafa, 2);
+  // usarConsumiveis expõe garrafas
+  const largada = L.usarConsumiveis(p2, { gelMax: 5 });
+  assert.equal(largada.garrafas, 2);
+  // tomarGarrafa desconta do perfil
+  const r = L.tomarGarrafa(largada.perfil);
+  assert.equal(r.ok, true);
+  assert.equal(r.perfil.consumiveis.garrafa, 1);
+  // sem garrafa retorna ok: false
+  const vazio = L.tomarGarrafa({ consumiveis: { garrafa: 0 } });
+  assert.equal(vazio.ok, false);
+});
+
+test('garrafa-agua: preço menor que isotônico, sem efeito de equipamento', () => {
+  const garrafa = L.item('garrafa-agua'), iso = L.item('isotonico');
+  assert.ok(garrafa.preco < iso.preco);
+  assert.equal(garrafa.cat, 'consumivel');
+  // não tem slot (não é equipamento)
+  assert.equal(garrafa.slot, undefined);
+});

@@ -42,6 +42,7 @@ export const ENERGIA_BAIXA = 30;
 // isotônico: um gole de água e um pouco de energia (mais fraco que o gel, que dá 35 e acelera)
 export const ISOTONICO_AGUA = 30;
 export const ISOTONICO_ENERGIA = 15;
+export const GARRAFA_AGUA = 20; // garrafinha de água: só hidrata, sem boost de energia
 
 // deslizar para baixo: reduz o ritmo por um tempo (e poupa energia)
 export const FREIO = { fator: 0.7, duracao: 2.5, economia: 0.5 };

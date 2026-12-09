@@ -1375,3 +1375,15 @@ kbd {
 .prestigio-confirmar { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.08); }
 .prestigio-confirmar p { margin: 0; font-size: 13px; line-height: 1.5; opacity: 0.9; }
 .prestigio-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ─── Garrafinha de água (consumível) ───────────────────────────────────── */
+.garrafa {
+  left: 86px;
+  bottom: max(204px, calc(env(safe-area-inset-bottom) + 184px));
+  width: 60px; height: 60px;
+  background: rgba(100, 220, 255, 0.82);
+  box-shadow: 0 4px 0 #0888b8, 0 8px 18px rgba(0, 0, 0, 0.25);
+}
+.garrafa[hidden] { display: none; }
+.garrafa .ico { font-size: 26px; line-height: 1; margin-top: -10px; }
+.garrafa b { position: absolute; bottom: 5px; font-size: 15px; color: #04202e; }
