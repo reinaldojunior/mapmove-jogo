@@ -7,15 +7,17 @@ import { mps, ESCALA_TEMPO } from './regras.js';
 export const FAIXAS = 8; // faixas etárias virtuais: ninguém sabe qual é a sua, só se pegou pódio nela
 
 // cria `n` corredores ao redor da largada; `pace` = pace base do jogador (s/km)
-export function criarPelotao(n, pace, rnd = Math.random) {
+// `limites` = { min, max } em s/km: clamp ao range da divisão do jogador (opcional)
+export function criarPelotao(n, pace, rnd = Math.random, limites = null) {
   const lista = [];
   for (let i = 0; i < n; i++) {
     // fator do pace: só uns poucos mais rápidos que o jogador (até 7%), a maioria mais lenta (até ~45%):
     // o pódio é possível usando bem o gel, a água e o tênis
     const f = 0.93 + Math.pow(rnd(), 0.7) * 0.52;
+    const paceFinal = limites ? Math.max(limites.min, Math.min(limites.max, Math.round(pace * f))) : pace * f;
     lista.push({
       id: i,
-      pace: pace * f,
+      pace: paceFinal,
       s: -2 - rnd() * 18 + (f < 1 ? 4 : 0), // os mais rápidos largam mais à frente, como no pelotão real
       d: (rnd() * 2 - 1) * 3.3,
       alvoD: 0,

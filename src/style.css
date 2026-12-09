@@ -627,6 +627,23 @@ kbd {
 .ranking-tela .aba-r { padding: 6px 14px; border: 2px solid rgba(120, 170, 255, 0.6); border-radius: 12px; background: linear-gradient(180deg, #1d4fae, #0f2f73); color: #fff; font: inherit; font-weight: 800; font-size: 14px; box-shadow: 0 3px 0 #071a45; }
 .ranking-tela .aba-r.ativa { background: linear-gradient(180deg, #ffe55a, #f5a300); color: #10265e; border-color: #fff3b0; box-shadow: 0 3px 0 #b86d00; }
 .ranking-tela .ranking-dica { font-weight: 700; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+/* filtro de provas */
+.ranking-provas { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.aba-prova { padding: 4px 10px; border: 1.5px solid rgba(120, 170, 255, 0.5); border-radius: 999px; background: rgba(20, 60, 140, 0.6); color: #fff; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.aba-prova.ativa { background: linear-gradient(180deg, #ffe55a, #f5a300); color: #10265e; border-color: #fff3b0; }
+/* rival */
+.ranking-rival { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 14px; background: linear-gradient(135deg, rgba(255, 60, 0, 0.3), rgba(200, 20, 0, 0.2)); border: 2px solid rgba(255, 120, 60, 0.7); font-size: 14px; }
+.rival-titulo { font-weight: 800; color: #ffb060; white-space: nowrap; }
+.rival-nome { flex: 1; font-weight: 700; }
+.rival-pts { font-weight: 800; font-variant-numeric: tabular-nums; color: #ffd21f; }
+.ranking-rival img, .ranking-rival .sem-foto { width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255, 180, 90, 0.9); object-fit: cover; background: rgba(255,255,255,0.2); display: grid; place-items: center; font-weight: 800; }
+/* badges de divisão nas linhas do ranking geral */
+.divisao-badge { display: inline-block; font-size: 10px; font-weight: 800; border-radius: 6px; padding: 1px 5px; margin-left: 4px; vertical-align: middle; opacity: 0.9; }
+.divisao-badge.div0 { background: #5d7a9e; color: #e8f0ff; }
+.divisao-badge.div1 { background: #3a8c3f; color: #d4ffdb; }
+.divisao-badge.div2 { background: #2275b8; color: #c8e8ff; }
+.divisao-badge.div3 { background: #7b3ba0; color: #eed9ff; }
+.divisao-badge.div4 { background: #c47700; color: #fff3cc; }
 .ranking-tela .ranking-lista { padding: 6px; border-radius: 16px; background: rgba(8, 24, 70, 0.82); border: 2px solid rgba(120, 170, 255, 0.5); max-height: 40vh; }
 .ranking-tela .ranking-lista li { grid-template-columns: 36px 36px 1fr auto; background: linear-gradient(180deg, rgba(40, 80, 170, 0.6), rgba(20, 50, 120, 0.6)); padding: 6px 10px; }
 .ranking-tela .ranking-lista li.top1 { background: linear-gradient(180deg, #ffd84a, #f2a900); color: #10265e; }
@@ -763,6 +780,7 @@ kbd {
 .hud-contexto .ico { width: 17px; height: 17px; }
 .hud-contexto.inclinacao.sobe { background: linear-gradient(180deg, #ff8a4c, #d9481f); border-color: #5a1604; box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #5a1604; }
 .hud-contexto.relogio { background: linear-gradient(180deg, #3fb7ff, #1676d8); }
+.hud-contexto.relogio.alerta { background: linear-gradient(180deg, #ff7b3f, #d84116); }
 .hud-contexto.fantasma { background: linear-gradient(180deg, #9a7ae6, #5c3fae); }
 @keyframes entraAviso { from { opacity: 0; transform: translateX(-8px); } }
 #hud #ponto { max-width: 190px; padding: 5px 10px 5px 7px; border-radius: 12px; border: 2px solid var(--mm-noite); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.35), 0 3px 0 var(--mm-noite); }
@@ -1341,3 +1359,110 @@ kbd {
 .foto-mini { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: rgba(255, 255, 255, 0.15); }
 .foto-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .foto-dica { font-size: 12px; opacity: 0.75; }
+
+/* ── Maestria: estrelas pós-Elite ─────────────────────────────────────── */
+.maestria-stars { font-size: 13px; letter-spacing: 1px; color: #ffd21f; text-shadow: 0 0 6px rgba(255, 210, 31, 0.6); }
+.maestria-barra i { background: linear-gradient(90deg, #ffd21f, #f59e0b) !important; }
+/* animação discreta ao ganhar uma nova estrela */
+@keyframes maestria-pulse {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.4); }
+  100% { transform: scale(1); }
+}
+.maestria-stars.nova-estrela { animation: maestria-pulse 0.6s ease-out; }
+
+/* ── Recordes pessoais ────────────────────────────────────────────────── */
+.cartao.recordes { display: grid; gap: 6px; text-align: left; }
+.cartao.recordes h3 { margin: 0; }
+.recorde-linha { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.recorde-nome { font-weight: 800; font-size: 13px; opacity: 0.85; }
+.recorde-linha b { font-weight: 900; color: #ffd21f; font-size: 14px; white-space: nowrap; }
+.recorde-melhora { color: #2fc15a; font-size: 12px; font-weight: 700; }
+.recorde-linha small { grid-column: 1 / -1; font-size: 11px; opacity: 0.6; }
+/* ── Desafios de Domínio ──────────────────────────────────────────────── */
+.cartao.desafios { display: grid; gap: 10px; text-align: left; }
+.cartao.desafios h3 { margin: 0; }
+.desafio-categoria { display: grid; gap: 5px; }
+.desafio-cat-nome { font-size: 11px; font-weight: 800; text-transform: uppercase; opacity: 0.55; letter-spacing: .06em; }
+.desafio-linha { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 7px 10px; border-radius: 12px; background: rgba(255, 255, 255, 0.08); }
+.desafio-nome { font-weight: 800; font-size: 13px; }
+.desafio-linha small { grid-column: 1 / -1; font-size: 11px; opacity: 0.6; }
+.desafio-linha b { font-weight: 900; color: #ffd21f; font-size: 13px; white-space: nowrap; }
+
+/* ─── Vitrine do perfil (7e) ─────────────────────────────────────────────── */
+.cartao.vitrine-perfil { display: grid; gap: 10px; text-align: left; }
+.cartao.vitrine-perfil h3 { margin: 0; }
+.vitrine-nivel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vitrine-nivel b { font-size: 15px; font-weight: 900; }
+.vitrine-nivel .vitrine-barra { flex: 1; min-width: 60px; }
+.vitrine-prest { font-size: 14px; color: #ffd21f; letter-spacing: 2px; }
+.vitrine-eixos { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; opacity: 0.85; }
+.vitrine-medalhas { font-size: 15px; letter-spacing: 1px; }
+.vitrine-recordes { display: grid; gap: 5px; font-size: 13px; }
+.vitrine-recordes span { display: flex; justify-content: space-between; gap: 8px; }
+.vitrine-recordes b { color: #ffd21f; }
+
+/* ─── Prestígio (7g) ─────────────────────────────────────────────────────── */
+.prestigio-area { display: grid; gap: 10px; padding: 14px 0 2px; }
+.prestigio-confirmar { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.08); }
+.prestigio-confirmar p { margin: 0; font-size: 13px; line-height: 1.5; opacity: 0.9; }
+.prestigio-bts { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* ─── Garrafinha de água (consumível) ───────────────────────────────────── */
+.garrafa {
+  left: 86px;
+  bottom: max(204px, calc(env(safe-area-inset-bottom) + 184px));
+  width: 60px; height: 60px;
+  background: rgba(100, 220, 255, 0.82);
+  box-shadow: 0 4px 0 #0888b8, 0 8px 18px rgba(0, 0, 0, 0.25);
+}
+.garrafa[hidden] { display: none; }
+.garrafa .ico { font-size: 26px; line-height: 1; margin-top: -10px; }
+.garrafa b { position: absolute; bottom: 5px; font-size: 15px; color: #04202e; }
+
+/* ─── Temporadas (Etapa 6) ───────────────────────────────────────────────── */
+.cartao.temporada { padding: 14px 16px 16px; }
+.cartao.temporada h3 { margin: 0 0 12px; font-size: 15px; }
+.cartao.temporada h3 small { font-weight: 400; opacity: 0.6; margin-left: 6px; font-size: 12px; }
+
+.temporada-trilha {
+  display: flex; gap: 4px; justify-content: space-between; margin-bottom: 10px;
+}
+.marco {
+  flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 4px; border-radius: 10px;
+  background: rgba(255,255,255,0.07); border: 1.5px solid rgba(255,255,255,0.1);
+  transition: background 0.2s;
+}
+.marco b { font-size: 11px; color: rgba(255,255,255,0.75); }
+.marco small { font-size: 10px; color: rgba(255,255,255,0.5); }
+.marco.ok { background: rgba(255,210,31,0.18); border-color: rgba(255,210,31,0.5); }
+.marco.ok b { color: #ffd21f; }
+.marco.proximo { border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.12); }
+
+.temporada-prog { display: flex; align-items: center; gap: 10px; }
+.temporada-prog .barra { flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.temporada-prog .barra i { display: block; height: 100%; background: #ffd21f; border-radius: 3px; }
+.temporada-prog span { font-size: 12px; opacity: 0.7; white-space: nowrap; }
+
+/* ─── Desafio do Dia (Etapa 6) ──────────────────────────────────────────── */
+.cartao.desafio-dia { padding: 14px 16px; }
+.cartao.desafio-dia h3 { margin: 0 0 10px; font-size: 15px; }
+.cartao.desafio-dia h3 small { font-weight: 400; opacity: 0.6; margin-left: 6px; font-size: 12px; }
+.desafio-dia-info {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 10px; border-radius: 10px;
+  background: rgba(255,255,255,0.08); margin-bottom: 8px;
+}
+.desafio-dia-info.feito { background: rgba(100,220,100,0.15); }
+.desafio-dia-info span { font-size: 14px; }
+.desafio-dia-info b { color: #ffd21f; font-size: 13px; }
+.cartao.desafio-dia small { font-size: 12px; opacity: 0.6; }
+
+.temporada-virada {
+  background: rgba(255,210,31,0.18); border: 1px solid rgba(255,210,31,0.4);
+  border-radius: 10px; padding: 8px 12px; font-size: 13px; margin-bottom: 10px;
+  color: #ffd21f;
+}
+
+.desafio-dia-clima { font-size: 13px; opacity: 0.75; margin: 6px 0 4px; }

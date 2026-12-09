@@ -141,7 +141,7 @@ export async function registrarCorridaNuvem(u, corrida) {
   if (error) throw error;
 }
 // funções do Supabase que só leem (liberadas na prévia)
-const LEITURAS = new Set(['jogo_ranking', 'jogo_semana_passada', 'jogo_fantasma', 'jogo_quem_convidou']);
+const LEITURAS = new Set(['jogo_ranking', 'jogo_ranking_v2', 'jogo_semana_passada', 'jogo_fantasma', 'jogo_quem_convidou']);
 async function rpc(nome, args) {
   if (PREVIA && !LEITURAS.has(nome)) throw new Error(SEM_GRAVAR);
   const { data, error } = await cliente().rpc(nome, args);
@@ -149,6 +149,9 @@ async function rpc(nome, args) {
   return data;
 }
 export const ranking = (periodo = 'semana', amigos = false) => rpc('jogo_ranking', { p_periodo: periodo, p_amigos: amigos });
+// ranking por divisão (só jogadores do mesmo nível) ou por prova (modo específico)
+export const rankingDivisao = (periodo = 'semana', divisao = null, modo = null) =>
+  rpc('jogo_ranking_v2', { p_periodo: periodo, p_divisao: divisao, p_modo: modo });
 export const semanaPassada = async () => (await rpc('jogo_semana_passada'))?.[0] || null;
 export const meuCodigo = () => rpc('jogo_meu_codigo');
 export const adicionarAmigo = (codigo) => rpc('jogo_adicionar_amigo', { p_codigo: codigo });

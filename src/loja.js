@@ -7,10 +7,13 @@ import { situacao } from './perfil.js';
 // slot: onde o acessório fica no corredor; só um item por slot
 // premioNivel: nível em que o item é dado de graça (0 Iniciante … 4 Elite)
 export const ITENS = [
-  { id: 'tenis-carbono', cat: 'equip', nome: 'Tênis de placa de carbono', preco: 600, nivelMin: 2, slot: 'pes', efeito: { velocidade: 1.03 }, desc: '+3% de velocidade. Liberado a partir do Avançado.' },
-  { id: 'pochete', cat: 'equip', nome: 'Pochete de corrida', preco: 150, slot: 'cintura', efeito: { gelMax: 1 }, desc: 'Leva +1 gel no bolso (6 em vez de 5).' },
+  { id: 'tenis-carbono', cat: 'equip', nome: 'Tênis de placa de carbono', preco: 600, nivelMin: 2, slot: 'pes', efeito: { velocidade: 1.03 }, competitivo: false, desc: '+3% de velocidade. Liberado a partir do Avançado.' },
+  { id: 'tenis-aderencia', cat: 'equip', nome: 'Tênis de aderência', preco: 600, nivelMin: 2, slot: 'pes', efeito: { aderencia: 0.25 }, competitivo: false, desc: 'Na chuva, reduz a perda de aderência: curvas e giro mais próximos do normal. Liberado a partir do Avançado.' },
+  { id: 'tenis-subida', cat: 'equip', nome: 'Tênis de trilha', preco: 600, nivelMin: 2, slot: 'pes', efeito: { subida: 0.7 }, competitivo: false, desc: 'Reduz em 30% o gasto de energia nas subidas. Liberado a partir do Avançado.' },
+  { id: 'pochete', cat: 'equip', nome: 'Pochete de corrida', preco: 150, slot: 'cintura', efeito: { gelMax: 1 }, competitivo: false, desc: 'Leva +1 gel no bolso (6 em vez de 5).' },
   { id: 'relogio', cat: 'equip', nome: 'Relógio GPS', preco: 120, premioNivel: 2, slot: 'pulso', efeito: { distanciaAgua: true }, desc: 'Mostra quantos metros faltam até o próximo posto de água.' },
-  { id: 'tenis-dourado', cat: 'equip', nome: 'Tênis de carbono dourado', premioNivel: 4, slot: 'pes', efeito: { velocidade: 1.03 }, desc: 'Edição Elite: +3% de velocidade e brilho de campeão.' },
+  { id: 'relogio-avancado', cat: 'equip', nome: 'Relógio GPS avançado', premioNivel: 4, slot: 'pulso', efeito: { distanciaAgua: true, ritmoAlvo: true }, desc: 'Prêmio do Elite. Tudo do GPS básico + alerta quando o pace cai abaixo do alvo.' },
+  { id: 'tenis-dourado', cat: 'equip', nome: 'Tênis de carbono dourado', premioNivel: 4, slot: 'pes', efeito: { velocidade: 1.03 }, competitivo: false, desc: 'Edição Elite: +3% de velocidade e brilho de campeão.' },
   { id: 'bone', cat: 'visual', nome: 'Boné Mapmove', premioNivel: 1, slot: 'cabeca', desc: 'Prêmio do Intermediário.' },
   { id: 'oculos', cat: 'visual', nome: 'Óculos espelhados', premioNivel: 3, slot: 'olhos', desc: 'Prêmio do Sub-elite.' },
   { id: 'viseira', cat: 'visual', nome: 'Viseira', preco: 60, slot: 'cabeca', desc: 'Clássico das provas de verão.' },
@@ -21,6 +24,7 @@ export const ITENS = [
   { id: 'gel', cat: 'consumivel', nome: 'Gel avulso', preco: 20, consumo: { gel: 1 }, desc: 'Começa a próxima corrida com +1 gel no bolso.' },
   { id: 'kit-geis', cat: 'consumivel', nome: 'Kit de 3 géis', preco: 50, consumo: { gel: 3 }, desc: 'Começa a próxima corrida com +3 géis no bolso.' },
   { id: 'isotonico', cat: 'consumivel', nome: 'Isotônico', preco: 25, consumo: { isotonico: 1 }, desc: 'Vai na mochila. Na corrida, toque no 🥤 para tomar: +30% de água e +15% de energia.' },
+  { id: 'garrafa-agua', cat: 'consumivel', nome: 'Garrafinha de água', preco: 18, consumo: { garrafa: 1 }, desc: 'Vai na mochila. Na corrida, toque no 🫙 para beber: +20% de água. Mais barata que o isotônico, sem bônus de energia.' },
   { id: 'medalha-6k', cat: 'conquista', nome: 'Medalha 6K', desc: 'Termine a prova de 6K.' },
   { id: 'medalha-10k', cat: 'conquista', nome: 'Medalha 10K', desc: 'Termine a prova de 10K.' },
   { id: 'medalha-21k', cat: 'conquista', nome: 'Medalha 21K', desc: 'Termine a meia maratona.' },
@@ -85,13 +89,16 @@ export function equipar(perfil, id) {
 
 // efeitos do que está vestido
 export function efeitos(perfil) {
-  const p = base(perfil), e = { velocidade: 1, gelMax: 0, distanciaAgua: false };
+  const p = base(perfil), e = { velocidade: 1, gelMax: 0, distanciaAgua: false, aderencia: 0, subida: 1, ritmoAlvo: false };
   for (const id of Object.values(p.usando)) {
     const ef = item(id)?.efeito;
     if (!ef) continue;
     if (ef.velocidade) e.velocidade = Math.max(e.velocidade, ef.velocidade);
     if (ef.gelMax) e.gelMax += ef.gelMax;
     if (ef.distanciaAgua) e.distanciaAgua = true;
+    if (ef.aderencia) e.aderencia += ef.aderencia;
+    if (ef.subida != null) e.subida = Math.min(e.subida, ef.subida);
+    if (ef.ritmoAlvo) e.ritmoAlvo = true;
   }
   return e;
 }
@@ -100,7 +107,7 @@ export function efeitos(perfil) {
 // comprado e não usado nunca some (nem se a corrida for abandonada). Os isotônicos também ficam até serem tomados.
 export function usarConsumiveis(perfil, { gelMax }) {
   const p = base(perfil), c = p.consumiveis;
-  return { perfil: p, geis: Math.min(gelMax, c.gel || 0), isotonicos: c.isotonico || 0 };
+  return { perfil: p, geis: Math.min(gelMax, c.gel || 0), isotonicos: c.isotonico || 0, garrafas: c.garrafa || 0 };
 }
 
 // usou na corrida um gel comprado (os pegos na pista não passam por aqui)
@@ -115,6 +122,13 @@ export function tomarIsotonico(perfil) {
   const p = base(perfil), n = p.consumiveis.isotonico || 0;
   if (n <= 0) return { perfil: p, ok: false };
   return { perfil: { ...p, consumiveis: { ...p.consumiveis, isotonico: n - 1 } }, ok: true };
+}
+
+// tomou a garrafinha de água durante a corrida (só hidrata, sem boost de energia)
+export function tomarGarrafa(perfil) {
+  const p = base(perfil), n = p.consumiveis.garrafa || 0;
+  if (n <= 0) return { perfil: p, ok: false };
+  return { perfil: { ...p, consumiveis: { ...p.consumiveis, garrafa: n - 1 } }, ok: true };
 }
 
 // conquistas de uma prova concluída

@@ -26,7 +26,14 @@ import { refinarDistancias, repetirVolta } from './refino.js';
 import { modoPercurso, aplicarPercursoAjustado, sufixo, JANELA as JANELA_AJUSTADO, modoRuas, aplicarRuasOSM } from './percursoAjustado.js';
 import { montarRuas, pinturaRuas, conesDosRetornos, eixoDaPista } from './ruasOSM.js';
 import * as PL from './pelotao.js';
+import * as LG from './ligas.js';
+import * as MA from './maestria.js';
+import * as RC from './recordes.js';
+import * as DS from './desafios.js';
 import * as MD from './medalhas.js';
+import * as PR from './prestigio.js';
+import * as TMP from './temporadas.js';
+import * as DD from './desafioDia.js';
 import { gerarCartao } from './cartao.js';
 import { dataDoSlug, nomeCurto, kmCartao, paceCartao } from './cartaoLayout.js';
 import { fotografarAtleta, retratarAtleta } from './fotoAtleta.js';
@@ -823,7 +830,7 @@ function vestirViking(p) {
   v.escudo.rotation.y = Math.atan2(frente.x, frente.z);
 }
 function prepararPelotao() {
-  pelotao = prova ? PL.criarPelotao(prova.parque ? NPC_PARQUE : NPC_TOTAL, estado.paceBase || R.PACE_BASE) : [];
+  pelotao = prova ? PL.criarPelotao(prova.parque ? NPC_PARQUE : NPC_TOTAL, estado.paceBase || R.PACE_BASE, Math.random, LG.limitesNPC(LG.divisaoPorXp(perfil.xp || 0))) : [];
   const n = npcModelos.length ? npcVisiveis() : 0;
   while (npcPool.length < n) npcPool.push(criarNpc(npcPool.length));
   for (const p of npcPool) { p.npc = null; p.holder.visible = false; }
@@ -3359,9 +3366,10 @@ function reiniciar(jaMontado = false) {
   Object.assign(estado, {
     t: 0, tempoReal: 0, x: p.x, z: p.z, ang: p.ang, camAng: p.ang, s: 0, sMax: 0, d: 0, v: 0, y: 0, vy: 0,
     agachado: 0, geis: 0, geisComprados: 0, gelAtivo: 0, giroPend: 0, parado: 0, voltar: false, fase: 0, agua: 100, pontos: 0,
-    energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(),
-    fatorTenis: 1, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
-    penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0
+    energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(), maestria: efeitosMaestria(),
+    fatorTenis: 1, fatorAderenciaTenis: 0, fatorSubidaTenis: 1, ritmoAlvo: false, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, garrafas: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
+    penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0,
+    posicaoPior: null
   });
   fundo.position.z = 0;
   controles.reset();
@@ -3680,6 +3688,12 @@ function atualizarHud() {
   // relógio GPS: distância até o próximo posto de água
   const proxPosto = s.relogio && prova ? postos.find((q) => q.s > s.s + 1) : null;
   if (proxPosto) hud.relogioTxt.textContent = `Água em ${Math.round((proxPosto.s - s.s) / 10) * 10} m`;
+  // relógio avançado: alerta de pace abaixo do alvo (pace atual pior que alvo em > 10 s/km)
+  const paceAtualS = s.v > 0.5 ? Math.round(1000 / s.v) : 0;
+  const paceAlvoS = Math.round(s.paceBase);
+  const paceAtrasado = s.ritmoAlvo && paceAtualS > 0 && paceAtualS > paceAlvoS + 10;
+  if (paceAtrasado && !proxPosto) hud.relogioTxt.textContent = `⌚ Alvo: ${R.formatarPace(1000 / paceAlvoS)}/km`;
+  hud.relogio?.classList.toggle('alerta', paceAtrasado && !proxPosto);
   hud.pontos.textContent = Math.floor(s.pontos).toLocaleString('pt-BR');
   mostrarGanhoPontos(s.pontos);
   const pct = Math.round(inc * 100);
@@ -3697,6 +3711,7 @@ function atualizarHud() {
     [hud.relogio, !!proxPosto && proxPosto.s - s.s < 400],
     [hud.inc, Math.abs(pct) >= 3],
     [hud.relogio, !!proxPosto],
+    [hud.relogio, paceAtrasado],
     [hud.inc, Math.abs(pct) >= 1]
   ];
   const mostrado = avisos.find(([, on]) => on)?.[0];
@@ -3704,6 +3719,8 @@ function atualizarHud() {
   hud.gelQtd.textContent = s.geis;
   $('#btnIso').hidden = !s.isotonicos;
   $('#isoQtd').textContent = s.isotonicos;
+  $('#btnGarrafa').hidden = !s.garrafas;
+  $('#garrafaQtd').textContent = s.garrafas;
   hud.gel.disabled = !s.geis || s.gelAtivo > 0;
   hud.gel.style.setProperty('--gel', `${(s.gelAtivo / R.GEL_DURACAO) * 360}deg`);
   hud.dica.classList.toggle('some', s.t > 7);
@@ -3783,8 +3800,8 @@ function aplicarEquipamento() {
   const r = L.usarConsumiveis(perfil, { gelMax: R.GEL_MAX + ef.gelMax });
   perfil = r.perfil; salvarPerfil();
   // geis = total no bolso; geisComprados = quantos deles vieram da mochila (os demais são da pista e somem no fim)
-  Object.assign(estado, { fatorTenis: ef.velocidade, gelMax: R.GEL_MAX + ef.gelMax, relogio: ef.distanciaAgua, geis: r.geis, geisComprados: r.geis, isotonicos: r.isotonicos });
-  const extras = [r.geis ? `⚡ ${r.geis} ${r.geis > 1 ? 'géis' : 'gel'} no bolso` : '', r.isotonicos ? `🥤 ${r.isotonicos} ${r.isotonicos > 1 ? 'isotônicos' : 'isotônico'}` : '', ef.velocidade > 1 ? '👟 placa de carbono +3%' : ''].filter(Boolean);
+  Object.assign(estado, { fatorTenis: ef.velocidade, fatorAderenciaTenis: ef.aderencia, fatorSubidaTenis: ef.subida, ritmoAlvo: ef.ritmoAlvo, gelMax: R.GEL_MAX + ef.gelMax, relogio: ef.distanciaAgua, geis: r.geis, geisComprados: r.geis, isotonicos: r.isotonicos, garrafas: r.garrafas });
+  const extras = [r.geis ? `⚡ ${r.geis} ${r.geis > 1 ? 'géis' : 'gel'} no bolso` : '', r.isotonicos ? `🥤 ${r.isotonicos} ${r.isotonicos > 1 ? 'isotônicos' : 'isotônico'}` : '', r.garrafas ? `🫙 ${r.garrafas} ${r.garrafas > 1 ? 'garrafinhas' : 'garrafinha'} de água` : '', ef.velocidade > 1 ? '👟 placa de carbono +3%' : '', ef.aderencia > 0 ? '👟 tênis de aderência' : '', ef.subida < 1 ? '🏔️ tênis de trilha' : '', ef.ritmoAlvo ? '⌚ pace-alvo ativo' : ''].filter(Boolean);
   if (extras.length) setTimeout(() => aviso(extras.join(' · '), 'km', 2200), 5300);
 }
 
@@ -3822,7 +3839,11 @@ $('#parceiros').addEventListener('click', (ev) => {
 
 function abrirClima(escolha) {
   escolhaDaLargada = escolha;
-  climaDaLargada = CL.sortearClima();
+  const desafioDia = DD.desafioDeHoje(PROVAS);
+  const eDesafioDia = escolha?.tipo === 'prova' &&
+    PROVA_SLUG === desafioDia.prova?.slug &&
+    escolha.distancia?.rotulo === desafioDia.distancia;
+  climaDaLargada = eDesafioDia ? DD.climaDeHoje(CL.CLIMAS) : CL.sortearClima();
   aplicarClima(climaDaLargada);
   const c = climaDaLargada, x = CL.explicarClima(c, perfil.consumiveis || {});
   const alvo = escolha || ultimaEscolha;
@@ -4092,6 +4113,21 @@ $('#btnDesafiar').addEventListener('click', async () => {
   } catch (e) { aviso(`Não deu para criar o desafio: ${e.message}`, 'alerta', 2600); }
   b.disabled = false;
 });
+$('#btnDesafiarRecorde').addEventListener('click', async () => {
+  if (!prova) return;
+  const chvRec = RC.chave(PROVA_SLUG, prova.rotulo);
+  const rec = RC.lerRecorde(perfil, chvRec);
+  if (!rec?.fantasmaId) return;
+  const b = $('#btnDesafiarRecorde');
+  b.disabled = true; b.textContent = '🏅 Carregando…';
+  try {
+    const f = await Conta.lerFantasma(rec.fantasmaId);
+    if (!f) throw new Error('fantasma não encontrado');
+    desafio = { id: rec.fantasmaId, nome: 'Meu recorde', prova: f.prova, rotulo: f.rotulo, tempo: f.tempo_s, passo: f.passo_s, amostras: f.amostras };
+    abrirClima();
+  } catch (e) { aviso(`Não deu para carregar o recorde: ${e.message}`, 'alerta', 2600); }
+  b.disabled = false; b.textContent = '🏅 Desafiar meu recorde';
+});
 // ─── ARTE DO RESULTADO (compartilhar) ─────────────────────────────────────────
 // A imagem é gerada quando a janela abre, para o "Compartilhar" chamar navigator.share direto no toque (o iPhone só
 // aceita compartilhar arquivo dentro do gesto). Sem Web Share de arquivos: salvar a imagem (download) ou tocar e segurar.
@@ -4236,18 +4272,79 @@ function terminar(titulo, concluiu = false) {
     cel('Água', `${Math.round(s.agua)}%`),
     ...(s.posicao ? [cel('Colocação', `${s.posicao.posicao}º de ${s.posicao.total}`)] : [])
   ].join('');
-  let rec = '';
+  let rec = '', queBrouRecorde = false;
+  $('#btnDesafiarRecorde').hidden = true;
   if (prova) {
-    const chave = `mapmove-recorde-${PROVA_SLUG}-${prova.rotulo}${prova.ajustado ? '-ajustado' : ''}`;
-    const anterior = lerRecorde(chave);
-    if (concluiu && (!anterior || s.tempoReal < anterior)) { salvarRecorde(chave, s.tempoReal); rec = '🏅 Novo recorde neste percurso!'; }
-    else if (anterior) rec = `Seu recorde no ${prova.rotulo}: ${R.formatarTempo(anterior)}`;
+    // localStorage (compat com versões anteriores)
+    const chvLocal = `mapmove-recorde-${PROVA_SLUG}-${prova.rotulo}${prova.ajustado ? '-ajustado' : ''}`;
+    const antLocal = lerRecorde(chvLocal);
+    if (concluiu && (!antLocal || s.tempoReal < antLocal)) salvarRecorde(chvLocal, s.tempoReal);
+
+    if (!prova.ajustado) {
+      const chvRec = RC.chave(PROVA_SLUG, prova.rotulo);
+      if (concluiu) {
+        const res = RC.registrarResultado(perfil, chvRec, s.tempoReal, paceMedio || null);
+        salvarPerfil();
+        if (res.melhorou) {
+          queBrouRecorde = true;
+          const melhora = RC.formatarMelhora(res.diff_s);
+          rec = melhora ? `🏅 Novo recorde! ${melhora}` : '🏅 Primeiro recorde neste percurso!';
+          if (s.gravacao && usuario) {
+            (async () => {
+              try {
+                s.fantasmaSalvo ||= await Conta.salvarFantasma(usuario, { prova: PROVA_SLUG, rotulo: prova.rotulo, tempo: s.tempoReal, passo: s.gravacao.passo, amostras: s.gravacao.amostras });
+                RC.salvarFantasmaNoRecorde(perfil, chvRec, s.fantasmaSalvo);
+                salvarPerfil();
+                $('#btnDesafiarRecorde').hidden = false;
+              } catch { /* non-critical */ }
+            })();
+          }
+        } else {
+          const r = RC.lerRecorde(perfil, chvRec);
+          const faltou = res.diff_s > 0 ? ` · faltou ${R.formatarTempo(Math.round(res.diff_s))}` : '';
+          rec = r ? `Recorde: ${R.formatarTempo(r.tempo_s)}${faltou}` : '';
+          $('#btnDesafiarRecorde').hidden = !r?.fantasmaId;
+        }
+      } else {
+        const r = RC.lerRecorde(perfil, chvRec);
+        if (r) rec = `Recorde: ${R.formatarTempo(r.tempo_s)}`;
+        $('#btnDesafiarRecorde').hidden = !r?.fantasmaId;
+      }
+    } else {
+      if (antLocal) rec = `Recorde: ${R.formatarTempo(antLocal)}`;
+    }
   } else {
     const anterior = lerRecorde('mapmove-recorde') || 0;
     if (pontos > anterior) { salvarRecorde('mapmove-recorde', pontos); rec = '🏅 Novo recorde de pontos!'; }
     else rec = `Recorde do treino: ${anterior.toLocaleString('pt-BR')} pontos`;
   }
   $('#fimRecorde').textContent = rec;
+  // desafios de domínio
+  {
+    const ctxDesafio = {
+      prova: !!prova, concluiu,
+      tropecos: s.tropecos, penal: s.penal, agua: s.agua,
+      coposPegos: s.coposPegos, postos: postos.length, dist,
+      geis: s.geis, geral: s.resultado?.geral ?? null,
+      posicaoPior: s.posicaoPior ?? null,
+      desafioAtivo: s.desafioAtivo, tempoReal: s.tempoReal,
+      desafioTempo: desafio?.tempo ?? null,
+      quebrou_recorde: queBrouRecorde, pontos,
+      pelotao, pistaTotal: pista?.total,
+    };
+    const metIds = DS.verificar(ctxDesafio);
+    const novosDesafios = DS.registrar(perfil, metIds);
+    if (novosDesafios.length) {
+      DS.aplicarRecompensas(perfil, novosDesafios);
+      salvarPerfil();
+      for (const id of novosDesafios) {
+        const d = DS.porId(id);
+        if (d) linhasMot.push(`🏆 Desafio concluído: ${d.nome}! +${d.moves} Move$`);
+      }
+      mot.hidden = false;
+      mot.innerHTML = linhasMot.map((t) => `<span>${t}</span>`).join('');
+    }
+  }
   // dados para o cartão de compartilhar
   ultimoResultado = {
     titulo: concluiu ? (prova ? `${prova.rotulo} concluído!` : 'Treino concluído!') : titulo.replace(/[^\p{L}\p{N} !.,º°-]/gu, '').trim(),
@@ -4342,6 +4439,17 @@ function tomarIsotonico() {
   atualizarHud();
 }
 
+function tomarGarrafa() {
+  const s = estado;
+  const r = L.tomarGarrafa(perfil);
+  if (!r.ok) return;
+  perfil = r.perfil; salvarPerfil();
+  s.garrafas = perfil.consumiveis.garrafa || 0;
+  s.agua = R.hidratar(s.agua, R.GARRAFA_AGUA);
+  aviso(`🫙 Água! 💧 +${R.GARRAFA_AGUA}%`);
+  atualizarHud();
+}
+
 const CAMERAS = { normal: { tras: 7.6, alto: 4.3, olhar: 9 }, longe: { tras: 12, alto: 7.2, olhar: 15 } };
 let modoCamera = lerRecorde('mapmove-camera') === 'longe' ? 'longe' : 'normal';
 function trocarCamera() {
@@ -4373,10 +4481,11 @@ function acao(tipo) {
   else if (tipo === 'agua') beber();
   else if (tipo === 'gel') usarGel();
   else if (tipo === 'iso') tomarIsotonico();
+  else if (tipo === 'garrafa') tomarGarrafa();
 }
 
 const controles = criarControles({ area: palco, onAcao: acao });
-for (const [id, tipo] of [['#btnGel', 'gel'], ['#btnIso', 'iso'], ['#btnAgua', 'agua'], ['#btnCamera', 'camera'], ['#btnPular', 'pular']]) {
+for (const [id, tipo] of [['#btnGel', 'gel'], ['#btnIso', 'iso'], ['#btnGarrafa', 'garrafa'], ['#btnAgua', 'agua'], ['#btnCamera', 'camera'], ['#btnPular', 'pular']]) {
   $(id).addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); acao(tipo); });
 }
 
@@ -4435,7 +4544,7 @@ function passo(dt) {
     s.giroPend += controles.consumirToques() * GIRO_POR_TOQUE;
     // na chuva o tênis escorrega: a curva sai mais lenta. No jogo mais rápido (ajustado) vira na mesma proporção: a curva
     // fica do mesmo tamanho no chão
-    const ader = CL.aderencia(cl) * rapidez();
+    const ader = Math.min(1, CL.aderencia(cl) + s.fatorAderenciaTenis) * rapidez();
     s.ang += giro * GIRO_RAD_S * ader * dt;
     if (s.giroPend) {
       const passoGiro = Math.sign(s.giroPend) * Math.min(Math.abs(s.giroPend), GIRO_RAD_S * 1.2 * ader * dt);
@@ -4470,12 +4579,14 @@ function passo(dt) {
     }
     s.gelAtivo = Math.max(0, s.gelAtivo - dt);
     s.freio = Math.max(0, (s.freio || 0) - dt);
-    s.energia = R.gastarEnergia(s.energia, dt * rapidez(), { inclinacao: p.inclinacao, gel: s.gelAtivo > 0, sede: s.agua < 25, freando: s.freio > 0, calor: CL.fatorEnergiaClima(cl), fator: s.eixos?.fatorGasto || 1 });
-    if (s.energia < (s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA) && !s.energiaAvisada) {
+    s.energia = R.gastarEnergia(s.energia, dt * rapidez(), { inclinacao: p.inclinacao, gel: s.gelAtivo > 0, sede: s.agua < 25, freando: s.freio > 0, calor: CL.fatorEnergiaClima(cl), fator: s.eixos?.fatorGasto || 1, fatorSubida: s.fatorSubidaTenis });
+    // Maestria Res: reduz o limiar de energia baixa em até 10 pp (ex.: avisa em 20% em vez de 30%)
+    const limiarEnergia = Math.max(5, (s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA) - (s.maestria?.reducaoLimiar || 0));
+    if (s.energia < limiarEnergia && !s.energiaAvisada) {
       s.energiaAvisada = true;
       aviso(s.geis ? '🔋 Energia baixa! Use um gel ⚡' : '🔋 Energia baixa! Pegue um gel ⚡', 'alerta', 1800);
     }
-    const alvo = R.velocidadeAlvo({ gel: s.gelAtivo > 0, inclinacao: p.inclinacao, naCalcada: Math.abs(s.d) > R.MEIA_RUA, energia: s.energia, pace: s.paceBase / s.fatorTenis, freando: s.freio > 0, energiaBaixa: s.eixos?.energiaBaixa ?? R.ENERGIA_BAIXA });
+    const alvo = R.velocidadeAlvo({ gel: s.gelAtivo > 0, inclinacao: p.inclinacao, naCalcada: Math.abs(s.d) > R.MEIA_RUA, energia: s.energia, pace: s.paceBase / s.fatorTenis, freando: s.freio > 0, energiaBaixa: limiarEnergia });
     s.v = R.aproximarVelocidade(s.v, alvo * CL.fatorVento(cl, s.ang) * R.fatorHidratacao(s.agua, s.semAgua || 0), dt); // vento; sem água vai perdendo força
     // curva fechada ou retorno à frente (ou ainda virando): tira o pé sozinho, mais rápido do que o soltar normal
     let fCurva = R.fatorCurva(Math.max(curvaEm(s.s), Math.abs(difAngulo(p.ang, s.ang))));
@@ -4513,6 +4624,7 @@ function passo(dt) {
         if (marco) aviso(marco === 1 ? '🏆 Você assumiu a liderança!' : marco <= 3 ? `🥇 Zona de pódio: ${pos.posicao}º!` : `📈 Subiu para ${pos.posicao}º`, 'km', 1800);
       }
       s.posicao = pos;
+      if (pos.posicao > (s.posicaoPior ?? 1)) s.posicaoPior = pos.posicao;
       if (pos.ultrapassagens) s.pontos += 5 * pos.ultrapassagens;
       // esbarrão: perde um pouco de velocidade, sem penalidade
       for (const c of pelotao) {
@@ -4931,6 +5043,9 @@ let perfil = (() => { try { return P.lerPerfil(localStorage.getItem(CHAVE_PERFIL
 // personagem que saiu do jogo (Corredor liso e Corredor de Colete, 12/2026) volta para o padrão
 const personagemValido = (p) => (p.personagem && !PERSONAGENS[p.personagem] ? { ...p, personagem: 'portal' } : p);
 perfil = personagemValido(perfil);
+// virada de temporada automática: detecta ao carregar o perfil
+let _viradaTemporada = false;
+{ const vt = TMP.verificarViradaTemporada(perfil); if (vt.perfil !== perfil) { perfil = vt.perfil; _viradaTemporada = vt.mudou; try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ } } }
 function salvarPerfil() {
   try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ }
   agendarNuvem();
@@ -5157,13 +5272,16 @@ async function conferirTrofeuSemana() {
     aviso(`🏆 Você ficou em ${r.posicao}º no ranking da semana passada! Troféu da semana`, 'km', 3800);
   } catch (e) { console.warn('troféu da semana', e); }
 }
-let filtroRanking = { periodo: 'semana', amigos: false };
+// quem: 'geral' | 'divisao' | 'amigos'
+let filtroRanking = { periodo: 'semana', quem: 'geral', prova: null };
 async function abrirRanking() {
   mostrar('telaRanking');
   if (!usuario) {
     $('#rankingDica').textContent = 'Entre com o Google (tela inicial) para aparecer no ranking e adicionar amigos.';
     $('#rankingLista').innerHTML = '';
     $('#amigosBox').hidden = true;
+    $('#rankingRival').hidden = true;
+    $('#rankingProvas').hidden = true;
     return;
   }
   $('#amigosBox').hidden = false;
@@ -5171,17 +5289,51 @@ async function abrirRanking() {
   carregarAmigos();
 }
 const escapar = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function renderizarLinha(r, mostrarDivisao = false) {
+  const medalha = (p) => `<i class="num${p <= 3 ? ` p${p}` : ''}">${p}</i>`;
+  const divBadge = mostrarDivisao && r.divisao != null ? `<span class="divisao-badge div${r.divisao}">${LG.NOMES_DIVISAO[r.divisao]}</span>` : '';
+  return `<li class="${r.eu ? 'eu' : ''}${Number(r.posicao) === 1 && !r.eu ? ' top1' : ''}">` +
+    `<span class="pos">${medalha(Number(r.posicao))}</span>` +
+    (r.foto ? `<img src="${escapar(r.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="sem-foto">${escapar((r.nome || '?')[0])}</span>`) +
+    `<span class="nome">${r.eu ? 'Você' : escapar(r.nome)}${divBadge}<small>${r.corridas} ${Number(r.corridas) === 1 ? 'corrida' : 'corridas'}</small></span>` +
+    `<span class="pts">⭐ ${Number(r.pontos).toLocaleString('pt-BR')}</span></li>`;
+}
 async function carregarRanking() {
-  for (const b of document.querySelectorAll('.aba-r[data-periodo]')) b.classList.toggle('ativa', b.dataset.periodo === filtroRanking.periodo);
-  for (const b of document.querySelectorAll('.aba-r[data-quem]')) b.classList.toggle('ativa', (b.dataset.quem === 'amigos') === filtroRanking.amigos);
-  $('#rankingDica').textContent = filtroRanking.periodo === 'semana' ? 'Soma dos pontos desde segunda. Top 3 ganha o Troféu da semana.' : 'Soma dos pontos dos últimos 30 dias.';
+  const { periodo, quem, prova } = filtroRanking;
+  for (const b of document.querySelectorAll('.aba-r[data-periodo]')) b.classList.toggle('ativa', b.dataset.periodo === periodo);
+  for (const b of document.querySelectorAll('.aba-r[data-quem]')) b.classList.toggle('ativa', b.dataset.quem === quem);
+  const dicaBase = periodo === 'semana' ? 'Soma dos pontos desde segunda. Top 3 ganha o Troféu da semana.' : 'Soma dos pontos dos últimos 30 dias.';
+  const divisaoJogador = LG.divisaoPorXp(perfil.xp || 0);
+  const nomeDivisao = LG.NOMES_DIVISAO[divisaoJogador];
+  $('#rankingProvas').hidden = quem === 'amigos';
+  for (const b of document.querySelectorAll('.aba-prova')) b.classList.toggle('ativa', b.dataset.prova === (prova || ''));
   const ul = $('#rankingLista');
   ul.innerHTML = '<li class="vazio">Carregando…</li>';
+  $('#rankingRival').hidden = true;
   try {
-    const lista = await Conta.ranking(filtroRanking.periodo, filtroRanking.amigos);
-    if (!lista?.length) { ul.innerHTML = `<li class="vazio">${filtroRanking.amigos ? 'Nenhum amigo correu ainda. Convide alguém!' : 'Ninguém pontuou ainda. Seja o primeiro!'}</li>`; return; }
-    const medalha = (p) => `<i class="num${p <= 3 ? ` p${p}` : ''}">${p}</i>`;
-    ul.innerHTML = lista.map((r) => `<li class="${r.eu ? 'eu' : ''}${Number(r.posicao) === 1 && !r.eu ? ' top1' : ''}"><span class="pos">${medalha(Number(r.posicao))}</span>${r.foto ? `<img src="${escapar(r.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="sem-foto">${escapar((r.nome || '?')[0])}</span>`}<span class="nome">${r.eu ? 'Você' : escapar(r.nome)}<small>${r.corridas} ${Number(r.corridas) === 1 ? 'corrida' : 'corridas'}</small></span><span class="pts">⭐ ${Number(r.pontos).toLocaleString('pt-BR')}</span></li>`).join('');
+    if (quem === 'amigos') {
+      $('#rankingDica').textContent = dicaBase;
+      const lista = await Conta.ranking(periodo, true);
+      if (!lista?.length) { ul.innerHTML = '<li class="vazio">Nenhum amigo correu ainda. Convide alguém!</li>'; return; }
+      ul.innerHTML = lista.map((r) => renderizarLinha(r)).join('');
+    } else {
+      const divFiltro = quem === 'divisao' ? divisaoJogador : null;
+      $('#rankingDica').textContent = quem === 'divisao' ? `${dicaBase} Divisão ${nomeDivisao}.` : dicaBase;
+      const lista = await Conta.rankingDivisao(periodo, divFiltro, prova || null);
+      if (!lista?.length) { ul.innerHTML = '<li class="vazio">Ninguém pontuou ainda. Seja o primeiro!</li>'; return; }
+      ul.innerHTML = lista.map((r) => renderizarLinha(r, quem === 'geral')).join('');
+      if (quem === 'divisao') {
+        const rival = LG.encontrarRival(lista);
+        if (rival) {
+          const el = $('#rankingRival');
+          el.hidden = false;
+          el.innerHTML = `<span class="rival-titulo">🎯 Seu rival</span>` +
+            (rival.foto ? `<img src="${escapar(rival.foto)}" alt="" referrerpolicy="no-referrer">` : `<span class="sem-foto">${escapar((rival.nome || '?')[0])}</span>`) +
+            `<span class="rival-nome">${escapar(rival.nome)}</span>` +
+            `<span class="rival-pts">⭐ ${Number(rival.pontos).toLocaleString('pt-BR')}</span>`;
+        }
+      }
+    }
   } catch (e) { ul.innerHTML = `<li class="vazio">Não deu para carregar o ranking: ${escapar(e.message)}</li>`; }
 }
 async function carregarAmigos() {
@@ -5196,7 +5348,12 @@ async function carregarAmigos() {
 $('#btnRanking').addEventListener('click', abrirRanking);
 $('#btnRankingVoltar').addEventListener('click', mostrarInicio);
 for (const b of document.querySelectorAll('.aba-r')) b.addEventListener('click', () => {
-  if (b.dataset.periodo) filtroRanking.periodo = b.dataset.periodo; else filtroRanking.amigos = b.dataset.quem === 'amigos';
+  if (b.dataset.periodo) filtroRanking.periodo = b.dataset.periodo;
+  else if (b.dataset.quem) filtroRanking.quem = b.dataset.quem;
+  carregarRanking();
+});
+for (const b of document.querySelectorAll('.aba-prova')) b.addEventListener('click', () => {
+  filtroRanking.prova = b.dataset.prova || null;
   carregarRanking();
 });
 $('#btnConvidar').addEventListener('click', async () => {
@@ -5213,7 +5370,7 @@ $('#btnAddAmigo').addEventListener('click', async () => {
     const nome = await Conta.adicionarAmigo(c);
     $('#codigoAmigo').value = '';
     aviso(`👥 Agora você e ${nome} são amigos!`, 'km', 2600);
-    carregarAmigos(); if (filtroRanking.amigos) carregarRanking();
+    carregarAmigos(); if (filtroRanking.quem === 'amigos') carregarRanking();
   } catch (e) { aviso(/não encontrado/.test(e.message) ? 'Código não encontrado' : /seu código/.test(e.message) ? 'Esse é o seu código 😄' : e.message, 'alerta', 2200); }
 });
 Conta.aoMudarLogin((u) => { if (u) entrouNaConta(u); else { usuario = null; mostrarConta(); } });
@@ -5236,19 +5393,29 @@ $('#btnStrava').addEventListener('click', () => Conta.irParaStrava().catch((e) =
 $('#btnStravaSair').addEventListener('click', async () => { try { await Conta.stravaDesconectar(); stravaConectado = false; fotoStrava = null; mostrarStrava(); if (fonteDaFoto() === 'strava') salvarPerfil(); fotoMudou(); } catch (e) { aviso(e.message, 'alerta', 2500); } });
 // situação de hoje, já com a perda de forma de quem ficou parado
 // Recuperação (etapa 4): perde menos forma parado
-const fatorPerda = () => EX.efeitos(perfil).fatorPerda;
+// Maestria Rec: reduz a perda de forma em até 25% além do que o eixo já reduz
+const fatorPerda = () => Math.max(0, EX.efeitos(perfil).fatorPerda - MA.estadoMaestria(perfil).efeitos.reducaoPerda);
 const formaAtual = () => P.xpComDestreino(perfil.xp, perfil.ultimaCorrida, Date.now(), fatorPerda());
 const efeitosEixos = () => EX.efeitos(perfil, { xp: formaAtual().xp });
-// pace do nível com a Forma da semana (até 2% mais rápido para quem está ativo)
-function paceDoPerfil() { return Math.round(P.situacao(formaAtual().xp).pace * efeitosEixos().fatorPace); }
+// pace do nível com a Forma da semana (até 2% mais rápido para quem está ativo) + Maestria Ritmo (−1 s/km por ★)
+function paceDoPerfil() { return MA.paceComMaestria(Math.round(P.situacao(formaAtual().xp).pace * efeitosEixos().fatorPace), perfil); }
+// efeitos da Maestria de Res e Rec (aplicados sobre os efeitos de eixo existentes)
+const efeitosMaestria = () => MA.estadoMaestria(perfil).efeitos;
 
 function mostrarPerfil() {
   const forma = formaAtual(), st = P.situacao(forma.xp);
-  $('#chipNivel').textContent = st.rotulo;
+  const prest = PR.rotuloPrestigio(perfil.prestigio);
+  $('#chipNivel').textContent = prest ? `${prest} ${st.rotulo}` : st.rotulo;
   $('#perfilPace').textContent = R.formatarPace(R.mps(paceDoPerfil()));
   $('#perfilBarra').style.width = `${Math.round(st.progresso * 100)}%`;
-  $('#perfilXP').textContent = st.completo ? 'Nível máximo!' : `${st.xpNoDegrau} / ${st.xpDoDegrau} XP`;
-  $('#perfilProximo').textContent = st.completo ? 'nível máximo' : `próximo nível ${R.formatarPace(R.mps(st.proximo?.pace || st.pace))}`;
+  const mae = MA.estadoMaestria(perfil);
+  const temMaestria = mae.temMaestria || st.completo;
+  $('#perfilXP').textContent = st.completo
+    ? (mae.temMaestria ? `Maestria ${MA.rotuloEstrelas(mae.ritmo.estrelas)} Ritmo` : 'Elite — Maestria desbloqueada!')
+    : `${st.xpNoDegrau} / ${st.xpDoDegrau} XP`;
+  $('#perfilProximo').textContent = st.completo
+    ? (mae.ritmo.estrelas < MA.NUM_ESTRELAS ? `próxima ★ Ritmo: ${(MA.LIMIAR[mae.ritmo.estrelas] - mae.ritmo.pontos).toLocaleString('pt-BR')} XP` : '★★★★★ Ritmo máximo!')
+    : `próximo nível ${R.formatarPace(R.mps(st.proximo?.pace || st.pace))}`;
   $('#perfilMoves').textContent = perfil.moves;
   const aviso = $('#perfilAviso');
   aviso.hidden = !(forma.dias > P.DIAS_SEM_PERDA - 1);
@@ -5268,8 +5435,10 @@ function mostrarEvolucao(metros, concluiu) {
   perfil = r.perfil;
   salvarPerfil();
   const extras = entregarPremios();
+  const bonusPrestigio = Math.floor(r.ganho.moves * PR.efeitosPrestigio(perfil.prestigio || 0).bonusMove);
+  if (bonusPrestigio > 0) { perfil = { ...perfil, moves: (perfil.moves || 0) + bonusPrestigio }; salvarPerfil(); extras.push(`✦ Prestígio: +${bonusPrestigio} Move$`); }
   if (prova && concluiu && estado.resultado?.geral <= 3) {
-    const m = MD.registrarMedalha(perfil, prova.rotulo, estado.resultado.geral);
+    const m = MD.registrarMedalha(perfil, prova.rotulo, estado.resultado.geral, { temMaestria: MA.estadoMaestria(perfil).temMaestria });
     perfil = m.perfil; salvarPerfil(); vestirAtleta();
     extras.push(...m.linhas);
   }
@@ -5282,6 +5451,21 @@ function mostrarEvolucao(metros, concluiu) {
   if (!prova?.ajustado) { // modo de teste (percurso ajustado) não conta para as missões
     extras.push(...registrarMissao({ tipo: 'corrida', metros, prova: !!prova, concluiu, tropecos: estado.tropecos, penalidades: estado.penal,
       copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, geral: prova && estado.resultado ? estado.resultado.geral : 0 }));
+  }
+  if (concluiu && prova) {
+    const fonteTemp = DD.participouHoje(perfil) && DD.desafioDeHoje(PROVAS).prova?.slug === prova?.slug ? 'desafioDia' : 'corrida';
+    const pt = TMP.ganharPontos(perfil, fonteTemp);
+    if (pt.ganhos) {
+      perfil = pt.perfil;
+      const { novos } = TMP.verificarMarcos(perfil);
+      if (novos.length) {
+        const ap = TMP.aplicarRecompensasMarcos(perfil, novos);
+        perfil = ap.perfil;
+        for (const l of ap.linhas) extras.push(`🏆 ${l}`);
+      } else { perfil = pt.perfil; }
+      salvarPerfil();
+      extras.push(`📅 +${pt.ganhos} pts temporada`);
+    }
   }
   const linhas = r.ganho.itens.map((i) => `<li><span>${i.rotulo}</span><b>+${i.xp} XP</b></li>`);
   for (const t of extras) linhas.push(`<li><span>${t}</span></li>`);
@@ -5459,8 +5643,134 @@ function mostrarEixos() {
   const el = $('#cartaoEixos');
   if (!el) return;
   const lista = EX.descrever(perfil, { xp: formaAtual().xp });
-  el.innerHTML = `<h3>📊 Sua evolução</h3>${lista.map((e) => `<div class="eixo eixo-${e.id}"><span class="nome">${e.nome}</span><b>${e.valor}</b>
-    ${e.nivel != null ? `<span class="barra"><i style="width:${Math.round(Math.min(1, e.nivel) * 100)}%"></i></span>` : ''}<small>${e.efeito}</small></div>`).join('')}`;
+  const mae = MA.estadoMaestria(perfil);
+  const maeMap = { ritmo: mae.ritmo, res: mae.res, rec: mae.rec };
+  el.innerHTML = `<h3>📊 Sua evolução</h3>${lista.map((e) => {
+    const m = maeMap[e.id];
+    const stars = m ? `<span class="maestria-stars" title="Maestria ${e.nome}: ${m.estrelas}/5 estrelas">${MA.rotuloEstrelas(m.estrelas)}</span>` : '';
+    const maeProg = m && m.estrelas < MA.NUM_ESTRELAS ? `<span class="barra maestria-barra"><i style="width:${Math.round(m.progresso * 100)}%" title="Progresso para próxima estrela"></i></span>` : '';
+    return `<div class="eixo eixo-${e.id}"><span class="nome">${e.nome}</span><b>${e.valor}</b>${stars}
+    ${e.nivel != null ? `<span class="barra"><i style="width:${Math.round(Math.min(1, e.nivel) * 100)}%"></i></span>` : ''}${maeProg}<small>${e.efeito}</small></div>`;
+  }).join('')}`;
+  mostrarRecordes();
+  mostrarDesafios();
+  mostrarTemporada();
+  mostrarDesafioDia();
+  mostrarPrestigio();
+  mostrarVitrine();
+}
+
+function mostrarRecordes() {
+  const el = $('#cartaoRecordes');
+  if (!el) return;
+  const lista = RC.todosRecordes(perfil).filter((r) => r.chave !== 'treino');
+  if (!lista.length) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<h3>🏅 Recordes pessoais</h3>${lista.map((r) => {
+    const partes = r.chave.split('/');
+    const nomeProva = PROVAS.find((p) => p.slug === partes[0])?.curto || partes[0];
+    const rot = partes[1] || '';
+    const pace = r.pace_spm ? ` · ${R.formatarPace(1000 / r.pace_spm)}/km` : '';
+    const melhora = r.anterior ? RC.formatarMelhora(r.anterior.tempo_s - r.tempo_s) : null;
+    const tagMelhora = melhora ? ` <span class="recorde-melhora">${melhora}</span>` : '';
+    return `<div class="recorde-linha"><span class="recorde-nome">${nomeProva} ${rot}</span><b>${R.formatarTempo(r.tempo_s)}${pace}</b>${tagMelhora}<small>${r.data || ''} · ${r.corridas} corrida${r.corridas !== 1 ? 's' : ''}</small></div>`;
+  }).join('')}`;
+}
+
+function mostrarDesafios() {
+  const el = $('#cartaoDesafios');
+  if (!el) return;
+  const feitos = DS.concluidos(perfil);
+  if (!feitos.length) { el.hidden = true; return; }
+  el.hidden = false;
+  const porCat = {};
+  for (const id of feitos) {
+    const d = DS.porId(id);
+    if (!d) continue;
+    if (!porCat[d.categoria]) porCat[d.categoria] = [];
+    porCat[d.categoria].push(d);
+  }
+  el.innerHTML = `<h3>🏆 Desafios concluídos</h3>${Object.entries(porCat).map(([cat, lista]) =>
+    `<div class="desafio-categoria"><span class="desafio-cat-nome">${DS.CATEGORIAS[cat] || cat}</span>${lista.map((d) =>
+      `<div class="desafio-linha"><span class="desafio-nome">${d.nome}</span><small>${d.desc}</small><b>+${d.moves} Move$</b></div>`
+    ).join('')}</div>`
+  ).join('')}`;
+}
+
+function mostrarTemporada() {
+  const el = $('#cartaoTemporada');
+  if (!el) return;
+  const t = TMP.temporadaAtual();
+  const prog = TMP.progressoTrilha(perfil);
+  const pts = prog.pts;
+  const pct = Math.round(prog.pct * 100);
+  const feitos = perfil.marcosTemporada || [];
+  const marcosHtml = TMP.MARCOS.map((m) => {
+    const ok = feitos.includes(m.id);
+    const r = m.recompensa;
+    const desc = [r.moves ? `+${r.moves} M$` : '', r.bau ? '🎁' : '', r.titulo ? '🏅' : ''].filter(Boolean).join(' ');
+    return `<div class="marco${ok ? ' ok' : ''}${!ok && prog.proximo?.id === m.id ? ' proximo' : ''}"><b>${m.pontos}</b><small>${desc}</small></div>`;
+  }).join('');
+  el.hidden = false;
+  const bannerVirada = _viradaTemporada ? `<div class="temporada-virada">🌟 Nova temporada começou! Seus pontos foram zerados e seu troféu foi salvo.</div>` : '';
+  el.innerHTML = `${bannerVirada}<h3>🌟 Temporada ${t.numero} <small>semana ${t.semanaLocal}/8</small></h3>
+    <div class="temporada-trilha">${marcosHtml}</div>
+    <div class="temporada-prog"><span class="barra"><i style="width:${pct}%"></i></span>
+    <span>${pts}${prog.proximo ? `/${prog.proximo.pontos} pts` : ' pts — trilha completa!'}</span></div>`;
+}
+
+function mostrarDesafioDia() {
+  const el = $('#cartaoDesafioDia');
+  if (!el) return;
+  const desafio = DD.desafioDeHoje(PROVAS);
+  if (!desafio.prova) { el.hidden = true; return; }
+  const participou = DD.participouHoje(perfil);
+  const rot = DD.rotuloDia();
+  const nomeProva = desafio.prova.curto || desafio.prova.rotulo || desafio.prova.slug;
+  const clima = DD.climaDeHoje(CL.CLIMAS);
+  el.hidden = false;
+  el.innerHTML = `<h3>📅 Desafio do Dia <small>${rot}</small></h3>
+    <div class="desafio-dia-info${participou ? ' feito' : ''}">
+      <span>${participou ? '✓ ' : ''}${nomeProva} · ${desafio.distancia}</span>
+      <b>+${DD.PONTOS_DESAFIO} pts</b>
+    </div>
+    <div class="desafio-dia-clima">${clima.emoji} ${clima.nome} · ${clima.temp} °C</div>
+    ${!participou ? `<small>Corra esta prova hoje para ganhar +${DD.PONTOS_DESAFIO} pontos de temporada.</small>` : '<small>Parabéns! Você participou do desafio hoje.</small>'}`;
+}
+
+function mostrarPrestigio() {
+  const area = $('#prestigioArea');
+  if (!area) return;
+  const mae = MA.estadoMaestria(perfil);
+  const pode = PR.podePrestigiar(mae);
+  area.hidden = !pode;
+  if (!pode) return;
+  const nivel = (perfil.prestigio || 0) + 1;
+  $('#btnPrestigio').textContent = `✦ Ativar Prestígio (nível ${nivel})`;
+  $('#prestigioConfirmar').hidden = true;
+}
+
+function mostrarVitrine() {
+  const el = $('#cartaoVitrine');
+  if (!el) return;
+  const mae = MA.estadoMaestria(perfil);
+  const forma = formaAtual(), st = P.situacao(forma.xp);
+  const prest = PR.rotuloPrestigio(perfil.prestigio);
+  const eixos = [
+    { nome: 'Ritmo', m: mae.ritmo }, { nome: 'Res', m: mae.res }, { nome: 'Rec', m: mae.rec },
+  ].filter((e) => e.m.estrelas > 0);
+  const recordes = RC.todosRecordes(perfil).filter((r) => r.chave !== 'treino').slice(0, 3);
+  const est = MD.estoque(perfil);
+  const medalhasTop = MD.TIPOS.filter((t) => est[t] > 0).map((t) => `${MD.EMOJI[t]} ${est[t]}`).slice(0, 3);
+  if (!mae.temMaestria && !prest && !recordes.length && !medalhasTop.length) { el.hidden = true; return; }
+  el.hidden = false;
+  const recLinha = (r) => { const p = r.chave.split('/'); const n = PROVAS.find((x) => x.slug === p[0])?.curto || p[0]; return `<span>${n} ${p[1] || ''} <b>${R.formatarTempo(r.tempo_s)}</b></span>`; };
+  el.innerHTML = `<h3>🏅 Vitrine</h3>
+    <div class="vitrine-nivel"><b>${st.rotulo}</b>${prest ? ` <span class="vitrine-prest">${prest}</span>` : ''}
+    <span class="barra vitrine-barra"><i style="width:${Math.round(st.progresso * 100)}%"></i></span></div>
+    ${eixos.length ? `<div class="vitrine-eixos">${eixos.map((e) => `<span title="Maestria ${e.nome}">${MA.rotuloEstrelas(e.m.estrelas)} ${e.nome}</span>`).join('')}</div>` : ''}
+    ${medalhasTop.length ? `<div class="vitrine-medalhas">${medalhasTop.join(' · ')}</div>` : ''}
+    ${recordes.length ? `<div class="vitrine-recordes">${recordes.map(recLinha).join('')}</div>` : ''}`;
 }
 
 // ─── MISSÕES, BAÚS E FOLGAS ────────────────────────────────────────────────────
@@ -5470,6 +5780,10 @@ function registrarMissao(ev) {
   if (r.perfil === perfil) return [];
   perfil = r.perfil; salvarPerfil();
   const linhas = r.concluidas.map((c) => `🎯 Missão ${c.lista === 'dia' ? 'do dia' : 'da semana'}: ${c.nome} · +${c.moves} Move$`);
+  for (const c of r.concluidas.filter((c) => c.lista === 'semana')) {
+    const pt = TMP.ganharPontos(perfil, 'missaoSemanal');
+    if (pt.ganhos) { perfil = pt.perfil; salvarPerfil(); linhas.push(`📅 +${pt.ganhos} pts temporada`); }
+  }
   for (const b of r.baus) linhas.push(`🎁 ${MS.BAU[b].nome} liberado! Abra em Missões`);
   return linhas;
 }
@@ -5800,6 +6114,17 @@ carregarAtleta(corredor, perfil.personagem).catch((e) => console.error('atleta 3
 for (const nome of Object.keys(PROPS)) carregarProp(nome).catch(() => { /* sem o arquivo, fica o desenho de blocos */ });
 carregarProva();
 loop();
+
+$('#btnPrestigio')?.addEventListener('click', () => { $('#prestigioConfirmar').hidden = false; $('#btnPrestigio').hidden = true; });
+$('#btnPrestigioOk')?.addEventListener('click', () => {
+  const mae = MA.estadoMaestria(perfil);
+  if (!PR.podePrestigiar(mae)) return;
+  const r = PR.ativarPrestigio(perfil);
+  perfil = r.perfil; salvarPerfil();
+  mostrarPerfil(); mostrarEixos();
+  aviso(`✦ Prestígio ${r.nivel} ativado! Você recomeça do Iniciante com tudo preservado.`, 'km', 4000);
+});
+$('#btnPrestigioCancelar')?.addEventListener('click', () => { $('#prestigioConfirmar').hidden = true; $('#btnPrestigio').hidden = false; });
 
 // ganchos para testes automatizados
 window.__jogo = { L, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };

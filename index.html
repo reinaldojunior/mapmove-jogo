@@ -135,6 +135,9 @@
       <button id="btnIso" class="botao-jogo iso" aria-label="Tomar isotônico" hidden>
         <svg class="ico"><use href="#i-garrafa"/></svg><b id="isoQtd">0</b>
       </button>
+      <button id="btnGarrafa" class="botao-jogo garrafa" aria-label="Beber da garrafinha de água" hidden>
+        <svg class="ico"><use href="#i-gota"/></svg><b id="garrafaQtd">0</b>
+      </button>
       <button id="btnAgua" class="botao-jogo gota" aria-label="Pegar água no tempo certo" hidden>
         <span class="anel"></span><svg class="ico"><use href="#i-gota"/></svg>
       </button>
@@ -249,6 +252,21 @@
         <small class="treino-amanha" id="treinoAmanha"></small>
       </div>
         <div class="cartao eixos" id="cartaoEixos"></div>
+        <div class="cartao recordes" id="cartaoRecordes" hidden></div>
+        <div class="cartao desafios" id="cartaoDesafios" hidden></div>
+        <div class="cartao vitrine-perfil" id="cartaoVitrine" hidden></div>
+        <div class="cartao temporada" id="cartaoTemporada" hidden></div>
+        <div class="cartao desafio-dia" id="cartaoDesafioDia" hidden></div>
+        <div class="prestigio-area" id="prestigioArea" hidden>
+          <button class="cta pequeno secundario" id="btnPrestigio">✦ Ativar Prestígio</button>
+          <div class="prestigio-confirmar" id="prestigioConfirmar" hidden>
+            <p>Seu XP vai voltar a 0 (você recomeça do Iniciante). Itens, medalhas, recordes e eixos são preservados. Confirmar?</p>
+            <div class="prestigio-bts">
+              <button class="cta pequeno" id="btnPrestigioOk">Sim, ativar Prestígio</button>
+              <button class="cta pequeno secundario" id="btnPrestigioCancelar">Cancelar</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div class="painel" data-painel="missoes">
@@ -444,8 +462,17 @@
           <button class="aba-r" data-periodo="30dias">30 dias</button>
           <span class="sep"></span>
           <button class="aba-r ativa" data-quem="geral">Geral</button>
+          <button class="aba-r" data-quem="divisao">Minha Divisão</button>
           <button class="aba-r" data-quem="amigos">Amigos</button>
         </div>
+        <div class="ranking-provas" id="rankingProvas">
+          <button class="aba-prova ativa" data-prova="">Todas</button>
+          <button class="aba-prova" data-prova="6K">6K</button>
+          <button class="aba-prova" data-prova="10K">10K</button>
+          <button class="aba-prova" data-prova="21K">21K</button>
+          <button class="aba-prova" data-prova="42K">42K</button>
+        </div>
+        <div class="ranking-rival" id="rankingRival" hidden></div>
         <small class="ranking-dica" id="rankingDica"></small>
         <ol class="ranking-lista" id="rankingLista"></ol>
         <div class="amigos" id="amigosBox">
@@ -473,6 +500,7 @@
       <p class="recorde" id="fimRecorde"></p>
       <div class="evolucao" id="fimEvolucao" hidden></div>
       <button id="btnDesafiar" class="cta" hidden>👻 Desafiar amigos</button>
+      <button id="btnDesafiarRecorde" class="cta secundario" hidden>🏅 Desafiar meu recorde</button>
       <button id="btnCompartilhar" class="cta secundario">Compartilhar resultado</button>
       <button id="btnDeNovo" class="cta">Correr de novo</button>
       <button id="btnTrocar" class="cta secundario">Trocar percurso</button>
