@@ -36,6 +36,21 @@ async function conexao(userId) {
   return c || null;
 }
 
+// token válido (renova e grava quando está para vencer)
+async function comToken(c, userId) {
+  if (c.expires_at >= Date.now() / 1000 + 60) return c;
+  const t = await stravaToken({ refresh_token: c.refresh_token, grant_type: 'refresh_token' });
+  const novo = { ...c, access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at };
+  await db(`jogo_strava?user_id=eq.${userId}`, { method: 'PATCH', body: JSON.stringify({ access_token: novo.access_token, refresh_token: novo.refresh_token, expires_at: novo.expires_at }) });
+  return novo;
+}
+
+// foto do atleta no Strava (só o endereço, hospedado pelo próprio Strava); sem foto o Strava manda um caminho
+// relativo ("avatar/athlete/large.png"), que vira '' para não perguntar de novo
+const fotoDoAtleta = (a) => [a?.profile, a?.profile_medium].find((f) => /^https:\/\/[^\s"'<>]+$/.test(f || '')) || '';
+// grava à parte: se a coluna ainda não existir no banco, só a foto fica de fora (a conexão não falha)
+const gravarFoto = (userId, foto) => db(`jogo_strava?user_id=eq.${userId}`, { method: 'PATCH', body: JSON.stringify({ foto }) }).catch(() => {});
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
@@ -45,8 +60,16 @@ export default async function handler(req, res) {
     if (!u?.id) return res.status(401).json({ erro: 'Entre com o Google para usar o Strava.' });
 
     if (acao === 'status') {
-      const c = await conexao(u.id);
-      return res.json({ conectado: !!c, nome: c?.nome || null, desde: c?.conectado_em || null });
+      let c = await conexao(u.id);
+      // conectado antes de a foto ser guardada: busca uma vez no Strava
+      if (c && 'foto' in c && c.foto == null) {
+        try {
+          c = await comToken(c, u.id);
+          const r = await fetch('https://www.strava.com/api/v3/athlete', { headers: { Authorization: `Bearer ${c.access_token}` } });
+          if (r.ok) { c.foto = fotoDoAtleta(await r.json()); await gravarFoto(u.id, c.foto); }
+        } catch { /* fica sem a foto do Strava */ }
+      }
+      return res.json({ conectado: !!c, nome: c?.nome || null, desde: c?.conectado_em || null, foto: c?.foto || null });
     }
 
     if (acao === 'conectar') {
@@ -59,7 +82,9 @@ export default async function handler(req, res) {
         method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
         body: JSON.stringify({ user_id: u.id, athlete_id: t.athlete?.id, nome, access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at, conectado_em: new Date().toISOString(), ultima_sync: null })
       });
-      return res.json({ conectado: true, nome });
+      const foto = fotoDoAtleta(t.athlete);
+      await gravarFoto(u.id, foto);
+      return res.json({ conectado: true, nome, foto: foto || null });
     }
 
     if (acao === 'desconectar') {
@@ -70,11 +95,7 @@ export default async function handler(req, res) {
     if (acao === 'sincronizar') {
       let c = await conexao(u.id);
       if (!c) return res.json({ conectado: false, novas: [] });
-      if (c.expires_at < Date.now() / 1000 + 60) {
-        const t = await stravaToken({ refresh_token: c.refresh_token, grant_type: 'refresh_token' });
-        c = { ...c, access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at };
-        await db(`jogo_strava?user_id=eq.${u.id}`, { method: 'PATCH', body: JSON.stringify({ access_token: c.access_token, refresh_token: c.refresh_token, expires_at: c.expires_at }) });
-      }
+      c = await comToken(c, u.id);
       // vale desde a meia-noite (horário de Brasília, UTC-3) do dia em que conectou
       const BRT = 3 * 3600, conectou = Math.floor(new Date(c.conectado_em).getTime() / 1000);
       const depois = Math.floor((conectou - BRT) / 86400) * 86400 + BRT;

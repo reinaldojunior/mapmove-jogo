@@ -1329,3 +1329,15 @@ kbd {
 .cartao-card .cta[hidden] { display: none; }
 .cartao-dica { font-size: 12px; opacity: 0.75; }
 .cartao-dica[hidden] { display: none; }
+
+/* foto do perfil: Google, Strava ou Avatar */
+.foto-escolha { display: grid; gap: 6px; margin-top: 10px; }
+.foto-escolha[hidden] { display: none; }
+.foto-rot { font-weight: 800; opacity: 0.9; }
+.foto-opcoes { display: flex; gap: 8px; }
+.foto-op { flex: 1; display: grid; justify-items: center; gap: 4px; padding: 8px 4px; border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 12px; background: rgba(255, 255, 255, 0.06); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.foto-op[aria-checked="true"] { border-color: #ffd21f; background: rgba(255, 210, 31, 0.12); }
+.foto-op:disabled { opacity: 0.45; cursor: default; }
+.foto-mini { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: rgba(255, 255, 255, 0.15); }
+.foto-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-dica { font-size: 12px; opacity: 0.75; }
