@@ -1438,6 +1438,31 @@ const arvoreDaBeira = () => {
   if (m) { m.scale.multiplyScalar(aleat(0.85, 1.1)); m.rotation.y = giroAleatorio(); return m; }
   return Math.random() < 0.3 ? palmeira() : arvore(aleat(0.75, 0.95));
 };
+// ─── CONE INSTANCIADO ─────────────────────────────────────────────────────────
+// Geometria canônica calculada uma vez; todos os cones compartilham o mesmo IM.
+const GEO_CONE_IM = (() => {
+  const g = new THREE.Group();
+  const base = malha(G.caixa, mat(0xff6a00), 0, 0.04, 0); base.scale.set(0.8, 0.08, 0.8); g.add(base);
+  const c = malha(G.cone, mat(0xff6a00), 0, 0.5, 0); c.scale.set(0.32, 0.9, 0.32); g.add(c);
+  const listra = malha(G.cilindro, mat(0xffffff), 0, 0.55, 0); listra.scale.set(0.2, 0.14, 0.2); g.add(listra);
+  return achatar(g).children[0].geometry;
+})();
+const MAX_IM_CONES = 200;
+const M4_ESCALA0 = new THREE.Matrix4().makeScale(0, 0, 0);
+let imCone = null, imConeIdx = 0;
+const _imM4 = new THREE.Matrix4(), _imPos = new THREE.Vector3(), _imQuat = new THREE.Quaternion();
+const _imEixoY = new THREE.Vector3(0, 1, 0), _imS1 = new THREE.Vector3(1, 1, 1);
+function getImCone() {
+  if (!imCone) {
+    imCone = new THREE.InstancedMesh(GEO_CONE_IM, matVertice, MAX_IM_CONES);
+    imCone.castShadow = true;
+    for (let i = 0; i < MAX_IM_CONES; i++) imCone.setMatrixAt(i, M4_ESCALA0);
+    imCone.instanceMatrix.needsUpdate = true;
+    scene.add(imCone);
+  }
+  return imCone;
+}
+
 const MOLDES = [
   { passo: 7, d: 7.75, criar: (lado) => segmentoTorcida(lado), folga: 7.4, vao: 8, densidade: { parque: 0.3, livre: 0.75, cidade: 1 }, noAutodromo: 0.3 },
   { passo: 15, d: () => aleat(10.5, 12.5), criar: arvoreDaBeira, folga: 9.5, vao: 7, densidade: { parque: 1, livre: 0.9, cidade: 0.6 } },
@@ -1539,8 +1564,10 @@ let travessas = [];
 
 function addEntidade(e) {
   e.rot = e.rot || 0;
-  if (e.tipo !== 'decor') e.obj.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
-  scene.add(e.obj);
+  if (e.obj) {
+    if (e.tipo !== 'decor') e.obj.traverse((o) => { if (o.isMesh && !o.material.transparent) o.castShadow = true; });
+    scene.add(e.obj);
+  }
   entidades.push(e);
   colocar(e);
   return e;
@@ -1549,13 +1576,33 @@ function addEntidade(e) {
 function colocar(e) {
   const p = emEst(e.s);
   const [rx, rz] = direita(p.ang);
-  e.obj.position.set(p.x + rx * e.d, p.y + (e.dy || 0), p.z + rz * e.d);
-  e.obj.rotation.y = -p.ang + e.rot;
+  const x = p.x + rx * e.d, y = p.y + (e.dy || 0), z = p.z + rz * e.d;
+  const rotY = -p.ang + e.rot;
+  if (e.imCone != null) {
+    const hide = Math.abs(e.d) > R.LIMITE_CALCADA && pista.elevacao?.(e.s) > 0.3;
+    if (hide) {
+      imCone.setMatrixAt(e.imCone, M4_ESCALA0);
+    } else {
+      _imQuat.setFromAxisAngle(_imEixoY, rotY);
+      _imM4.compose(_imPos.set(x, y, z), _imQuat, _imS1);
+      imCone.setMatrixAt(e.imCone, _imM4);
+    }
+    imCone.instanceMatrix.needsUpdate = true;
+    return;
+  }
+  e.obj.position.set(x, y, z);
+  e.obj.rotation.y = rotY;
   // em cima do viaduto não há nada fora da beira (ficaria flutuando)
   if (Math.abs(e.d) > R.LIMITE_CALCADA && pista.elevacao?.(e.s) > 0.3) e.obj.visible = false;
 }
 
 function cone(s, d) {
+  const im = getImCone();
+  const idx = imConeIdx < MAX_IM_CONES ? imConeIdx++ : -1;
+  if (idx >= 0) {
+    return addEntidade({ tipo: 'cone', motivo: 'Tropeçou no cone', obj: null, imCone: idx, s, d, larg: 0.8, prof: 0.8, h: 0.95 });
+  }
+  // fallback: mais de MAX_IM_CONES cones na mesma corrida (improvável)
   const g = new THREE.Group();
   const base = malha(G.caixa, mat(0xff6a00), 0, 0.04, 0); base.scale.set(0.8, 0.08, 0.8); g.add(base);
   const c = malha(G.cone, mat(0xff6a00), 0, 0.5, 0); c.scale.set(0.32, 0.9, 0.32); g.add(c);
@@ -3221,7 +3268,14 @@ let ultimaEscolha = { tipo: 'treino' };
 let dadosProva = null;
 
 function limparEntidades() {
-  for (const e of entidades) scene.remove(e.obj);
+  for (const e of entidades) {
+    if (e.imCone != null) imCone?.setMatrixAt(e.imCone, M4_ESCALA0);
+    else if (e.obj) scene.remove(e.obj);
+  }
+  if (imCone && imConeIdx > 0) {
+    imConeIdx = 0;
+    imCone.instanceMatrix.needsUpdate = true;
+  }
   entidades = [];
   postos = [];
 }
@@ -4495,7 +4549,11 @@ function passo(dt) {
     }
   }
   entidades = entidades.filter((e) => {
-    if (e.pego || (!e.fixo && e.s < s.s - 25) || Math.abs(e.d) > 30) { scene.remove(e.obj); return false; }
+    if (e.pego || (!e.fixo && e.s < s.s - 25) || Math.abs(e.d) > 30) {
+      if (e.imCone != null) { imCone?.setMatrixAt(e.imCone, M4_ESCALA0); imCone && (imCone.instanceMatrix.needsUpdate = true); }
+      else if (e.obj) scene.remove(e.obj);
+      return false;
+    }
     return true;
   });
 
