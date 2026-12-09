@@ -306,6 +306,26 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
     prontos em `docs/personagens/sorriso-2026-12/` para quando ele quiser retomar.
 - Testado só em emulação (Android, iPhone, navegador sem Web Share); falta conferir em celulares de verdade.
 
+## Vikings Run, dificuldade e melhores tempos (09–10/12/2026)
+
+- **Vikings Run (autódromo) com curvas guiadas**, como o percurso ajustado (`curvasGuiadas()` em `src/main.js`): curva
+  automática acima de ~100°, cones e staffs nas curvas, marca no minimapa, sem obstáculo em volta. O traçado do Portal
+  tem uma meia-volta de raio < 4 m aos 440 m (um ponto do GPS 56 m para fora) e 11 curvas acima de 100° em 5 km.
+  - Curva automática com giro proporcional à velocidade (`RAIO_AUTO` = 3 m).
+  - Giro do jogador proporcional à velocidade nas curvas guiadas (`R.PACE_REF_GIRO`): a curva tem o raio de um
+    corredor a 6:00/km. Antes, um Elite não cabia nos esses do kartódromo (raio 13–20 m).
+  - Teste com robô (Playwright, `passo()` com dt fixo, mirando 10 m à frente e soltando na curva automática):
+    5K inteiro sem penalidade a 3:45/km e a 3:00/km. Antes: penalidade na meia-volta e nos esses.
+- **Selo de dificuldade** em cada prova (`dificuldade` em `PROVAS`; só informação): Parque do Mirim fácil, Meia de
+  Indaiatuba e Desafio 42K média, Vikings Run difícil.
+- **Melhores tempos da prova** (top 5 de todos os tempos, por prova e distância), embaixo do botão Correr.
+  - Migração `supabase/migrations/20261210_recordes_prova.sql`: coluna `jogo_corridas.prova` (slug) e função
+    `jogo_recordes_prova(prova, modo)`. Vale o melhor tempo de cada jogador: corrida concluída, com 90% da distância,
+    não invalidada e sem marca grave da etapa 1 (sem largada no servidor ainda vale).
+  - As corridas antigas não têm a prova (o 5K existe no Mirim e na Vikings): o ranking começa vazio.
+  - Teste local: `supabase/teste/rodar-recordes.sh`. Desfazer: `20261210_recordes_prova.desfazer.sql`.
+  - O jogo novo manda `prova`; sem a coluna no banco, reenvia sem ela.
+
 ## Próximos passos sugeridos
 
 - **Encaixar o percurso nas ruas reais do OpenStreetMap (map matching, ex.: OSRM ou Valhalla)** em vez de desenhar

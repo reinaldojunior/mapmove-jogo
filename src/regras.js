@@ -76,6 +76,7 @@ export function velocidadeAlvo({ gel = false, inclinacao = 0, naCalcada = false,
 
 // curva fechada à frente: o corredor tira o pé sozinho para conseguir virar (como na vida real).
 // `curva` = quanto a direção muda (rad) nos próximos metros; até ~25° não freia, retorno (180°) corre à metade
+export const PACE_REF_GIRO = 360; // s/km: nas curvas guiadas, o giro escala para manter o raio de curva deste ritmo
 export const CURVA = { livre: 0.45, minimo: 0.5, freio: 1.4, atras: 6, olhar: [6, 12, 18, 24] };
 export function fatorCurva(curva) {
   const f = (Math.abs(curva) - CURVA.livre) / (Math.PI - CURVA.livre);

@@ -955,7 +955,7 @@ kbd {
 .tela.inicio[data-painel="provas"] { padding-left: 16px; padding-right: 16px; }
 .tela.inicio[data-painel="provas"]::before { background: linear-gradient(180deg, rgba(6, 20, 64, 0.35) 0%, rgba(6, 20, 64, 0.15) 30%, rgba(6, 20, 64, 0.55) 70%, rgba(6, 20, 64, 0.9) 100%); }
 .tela.inicio[data-painel="provas"] #btnPainelVoltar { display: none; }
-.inicio .painel.painel-provas { width: min(440px, 100%); min-height: 100%; display: none; grid-template-rows: auto auto auto auto auto auto 1fr; gap: 0; align-content: start; text-align: left; }
+.inicio .painel.painel-provas { width: min(440px, 100%); min-height: 100%; display: none; grid-template-rows: auto auto auto auto auto auto 1fr auto; gap: 0; align-content: start; text-align: left; }
 .inicio[data-painel="provas"] .painel.painel-provas { display: grid; }
 .prova-topo { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; }
 .prova-voltar { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 12px; }
@@ -1025,6 +1025,14 @@ kbd {
 .painel-provas .correr { align-self: end; justify-self: stretch; display: flex; align-items: center; justify-content: center; height: 64px; margin: 22px 8px 6px; padding: 0; border: 0; border-radius: 20px; color: #0b1d4a; font: inherit; cursor: pointer;
   background: linear-gradient(180deg, #ffd54a 0%, #ffbf1f 55%, #f2a400 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 5px 0 #b97a00, 0 12px 22px rgba(0, 0, 0, 0.35); -webkit-tap-highlight-color: transparent; }
 .painel-provas .correr[hidden] { display: none; }
+/* melhores tempos da prova (top 5 de todos os tempos), embaixo do botão de correr */
+.painel-provas .recordes-prova { margin: 10px 4px 12px; }
+.painel-provas .recordes-prova[hidden] { display: none; }
+.painel-provas .recordes-prova .ranking-lista { max-height: none; overflow: visible; padding: 6px; border-radius: 16px; background: rgba(8, 24, 70, 0.7); border: 2px solid rgba(120, 170, 255, 0.4); }
+.painel-provas .recordes-prova .nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.painel-provas .recordes-prova .pos-1 { color: #ffd21f; } .painel-provas .recordes-prova .pos-2 { color: #d9e3f0; } .painel-provas .recordes-prova .pos-3 { color: #e8a25c; }
+.painel-provas .recordes-prova li.fora { margin-top: 6px; }
+.painel-provas .recordes-dica { display: block; margin: 6px 4px 0; font-size: 11px; font-weight: 700; opacity: 0.7; }
 .painel-provas .correr .lin { display: flex; align-items: center; gap: 10px; font-family: 'Barlow Condensed', 'Baloo 2', sans-serif; font-style: italic; font-weight: 900; font-size: 36px; letter-spacing: 2px; line-height: 0.9; }
 .painel-provas .correr .lin svg { width: 26px; height: 26px; }
 .painel-provas .correr:active { transform: translateY(4px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 1px 0 #b97a00; }

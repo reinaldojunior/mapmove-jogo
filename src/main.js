@@ -4380,7 +4380,7 @@ function terminar(titulo, concluiu = false) {
   if (usuario && pontos > 0 && dist > 50 && !prova?.ajustado) { // modo de teste do percurso ajustado fica fora do ranking
     const nc = s.nuvemCorrida;
     Promise.resolve(nc?.sessao).then((sessao) => Conta.registrarCorridaNuvem(usuario, {
-      modo: prova ? prova.rotulo : 'treino', pontos, km: dist / 1000, tempo: s.tempoReal, concluiu, sessao, clienteId: nc?.id
+      modo: prova ? prova.rotulo : 'treino', prova: prova ? PROVA_SLUG : null, pontos, km: dist / 1000, tempo: s.tempoReal, concluiu, sessao, clienteId: nc?.id
     })).catch((e) => console.warn('ranking', e));
   }
   setTimeout(() => { if (estado.modo === 'fim') mostrar('telaFim'); }, concluiu ? 300 : 800);
@@ -4553,7 +4553,11 @@ function passo(dt) {
     s.giroPend += controles.consumirToques() * GIRO_POR_TOQUE;
     // na chuva o tênis escorrega: a curva sai mais lenta. No jogo mais rápido (ajustado) vira na mesma proporção: a curva
     // fica do mesmo tamanho no chão
-    const ader = Math.min(1, CL.aderencia(cl) + s.fatorAderenciaTenis) * rapidez();
+    // curvas guiadas (autódromo e percurso ajustado): o giro acompanha a velocidade, para a curva ter o mesmo raio de um
+    // corredor a 6:00/km. Com o giro fixo, quanto mais rápido o jogador, mais aberta a curva: no kartódromo um Elite não
+    // cabia nos esses de 13–20 m de raio nem com o dedo no máximo
+    const ader = Math.min(1, CL.aderencia(cl) + s.fatorAderenciaTenis) * rapidez()
+      * (curvasGuiadas() ? Math.max(1, (s.v * escalaTempo()) / (R.mps(R.PACE_REF_GIRO) * escalaTempo())) : 1);
     s.ang += giro * GIRO_RAD_S * ader * dt;
     if (s.giroPend) {
       const passoGiro = Math.sign(s.giroPend) * Math.min(Math.abs(s.giroPend), GIRO_RAD_S * 1.2 * ader * dt);
@@ -5000,12 +5004,46 @@ function selecionarDistancia(d) {
   $('#provaAltiRot').textContent = `Altimetria · ${d.rotulo} · ↗ ${d.subida_m ?? '?'} m`;
   $('#correrTxt').textContent = `CORRER ${d.rotulo}`;
   $('#btnCorrer').hidden = false;
+  mostrarRecordesProva(d);
+}
+// ─── MELHORES TEMPOS DA PROVA: top 5 de todos os tempos da distância escolhida (supabase/migrations/20261210_recordes_prova.sql)
+let pedidoRecordes = 0;
+async function mostrarRecordesProva(d) {
+  const box = $('#provaRecordes'), lista = $('#provaRecordesLista');
+  // percurso ajustado (teste) fica fora do ranking
+  if (!d || d.ajustado) { box.hidden = true; return; }
+  const pedido = ++pedidoRecordes, slug = PROVA_SLUG;
+  $('#provaRecordesRot').textContent = `Melhores tempos · ${d.rotulo}`;
+  box.hidden = false;
+  lista.innerHTML = '<li class="vazio">Carregando…</li>';
+  let linhas;
+  try { linhas = await Conta.recordesDaProva(slug, d.rotulo); } catch { linhas = null; }
+  if (pedido !== pedidoRecordes) return; // trocou de prova ou distância enquanto carregava
+  if (!linhas) { lista.innerHTML = '<li class="vazio">Não deu para carregar os melhores tempos agora.</li>'; return; }
+  if (!linhas.length) { lista.innerHTML = `<li class="vazio">Ninguém completou os ${d.rotulo} ainda. O primeiro tempo é seu!</li>`; return; }
+  lista.replaceChildren(...linhas.map((r) => {
+    const li = document.createElement('li');
+    if (r.eu) li.classList.add('eu');
+    if (r.posicao > 5) li.classList.add('fora');
+    const pos = document.createElement('span'); pos.className = `pos pos-${r.posicao}`; pos.textContent = `${r.posicao}º`;
+    let foto;
+    if (r.foto) { foto = document.createElement('img'); foto.src = r.foto; foto.alt = ''; foto.referrerPolicy = 'no-referrer'; foto.loading = 'lazy'; }
+    else { foto = document.createElement('span'); foto.className = 'sem-foto'; foto.textContent = (r.nome || '?').slice(0, 1).toUpperCase(); }
+    const nome = document.createElement('span'); nome.className = 'nome';
+    nome.textContent = r.eu ? `${r.nome} (você)` : r.nome;
+    const quando = document.createElement('small'); quando.textContent = new Date(r.quando).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' });
+    nome.append(quando);
+    const tempo = document.createElement('span'); tempo.className = 'pts'; tempo.textContent = R.formatarTempo(r.tempo_s);
+    li.append(pos, foto, nome, tempo);
+    return li;
+  }));
 }
 function limparPreviaProva() {
   distSelecionada = null;
   for (const id of ['#provaMapa', '#provaAlti']) { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
   $('#provaAltiRot').textContent = '';
   $('#btnCorrer').hidden = true;
+  pedidoRecordes++; $('#provaRecordes').hidden = true;
 }
 // mapa: projeção simples (lon encolhida pelo cosseno da latitude), todas as distâncias no mesmo enquadramento;
 // as outras em traço claro, a escolhida em branco com brilho azul, largada (verde) e chegada (xadrez)
