@@ -465,6 +465,7 @@ export class PistaReal {
     this.janelaFrente = janela?.frente ?? 80;
     const validos = pontosLatLng.filter((p) => Array.isArray(p) && p.length >= 2);
     this.paraLocal = conversorLocal(validos[0][0], validos[0][1]);
+    this.refLatLng = [validos[0][0], validos[0][1]]; // referência para reprojeção no worker
     let pts = projetarLatLng(validos);
     // altitudePronta: a altitude já vem como campo do lugar (percurso ajustado: o gerador do arquivo já tirou a média das passagens perto):
     // sem as suavizações ao longo do caminho, que davam alturas diferentes a duas passagens no mesmo lugar (cada uma

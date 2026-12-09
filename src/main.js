@@ -701,6 +701,40 @@ function trocarAnimacao(c, nome) {
 const preparando = new Set();
 function emPreparo(p) { preparando.add(p); const fim = () => preparando.delete(p); p.then(fim, fim); return p; }
 
+// ─── WEB WORKER: pré-processa OSM fora da main thread ────────────────────────
+// prepararOSM (conversão GPS → metros locais) roda no worker em paralelo com a
+// construção Three.js, liberando a main thread e mantendo a barra animada.
+const osmWorker = (() => {
+  try { return new Worker(new URL('./osmWorker.js', import.meta.url), { type: 'module' }); }
+  catch { return null; }
+})();
+const cacheOsmWorker = new Map(); // slug → Promise<osm|null>
+
+function osmWorkerProcessar(slug, lat0, lng0) {
+  if (!osmWorker) return null;
+  if (!cacheOsmWorker.has(slug)) {
+    const p = new Promise(resolve => {
+      const ouvir = ({ data }) => {
+        if (data.tipo === 'osm_pronto' && data.slug === slug) {
+          osmWorker.removeEventListener('message', ouvir);
+          resolve(data.osm);
+        }
+      };
+      osmWorker.addEventListener('message', ouvir);
+      osmWorker.postMessage({ tipo: 'processar', slug, lat0, lng0 });
+    });
+    cacheOsmWorker.set(slug, p);
+  }
+  return cacheOsmWorker.get(slug);
+}
+
+function osmWorkerPrefetch(slug) {
+  if (osmWorker && !cacheOsmWorker.has(slug)) osmWorker.postMessage({ tipo: 'prefetch', slug });
+}
+
+// pré-busca o JSON do OSM da prova inicial assim que o app carrega
+osmWorkerPrefetch(PROVA_SLUG);
+
 // ─── PELOTÃO: OUTROS CORREDORES (NPCs), MOTO BATEDORA E CARRO LÍDER ─────────────
 const NPC_POR_NIVEL = [14, 9, 5];
 const NPC_TOTAL = 120; // inscritos virtuais na prova (só os perto de você aparecem)
@@ -2965,13 +2999,22 @@ function colocarMarcos() {
 
 const cacheOSM = new Map();
 async function carregarOSM(distancia, pistaAlvo) {
-  if (!cacheOSM.has(PROVA_SLUG)) {
-    cacheOSM.set(PROVA_SLUG, fetch(`/osm/${PROVA_SLUG}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+  let osmDados;
+  if (osmWorker && pistaAlvo.refLatLng) {
+    // worker: JSON fetch + prepararOSM rodam fora da main thread (já pode estar pronto)
+    const [lat0, lng0] = pistaAlvo.refLatLng;
+    osmDados = await osmWorkerProcessar(PROVA_SLUG, lat0, lng0);
+  } else {
+    // fallback para navegadores sem suporte a module workers
+    if (!cacheOSM.has(PROVA_SLUG)) {
+      cacheOSM.set(PROVA_SLUG, fetch(`/osm/${PROVA_SLUG}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    }
+    const dados = await cacheOSM.get(PROVA_SLUG);
+    osmDados = dados ? prepararOSM(dados, pistaAlvo.paraLocal) : null;
   }
-  const dados = await cacheOSM.get(PROVA_SLUG);
   if (pista !== pistaAlvo) return;
-  if (!dados) return carregarTravessas(distancia, pistaAlvo);
-  osm = prepararOSM(dados, pistaAlvo.paraLocal);
+  if (!osmDados) return carregarTravessas(distancia, pistaAlvo);
+  osm = osmDados;
   // viaduto: o trecho que passa por cima de outro trecho do percurso sobe (rampas suaves); o resto fica no chão
   // percurso ajustado (modo de teste): sem o viaduto falso de duas voltas sobrepostas (ver viadutosDoPercurso)
   const viadutos = viadutosDoPercurso(osm, pistaAlvo, { mesmaPassagem: !!distancia.ajustado });
@@ -4588,7 +4631,7 @@ function mostrarAbasProvas() {
 function trocarProva(slug) {
   {
     if (slug === PROVA_SLUG) { mostrarAbasProvas(); return; }
-    PROVA_SLUG = slug; imagemCarregando(slug); carregarCapivara(slug);
+    PROVA_SLUG = slug; imagemCarregando(slug); carregarCapivara(slug); osmWorkerPrefetch(slug);
     try { localStorage.setItem('mapmove-prova', PROVA_SLUG); } catch { /* sem storage */ }
     dadosProva = null;
     $('#provaInfo').textContent = 'Carregando o percurso…';
