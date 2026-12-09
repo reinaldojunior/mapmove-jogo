@@ -5042,10 +5042,12 @@ function fonteDaFoto() { return ['strava', 'avatar'].includes(perfil.fotoFonte) 
 function retratoDoAvatar() {
   const a = corredor.atleta, id = PERSONAGENS[perfil.personagem] ? perfil.personagem : 'portal';
   const fixo = `/avatares/${id}.png`;
-  if (!a?.partes?.correr || a.id !== id) return fixo;
-  const chave = `${id}|${JSON.stringify(perfil.usando || {})}|${a.partes.correr.acessorios?.length || 0}`;
+  // comemorando, braços para cima (sem a animação de comemorar, o quadro da corrida)
+  const parte = a?.partes?.comemorar || a?.partes?.correr;
+  if (!parte || a.id !== id) return fixo;
+  const chave = `${id}|${JSON.stringify(perfil.usando || {})}|${parte.acessorios?.length || 0}`;
   if (retrato.chave !== chave) {
-    const c = retratarAtleta(a.partes.correr, { lado: 192 });
+    const c = retratarAtleta(parte, { lado: 192 });
     retrato = { chave, url: c ? c.toDataURL('image/png') : null };
   }
   return retrato.url || fixo;
