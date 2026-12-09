@@ -4827,6 +4827,9 @@ let perfil = (() => { try { return P.lerPerfil(localStorage.getItem(CHAVE_PERFIL
 // personagem que saiu do jogo (Corredor liso e Corredor de Colete, 12/2026) volta para o padrão
 const personagemValido = (p) => (p.personagem && !PERSONAGENS[p.personagem] ? { ...p, personagem: 'portal' } : p);
 perfil = personagemValido(perfil);
+// virada de temporada automática: detecta ao carregar o perfil
+let _viradaTemporada = false;
+{ const vt = TMP.verificarViradaTemporada(perfil); if (vt.perfil !== perfil) { perfil = vt.perfil; _viradaTemporada = vt.mudou; try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ } } }
 function salvarPerfil() {
   try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ }
   agendarNuvem();
@@ -5434,7 +5437,8 @@ function mostrarTemporada() {
     return `<div class="marco${ok ? ' ok' : ''}${!ok && prog.proximo?.id === m.id ? ' proximo' : ''}"><b>${m.pontos}</b><small>${desc}</small></div>`;
   }).join('');
   el.hidden = false;
-  el.innerHTML = `<h3>🌟 Temporada ${t.numero} <small>semana ${t.semanaLocal}/8</small></h3>
+  const bannerVirada = _viradaTemporada ? `<div class="temporada-virada">🌟 Nova temporada começou! Seus pontos foram zerados e seu troféu foi salvo.</div>` : '';
+  el.innerHTML = `${bannerVirada}<h3>🌟 Temporada ${t.numero} <small>semana ${t.semanaLocal}/8</small></h3>
     <div class="temporada-trilha">${marcosHtml}</div>
     <div class="temporada-prog"><span class="barra"><i style="width:${pct}%"></i></span>
     <span>${pts}${prog.proximo ? `/${prog.proximo.pontos} pts` : ' pts — trilha completa!'}</span></div>`;

@@ -74,6 +74,21 @@ export function virarTemporada(perfil, { numero, posicaoFinal = null } = {}) {
   return { ...perfil, pontosTemporada: 0, marcosTemporada: [], titulosTemporada: [], trofeusTemporada: trofeus };
 }
 
+// detecta virada de temporada e reseta o perfil se necessário; idempotente
+export function verificarViradaTemporada(perfil, agora = Date.now()) {
+  const { numero } = temporadaAtual(agora);
+  const anterior = perfil.temporadaNumero;
+  if (!anterior) {
+    // primeiro uso: apenas registra o número atual, sem resetar
+    return { perfil: { ...perfil, temporadaNumero: numero }, mudou: false };
+  }
+  if (anterior === numero) return { perfil, mudou: false };
+  // virada (pode ser mais de uma temporada passada)
+  let p = perfil;
+  for (let n = anterior; n < numero; n++) p = virarTemporada(p, { numero: n });
+  return { perfil: { ...p, temporadaNumero: numero }, mudou: true, anterior };
+}
+
 // progresso na trilha: retorna índice do próximo marco (ou null se tudo atingido)
 export function progressoTrilha(perfil) {
   const pts = perfil.pontosTemporada || 0;

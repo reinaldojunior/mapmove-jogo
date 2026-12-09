@@ -70,6 +70,34 @@ test('virarTemporada: reseta pontos e marcos, preserva troféus', () => {
   assert.equal(r.moves, 500); // preservado
 });
 
+test('verificarViradaTemporada: detecta virada e reseta pontos', () => {
+  const T2_START = EPOCH + 8 * SEM + 1000; // início da temporada 2
+  const perfil = { pontosTemporada: 500, marcosTemporada: ['marcos-1'], temporadaNumero: 1 };
+  const r = T.verificarViradaTemporada(perfil, T2_START);
+  assert.equal(r.mudou, true);
+  assert.equal(r.perfil.temporadaNumero, 2);
+  assert.equal(r.perfil.pontosTemporada, 0);
+  assert.deepEqual(r.perfil.marcosTemporada, []);
+  // troféu da temporada 1 preservado
+  assert.equal(r.perfil.trofeusTemporada?.length, 1);
+  assert.equal(r.perfil.trofeusTemporada[0].temporada, 1);
+});
+
+test('verificarViradaTemporada: mesma temporada não altera perfil', () => {
+  const perfil = { pontosTemporada: 100, temporadaNumero: 1 };
+  const r = T.verificarViradaTemporada(perfil, EPOCH + 1000);
+  assert.equal(r.mudou, false);
+  assert.equal(r.perfil.pontosTemporada, 100); // inalterado
+});
+
+test('verificarViradaTemporada: primeira abertura registra número sem resetar', () => {
+  const perfil = { pontosTemporada: 200 }; // sem temporadaNumero
+  const r = T.verificarViradaTemporada(perfil, EPOCH + 1000);
+  assert.equal(r.mudou, false);
+  assert.equal(r.perfil.temporadaNumero, 1);
+  assert.equal(r.perfil.pontosTemporada, 200); // preservado
+});
+
 test('progressoTrilha: retorna próximo marco e porcentagem', () => {
   const p1 = { pontosTemporada: 0 };
   const pg1 = T.progressoTrilha(p1);
