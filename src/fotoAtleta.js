@@ -2,7 +2,7 @@
 // para a animação num quadro escolhido e fotografa com luz de estúdio num renderizador só para isso, que é descartado
 // logo depois.
 // - fotografarAtleta: corpo inteiro, de lado, em passada larga (arte de compartilhar). Canvas recortado no corpo.
-// - retratarAtleta: rosto e ombros, de frente, num fundo azul (foto de perfil "Avatar"). Canvas quadrado.
+// - retratarAtleta: rosto de frente, num fundo azul (foto de perfil "Avatar"). Canvas quadrado.
 
 import * as THREE from 'three';
 import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
@@ -90,18 +90,18 @@ function centroDaCabeca(raiz, caixa) {
   return osso.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, alt * 0.035, 0));
 }
 
-export function retratarAtleta(parte, { lado = 256, giroGraus = -22, fase = 0.3, fov = 20 } = {}) {
+export function retratarAtleta(parte, { lado = 256, giroGraus = 0, fase = 0.3, fov = 20 } = {}) {
   try {
     const m = montar(parte, { giroGraus, fase });
     if (!m) return null;
     const alt = m.caixa.max.y - m.caixa.min.y;
-    // rosto um pouco acima do meio, com pescoço e começo dos ombros
-    const alvo = centroDaCabeca(m.raiz, m.caixa).sub(new THREE.Vector3(0, alt * 0.025, 0));
+    // de frente, fechado no rosto: cabeça inteira (boné incluído), pescoço e começo dos ombros
+    const alvo = centroDaCabeca(m.raiz, m.caixa);
     const cena = new THREE.Scene();
     cena.add(m.raiz);
     luzes(cena, alvo);
     const camera = new THREE.PerspectiveCamera(fov, 1, 0.01, 200);
-    const quadro = alt * 0.36;
+    const quadro = alt * 0.3;
     const dist = quadro / 2 / Math.tan((fov * Math.PI) / 360);
     camera.position.set(alvo.x, alvo.y + dist * 0.05, alvo.z + dist);
     camera.lookAt(alvo);
