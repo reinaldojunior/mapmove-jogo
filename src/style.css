@@ -1356,3 +1356,22 @@ kbd {
 .desafio-nome { font-weight: 800; font-size: 13px; }
 .desafio-linha small { grid-column: 1 / -1; font-size: 11px; opacity: 0.6; }
 .desafio-linha b { font-weight: 900; color: #ffd21f; font-size: 13px; white-space: nowrap; }
+
+/* ─── Vitrine do perfil (7e) ─────────────────────────────────────────────── */
+.cartao.vitrine-perfil { display: grid; gap: 10px; text-align: left; }
+.cartao.vitrine-perfil h3 { margin: 0; }
+.vitrine-nivel { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.vitrine-nivel b { font-size: 15px; font-weight: 900; }
+.vitrine-nivel .vitrine-barra { flex: 1; min-width: 60px; }
+.vitrine-prest { font-size: 14px; color: #ffd21f; letter-spacing: 2px; }
+.vitrine-eixos { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; opacity: 0.85; }
+.vitrine-medalhas { font-size: 15px; letter-spacing: 1px; }
+.vitrine-recordes { display: grid; gap: 5px; font-size: 13px; }
+.vitrine-recordes span { display: flex; justify-content: space-between; gap: 8px; }
+.vitrine-recordes b { color: #ffd21f; }
+
+/* ─── Prestígio (7g) ─────────────────────────────────────────────────────── */
+.prestigio-area { display: grid; gap: 10px; padding: 14px 0 2px; }
+.prestigio-confirmar { display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,0.08); }
+.prestigio-confirmar p { margin: 0; font-size: 13px; line-height: 1.5; opacity: 0.9; }
+.prestigio-bts { display: flex; gap: 8px; flex-wrap: wrap; }

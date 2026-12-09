@@ -31,6 +31,7 @@ import * as MA from './maestria.js';
 import * as RC from './recordes.js';
 import * as DS from './desafios.js';
 import * as MD from './medalhas.js';
+import * as PR from './prestigio.js';
 import { gerarCartao } from './cartao.js';
 import * as FT from './fantasma.js';
 import { manchasDeGrama, criarTufos, balancoDeArvore } from './grama.js';
@@ -5109,7 +5110,8 @@ const efeitosMaestria = () => MA.estadoMaestria(perfil).efeitos;
 
 function mostrarPerfil() {
   const forma = formaAtual(), st = P.situacao(forma.xp);
-  $('#chipNivel').textContent = st.rotulo;
+  const prest = PR.rotuloPrestigio(perfil.prestigio);
+  $('#chipNivel').textContent = prest ? `${prest} ${st.rotulo}` : st.rotulo;
   $('#perfilPace').textContent = R.formatarPace(R.mps(paceDoPerfil()));
   $('#perfilBarra').style.width = `${Math.round(st.progresso * 100)}%`;
   const mae = MA.estadoMaestria(perfil);
@@ -5139,8 +5141,10 @@ function mostrarEvolucao(metros, concluiu) {
   perfil = r.perfil;
   salvarPerfil();
   const extras = entregarPremios();
+  const bonusPrestigio = Math.floor(r.ganho.moves * PR.efeitosPrestigio(perfil.prestigio || 0).bonusMove);
+  if (bonusPrestigio > 0) { perfil = { ...perfil, moves: (perfil.moves || 0) + bonusPrestigio }; salvarPerfil(); extras.push(`✦ Prestígio: +${bonusPrestigio} Move$`); }
   if (prova && concluiu && estado.resultado?.geral <= 3) {
-    const m = MD.registrarMedalha(perfil, prova.rotulo, estado.resultado.geral);
+    const m = MD.registrarMedalha(perfil, prova.rotulo, estado.resultado.geral, { temMaestria: MA.estadoMaestria(perfil).temMaestria });
     perfil = m.perfil; salvarPerfil(); vestirAtleta();
     extras.push(...m.linhas);
   }
@@ -5341,6 +5345,8 @@ function mostrarEixos() {
   }).join('')}`;
   mostrarRecordes();
   mostrarDesafios();
+  mostrarPrestigio();
+  mostrarVitrine();
 }
 
 function mostrarRecordes() {
@@ -5378,6 +5384,41 @@ function mostrarDesafios() {
       `<div class="desafio-linha"><span class="desafio-nome">${d.nome}</span><small>${d.desc}</small><b>+${d.moves} Move$</b></div>`
     ).join('')}</div>`
   ).join('')}`;
+}
+
+function mostrarPrestigio() {
+  const area = $('#prestigioArea');
+  if (!area) return;
+  const mae = MA.estadoMaestria(perfil);
+  const pode = PR.podePrestigiar(mae);
+  area.hidden = !pode;
+  if (!pode) return;
+  const nivel = (perfil.prestigio || 0) + 1;
+  $('#btnPrestigio').textContent = `✦ Ativar Prestígio (nível ${nivel})`;
+  $('#prestigioConfirmar').hidden = true;
+}
+
+function mostrarVitrine() {
+  const el = $('#cartaoVitrine');
+  if (!el) return;
+  const mae = MA.estadoMaestria(perfil);
+  const forma = formaAtual(), st = P.situacao(forma.xp);
+  const prest = PR.rotuloPrestigio(perfil.prestigio);
+  const eixos = [
+    { nome: 'Ritmo', m: mae.ritmo }, { nome: 'Res', m: mae.res }, { nome: 'Rec', m: mae.rec },
+  ].filter((e) => e.m.estrelas > 0);
+  const recordes = RC.todosRecordes(perfil).filter((r) => r.chave !== 'treino').slice(0, 3);
+  const est = MD.estoque(perfil);
+  const medalhasTop = MD.TIPOS.filter((t) => est[t] > 0).map((t) => `${MD.EMOJI[t]} ${est[t]}`).slice(0, 3);
+  if (!mae.temMaestria && !prest && !recordes.length && !medalhasTop.length) { el.hidden = true; return; }
+  el.hidden = false;
+  const recLinha = (r) => { const p = r.chave.split('/'); const n = PROVAS.find((x) => x.slug === p[0])?.curto || p[0]; return `<span>${n} ${p[1] || ''} <b>${R.formatarTempo(r.tempo_s)}</b></span>`; };
+  el.innerHTML = `<h3>🏅 Vitrine</h3>
+    <div class="vitrine-nivel"><b>${st.rotulo}</b>${prest ? ` <span class="vitrine-prest">${prest}</span>` : ''}
+    <span class="barra vitrine-barra"><i style="width:${Math.round(st.progresso * 100)}%"></i></span></div>
+    ${eixos.length ? `<div class="vitrine-eixos">${eixos.map((e) => `<span title="Maestria ${e.nome}">${MA.rotuloEstrelas(e.m.estrelas)} ${e.nome}</span>`).join('')}</div>` : ''}
+    ${medalhasTop.length ? `<div class="vitrine-medalhas">${medalhasTop.join(' · ')}</div>` : ''}
+    ${recordes.length ? `<div class="vitrine-recordes">${recordes.map(recLinha).join('')}</div>` : ''}`;
 }
 
 // ─── MISSÕES, BAÚS E FOLGAS ────────────────────────────────────────────────────
@@ -5716,6 +5757,17 @@ carregarAtleta(corredor, perfil.personagem).catch((e) => console.error('atleta 3
 for (const nome of Object.keys(PROPS)) carregarProp(nome).catch(() => { /* sem o arquivo, fica o desenho de blocos */ });
 carregarProva();
 loop();
+
+$('#btnPrestigio')?.addEventListener('click', () => { $('#prestigioConfirmar').hidden = false; $('#btnPrestigio').hidden = true; });
+$('#btnPrestigioOk')?.addEventListener('click', () => {
+  const mae = MA.estadoMaestria(perfil);
+  if (!PR.podePrestigiar(mae)) return;
+  const r = PR.ativarPrestigio(perfil);
+  perfil = r.perfil; salvarPerfil();
+  mostrarPerfil(); mostrarEixos();
+  aviso(`✦ Prestígio ${r.nivel} ativado! Você recomeça do Iniciante com tudo preservado.`, 'km', 4000);
+});
+$('#btnPrestigioCancelar')?.addEventListener('click', () => { $('#prestigioConfirmar').hidden = true; $('#btnPrestigio').hidden = false; });
 
 // ganchos para testes automatizados
 window.__jogo = { L, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };
