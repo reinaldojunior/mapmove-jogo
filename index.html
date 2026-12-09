@@ -383,6 +383,24 @@
         <button id="btnBauOk" class="cta">Pegar</button>
       </div>
     </div>
+    <!-- arte do resultado para compartilhar: prévia, cor do traçado e compartilhar/salvar (tudo gerado no aparelho) -->
+    <div class="convite cartao-tela" id="cartaoTela" hidden role="dialog" aria-modal="true" aria-labelledby="cartaoTitulo">
+      <div class="convite-card cartao-card">
+        <h3 id="cartaoTitulo">Compartilhar resultado</h3>
+        <div class="cartao-previa" id="cartaoPrevia" aria-busy="true">
+          <img id="cartaoImg" alt="Arte do seu resultado" hidden>
+          <span class="cartao-gerando" id="cartaoGerando">Gerando a arte…</span>
+        </div>
+        <div class="cartao-cores" role="radiogroup" aria-label="Cor do percurso">
+          <button type="button" class="cartao-cor" data-cor="amarelo" role="radio" aria-checked="true"><i class="bolinha amarelo" aria-hidden="true"></i>Amarelo</button>
+          <button type="button" class="cartao-cor" data-cor="azul" role="radio" aria-checked="false"><i class="bolinha azul" aria-hidden="true"></i>Neon azul</button>
+        </div>
+        <button id="btnCartaoCompartilhar" class="cta" hidden>Compartilhar</button>
+        <button id="btnCartaoSalvar" class="cta secundario">Salvar imagem</button>
+        <small class="cartao-dica" id="cartaoDica" hidden>Se a imagem não baixar, toque e segure nela para salvar.</small>
+        <button id="btnCartaoFechar" class="pt-agora-nao">Fechar</button>
+      </div>
+    </div>
     <!-- pop-up do treino do dia: uma vez por dia, ao abrir o jogo, só com o grátis disponível -->
     <div class="convite popup-treino" id="popupTreino" hidden role="dialog" aria-modal="true" aria-labelledby="ptNome">
       <div class="convite-card popup-treino-card">
@@ -446,7 +464,7 @@
       <p class="recorde" id="fimRecorde"></p>
       <div class="evolucao" id="fimEvolucao" hidden></div>
       <button id="btnDesafiar" class="cta" hidden>👻 Desafiar amigos</button>
-      <button id="btnCompartilhar" class="cta secundario">📤 Compartilhar resultado</button>
+      <button id="btnCompartilhar" class="cta secundario">Compartilhar resultado</button>
       <button id="btnDeNovo" class="cta">Correr de novo</button>
       <button id="btnTrocar" class="cta secundario">Trocar percurso</button>
     </section>

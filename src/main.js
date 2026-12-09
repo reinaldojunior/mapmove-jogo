@@ -28,6 +28,8 @@ import { montarRuas, pinturaRuas, conesDosRetornos, eixoDaPista } from './ruasOS
 import * as PL from './pelotao.js';
 import * as MD from './medalhas.js';
 import { gerarCartao } from './cartao.js';
+import { dataDoSlug, nomeCurto, kmCartao, paceCartao } from './cartaoLayout.js';
+import { fotografarAtleta } from './fotoAtleta.js';
 import * as FT from './fantasma.js';
 import { manchasDeGrama, criarTufos, balancoDeArvore } from './grama.js';
 import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
@@ -4090,23 +4092,111 @@ $('#btnDesafiar').addEventListener('click', async () => {
   } catch (e) { aviso(`Não deu para criar o desafio: ${e.message}`, 'alerta', 2600); }
   b.disabled = false;
 });
-$('#btnCompartilhar').addEventListener('click', async () => {
-  if (!ultimoResultado) return;
-  const b = $('#btnCompartilhar'); b.disabled = true;
-  try {
-    const blob = await gerarCartao(ultimoResultado);
-    const arq = new File([blob], 'mapmove-run.png', { type: 'image/png' });
-    const texto = `${ultimoResultado.prova}: ${ultimoResultado.tempo} (${ultimoResultado.pace}) no Mapmove Run 🏃 Corre também: https://jogo.mapmove.com.br`;
-    if (navigator.canShare?.({ files: [arq] })) await navigator.share({ files: [arq], text: texto });
-    else {
-      // sem compartilhar nativo: baixa a imagem e abre o WhatsApp com o texto
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'mapmove-run.png'; a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+// ─── ARTE DO RESULTADO (compartilhar) ─────────────────────────────────────────
+// A imagem é gerada quando a janela abre, para o "Compartilhar" chamar navigator.share direto no toque (o iPhone só
+// aceita compartilhar arquivo dentro do gesto). Sem Web Share de arquivos: salvar a imagem (download) ou tocar e segurar.
+const CHAVE_COR_CARTAO = 'mapmove-cartao-cor';
+let corCartao = (() => { try { return localStorage.getItem(CHAVE_COR_CARTAO) === 'azul' ? 'azul' : 'amarelo'; } catch { return 'amarelo'; } })();
+
+// mapa da cidade em metros da pista, só o que fica perto do percurso (o resto sairia da arte de qualquer jeito)
+function mapaDoCartao(m, p) {
+  if (!m || !p?.x?.length) return null;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < p.x.length; i++) { x0 = Math.min(x0, p.x[i]); x1 = Math.max(x1, p.x[i]); z0 = Math.min(z0, p.z[i]); z1 = Math.max(z1, p.z[i]); }
+  const folga = Math.max(x1 - x0, z1 - z0) * 0.8 + 300;
+  const perto = (pts) => pts.some(([x, z]) => x > x0 - folga && x < x1 + folga && z > z0 - folga && z < z1 + folga);
+  const areas = (tipos) => m.areas.filter((a) => tipos.includes(a.tipo) && perto(a.pts)).map((a) => a.pts);
+  const vias = [];
+  for (const v of m.vias || []) {
+    const pts = v.pontos.map(([la, lo]) => { const q = p.paraLocal(la, lo); return [q.x, q.z]; });
+    if (pts.length > 1 && perto(pts)) vias.push({ tipo: v.tipo, pts });
+  }
+  return {
+    parques: areas(['parque', 'grama', 'mata']), aguas: areas(['agua']),
+    rios: (m.rios || []).filter(perto), caminhos: (m.caminhos || []).filter(perto), vias
+  };
+}
+
+function imagemDoCartao(r, cor) {
+  r.imagens ||= {};
+  r.imagens[cor] ||= (async () => {
+    if (r.cartao.rota && r.cartao.mapa === undefined) r.cartao.mapa = mapaDoCartao(r.osm, r.pista);
+    if (r.cartao.heroi === undefined) {
+      try { r.cartao.heroi = fotografarAtleta(corredor.atleta?.partes?.correr); } catch (e) { console.warn('foto do atleta', e); r.cartao.heroi = null; }
     }
-  } catch (e) { if (e?.name !== 'AbortError') aviso('Não deu para compartilhar agora', 'alerta', 2000); }
-  b.disabled = false;
+    const blob = await gerarCartao({ ...r.cartao, cor });
+    return { blob, url: URL.createObjectURL(blob), arquivo: new File([blob], `mapmove-run-${cor}.png`, { type: 'image/png' }) };
+  })();
+  r.imagens[cor].catch(() => { delete r.imagens[cor]; });
+  return r.imagens[cor];
+}
+
+function textoDoCartao(r) {
+  return `${r.prova}: ${r.tempo} (${r.pace}) no Mapmove Run. Corre também: https://jogo.mapmove.com.br`;
+}
+
+let cartaoPronto = null; // imagem mostrada na janela agora
+async function mostrarCartao(cor) {
+  const r = ultimoResultado;
+  if (!r) return;
+  corCartao = cor;
+  try { localStorage.setItem(CHAVE_COR_CARTAO, cor); } catch { /* sem storage */ }
+  document.querySelectorAll('.cartao-cor').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.cor === cor)));
+  const img = $('#cartaoImg'), previa = $('#cartaoPrevia');
+  cartaoPronto = null;
+  $('#btnCartaoCompartilhar').disabled = true; $('#btnCartaoSalvar').disabled = true;
+  $('#cartaoGerando').hidden = false; previa.setAttribute('aria-busy', 'true');
+  try {
+    const pronto = await imagemDoCartao(r, cor);
+    if (ultimoResultado !== r || corCartao !== cor || $('#cartaoTela').hidden) return;
+    cartaoPronto = pronto;
+    img.src = pronto.url; img.hidden = false;
+    $('#cartaoGerando').hidden = true; previa.setAttribute('aria-busy', 'false');
+    const podeCompartilhar = !!navigator.canShare?.({ files: [pronto.arquivo] });
+    $('#btnCartaoCompartilhar').hidden = !podeCompartilhar;
+    $('#btnCartaoSalvar').className = podeCompartilhar ? 'cta secundario' : 'cta';
+    $('#cartaoDica').hidden = podeCompartilhar;
+    $('#btnCartaoCompartilhar').disabled = false; $('#btnCartaoSalvar').disabled = false;
+    // a outra cor já vai sendo preparada, para a troca ser imediata
+    imagemDoCartao(r, cor === 'amarelo' ? 'azul' : 'amarelo').catch(() => {});
+  } catch (e) {
+    console.warn('cartão', e);
+    if (ultimoResultado === r && corCartao === cor) { $('#cartaoGerando').textContent = 'Não deu para gerar a arte agora'; }
+  }
+}
+
+$('#btnCompartilhar').addEventListener('click', () => {
+  if (!ultimoResultado) return;
+  $('#cartaoGerando').textContent = 'Gerando a arte…';
+  $('#cartaoImg').hidden = true;
+  $('#cartaoTela').hidden = false;
+  mostrarCartao(corCartao);
 });
+document.querySelectorAll('.cartao-cor').forEach((b) => b.addEventListener('click', () => { if (b.dataset.cor !== corCartao || !cartaoPronto) mostrarCartao(b.dataset.cor); }));
+$('#btnCartaoCompartilhar').addEventListener('click', async () => {
+  if (!cartaoPronto || !ultimoResultado) return;
+  try { await navigator.share({ files: [cartaoPronto.arquivo], text: textoDoCartao(ultimoResultado) }); }
+  catch (e) { if (e?.name !== 'AbortError') aviso('Não deu para compartilhar agora. Use "Salvar imagem".', 'alerta', 2400); }
+});
+$('#btnCartaoSalvar').addEventListener('click', () => {
+  if (!cartaoPronto) return;
+  const a = document.createElement('a');
+  a.href = cartaoPronto.url; a.download = cartaoPronto.arquivo.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  $('#cartaoDica').hidden = false;
+});
+const fecharCartao = () => { $('#cartaoTela').hidden = true; };
+$('#btnCartaoFechar').addEventListener('click', fecharCartao);
+$('#cartaoTela').addEventListener('click', (e) => { if (e.target === e.currentTarget) fecharCartao(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#cartaoTela').hidden) fecharCartao(); });
+
+// subida acumulada até onde a pessoa correu (a prova inteira usa a conta da própria pista)
+function subidaAte(p, ate) {
+  if (!(ate < p.total)) return p.subidaM;
+  let sub = 0;
+  for (let i = 1; i < p.e.length && p.s[i] <= ate; i++) if (p.e[i] > p.e[i - 1]) sub += p.e[i] - p.e[i - 1];
+  return sub;
+}
 
 function terminar(titulo, concluiu = false) {
   if (concluiu) som.chegada(); else som.pararLoops();
@@ -4167,8 +4257,23 @@ function terminar(titulo, concluiu = false) {
     colocacao: s.resultado?.geral || null, total: s.resultado?.total || null,
     medalha: s.resultado ? (s.resultado.geral <= 3 ? ['🥇', '🥈', '🥉'][s.resultado.geral - 1] : concluiu ? '🏅' : '') : (concluiu ? '🏅' : ''),
     frase: s.resultado ? PL.mensagemFinal(s.resultado)[0].replace(/^\S+\s/, '') : (concluiu ? 'Mais um treino na conta!' : ''),
-    pista: Number.isFinite(pista.total) ? pista : null, sAte: dist
+    pista: Number.isFinite(pista.total) ? pista : null, sAte: dist, osm
   };
+  {
+    // dados da arte de compartilhar (cartao.js): só leitura do que a corrida já calculou
+    const r = ultimoResultado, cfg = PROVAS.find((p) => p.slug === PROVA_SLUG), real = !!(prova && r.pista);
+    const nomeConta = usuario ? Conta.dadosDoUsuario(usuario).nome : '';
+    r.cartao = {
+      prova: prova ? prova.nome : 'Treino de reta', rotulo: prova ? prova.rotulo : '',
+      data: prova ? dataDoSlug(PROVA_SLUG) : '', cidade: prova && cfg ? `${cfg.cidade.toLocaleUpperCase('pt-BR')} · ${cfg.uf || 'SP'}` : '',
+      nome: nomeConta && nomeConta !== 'Corredor' ? nomeCurto(nomeConta) : '',
+      tempo: R.formatarTempo(s.tempoReal), concluiu, km: kmCartao(dist), pace: paceCartao(paceMedio),
+      elev: real && r.pista.e?.length ? subidaAte(r.pista, dist) : null,
+      posicao: s.resultado?.geral || null, total: s.resultado?.total || null,
+      rota: real ? { x: r.pista.x, z: r.pista.z, s: r.pista.s, e: r.pista.e, sAte: concluiu ? Infinity : dist } : null
+    };
+    if (!real) r.cartao.mapa = null;
+  }
   mostrarEvolucao(dist, concluiu);
   // corrida vale para o ranking de pontos (só com conta Google)
   if (usuario && pontos > 0 && dist > 50 && !prova?.ajustado) { // modo de teste do percurso ajustado fica fora do ranking

@@ -15,7 +15,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false, // usa o manifest.webmanifest já existente em public/
       workbox: {
-        globPatterns: ['**/*.{js,css,html,wasm,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,wasm,webmanifest,woff2}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
         runtimeCaching: [
