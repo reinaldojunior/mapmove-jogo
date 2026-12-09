@@ -297,10 +297,11 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
 - **Foto do perfil** (tela de conta): Google ou Strava. O aparelho guarda só `perfil.fotoFonte`; a `api/strava.js`
   guarda o endereço da foto do atleta. A opção Avatar (rosto do personagem) saiu: o dono não gostou dos modelos.
   Um `fotoFonte: 'avatar'` antigo vira a do Google.
-- **Pendente (o dono decidiu esperar):**
-  - rodar `supabase/migrations/20261209_foto_escolhida.sql` no SQL Editor. Ela precisa da etapa 1 e para sozinha se
-    a etapa 1 faltar. Teste local: `supabase/teste/rodar-foto.sh`. Até lá, o ranking e os amigos mostram a foto do
-    Google;
+- **Migração da foto aplicada no Supabase de produção em 09/12/2026** (pelo conector, projeto Portal Corrida):
+  `jogo_strava.foto` e o gatilho `jogo_perfis_proteger` respeitando `perfil.fotoFonte`. Antes de aplicar: etapas 1
+  e 5 conferidas no banco e o gatilho de produção igual ao da etapa 1. Desfazer:
+  `supabase/migrations/20261209_foto_escolhida.desfazer.sql`. Teste local: `supabase/teste/rodar-foto.sh`.
+- **Pendente:**
   - personagens com sorriso (desenho animado 3D): **adiado pelo dono (09/12/2026)**, sem previsão. Os pedidos ficam
     prontos em `docs/personagens/sorriso-2026-12/` para quando ele quiser retomar.
 - Testado só em emulação (Android, iPhone, navegador sem Web Share); falta conferir em celulares de verdade.
