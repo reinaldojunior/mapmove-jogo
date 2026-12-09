@@ -1,7 +1,7 @@
 # Personagens com sorriso (12/2026)
 
 Os quatro personagens do jogo refeitos em **desenho animado 3D**, com **rosto simpático e sorrindo**. Os modelos
-não têm rosto animado: a expressão fica pintada na textura e vale para todas as animações, o avatar do perfil e a
+não têm rosto animado: a expressão fica pintada na textura e vale para todas as animações e a
 arte de compartilhar. Por isso o sorriso precisa vir já na imagem gerada.
 
 Referência dos atuais (frente e costas): `atuais-referencia.png`. Cada um mantém a identidade e a roupa de hoje.
@@ -35,7 +35,6 @@ Comigo, depois de receber:
 - copiar as animações e comprimir;
 - trocar os arquivos no jogo;
 - recalibrar o boné, os óculos e a bandana da loja na cabeça nova (a cabeça de desenho animado é maior);
-- refazer os avatares do ranking (`public/avatares/`);
 - conferir a corrida, a comemoração e a arte de compartilhar.
 
 ## Bloco de estilo (igual para os quatro)

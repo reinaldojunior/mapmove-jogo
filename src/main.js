@@ -36,7 +36,7 @@ import * as TMP from './temporadas.js';
 import * as DD from './desafioDia.js';
 import { gerarCartao } from './cartao.js';
 import { dataDoSlug, nomeCurto, kmCartao, paceCartao } from './cartaoLayout.js';
-import { fotografarAtleta, retratarAtleta } from './fotoAtleta.js';
+import { fotografarAtleta } from './fotoAtleta.js';
 import * as FT from './fantasma.js';
 import { manchasDeGrama, criarTufos, balancoDeArvore } from './grama.js';
 import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
@@ -5056,7 +5056,6 @@ function salvarPerfil() {
 // ─── CONTA (login Google) E PERFIL NA NUVEM ───────────────────────────────────
 let usuario = null, timerNuvem = 0;
 let fotoStrava = null; // endereço da foto no Strava (vem da api/strava.js; não fica guardado no aparelho)
-let retrato = { chave: '', url: null }; // Avatar tirado do boneco do jogador (só na memória)
 function agendarNuvem() {
   if (!usuario) return;
   clearTimeout(timerNuvem);
@@ -5149,28 +5148,14 @@ function mostrarConta() {
   if (foto) $('#chipFoto').src = foto;
 }
 
-// ── Foto do perfil: Google, Strava ou o rosto do personagem (Avatar) ──
+// ── Foto do perfil: Google ou Strava ──
 // O aparelho guarda só a escolha (perfil.fotoFonte). No ranking e nos amigos, o servidor monta o endereço a partir
-// dela (supabase/migrations/20261209_foto_escolhida.sql): a do Strava conectado ou a imagem fixa do personagem.
-// Aqui no aparelho o Avatar é tirado do boneco que a pessoa usa, com os acessórios da loja.
-function fonteDaFoto() { return ['strava', 'avatar'].includes(perfil.fotoFonte) ? perfil.fotoFonte : 'google'; }
-function retratoDoAvatar() {
-  const a = corredor.atleta, id = PERSONAGENS[perfil.personagem] ? perfil.personagem : 'portal';
-  const fixo = `/avatares/${id}.png`;
-  // comemorando, braços para cima (sem a animação de comemorar, o quadro da corrida)
-  const parte = a?.partes?.comemorar || a?.partes?.correr;
-  if (!parte || a.id !== id) return fixo;
-  const chave = `${id}|${JSON.stringify(perfil.usando || {})}|${parte.acessorios?.length || 0}`;
-  if (retrato.chave !== chave) {
-    const c = retratarAtleta(parte, { lado: 192 });
-    retrato = { chave, url: c ? c.toDataURL('image/png') : null };
-  }
-  return retrato.url || fixo;
-}
+// dela (supabase/migrations/20261209_foto_escolhida.sql): a do Strava conectado ou, senão, a do Google.
+// Uma escolha antiga de 'avatar' (opção que saiu) volta a ser a do Google.
+function fonteDaFoto() { return perfil.fotoFonte === 'strava' ? 'strava' : 'google'; }
 function fotoDaFonte(fonte) {
   if (!usuario) return null;
   if (fonte === 'strava') return stravaConectado ? fotoStrava : null;
-  if (fonte === 'avatar') return retratoDoAvatar();
   return Conta.dadosDoUsuario(usuario).foto;
 }
 // a escolhida; se ela não estiver disponível (Strava desconectado), a do Google
@@ -5190,7 +5175,7 @@ function mostrarEscolhaDeFoto() {
   $('#fotoDica').textContent = !fotoDaFonte('strava') ? (stravaConectado ? 'Sua conta do Strava está sem foto.' : 'Conecte o Strava para usar a foto de lá.') + ' A foto escolhida aparece no ranking e para os amigos.'
     : 'A foto escolhida aparece no jogo, no ranking e para os amigos.';
 }
-// a foto mudou por fora (Strava conectou, personagem ou acessório trocou): atualiza onde ela aparece
+// a foto mudou por fora (Strava conectou ou desconectou): atualiza onde ela aparece
 function fotoMudou() {
   if (!usuario) return;
   mostrarConta();
@@ -6042,7 +6027,6 @@ async function vestirAtleta() {
       }
     });
   }
-  if (fonteDaFoto() === 'avatar') fotoMudou(); // o Avatar mostra o boneco com o que ele está usando
 }
 
 // tela inicial: painéis (provas, treino do dia, conta, ajuda) abrem por cima da home, sem rolar a página

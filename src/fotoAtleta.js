@@ -2,13 +2,12 @@
 // para a animação num quadro escolhido e fotografa com luz de estúdio num renderizador só para isso, que é descartado
 // logo depois.
 // - fotografarAtleta: corpo inteiro, de lado, em passada larga (arte de compartilhar). Canvas recortado no corpo.
-// - retratarAtleta: de frente, comemorando com os braços para cima, num fundo azul (foto de perfil "Avatar"). Canvas quadrado.
 
 import * as THREE from 'three';
 import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
 
 // monta a cena com o boneco parado no quadro pedido; devolve null se não houver boneco
-function montar(parte, { giroGraus, fase, melhorQuadro }) {
+function montar(parte, { giroGraus, fase }) {
   const clipe = parte?.acao?.getClip?.();
   if (!parte?.model || !clipe) return null;
   const model = clonarComOssos(parte.model);
@@ -20,27 +19,14 @@ function montar(parte, { giroGraus, fase, melhorQuadro }) {
     o.material = Array.isArray(o.material) ? o.material.map(ajustar) : ajustar(o.material);
   });
   const raiz = new THREE.Group(); raiz.add(model);
-  raiz.updateMatrixWorld(true);
-  const base = new THREE.Box3().setFromObject(raiz, true); // pose de base (em pé): a altura do corpo
-  const altura = base.isEmpty() ? 0 : base.max.y - base.min.y;
   const mixer = new THREE.AnimationMixer(model);
   mixer.clipAction(clipe).play();
   raiz.rotation.y = (giroGraus * Math.PI) / 180;
-  if (melhorQuadro) {
-    // procura na animação o quadro com a maior nota (ex.: as duas mãos mais altas na comemoração)
-    let melhor = { nota: -Infinity, f: fase };
-    for (let f = 0.04; f < 0.97; f += 0.04) {
-      mixer.setTime(clipe.duration * f); raiz.updateMatrixWorld(true);
-      const nota = melhorQuadro(raiz);
-      if (nota > melhor.nota) melhor = { nota, f };
-    }
-    fase = melhor.f;
-  }
   mixer.setTime(clipe.duration * fase);
   raiz.updateMatrixWorld(true);
   const caixa = new THREE.Box3().setFromObject(raiz, true);
   if (caixa.isEmpty()) return null;
-  return { raiz, caixa, altura: altura || caixa.max.y - caixa.min.y };
+  return { raiz, caixa };
 }
 
 function luzes(cena, centro) {
@@ -90,64 +76,6 @@ export function fotografarAtleta(parte, { lado = 1100, giroGraus = -58, fase = 0
     return recortarNoCorpo(renderizar(cena, camera, lado));
   } catch (e) {
     console.warn('foto do atleta', e);
-    return null;
-  }
-}
-
-// ossos pelo fim do nome (Mixamo: mixamorigHead; Meshy: Head)
-function osso(raiz, fim) {
-  let achou = null;
-  raiz.traverse((o) => { if (!achou && o.isBone && fim.test(o.name)) achou = o; });
-  return achou;
-}
-const posicao = (o) => o.getWorldPosition(new THREE.Vector3());
-
-// Retrato de frente comemorando: o quadro da animação com as mãos mais altas, enquadrando cabeça e mãos juntas.
-// Sem os ossos das mãos (ou sem animação de comemorar), fica só o rosto.
-export function retratarAtleta(parte, { lado = 256, fov = 20, elevacao = -0.06 } = {}) {
-  try {
-    // nota do quadro: mãos altas e o corpo de frente para a câmera (ombros alinhados de lado a lado)
-    const nota = (r) => {
-      const c = osso(r, /head$/i), e = osso(r, /lefthand$/i), d = osso(r, /righthand$/i), n = osso(r, /neck$/i);
-      const oe = osso(r, /leftarm$/i), od = osso(r, /rightarm$/i);
-      if (!c || !e || !d || !n) return 0;
-      const u = posicao(c).distanceTo(posicao(n)) || 1;
-      let giro = 0;
-      if (oe && od) { const a = posicao(oe), b = posicao(od); giro = Math.abs(a.z - b.z) / (Math.abs(a.x - b.x) + 1e-6); }
-      return (Math.min(posicao(e).y, posicao(d).y) - posicao(c).y) / u - giro * 2;
-    };
-    const m = montar(parte, { giroGraus: 0, fase: 0.3, melhorQuadro: nota });
-    if (!m) return null;
-    // quadro do tamanho da cabeça (o mesmo rosto em todo personagem): rosto no meio, braços erguidos saindo pelo topo
-    // quadro proporcional à altura do corpo (o mesmo enquadramento em todo personagem): rosto no meio,
-    // braços erguidos saindo pelo topo
-    const cab = osso(m.raiz, /head$/i);
-    let alvo, lado3d;
-    if (cab) {
-      alvo = posicao(cab).add(new THREE.Vector3(0, m.altura * 0.05, 0)); lado3d = m.altura * 0.36;
-    } else {
-      const alt = m.caixa.max.y - m.caixa.min.y;
-      alvo = m.caixa.getCenter(new THREE.Vector3()).setY(m.caixa.max.y - alt * 0.15); lado3d = alt * 0.3;
-    }
-    const cena = new THREE.Scene();
-    cena.add(m.raiz);
-    luzes(cena, alvo);
-    const camera = new THREE.PerspectiveCamera(fov, 1, 0.01, 200);
-    const dist = lado3d / 2 / Math.tan((fov * Math.PI) / 360);
-    camera.position.set(alvo.x, alvo.y + dist * elevacao, alvo.z + dist);
-    camera.lookAt(alvo);
-    const foto = renderizar(cena, camera, lado);
-    // fundo azul do jogo, com luz no meio
-    const out = document.createElement('canvas');
-    out.width = out.height = lado;
-    const g = out.getContext('2d');
-    const luz = g.createRadialGradient(lado / 2, lado * 0.42, 0, lado / 2, lado / 2, lado * 0.72);
-    luz.addColorStop(0, '#2a63d8'); luz.addColorStop(0.55, '#123a9c'); luz.addColorStop(1, '#061440');
-    g.fillStyle = luz; g.fillRect(0, 0, lado, lado);
-    g.drawImage(foto, 0, 0);
-    return out;
-  } catch (e) {
-    console.warn('retrato do atleta', e);
     return null;
   }
 }

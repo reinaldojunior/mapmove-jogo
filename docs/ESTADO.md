@@ -294,9 +294,9 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
 - **Arte de compartilhar** (`src/cartao.js`, `src/cartaoLayout.js`, `src/fotoAtleta.js`): 1080×1350, mapa OSM com o
   percurso real atrás do personagem do jogador, em amarelo ou neon azul. Janela com prévia, Compartilhar (Web Share
   com arquivo) e Salvar imagem. Fontes Barlow locais em `public/fontes/`.
-- **Foto do perfil** (tela de conta): Google, Strava ou Avatar (o personagem comemorando, de frente). O aparelho guarda
-  só `perfil.fotoFonte`. Imagens fixas dos personagens para o ranking em `public/avatares/` (refazer quando os
-  personagens mudarem). A `api/strava.js` guarda o endereço da foto do atleta.
+- **Foto do perfil** (tela de conta): Google ou Strava. O aparelho guarda só `perfil.fotoFonte`; a `api/strava.js`
+  guarda o endereço da foto do atleta. A opção Avatar (rosto do personagem) saiu: o dono não gostou dos modelos.
+  Um `fotoFonte: 'avatar'` antigo vira a do Google.
 - **Pendente (o dono decidiu esperar):**
   - rodar `supabase/migrations/20261209_foto_escolhida.sql` no SQL Editor. Ela precisa da etapa 1 e para sozinha se
     a etapa 1 faltar. Teste local: `supabase/teste/rodar-foto.sh`. Até lá, o ranking e os amigos mostram a foto do
@@ -305,8 +305,7 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
     Esperando os GLBs do Higgsfield e do Meshy.
   - Depois que os GLBs chegarem:
     - copiar as animações (`scripts/modelos/anim.mjs`);
-    - recalibrar os acessórios na cabeça;
-    - refazer `public/avatares/`.
+    - recalibrar os acessórios na cabeça.
 - Testado só em emulação (Android, iPhone, navegador sem Web Share); falta conferir em celulares de verdade.
 
 ## Próximos passos sugeridos

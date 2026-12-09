@@ -1,6 +1,6 @@
--- Mapmove Run · Foto escolhida pelo jogador (Google, Strava ou o rosto do personagem) no ranking e nos amigos
+-- Mapmove Run · Foto escolhida pelo jogador (Google ou Strava) no ranking e nos amigos
 -- Depende da etapa 1 (20261207_etapa1_protecao.sql), que já deve estar aplicada.
--- Ordem: publicar o jogo (traz public/avatares/*.png e a api/strava.js que grava a foto do Strava) e depois rodar isto.
+-- Ordem: publicar o jogo (traz a api/strava.js que grava a foto do Strava) e depois rodar isto.
 -- Nenhuma imagem é guardada no banco: só o endereço da foto do Strava, que o próprio Strava hospeda.
 -- Desfazer: supabase/migrations/20261209_foto_escolhida.desfazer.sql
 
@@ -20,7 +20,7 @@ alter table public.jogo_strava add column if not exists foto text;
 create or replace function public.jogo_perfis_proteger()
 returns trigger language plpgsql security definer set search_path to '' as $$
 declare
-  meta jsonb; fonte text; foto_strava text; personagem text; xp_novo numeric; xp_velho numeric; mv_novo numeric; mv_velho numeric; xp_24h numeric; motivos text[] := '{}';
+  meta jsonb; fonte text; foto_strava text; xp_novo numeric; xp_velho numeric; mv_novo numeric; mv_velho numeric; xp_24h numeric; motivos text[] := '{}';
 begin
   new.atualizado_em := now();
   -- nome e foto do ranking: os da conta Google, nunca o e-mail e nunca um endereço que o aparelho mandar
@@ -29,16 +29,13 @@ begin
     new.nome := coalesce(nullif(meta->>'full_name', ''), nullif(meta->>'name', ''), 'Corredor');
     new.foto := coalesce(nullif(meta->>'avatar_url', ''), nullif(meta->>'picture', ''));
   end if;
-  -- foto escolhida pelo jogador (perfil.fotoFonte): a do Strava conectado ou o rosto do personagem do jogo.
-  -- O aparelho só manda a escolha; o endereço sai daqui (Strava: gravado pela api/strava.js; avatar: imagem fixa do jogo).
-  -- Sem Strava conectado ou com valor estranho, fica a do Google.
+  -- foto escolhida pelo jogador (perfil.fotoFonte): a do Strava conectado ou a do Google.
+  -- O aparelho só manda a escolha; o endereço sai daqui (Strava: gravado pela api/strava.js).
+  -- Sem Strava conectado ou com qualquer outro valor, fica a do Google.
   fonte := case when jsonb_typeof(new.perfil->'fotoFonte') = 'string' then new.perfil->>'fotoFonte' end;
   if fonte = 'strava' then
     select s.foto into foto_strava from public.jogo_strava s where s.user_id = new.user_id;
     if foto_strava ~ '^https://[A-Za-z0-9.-]+\.(cloudfront\.net|strava\.com)/[A-Za-z0-9/._-]+$' then new.foto := foto_strava; end if;
-  elsif fonte = 'avatar' then
-    personagem := coalesce(case when jsonb_typeof(new.perfil->'personagem') = 'string' then new.perfil->>'personagem' end, 'portal');
-    if personagem ~ '^[A-Za-z]{1,30}$' then new.foto := 'https://jogo.mapmove.com.br/avatares/' || personagem || '.png'; end if;
   end if;
   if new.nome is not null and new.nome like '%@%' then new.nome := 'Corredor'; end if;
 

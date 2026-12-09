@@ -47,6 +47,6 @@ drop trigger if exists jogo_perfis_proteger on public.jogo_perfis;
 create trigger jogo_perfis_proteger before insert or update on public.jogo_perfis for each row execute function public.jogo_perfis_proteger();
 
 alter table public.jogo_strava drop column if exists foto;
--- recalcula a foto de quem tinha escolhido Strava ou avatar
-update public.jogo_perfis set nome = nome where perfil->>'fotoFonte' in ('strava', 'avatar');
+-- recalcula a foto de quem tinha escolhido Strava
+update public.jogo_perfis set nome = nome where perfil->>'fotoFonte' = 'strava';
 commit;

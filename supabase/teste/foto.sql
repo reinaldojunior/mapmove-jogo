@@ -28,7 +28,7 @@ reset role; select '4 Strava com endereço estranho (Google)' as caso, pg_temp.f
 
 set role authenticated;
 update public.jogo_perfis set perfil = perfil || '{"fotoFonte":"avatar","personagem":"corredora"}' where user_id = :'A';
-reset role; select '5 avatar da corredora' as caso, pg_temp.foto(:'A');
+reset role; select '5 avatar (opção que saiu: Google)' as caso, pg_temp.foto(:'A');
 
 set role authenticated;
 update public.jogo_perfis set perfil = perfil || '{"fotoFonte":"avatar","personagem":"../../x"}' where user_id = :'A';
@@ -36,7 +36,7 @@ reset role; select '6 avatar com nome estranho (Google)' as caso, pg_temp.foto(:
 
 set role authenticated;
 update public.jogo_perfis set perfil = (perfil - 'personagem') || '{"fotoFonte":"avatar"}' where user_id = :'A';
-reset role; select '7 avatar sem personagem (padrão)' as caso, pg_temp.foto(:'A');
+reset role; select '7 avatar sem personagem (Google)' as caso, pg_temp.foto(:'A');
 
 set role authenticated;
 update public.jogo_perfis set foto = 'https://golpe.exemplo/x.png', perfil = perfil || '{"fotoFonte":"google"}' where user_id = :'A';
@@ -44,7 +44,7 @@ reset role; select '8 aparelho mandando endereço (Google)' as caso, pg_temp.fot
 
 set role authenticated; select pg_temp.eu(:'B');
 update public.jogo_perfis set perfil = perfil || '{"fotoFonte":"avatar","personagem":"maratonista"}' where user_id = :'B';
-reset role; select '9 conta sem foto no Google, com avatar' as caso, pg_temp.foto(:'B');
+reset role; select '9 conta sem foto no Google, com avatar (nenhuma)' as caso, pg_temp.foto(:'B');
 
 select '10 xp e moves intactos' as caso, (perfil->>'xp') || ' / ' || (perfil->>'moves') from public.jogo_perfis where user_id = :'A';
 set role authenticated; select pg_temp.eu(:'A');
