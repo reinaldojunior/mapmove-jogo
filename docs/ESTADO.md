@@ -327,6 +327,10 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   - As corridas antigas não têm a prova (o 5K existe no Mirim e na Vikings): o ranking começa vazio.
   - Teste local: `supabase/teste/rodar-recordes.sh`. Desfazer: `20261210_recordes_prova.desfazer.sql`.
   - O jogo novo manda `prova`; sem a coluna no banco, reenvia sem ela.
+  - 10/12/2026: as 4 corridas do dono no 5K do Parque do Mirim (ids 27–30, gravadas pela versão antiga, sem `prova`)
+    receberam a prova a pedido dele; 19:46 é o primeiro tempo do ranking.
+- **Cones invisíveis (corrigido e publicado em 10/12/2026):** desde a instância única dos cones (09/12), longe da
+  largada os cones de obstáculo sumiam e a colisão continuava. `imCone.frustumCulled = false`.
 
 ## Próximos passos sugeridos
 
