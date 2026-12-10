@@ -74,6 +74,9 @@ const PROVAS = [
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
   { slug: '10-corrida-rustica-de-indaiatuba-2027-01-10', cidade: 'Indaiatuba', nome: 'Corrida Rústica de Indaiatuba', curto: 'Rústica de Indaiatuba',
     terra: true, fazenda: FZ.FAZENDA_RUSTICA, dificuldade: 'dificil' }, // terra e subidas: o 10K sobe 168 m
+  // circuito de rua no centro de Americana (prefeitura, Smart Mall, Jardim Botânico): 5K, 10K e 21K
+  { slug: 'circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14', cidade: 'Americana', nome: 'Corrida de Americana',
+    curto: 'Corrida de Americana', dificuldade: 'media' }, // o 21K sobe 119 m
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)

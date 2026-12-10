@@ -363,6 +363,17 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   em elemento da fazenda; orçamento medido com `__dbg.orcamento()` (pior trecho +24 desenhos, ≤ 28,8 mil triângulos).
 - Falta para publicar: modelos do Meshy, conferir no celular de verdade (som e desempenho) e a revisão de quem
   pediu.
+- Revisão (10/12/2026): cavaleiro sentado reto com o chapéu na cabeça, vaca de cabeça arredondada, batedor
+  desviando da vaca, poça e trator, quero-quero visível acima do aviso, respingos mais visíveis, menos desenhos
+  (pior trecho +14) e descarte dos objetos da fazenda ao sair. `npm test` 343. Detalhes em CONSTRUCAO.md, seção Revisão.
+- O dono aprovou manter a curva automática na Rústica.
+
+## Corrida de Americana (em construção, não publicada)
+
+- Prova `circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14` (5K, 10K e 21K, 14/03/2027), circuito de
+  rua no centro de Americana. Nome no jogo "Corrida de Americana" (sem o nome do patrocinador), dificuldade média.
+- Entorno do OpenStreetMap gerado com `scripts/gerar-osm.py` em `public/osm/<slug>.json`. Cenário de rua padrão,
+  sem modo especial.
 
 ## Próximos passos sugeridos
 
