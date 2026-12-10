@@ -76,7 +76,8 @@ const PROVAS = [
     terra: true, fazenda: FZ.FAZENDA_RUSTICA, dificuldade: 'dificil' }, // terra e subidas: o 10K sobe 168 m
   // circuito de rua no centro de Americana (prefeitura, Smart Mall, Jardim Botânico): 5K, 10K e 21K
   { slug: 'circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14', cidade: 'Americana', nome: 'Corrida de Americana',
-    curto: 'Corrida de Americana', dificuldade: 'media' }, // o 21K sobe 119 m
+    curto: 'Corrida de Americana', dificuldade: 'media', // o 21K sobe 119 m
+    retornoGuiado: true }, // retorno em U na mesma rua (10K km 2,2; 21K km 8,3): vira curva automática, como na fazenda
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)
@@ -4171,6 +4172,7 @@ function* passosDoPercurso(escolha) {
       parque: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.parque,
       autodromo: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.autodromo,
       terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
+      retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
       ruasOSM: ruas && Math.abs(ruas.pistaTotal - pista.total) < 0.5 ? ruas : null };
   } else {
@@ -5378,7 +5380,7 @@ const RETORNO_AUTO = 1.75;
 // curvas guiadas: curva automática nos retornos e curvas muito fechadas (> ~100°), cones e staffs na curva, marca no
 // minimapa e nada de obstáculo em volta. No percurso ajustado (teste) e no autódromo (Vikings Run: o traçado do Portal
 // tem meias-voltas de raio < 4 m que não dá para fazer no dedo)
-function curvasGuiadas() { return !!(prova?.ajustado || prova?.autodromo || prova?.terra); } // na fazenda os retornos de 140° viram curva automática (ver CONSTRUCAO.md)
+function curvasGuiadas() { return !!(prova?.ajustado || prova?.autodromo || prova?.terra || prova?.retornoGuiado); } // na fazenda os retornos de 140° viram curva automática (ver CONSTRUCAO.md)
 const RAIO_AUTO = 3; // m: raio máximo da curva automática, em qualquer velocidade
 const FREIO_RETORNO_AUTO = 0.85; // na curva automática mantém 85% da velocidade (a curva normal desce até 50%) // rad (~100°): acima disso, no percurso ajustado, a curva é automática
 const GIRO_POR_TOQUE = 0.22;

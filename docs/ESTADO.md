@@ -373,7 +373,8 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
 - Prova `circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14` (5K, 10K e 21K, 14/03/2027), circuito de
   rua no centro de Americana. Nome no jogo "Corrida de Americana" (sem o nome do patrocinador), dificuldade média.
 - Entorno do OpenStreetMap gerado com `scripts/gerar-osm.py` em `public/osm/<slug>.json`. Cenário de rua padrão,
-  sem modo especial.
+  sem modo especial. Retornos em U na mesma rua (10K km 2,2; 21K km 8,3) viram curva automática (`retornoGuiado`);
+  robô a 4:00/km sem penalidade no 5K, 10K e 21K (antes: 1 penalidade em cada retorno).
 
 ## Próximos passos sugeridos
 
