@@ -49,15 +49,177 @@ export function criarSom() {
     return src;
   }
 
-  // um passo: estalo de ruído filtrado; na calçada soa mais grave
+  // um passo: estalo de ruído filtrado; na calçada soa mais grave. `calcada` = true/false (como sempre) ou o nome da
+  // superfície da prova na terra: 'terra', 'madeira', 'asfalto' ou 'capim'
   function passo(calcada = false) {
     if (!S.ctx || !S.ruido || S.ctx.state !== 'running') return;
+    if (calcada === 'terra' || calcada === 'madeira' || calcada === 'capim') return passoNaFazenda(calcada);
     const t = S.ctx.currentTime;
     const src = S.ctx.createBufferSource(), f = S.ctx.createBiquadFilter(), g = S.ctx.createGain();
     src.buffer = S.ruido; src.playbackRate.value = 0.9 + Math.random() * 0.2;
-    f.type = 'bandpass'; f.frequency.value = calcada ? 520 : 900 + Math.random() * 200; f.Q.value = 1.1;
+    f.type = 'bandpass'; f.frequency.value = calcada === true ? 520 : 900 + Math.random() * 200; f.Q.value = 1.1;
     g.gain.value = 0.16 + Math.random() * 0.05;
     src.connect(f).connect(g).connect(S.master); src.start(t);
+  }
+
+  // ─── fazenda (Corrida Rústica): tudo sintetizado aqui, sem arquivo ───
+  // ruído filtrado curto: o tijolo dos passos, cascos, lama e galinhas
+  function ruidoFiltrado(t, tipo, freq, q, ganho, dur, destino = S.master) {
+    const src = S.ctx.createBufferSource(), f = S.ctx.createBiquadFilter(), g = S.ctx.createGain();
+    src.buffer = S.ruido; src.playbackRate.value = 0.9 + Math.random() * 0.2;
+    f.type = tipo; f.frequency.value = freq; f.Q.value = q;
+    g.gain.setValueAtTime(ganho, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f).connect(g).connect(destino); src.start(t); src.stop(t + dur + 0.02);
+  }
+  // nota com o tom indo de f0 a f1 em `dur` segundos
+  function nota(t, tipo, f0, f1, dur, ganho, { ataque = 0.005, destino = S.master, filtro = null } = {}) {
+    const o = S.ctx.createOscillator(), g = S.ctx.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(ganho, t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let saida = o.connect(g);
+    if (filtro) saida = saida.connect(filtro);
+    saida.connect(destino); o.start(t); o.stop(t + dur + 0.02);
+    return o;
+  }
+  const pronto = () => S.ctx && S.ruido && S.ctx.state === 'running';
+
+  function passoNaFazenda(sup) {
+    const t = S.ctx.currentTime, tom = 0.92 + Math.random() * 0.16;
+    if (sup === 'terra') { // terra batida com pedrisco
+      ruidoFiltrado(t, 'bandpass', 700 * tom, 0.7, 0.13, 0.08);
+      ruidoFiltrado(t + 0.005, 'highpass', 2500, 0.7, 0.04, 0.02);
+    } else if (sup === 'madeira') { // tábua oca da ponte
+      nota(t, 'sine', 150 * tom, 95 * tom, 0.11, 0.22);
+      ruidoFiltrado(t, 'bandpass', 450 * tom, 3, 0.22, 0.06);
+    } else ruidoFiltrado(t, 'lowpass', 600, 0.7, 0.08, 0.07); // capim
+  }
+
+  // cascos do cavalo batedor: três batidas por passada; chamado a cada quadro, agenda as próximas (vol 0 desliga)
+  function cascos(vol, ritmo = 1) {
+    if (!pronto()) return;
+    const t = S.ctx.currentTime;
+    if (!(vol > 0.001)) { S.cascos = null; return; }
+    S.cascos ||= { prox: t + 0.02 };
+    const periodo = 1 / (2.1 * Math.max(0.3, ritmo));
+    if (S.cascos.prox < t) S.cascos.prox = t + 0.02;
+    while (S.cascos.prox < t + 0.12) {
+      for (const dt of [0, 0.07, 0.14]) {
+        ruidoFiltrado(S.cascos.prox + dt, 'bandpass', 380, 1.5, 0.5 * vol, 0.04);
+        nota(S.cascos.prox + dt, 'sine', 120, 110, 0.03, 0.35 * vol);
+      }
+      S.cascos.prox += periodo;
+    }
+  }
+
+  // motor do trator: "puc-puc" grave em loop; o volume segue a distância (0 desliga)
+  function trator(vol) {
+    if (!pronto()) return;
+    const t = S.ctx.currentTime;
+    if (vol > 0.001 && !S.trator) {
+      const g = S.ctx.createGain(); g.gain.value = 0; g.connect(S.master);
+      const f = S.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 380;
+      const am = S.ctx.createGain(); am.gain.value = 0.6; // modulado a 11 Hz
+      const a = S.ctx.createOscillator(); a.type = 'sawtooth'; a.frequency.value = 48;
+      const b = S.ctx.createOscillator(); b.type = 'square'; b.frequency.value = 96;
+      const bg = S.ctx.createGain(); bg.gain.value = 0.4;
+      const lfo = S.ctx.createOscillator(); lfo.frequency.value = 11;
+      const prof = S.ctx.createGain(); prof.gain.value = 0.4; lfo.connect(prof).connect(am.gain);
+      a.connect(f); b.connect(bg).connect(f); f.connect(am).connect(g);
+      a.start(t); b.start(t); lfo.start(t);
+      S.trator = { g, oscs: [a, b, lfo] };
+    }
+    if (S.trator) S.trator.g.gain.setTargetAtTime(Math.max(0, Math.min(1, vol)) * 0.3, t, 0.2);
+    if (vol <= 0.001 && S.trator) { const x = S.trator; S.trator = null; setTimeout(() => { for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }, 900); }
+  }
+
+  function buzinaTrator() {
+    if (!pronto()) return;
+    const t = S.ctx.currentTime, f = S.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1200; f.connect(S.master);
+    for (const [ini, dur] of [[0, 0.18], [0.26, 0.25]]) {
+      const o = S.ctx.createOscillator(), g = S.ctx.createGain(); o.type = 'square'; o.frequency.value = 300;
+      g.gain.setValueAtTime(0.0001, t + ini); g.gain.linearRampToValueAtTime(0.25, t + ini + 0.01);
+      g.gain.setValueAtTime(0.25, t + ini + dur - 0.02); g.gain.linearRampToValueAtTime(0.0001, t + ini + dur);
+      o.connect(g).connect(f); o.start(t + ini); o.stop(t + ini + dur + 0.02);
+    }
+  }
+
+  // mugido: dente de serra grave com vibrato, por formantes de "u-ô"
+  function mugido(vol = 1) {
+    if (!pronto()) return;
+    if (S.buf.mugido) return tocar('mugido', 0.35 * vol);
+    const c = S.ctx, t = c.currentTime, dur = 1.3;
+    const o = c.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(125, t); o.frequency.linearRampToValueAtTime(140, t + 0.25); o.frequency.linearRampToValueAtTime(105, t + 1.1);
+    const vib = c.createOscillator(), vp = c.createGain(); vib.frequency.value = 5; vp.gain.value = 3; vib.connect(vp).connect(o.frequency);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(400, t); lp.frequency.linearRampToValueAtTime(1200, t + 0.3); lp.frequency.linearRampToValueAtTime(500, t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35 * vol, t + 0.08);
+    g.gain.setValueAtTime(0.35 * vol, t + dur - 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(lp);
+    for (const [fq, q] of [[700, 5], [1150, 6]]) { const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = q; lp.connect(f).connect(g); }
+    const seco = c.createGain(); seco.gain.value = 0.25; lp.connect(seco).connect(g);
+    g.connect(S.master); o.start(t); vib.start(t); o.stop(t + dur + 0.05); vib.stop(t + dur + 0.05);
+  }
+
+  // quero-quero: um par "qué-ro" agudo
+  function queroQuero(vol = 1) {
+    if (!pronto()) return;
+    if (S.buf.queroquero) return tocar('queroquero', 0.3 * vol);
+    const t = S.ctx.currentTime;
+    nota(t, 'triangle', 2900, 2300, 0.11, 0.3 * vol);
+    nota(t + 0.15, 'triangle', 2600, 2100, 0.09, 0.3 * vol);
+  }
+
+  // galinha-d'angola: "tô-fra-co" de 2 ou 3 vozes, ásperas
+  function toFraco(vol = 1) {
+    if (!pronto()) return;
+    if (S.buf.angola) return tocar('angola', 0.35 * vol);
+    const c = S.ctx, vozes = 2 + (Math.random() < 0.5 ? 1 : 0);
+    for (let v = 0; v < vozes; v++) {
+      const t = c.currentTime + Math.random() * 0.35, k = 0.94 + Math.random() * 0.14;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1600; f.Q.value = 1.2;
+      const am = c.createGain(); am.gain.value = 0.7;
+      const lfo = c.createOscillator(); lfo.frequency.value = 60; const lp = c.createGain(); lp.gain.value = 0.3; lfo.connect(lp).connect(am.gain);
+      f.connect(am).connect(S.master); lfo.start(t); lfo.stop(t + 0.5);
+      nota(t, 'square', 1150 * k, 1150 * k, 0.11, 0.35 * vol, { destino: f });
+      nota(t + 0.16, 'square', 1500 * k, 1500 * k, 0.07, 0.35 * vol, { destino: f });
+      ruidoFiltrado(t + 0.16, 'bandpass', 1500 * k, 1.2, 0.14 * vol, 0.07, f);
+      nota(t + 0.26, 'square', 1300 * k, 1050 * k, 0.13, 0.35 * vol, { destino: f });
+    }
+  }
+
+  // alarme do bando: "tchek-tchek" rápido
+  function alarmeAngola() {
+    if (!pronto()) return;
+    let t = S.ctx.currentTime;
+    for (let i = 0; i < 12; i++) { nota(t, 'square', 1800, 1700, 0.04, 0.3); t += 0.07 + (Math.random() - 0.5) * 0.04; }
+  }
+
+  // pisada na lama: "tchapt"
+  function lama() {
+    if (!pronto()) return;
+    const t = S.ctx.currentTime;
+    ruidoFiltrado(t, 'lowpass', 300, 0.8, 0.4, 0.15);
+    nota(t, 'sine', 90, 50, 0.12, 0.4);
+  }
+
+  // água correndo no córrego (perto da ponte): ruído em loop com o volume oscilando devagar
+  function corrego(vol) {
+    if (!pronto()) return;
+    const c = S.ctx, t = c.currentTime;
+    if (vol > 0.001 && !S.corrego) {
+      const n = c.sampleRate * 2, b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      const src = c.createBufferSource(); src.buffer = b; src.loop = true;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = 0.8;
+      const osc = c.createGain(); osc.gain.value = 1;
+      const lfo = c.createOscillator(); lfo.frequency.value = 0.3; const lp = c.createGain(); lp.gain.value = 0.3; lfo.connect(lp).connect(osc.gain);
+      const g = c.createGain(); g.gain.value = 0;
+      src.connect(f).connect(osc).connect(g).connect(S.master); src.start(t); lfo.start(t);
+      S.corrego = { g, oscs: [src, lfo] };
+    }
+    if (S.corrego) S.corrego.g.gain.setTargetAtTime(Math.max(0, Math.min(1, vol)) * 0.12, t, 0.3);
+    if (vol <= 0.001 && S.corrego) { const x = S.corrego; S.corrego = null; setTimeout(() => { for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }, 1200); }
   }
 
   // a cada quadro: respiração (volume e ritmo) e torcida de fundo
@@ -104,6 +266,9 @@ export function criarSom() {
   function pararLoops() {
     if (S.carro) carro(0);
     if (S.sirene) sirene(0);
+    S.cascos = null;
+    if (S.trator) trator(0);
+    if (S.corrego) corrego(0);
     for (const k of ['resp', 'torc']) {
       const src = S[k];
       if (!src) continue;
@@ -167,5 +332,9 @@ export function criarSom() {
     if (S.master) S.master.gain.setTargetAtTime(sim ? 1 : 0, S.ctx.currentTime, 0.05);
   }
 
-  return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, carro, sirene, get ligado() { return S.ligado; } };
+  return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, carro, sirene,
+    cascos, trator, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego,
+    // estado dos loops da fazenda (para os testes)
+    loops: () => ({ cascos: !!S.cascos, trator: !!S.trator, corrego: !!S.corrego }),
+    get ligado() { return S.ligado; } };
 }
