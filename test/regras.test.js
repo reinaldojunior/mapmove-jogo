@@ -131,3 +131,16 @@ test('curva fechada: reta e curva leve sem freio, retorno bem mais devagar', () 
   assert.ok(Math.abs(R.fatorCurva(Math.PI) - R.CURVA.minimo) < 1e-9);
   assert.ok(R.fatorCurva(-Math.PI / 2) === R.fatorCurva(Math.PI / 2));
 });
+
+test('poça de lama: dentro, na borda, fora e no ar', () => {
+  const poca = { s: 300, d: -0.9 };
+  assert.equal(R.naPoca({ s: 300, d: -0.9, y: 0 }, poca), true, 'no meio');
+  assert.equal(R.naPoca({ s: 302.2, d: -0.9, y: 0 }, poca), true, 'perto da ponta (2,2 < 2,4)');
+  assert.equal(R.naPoca({ s: 300, d: 0.5, y: 0 }, poca), true, 'meio da estrada é pego (1,4 < 1,55)');
+  assert.equal(R.naPoca({ s: 302.5, d: -0.9, y: 0 }, poca), false, 'depois da ponta');
+  assert.equal(R.naPoca({ s: 300, d: 0.7, y: 0 }, poca), false, 'do outro lado da borda (1,6 > 1,55)');
+  assert.equal(R.naPoca({ s: 300, d: 2.6, y: 0 }, poca), false, 'passagem livre do outro lado');
+  assert.equal(R.naPoca({ s: 300, d: -0.9, y: 0.05 }, poca), false, 'no ar não pega');
+  assert.equal(R.naPoca({ s: 301.6, d: 0.1, y: 0 }, poca), true, 'diagonal dentro da elipse');
+  assert.equal(R.naPoca({ s: 302, d: 0.3, y: 0 }, poca), false, 'diagonal fora da elipse');
+});

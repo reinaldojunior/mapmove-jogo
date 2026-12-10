@@ -97,6 +97,12 @@ export const colide = (c, o) =>
   c.y + FOLGA_PE < o.h &&
   c.y + c.altura > (o.base || 0);
 
+// poça de lama (prova na terra): elipse no espaço da pista com o meio-eixo de 1,4 m para o lado e 2,25 m ao longo, mais a
+// folga de 0,15 m; só pega quem está com o pé no chão (pulando por cima, nada)
+export const POCA = { meiaLarg: 1.4, meioComp: 2.25, folga: 0.15, chao: 0.05 };
+export const naPoca = (c, p) => c.y < POCA.chao
+  && ((c.d - p.d) / (POCA.meiaLarg + POCA.folga)) ** 2 + ((c.s - p.s) / (POCA.meioComp + POCA.folga)) ** 2 < 1;
+
 // pegar água: só no verde (mesa ao lado) e encostado do lado da mesa
 // a gota fica verde por ~1 segundo de tela (meio segundo antes e meio depois da mesa), em qualquer pace
 export const JANELA_AGUA_S = 0.5;
