@@ -142,3 +142,28 @@ export function repetirVolta(volta, n) {
   for (let k = 0; k < n; k++) out.push(...uma.map((p) => [...p]));
   return out;
 }
+
+// Chegada pelo mesmo caminho da largada, mas desenhada no GPS a 15–40 m dela (Rústica: ida e volta ao lado da Rodovia
+// João Ceccon): os últimos `metros` m são encostados no traçado do começo, para a pista juntar as duas passagens numa
+// estrada só (sem a faixa de grama entre duas estradas). Entra aos poucos nos primeiros `rampa` m da janela; a altitude
+// de cada ponto fica a do GPS. Só geometria no aparelho: o Portal não muda.
+export function chegadaNaLargada(percurso, metros, { rampa = 80 } = {}) {
+  if (!Array.isArray(percurso) || percurso.length < 3) return percurso;
+  const [lat0, lon0] = percurso[0], k = Math.cos((lat0 * Math.PI) / 180);
+  const pts = plano(percurso, lat0, lon0), L = linha(pts), ini = Math.max(0, L.total - metros);
+  const fim = pts.findIndex((_, i) => L.s[i] > metros + 300); // o começo onde a chegada pode encostar
+  const comeco = linha(pts.slice(0, fim < 0 ? pts.length : fim + 1));
+  return percurso.map((p, i) => {
+    if (L.s[i] < ini) return p;
+    const q = pts[i];
+    let melhor = null;
+    for (let j = 0; j < comeco.pts.length - 1; j++) {
+      const a = comeco.pts[j], b = comeco.pts[j + 1], vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy;
+      const t = l2 ? Math.max(0, Math.min(1, ((q.x - a.x) * vx + (q.y - a.y) * vy) / l2)) : 0;
+      const x = a.x + t * vx, y = a.y + t * vy, d = Math.hypot(q.x - x, q.y - y);
+      if (!melhor || d < melhor.d) melhor = { x, y, d };
+    }
+    const w = Math.min(1, (L.s[i] - ini) / rampa), x = q.x + (melhor.x - q.x) * w, y = q.y + (melhor.y - q.y) * w;
+    return [lat0 + y / M_LAT, lon0 + x / (k * M_LON), ...p.slice(2)];
+  });
+}

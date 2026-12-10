@@ -58,3 +58,19 @@ test('repetirVolta: N voltas do circuito, cortando a sobra que passa da largada'
   assert.deepEqual(r[9], volta[4]); // termina no ponto mais perto da largada
   assert.notEqual(r[0], volta[0]); // cópia: o percurso original não muda
 });
+
+// Rústica: a volta desenhada a ~25 m da ida vira o mesmo caminho nos últimos metros
+import { chegadaNaLargada } from '../src/refino.js';
+test('chegadaNaLargada: encosta o fim no começo, aos poucos, sem mexer no resto', () => {
+  const m = 1 / 110540, ida = [], volta = [];
+  for (let i = 0; i <= 10; i++) ida.push([-23 + i * 50 * m, -47, 600 + i]);          // 500 m para o norte
+  for (let i = 10; i >= 0; i--) volta.push([-23 + i * 50 * m, -47 + 25 / (111320 * Math.cos(23 * Math.PI / 180)), 700]); // volta a 25 m
+  const p = [...ida, [ida[10][0] + 20 * m, -47.0001, 610], ...volta];
+  const r = chegadaNaLargada(p, 300);
+  assert.deepEqual(r.slice(0, 12), p.slice(0, 12), 'começo igual');
+  const ult = r[r.length - 1];
+  assert.ok(Math.abs(ult[1] - -47) < 1e-7, 'último ponto em cima da largada');
+  assert.equal(ult[2], 700, 'altitude do GPS mantida');
+  const iniJanela = r.length - 1 - 6; // ~300 m antes do fim: ainda no lugar
+  assert.ok(Math.abs(r[iniJanela][1] - p[iniJanela][1]) < 1e-6);
+});

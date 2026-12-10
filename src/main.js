@@ -22,7 +22,7 @@ import { criarBandana } from './bandana.js';
 import { criarCeu } from './ceu.js';
 import * as CL from './clima.js';
 import { CEUS } from './ceus.js';
-import { refinarDistancias, repetirVolta } from './refino.js';
+import { refinarDistancias, repetirVolta, chegadaNaLargada } from './refino.js';
 import { modoPercurso, aplicarPercursoAjustado, sufixo, JANELA as JANELA_AJUSTADO, modoRuas, aplicarRuasOSM } from './percursoAjustado.js';
 import { montarRuas, pinturaRuas, conesDosRetornos, eixoDaPista } from './ruasOSM.js';
 import * as PL from './pelotao.js';
@@ -74,10 +74,16 @@ const PROVAS = [
     dificuldade: 'dificil' }, // curvas fechadas e meias-voltas do autódromo e do kartódromo
   // na Fazenda Espírito Santo, perto da Rodovia João Ceccon: estradas de terra da fazenda e a Rota dos Cavaleiros (o antigo
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
-  { slug: '10-corrida-rustica-de-indaiatuba-2027-01-10', cidade: 'Indaiatuba', nome: 'Corrida Rústica de Indaiatuba', curto: 'Rústica de Indaiatuba',
+  // relevo: 0 = desenho plano (o 10K sobe 168 m: com o relevo desenhado a estrada e as árvores ficavam no ar, acima do
+  // chão de fundo, e aparecia céu no lugar do pasto). A subida continua valendo no ritmo e no aviso da tela.
+  { slug: '10-corrida-rustica-de-indaiatuba-2027-01-10', cidade: 'Indaiatuba', relevo: 0, nome: 'Corrida Rústica de Indaiatuba', curto: 'Rústica de Indaiatuba',
+    // largada e chegada pelo mesmo caminho ao lado da rodovia, mas o GPS desenhou a volta a 15–40 m da ida (duas
+    // estradas com grama no meio): os últimos metros encostam no traçado da largada
+    chegadaNaLargada: { '6K': 600, '10K': 520 },
     terra: true, fazenda: FZ.FAZENDA_RUSTICA, dificuldade: 'dificil' }, // terra e subidas: o 10K sobe 168 m
-  // circuito de rua no centro de Americana (prefeitura, Smart Mall, Jardim Botânico): 5K, 10K e 21K
-  { slug: 'circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14', cidade: 'Americana', nome: 'Corrida de Americana',
+  // circuito de rua no centro de Americana (prefeitura, Smart Mall, Jardim Botânico): 5K, 10K e 21K; desenho plano
+  // (com o relevo desenhado aparecia céu no lugar do chão no km 14 do 21K)
+  { slug: 'circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14', cidade: 'Americana', relevo: 0, nome: 'Corrida de Americana',
     curto: 'Corrida de Americana', dificuldade: 'media', // o 21K sobe 119 m
     retornoGuiado: true, // retorno em U na mesma rua (10K km 2,2; 21K km 8,3): vira curva automática, como na fazenda
     americana: true }, // três surpresas: fábrica de tecidos, lago com patos e garças, maria-fumaça (src/americana.js)
@@ -6129,6 +6135,11 @@ async function carregarProva() {
     for (const [alvo, [base, n]] of Object.entries(PROVAS.find((p) => p.slug === PROVA_SLUG)?.voltas || {})) {
       const a = brutas.find((d) => d.rotulo === alvo), b = brutas.find((d) => d.rotulo === base);
       if (a && b) Object.assign(a, { percurso: repetirVolta(b.percurso, n), subida_m: b.subida_m != null ? b.subida_m * n : a.subida_m });
+    }
+    // chegada pelo mesmo caminho da largada (ver `chegadaNaLargada` em PROVAS): encosta o fim no começo
+    for (const [alvo, metros] of Object.entries(PROVAS.find((p) => p.slug === PROVA_SLUG)?.chegadaNaLargada || {})) {
+      const a = brutas.find((d) => d.rotulo === alvo);
+      if (a) a.percurso = chegadaNaLargada(a.percurso, metros);
     }
     const refinadas = refinarDistancias(brutas);
     // modo de teste: troca o percurso pelo ajustado às ruas do OSM onde houver (as brutas do Portal não mudam)
