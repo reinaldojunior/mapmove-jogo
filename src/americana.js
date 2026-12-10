@@ -98,6 +98,10 @@ export function dentroDaFaixa(pista, f, x, z, margem = 0) {
   return Math.hypot(p.x + rx * q.d - x, p.z + rz * q.d - z) < 2; // a projeção é de verdade (não a ponta da janela)
 }
 export const ocupado = (pista, faixas, x, z, margem = 0) => faixas.some((f) => dentroDaFaixa(pista, f, x, z, margem));
+// trecho da beira (s da prova, lado) na frente do espelho d'água e nos 25 m antes dele: ali a grade da torcida não é
+// posta (rente ao chão, o lago ficava escondido atrás dela)
+export const naBeiraDoLago = (lista, s, lado) => lista.some((el) => el.tipo === 'lago' && el.lado === lado
+  && s > el.s - LAGO.comp / 2 - 25 && s < el.s + LAGO.comp / 2 + 6);
 
 // prédio do mapa (contorno em metros locais) em cima de uma faixa: algum canto dentro dela ou algum ponto da faixa
 // dentro dele. Esses prédios não são desenhados (a fábrica, o lago e o trilho ficam no lugar)
@@ -136,14 +140,18 @@ export const PATOS = [
   { fase: 1.2, giro: -0.12, a: 9, b: 2.6, filhotes: 0 }
 ];
 export function patoEm(p, t, atraso = 0) { // atraso: filhote k vai 1,1·k m atrás da mãe
-  const th = p.fase + p.giro * t - (Math.sign(p.giro) * atraso) / ((p.a + p.b) / 2); // `atraso` m atrás na elipse
+  // `atraso` m atrás na elipse, medidos pelo arco em passos de 25 cm (com o raio médio, nas pontas da elipse os
+  // filhotes ficavam amontoados uns em cima dos outros)
+  let th = p.fase + p.giro * t;
+  for (let resta = atraso; resta > 1e-6; resta -= 0.25) th -= (Math.sign(p.giro) * Math.min(0.25, resta)) / Math.max(0.5, Math.hypot(p.a * Math.sin(th), p.b * Math.cos(th)));
   const s = Math.cos(th) * p.a, d = Math.sin(th) * p.b;
   const vs = -Math.sin(th) * p.a * Math.sign(p.giro), vd = Math.cos(th) * p.b * Math.sign(p.giro);
   return { s, d, rumo: Math.atan2(vd, vs) };
 }
 // garças em pé na margem; com o corredor a `GARCA.voa` m levantam voo, para longe da rua e para a frente. Voltam ao
 // lugar quando o corredor está longe (a mais de `GARCA.volta` m)
-export const GARCA = { voa: 75, volta: 320, tempo: 9 };
+// escala: o modelo tem 1,6 m até a cabeça; a garça-branca de verdade tem ~1 m (0,78 → 1,25 m, ainda visível da rua)
+export const GARCA = { voa: 75, volta: 320, tempo: 9, escala: 0.78 };
 export function vooDaGarca(t) {
   const k = Math.max(0, t);
   return { s: 5 * k, d: 3.2 * k, y: Math.min(18, 1.8 * k + 0.55 * k * k), asa: Math.sin(k * 10) * 0.9, fim: k > GARCA.tempo };

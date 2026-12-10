@@ -1544,7 +1544,7 @@ function getImCone() {
 }
 
 const MOLDES = [
-  { passo: 7, d: 7.75, criar: (lado) => segmentoTorcida(lado), folga: 7.4, vao: 8, densidade: { parque: 0.3, livre: 0.75, cidade: 1 }, noAutodromo: 0.3, naTerra: 0.08 },
+  { passo: 7, d: 7.75, criar: (lado) => segmentoTorcida(lado), torcida: true, folga: 7.4, vao: 8, densidade: { parque: 0.3, livre: 0.75, cidade: 1 }, noAutodromo: 0.3, naTerra: 0.08 },
   { passo: 15, d: () => aleat(10.5, 12.5), criar: arvoreDaBeira, folga: 9.5, vao: 7, densidade: { parque: 1, livre: 0.9, cidade: 0.6 } },
   { passo: 17, d: () => aleat(19, 24), criar: () => predio(!!prova), predio: true, folga: 14, vao: 13, densidade: { parque: 0, livre: 0.12, cidade: 0.6 } },
   { passo: 30, d: 8.6, criar: () => prop('poste'), folga: 8, vao: 4, densidade: { parque: 1, livre: 0.4, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true },
@@ -1637,8 +1637,10 @@ function posicionarCenario(item, s) {
   const noViaduto = pista.elevacao?.(s) > 0.3;
   // prova no parque: nada de árvore, torcida ou banco dentro da água (lagos do mapa, ponte e barragem)
   // Corrida de Americana: nada de árvore, prédio genérico, poste ou banco em cima da fábrica, do lago e do trilho
+  // e, na beira do lago, sem a grade da torcida na frente (com ela o espelho d'água, rente ao chão, não aparecia)
   const naSurpresa = !!prova?.americana && !fora && americana.faixas.length > 0
-    && AM.ocupado(pista, americana.faixas, x, z, item.molde.predio ? 5 : Math.abs(item.d) < 8 ? 0 : 1.5);
+    && (AM.ocupado(pista, americana.faixas, x, z, item.molde.predio ? 5 : Math.abs(item.d) < 8 ? 0 : 1.5)
+      || (!!item.molde.torcida && AM.naBeiraDoLago(americana.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
   item.obj.visible = !fora && !invade && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
@@ -3044,6 +3046,8 @@ function prepararAmericana() {
 function limparAmericana() {
   for (const m of americana.texturas || []) { m.map?.dispose(); m.dispose(); }
   americana.texturas = [];
+  // as matrizes das instâncias (dormentes, taboas, pedras, patos, garças) ficam na placa de vídeo até o dispose()
+  for (const x of [americana.fab, americana.lago, americana.trem]) x?.g.traverse((o) => { if (o.isInstancedMesh) o.dispose(); });
   americana.fab = americana.lago = americana.trem = null;
   som.tremVapor(0);
 }
@@ -3065,6 +3069,12 @@ function grupoAm(c, raioVer) { const g = new THREE.Group(); g.userData.americana
 // Princesa Tecelã: a fachada a 16 m do eixo, virada para a rua; letreiro "TECELAGEM" (sem nome de empresa) no portão
 function montarFabrica(el) {
   const F = AM.FABRICA, c = noLado(el, el.s, F.dFrente + F.prof / 2), o = grupoAm(c, 330);
+  // sem árvore da beira nos 90 m antes da fábrica, do lado dela: os ipês tampavam a fachada de quem vem chegando. Vale
+  // em toda passagem pela avenida (o 21K passa no km 1,4 no outro sentido, com a fábrica do lado direito)
+  for (const q of pista.passagensPerto(el.lat, el.lon, 25)) {
+    const pr = pista.projetar(c.x, c.z, q.s, 60, 60);
+    vistasLivres.push([pr.s - F.comp / 2 - 90, pr.s, Math.sign(pr.d) || el.lado]);
+  }
   const m = AMM.fabricaDeTecidos(F);
   m.grupo.position.set(c.x, c.y - 0.05, c.z);
   m.grupo.rotation.y = -c.ang + Math.PI / 2 + (el.lado < 0 ? Math.PI : 0);
@@ -3124,13 +3134,24 @@ function montarLago(el) {
   // placa de madeira na grama, já na beira do lago (antes dela ficam as placas das ruas), de frente para quem vem e
   // um pouco virada para a rua
   const pp = noLado(el, el.s - a + 8, L.dPlaca), placa = new THREE.Group();
-  for (const x of [-1.55, 1.55]) { const p = malha(G.caixa, mat(0x6b4426), x, 1.1, 0); p.scale.set(0.16, 2.2, 0.16); placa.add(p); }
+  // postes atrás da tábua (no meio dela eles atravessavam o letreiro)
+  for (const x of [-1.55, 1.55]) { const p = malha(G.caixa, mat(0x6b4426), x, 1.1, -0.12); p.scale.set(0.16, 2.2, 0.16); placa.add(p); }
   const pa = achatar(placa);
-  const texto = el.extra.placa || 'JARDIM BOTÂNICO', tab = tabuaComTexto(3.8, 0.9, texto, { fundo: '#8a5a32', cor: '#f6ead0', tam: texto.length > 18 ? 34 : 60 });
+  const texto = el.extra.placa || 'JARDIM BOTÂNICO', tab = tabuaComTexto(3.8, 0.9, texto, { fundo: '#8a5a32', cor: '#f6ead0', tam: texto.length > 18 ? 34 : 52 });
   tab.position.y = 1.85; pa.add(tab); americana.texturas.push(tab.material);
   pa.position.set(pp.x, pp.y, pp.z); pa.rotation.y = -pp.ang - el.lado * 0.3;
   o.g.add(pa);
-  return { ...o, el, dc, imF, imM, imF2, imG, imA, maes, machos, garcas, avisou: false, grasnou: false };
+  return { ...o, el, dc, imF, imM, imF2, imG, imA, maes, machos, garcas, placa: pa, sPlaca: el.s - a + 8, avisou: false, grasnou: false };
+}
+// as placas da rua e dos pontos turísticos chegam depois do mapa: se uma delas ("Lago do Botânico ← 80 m") cair em
+// cima da placa do lago, a do lago vai para depois dela
+function afastarPlacaDoLago() {
+  const L = americana.lago;
+  if (!L) return;
+  const perto = placas.filter((p) => p.lado === L.el.lado && Math.abs(p.s - L.sPlaca) < 7);
+  if (!perto.length) return;
+  const pp = noLado(L.el, Math.max(...perto.map((p) => p.s)) + 8, AM.LAGO.dPlaca);
+  L.placa.position.set(pp.x, pp.y, pp.z); L.placa.rotation.y = -pp.ang - L.el.lado * 0.3;
 }
 function animarLago(L, t, dt) {
   const s = estado, el = L.el;
@@ -3150,7 +3171,7 @@ function animarLago(L, t, dt) {
     const v = AM.vooDaGarca(g.voo ?? 0), voando = g.voo != null && !v.fim;
     const w = noLado(el, g.s + v.s, g.d + v.d), sumiu = g.voo != null && v.fim;
     const giro = g.voo != null ? giroNoLado(el, w.ang, 5, 3.2) : giroNoLado(el, w.ang, Math.cos(g.rumo), Math.sin(g.rumo));
-    const esc = sumiu ? 0 : 1, y = w.y + (g.voo != null ? v.y : -0.12);
+    const esc = sumiu ? 0 : AM.GARCA.escala, y = w.y + (g.voo != null ? v.y : -0.12);
     L.imG.setMatrixAt(i, _m4Corpo.compose(_pAm.set(w.x, y, w.z), _qAm.setFromEuler(_eAm.set(0, giro, g.voo != null ? -0.25 : 0)), _sAm.set(esc, esc, esc)));
     // asas: no ombro (0,02; 1,02; ±0,1), batendo no voo; em pé ficam escondidas
     for (const lado of [-1, 1]) {
@@ -4196,6 +4217,7 @@ async function carregarOSM(distancia, pistaAlvo) {
     .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !sob.some((v) => Math.abs(v - t.s) < 25));
   definirTravessas(prova?.terra ? travessasDaFazenda() : prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro; na fazenda, só os carreadores do trator
   definirPlacas(placasDoPercurso(osm, pistaAlvo, cruzamentos), semaforosDoPercurso());
+  if (prova?.americana) afastarPlacaDoLago(); // Corrida de Americana: a placa do lago não fica atrás da do ponto turístico
 }
 
 function atualizarOSM(dt, t) {

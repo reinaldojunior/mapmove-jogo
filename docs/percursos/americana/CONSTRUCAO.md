@@ -97,3 +97,51 @@ Pior trecho: **+17 desenhos e +19,6 mil triângulos**, abaixo do limite (+20 e +
   troca qualquer (Parque do Mirim → Meia: 75 texturas; Americana → Meia: 80).
 - Fotos de cada surpresa nas três distâncias (câmera do jogo e câmera livre) conferidas: nada atravessa a rua, nada
   flutua, nada escondido atrás de prédio do mapa.
+
+## Revisão (10/12/2026)
+
+Folha de contato: [revisao.png](revisao.png) (fábrica chegando e de perto, fábrica na ida do 21K, lago no 5K e no 10K,
+patos com filhotes, garça na margem, garça voando, trem chegando e passando). Commits da revisão: ver `git log` depois
+de 220f0b7.
+
+**O que foi conferido e está certo**: tudo novo atrás de `prova.americana`; a mudança no `poeira.js` só acrescenta as
+fontes `chamine` e `vapor` e o tom 3 (os tons 0–2 da fazenda ficam iguais) e a do `som.js` só acrescenta funções e o
+`S.trem` (zerado no `pararLoops`); nada na altura da cabeça sobre a pista (varal a 2,6 m em d 12,6; postes de telégrafo
+e cruzes em d 18–25); nada atravessa a rua (garças voam para fora; os carros das travessas nascem em d 16, antes do
+trilho em d 21); letreiros só com "TECELAGEM", "JARDIM BOTÂNICO" e "LAGO · NÃO ALIMENTE OS PATOS". Escala: locomotiva
+9,2 m × 4,3 m de altura, bitola 1,6 m, rodas no trilho (y 0,41 = topo do trilho), anda lisa (posição recalculada a cada
+quadro sobre o mesmo eixo do trilho); vapor sai da chaminé e fica para trás do trem. O espelho d'água acompanha a
+inclinação da rua (até 3 m de desnível no 10K), como o chão em volta: não flutua nem afunda na vista do jogo.
+
+**Problemas achados e corrigidos**
+
+| Gravidade | Problema | Correção |
+|---|---|---|
+| alta (visual) | Lago escondido atrás da grade da torcida: rente ao chão, o espelho d'água quase não aparecia da câmera do jogo (no 5K não aparecia) | `AM.naBeiraDoLago`: sem a grade da torcida do lado do lago, de 25 m antes até o fim dele (só nesta prova; molde da torcida ganhou a marca `torcida: true`). Teste novo |
+| média (visual) | No 21K os ipês da beira antes da fábrica tampavam a fachada (km 19,2 e também na ida, km 1,3, no outro sentido) | `vistasLivres` de 90 m antes da fábrica, do lado dela, em toda passagem pela avenida (mesmo mecanismo dos marcos da cidade; só as árvores da beira) |
+| média (visual) | Placa "JARDIM BOTÂNICO": os dois postes atravessavam a tábua na frente do letreiro; texto encostava nas bordas | postes atrás da tábua; letra 52 (era 60) |
+| média (visual) | No 21K a placa do lago ficava atrás da placa do ponto turístico "Lago do Botânico ← 80 m" (as placas da rua chegam depois do mapa) | `afastarPlacaDoLago()` depois do `definirPlacas`: se uma placa cair a menos de 7 m, a do lago vai 8 m depois dela |
+| baixa (visual) | Filhotes amontoados uns em cima dos outros nas pontas da elipse (atraso medido pelo raio médio) | `patoEm` mede o atraso pelo arco da elipse, em passos de 25 cm; teste: filhotes sempre a mais de 0,45 m um do outro |
+| baixa (escala) | Garça com 1,6 m até a cabeça (a garça-branca tem ~1 m) | `GARCA.escala` 0,78 (1,25 m, ainda visível da rua) |
+| baixa (memória) | `InstancedMesh` (dormentes, taboas, pedras, patos, garças) sem `dispose()`: as matrizes das instâncias ficavam na placa de vídeo | `limparAmericana` chama `dispose()` neles antes do `descartarGrupo` |
+
+**Lago no 10K e no 21K (em curva)**: conferido trecho a trecho (curvatura, parque do mapa do lado do lago, ruas e
+prédios). O ponto atual é o melhor perto do Jardim Botânico: no 10K, 3330–3370 é o único trecho quase reto dentro do
+parque (antes vem a curva fechada de 3220–3290, depois sai do parque e há rua em 3440); no 21K o parque do lado do lago
+vai de 6570 a 6700, todo em S, e o reto mais perto (6720+) já fica a 170–250 m do lago e com rua cruzando. Sem a grade
+da torcida o lago aparece na saída da curva (10K a partir de 3285; 21K a partir de 6545). Mantido no lugar.
+
+**Resultados**: `npm test` 354 (era 353; +1 da torcida no lago, e o teste dos patos ganhou a conferência da fila);
+`npm run build` ok. Robô a 4:00/km: Americana 5K, 10K e 21K até a chegada com **0 penalidade**; Rústica 6K e 10K com
+**0 penalidade**. Console sem erro. iPhone 13 emulado na largada do 5K e no lago: sem erro.
+Orçamento (`__dbg.orcamento()`, Pixel 7): lago 5K s 1925 **+13 desenhos / +19,6 mil triângulos** (pior trecho),
+lago 10K e 21K +12 / +9,8 mil, trem saindo +9 / +21,8 mil, trem passando +8 / +17,9 mil, fábrica +5 / +6,7 mil.
+Troca na mesma sessão Americana 10K (trem andando) → Rústica 10K → Meia 21K: 0 objetos `userData.americana`, estado
+vazio, 22 de 22 geometrias das surpresas descartadas, texturas do letreiro e da placa e o material dos fios
+descartados (ficam só os materiais e as duas texturas compartilhadas, que não crescem); poeira de volta à da Rústica
+e escondida na Meia.
+
+**Para o dono decidir**: a torcida some na beira do lago (abre a vista; se preferir torcida, dá para deixar só do
+lado oposto); o lago do 10K e do 21K continua na saída de uma curva (é onde fica o Jardim Botânico); na câmera do jogo
+o trem só aparece de longe (de 80 a 240 m à frente): ao lado do corredor ele sai do quadro em retrato, o que é
+natural mas faz o "passando" ser rápido; a fumaça do trem é clara e fina no céu claro.

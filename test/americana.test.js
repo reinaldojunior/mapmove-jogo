@@ -99,6 +99,18 @@ test('americana: dentroDaFaixa e ocupado', () => {
   assert.equal(AM.ocupado(pista, [], ...ponto(f.lado * 30)), false);
 });
 
+test('lago: a grade da torcida sai só na frente do espelho d\'água, do lado dele', () => {
+  for (const rot of DISTS) {
+    const els = AM.surpresasDaProva(pistas[rot], rot), l = els.find((e) => e.tipo === 'lago'), meia = AM.LAGO.comp / 2;
+    assert.equal(AM.naBeiraDoLago(els, l.s, l.lado), true, rot);
+    assert.equal(AM.naBeiraDoLago(els, l.s + meia, l.lado), true, `${rot} na ponta`);
+    assert.equal(AM.naBeiraDoLago(els, l.s, -l.lado), false, `${rot} do outro lado da rua`);
+    assert.equal(AM.naBeiraDoLago(els, l.s - meia - 20, l.lado), true, `${rot} chegando no lago`);
+    assert.equal(AM.naBeiraDoLago(els, l.s - meia - 30, l.lado), false, `${rot} antes do lago`);
+    for (const e of els.filter((x) => x.tipo !== 'lago')) assert.equal(AM.naBeiraDoLago(els, e.s, e.lado), false, `${rot} ${e.tipo}`);
+  }
+});
+
 test('maria-fumaça: o encontro com o corredor fica dentro do trilho em qualquer ritmo', () => {
   for (const rot of DISTS) {
     const t = doTipo(rot, 'trem');
@@ -149,6 +161,11 @@ test('lago: patos e filhotes nadam dentro do espelho d\'água, garças voam para
   // filhote vai atrás da mãe
   const p = AM.PATOS[0], mae = AM.patoEm(p, 5), filhote = AM.patoEm(p, 5, 1.1);
   assert.ok(Math.hypot(mae.s - filhote.s, mae.d - filhote.d) > 0.5);
+  // em fila em toda a volta (também nas pontas da elipse): cada filhote a mais de 0,45 m do da frente
+  for (const pa of AM.PATOS.filter((x) => x.filhotes)) for (let t = 0; t < 80; t += 0.37) for (let k = 1; k <= pa.filhotes; k++) {
+    const a0 = AM.patoEm(pa, t, k === 1 ? 0 : 0.9 + (k - 1) * 0.75), a1 = AM.patoEm(pa, t, 0.9 + k * 0.75);
+    assert.ok(Math.hypot(a0.s - a1.s, a0.d - a1.d) > 0.45, `filhote ${k} amontoado em t ${t.toFixed(2)}`);
+  }
   const v0 = AM.vooDaGarca(0), v5 = AM.vooDaGarca(5);
   assert.deepEqual([v0.s, v0.d, v0.y], [0, 0, 0]);
   assert.ok(v5.d > 10 && v5.y > 8 && v5.y <= 18 && !v5.fim);
