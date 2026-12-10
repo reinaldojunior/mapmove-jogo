@@ -35,8 +35,8 @@ import * as PR from './prestigio.js';
 import * as TMP from './temporadas.js';
 import * as DD from './desafioDia.js';
 import { gerarCartao } from './cartao.js';
-import { dataDoSlug, nomeCurto, kmCartao, paceCartao } from './cartaoLayout.js';
-import { fotografarAtleta } from './fotoAtleta.js';
+import { dataDoSlug, nomeCurto, kmCartao, paceCartao, MODELOS, modeloValido } from './cartaoLayout.js';
+import { fotografarAtleta, fotografarComemoracao } from './fotoAtleta.js';
 import * as FT from './fantasma.js';
 import { manchasDeGrama, criarTufos, balancoDeArvore } from './grama.js';
 import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
@@ -4141,6 +4141,8 @@ $('#btnDesafiarRecorde').addEventListener('click', async () => {
 // aceita compartilhar arquivo dentro do gesto). Sem Web Share de arquivos: salvar a imagem (download) ou tocar e segurar.
 const CHAVE_COR_CARTAO = 'mapmove-cartao-cor';
 let corCartao = (() => { try { return localStorage.getItem(CHAVE_COR_CARTAO) === 'azul' ? 'azul' : 'amarelo'; } catch { return 'amarelo'; } })();
+const CHAVE_MODELO_CARTAO = 'mapmove-cartao-modelo';
+let modeloCartao = (() => { try { return modeloValido(localStorage.getItem(CHAVE_MODELO_CARTAO)); } catch { return 'mapa'; } })();
 
 // mapa da cidade em metros da pista, só o que fica perto do percurso (o resto sairia da arte de qualquer jeito)
 function mapaDoCartao(m, p) {
@@ -4161,18 +4163,30 @@ function mapaDoCartao(m, p) {
   };
 }
 
-function imagemDoCartao(r, cor) {
+// as fotos de quem correu são tiradas uma vez por resultado: correndo (mapa, chegada) e comemorando (medalha)
+function fotoDoCartao(r, comemorando) {
+  const chave = comemorando ? 'heroiFesta' : 'heroi';
+  if (r.cartao[chave] === undefined) {
+    const partes = corredor.atleta?.partes;
+    try { r.cartao[chave] = (comemorando && partes?.comemorar ? fotografarComemoracao(partes.comemorar) : null) || fotografarAtleta(partes?.correr); }
+    catch (e) { console.warn('foto do atleta', e); r.cartao[chave] = null; }
+  }
+  return r.cartao[chave];
+}
+
+// modelo sem cor própria (medalha) usa uma imagem só, seja qual for a cor escolhida
+const chaveDoCartao = (modelo, cor) => (MODELOS[modelo].cores ? `${modelo}-${cor}` : modelo);
+function imagemDoCartao(r, modelo, cor) {
   r.imagens ||= {};
-  r.imagens[cor] ||= (async () => {
+  const chave = chaveDoCartao(modelo, cor);
+  r.imagens[chave] ||= (async () => {
     if (r.cartao.rota && r.cartao.mapa === undefined) r.cartao.mapa = mapaDoCartao(r.osm, r.pista);
-    if (r.cartao.heroi === undefined) {
-      try { r.cartao.heroi = fotografarAtleta(corredor.atleta?.partes?.correr); } catch (e) { console.warn('foto do atleta', e); r.cartao.heroi = null; }
-    }
-    const blob = await gerarCartao({ ...r.cartao, cor });
-    return { blob, url: URL.createObjectURL(blob), arquivo: new File([blob], `mapmove-run-${cor}.png`, { type: 'image/png' }) };
+    const heroi = modelo === 'percurso' ? null : fotoDoCartao(r, modelo === 'medalha');
+    const blob = await gerarCartao({ ...r.cartao, heroi, modelo, cor });
+    return { blob, url: URL.createObjectURL(blob), arquivo: new File([blob], `mapmove-run-${chave}.png`, { type: 'image/png' }) };
   })();
-  r.imagens[cor].catch(() => { delete r.imagens[cor]; });
-  return r.imagens[cor];
+  r.imagens[chave].catch(() => { delete r.imagens[chave]; });
+  return r.imagens[chave];
 }
 
 function textoDoCartao(r) {
@@ -4180,19 +4194,22 @@ function textoDoCartao(r) {
 }
 
 let cartaoPronto = null; // imagem mostrada na janela agora
-async function mostrarCartao(cor) {
+async function mostrarCartao(modelo, cor) {
   const r = ultimoResultado;
   if (!r) return;
-  corCartao = cor;
-  try { localStorage.setItem(CHAVE_COR_CARTAO, cor); } catch { /* sem storage */ }
+  modeloCartao = modelo; corCartao = cor;
+  try { localStorage.setItem(CHAVE_COR_CARTAO, cor); localStorage.setItem(CHAVE_MODELO_CARTAO, modelo); } catch { /* sem storage */ }
   document.querySelectorAll('.cartao-cor').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.cor === cor)));
+  document.querySelectorAll('.cartao-modelo').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.modelo === modelo)));
+  $('#cartaoCores').hidden = !MODELOS[modelo].cores;
+  const vez = chaveDoCartao(modelo, cor);
   const img = $('#cartaoImg'), previa = $('#cartaoPrevia');
   cartaoPronto = null;
   $('#btnCartaoCompartilhar').disabled = true; $('#btnCartaoSalvar').disabled = true;
   $('#cartaoGerando').hidden = false; previa.setAttribute('aria-busy', 'true');
   try {
-    const pronto = await imagemDoCartao(r, cor);
-    if (ultimoResultado !== r || corCartao !== cor || $('#cartaoTela').hidden) return;
+    const pronto = await imagemDoCartao(r, modelo, cor);
+    if (ultimoResultado !== r || chaveDoCartao(modeloCartao, corCartao) !== vez || $('#cartaoTela').hidden) return;
     cartaoPronto = pronto;
     img.src = pronto.url; img.hidden = false;
     $('#cartaoGerando').hidden = true; previa.setAttribute('aria-busy', 'false');
@@ -4201,11 +4218,11 @@ async function mostrarCartao(cor) {
     $('#btnCartaoSalvar').className = podeCompartilhar ? 'cta secundario' : 'cta';
     $('#cartaoDica').hidden = podeCompartilhar;
     $('#btnCartaoCompartilhar').disabled = false; $('#btnCartaoSalvar').disabled = false;
-    // a outra cor já vai sendo preparada, para a troca ser imediata
-    imagemDoCartao(r, cor === 'amarelo' ? 'azul' : 'amarelo').catch(() => {});
+    // a outra cor do mesmo modelo já vai sendo preparada, para a troca ser imediata
+    if (MODELOS[modelo].cores) imagemDoCartao(r, modelo, cor === 'amarelo' ? 'azul' : 'amarelo').catch(() => {});
   } catch (e) {
     console.warn('cartão', e);
-    if (ultimoResultado === r && corCartao === cor) { $('#cartaoGerando').textContent = 'Não deu para gerar a arte agora'; }
+    if (ultimoResultado === r && chaveDoCartao(modeloCartao, corCartao) === vez) { $('#cartaoGerando').textContent = 'Não deu para gerar a arte agora'; }
   }
 }
 
@@ -4214,9 +4231,10 @@ $('#btnCompartilhar').addEventListener('click', () => {
   $('#cartaoGerando').textContent = 'Gerando a arte…';
   $('#cartaoImg').hidden = true;
   $('#cartaoTela').hidden = false;
-  mostrarCartao(corCartao);
+  mostrarCartao(modeloCartao, corCartao);
 });
-document.querySelectorAll('.cartao-cor').forEach((b) => b.addEventListener('click', () => { if (b.dataset.cor !== corCartao || !cartaoPronto) mostrarCartao(b.dataset.cor); }));
+document.querySelectorAll('.cartao-cor').forEach((b) => b.addEventListener('click', () => { if (b.dataset.cor !== corCartao || !cartaoPronto) mostrarCartao(modeloCartao, b.dataset.cor); }));
+document.querySelectorAll('.cartao-modelo').forEach((b) => b.addEventListener('click', () => { if (b.dataset.modelo !== modeloCartao || !cartaoPronto) mostrarCartao(b.dataset.modelo, corCartao); }));
 $('#btnCartaoCompartilhar').addEventListener('click', async () => {
   if (!cartaoPronto || !ultimoResultado) return;
   try { await navigator.share({ files: [cartaoPronto.arquivo], text: textoDoCartao(ultimoResultado) }); }

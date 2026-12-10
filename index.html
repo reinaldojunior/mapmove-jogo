@@ -423,7 +423,13 @@
           <img id="cartaoImg" alt="Arte do seu resultado" hidden>
           <span class="cartao-gerando" id="cartaoGerando">Gerando a arte…</span>
         </div>
-        <div class="cartao-cores" role="radiogroup" aria-label="Cor do percurso">
+        <div class="cartao-modelos" role="radiogroup" aria-label="Modelo da arte">
+          <button type="button" class="cartao-modelo" data-modelo="mapa" role="radio" aria-checked="true">Mapa e atleta</button>
+          <button type="button" class="cartao-modelo" data-modelo="chegada" role="radio" aria-checked="false">Chegada</button>
+          <button type="button" class="cartao-modelo" data-modelo="percurso" role="radio" aria-checked="false">Só o percurso</button>
+          <button type="button" class="cartao-modelo" data-modelo="medalha" role="radio" aria-checked="false">Medalha</button>
+        </div>
+        <div class="cartao-cores" id="cartaoCores" role="radiogroup" aria-label="Cor do percurso">
           <button type="button" class="cartao-cor" data-cor="amarelo" role="radio" aria-checked="true"><i class="bolinha amarelo" aria-hidden="true"></i>Amarelo</button>
           <button type="button" class="cartao-cor" data-cor="azul" role="radio" aria-checked="false"><i class="bolinha azul" aria-hidden="true"></i>Neon azul</button>
         </div>

@@ -72,3 +72,35 @@ test('rótulo troca de lado quando bate em quem corre ou sai da arte', () => {
 test('as duas cores do traçado existem com o que o desenho usa', () => {
   for (const c of Object.values(CORES)) for (const k of ['traco', 'brilho', 'glow', 'meio', 'nucleo', 'perfil', 'perfilRgb', 'ruas', 'ruaOp']) assert.ok(c[k] != null, k);
 });
+
+test('modelos da arte: só os conhecidos, o resto vira o mapa', async () => {
+  const { MODELOS, modeloValido } = await import('../src/cartaoLayout.js');
+  assert.deepEqual(Object.keys(MODELOS), ['mapa', 'chegada', 'percurso', 'medalha']);
+  assert.equal(MODELOS.medalha.cores, false);
+  for (const m of Object.keys(MODELOS)) assert.equal(modeloValido(m), m);
+  for (const m of [null, '', 'toString', '__proto__', 'outro']) assert.equal(modeloValido(m), 'mapa');
+});
+
+test('nome da prova quebrado em linhas: cabe na largura e no número de linhas', async () => {
+  const { quebrarLinhas } = await import('../src/cartaoLayout.js');
+  const medir = (t, tam) => t.length * tam * 0.5;
+  const curto = quebrarLinhas('Meia de Indaiatuba', 440, 84, 52, 4, medir);
+  assert.equal(curto.tamanho, 84);
+  assert.deepEqual(curto.linhas, ['Meia de', 'Indaiatuba']);
+  assert.ok(curto.linhas.every((l) => medir(l, 84) <= 440));
+  const longo = quebrarLinhas('Corrida Internacional de São Silvestre Edição Especial Comemorativa', 440, 84, 52, 4, medir);
+  assert.ok(longo.linhas.length <= 4 && longo.tamanho >= 52);
+  assert.ok(longo.linhas.every((l) => medir(l, longo.tamanho) <= 440), JSON.stringify(longo));
+  const enorme = quebrarLinhas('Supercalifragilisticexpialidocious '.repeat(8), 300, 84, 52, 2, medir);
+  assert.ok(enorme.linhas.length <= 2);
+  assert.ok(enorme.linhas.every((l) => medir(l, 52) <= 300));
+  assert.ok(enorme.linhas[enorme.linhas.length - 1].endsWith('…'));
+});
+
+test('nome dividido nas duas metades da faixa, com larguras parecidas', async () => {
+  const { dividirEmDois } = await import('../src/cartaoLayout.js');
+  const medir = (t) => t.length;
+  assert.deepEqual(dividirEmDois('MEIA MARATONA DE INDAIATUBA', medir), ['MEIA MARATONA', 'DE INDAIATUBA']);
+  assert.deepEqual(dividirEmDois('MARATONA', medir), ['MARATONA', '']);
+  assert.deepEqual(dividirEmDois('', medir), ['', '']);
+});

@@ -8,6 +8,15 @@ export const CORES = {
   azul: { nome: 'Neon azul', traco: '#4fc3ff', brilho: 'rgba(79, 195, 255, 0.55)', glow: 'rgba(30, 155, 255, 0.22)', glow2: 'rgba(30, 155, 255, 0.55)', meio: '#36b4ff', nucleo: '#eafaff', perfil: '#4fc3ff', perfilRgb: '79, 195, 255', ruas: '61, 99, 200', ruaOp: 0.7 }
 };
 
+// modelos de arte que o jogador escolhe; cores = usa a cor do traçado (amarelo / neon azul)
+export const MODELOS = {
+  mapa: { nome: 'Mapa e atleta', cores: true },
+  chegada: { nome: 'Chegada', cores: true },
+  percurso: { nome: 'Só o percurso', cores: true },
+  medalha: { nome: 'Medalha', cores: false }
+};
+export const modeloValido = (m) => (Object.hasOwn(MODELOS, m) ? m : 'mapa');
+
 // área onde o percurso é desenhado, centro de quem corre (o traçado fica atrás dele) e limites da arte
 export const CAIXA_MAPA = [60, 170, 960, 700]; // x, y, largura, altura
 export const CENTRO_HEROI = [540, 500];
@@ -126,4 +135,42 @@ export function ladoDoRotulo(x, y, largura, altura, obstaculos = [], { folga = 2
   if (!ruim(dir)) return 'dir';
   if (!ruim(esq)) return 'esq';
   return dir[0] + dir[2] > W - margem ? 'esq' : 'dir';
+}
+
+// quebra o texto em linhas que caibam na largura, diminuindo a fonte até caber em no máximo maxLinhas
+// (se nem no mínimo couber, a última linha é cortada com reticências)
+export function quebrarLinhas(texto, largura, tamanho, minimo, maxLinhas, medir) {
+  const palavras = String(texto || '').trim().split(/\s+/).filter(Boolean);
+  const quebrar = (t) => {
+    const linhas = [];
+    for (const p of palavras) {
+      const atual = linhas.length ? `${linhas[linhas.length - 1]} ${p}` : p;
+      if (linhas.length && medir(atual, t) <= largura) linhas[linhas.length - 1] = atual;
+      else linhas.push(p);
+    }
+    return linhas;
+  };
+  for (let t = tamanho; t >= minimo; t -= 2) {
+    const linhas = quebrar(t);
+    if (linhas.length <= maxLinhas && linhas.every((l) => medir(l, t) <= largura)) return { linhas, tamanho: t };
+  }
+  const linhas = quebrar(minimo).map((l) => caberTexto(l, largura, minimo, minimo, medir).texto);
+  if (linhas.length > maxLinhas) {
+    linhas.length = maxLinhas;
+    linhas[maxLinhas - 1] = caberTexto(`${linhas[maxLinhas - 1]}…`, largura, minimo, minimo, medir).texto;
+  }
+  return { linhas, tamanho: minimo };
+}
+
+// divide o nome em duas partes de largura parecida (as duas metades da faixa do modelo "medalha")
+export function dividirEmDois(texto, medir) {
+  const palavras = String(texto || '').trim().split(/\s+/).filter(Boolean);
+  if (palavras.length < 2) return [palavras[0] || '', ''];
+  let melhor = null;
+  for (let k = 1; k < palavras.length; k++) {
+    const a = palavras.slice(0, k).join(' '), b = palavras.slice(k).join(' ');
+    const pior = Math.max(medir(a), medir(b));
+    if (!melhor || pior < melhor.pior) melhor = { pior, partes: [a, b] };
+  }
+  return melhor.partes;
 }

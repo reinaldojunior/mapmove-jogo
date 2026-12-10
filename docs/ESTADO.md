@@ -332,6 +332,19 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
 - **Cones invisíveis (corrigido e publicado em 10/12/2026):** desde a instância única dos cones (09/12), longe da
   largada os cones de obstáculo sumiam e a colisão continuava. `imCone.frustumCulled = false`.
 
+## Quatro modelos de arte de compartilhar (10/12/2026, no ramo de desenvolvimento, falta publicar)
+
+- O jogador escolhe o modelo na janela de compartilhar (guardado em `mapmove-cartao-modelo`):
+  - **Mapa e atleta** (a arte que já existia);
+  - **Chegada** (proposta A): o personagem correndo sob feixes de luz, o nome da prova grande, o traçado discreto
+    atrás e o tempo embaixo;
+  - **Só o percurso** (proposta B): o mapa e o traçado maiores, sem personagem;
+  - **Medalha** (proposta C): o personagem comemorando de frente (`fotografarComemoracao`, no quadro em que ele fica
+    mais alto), faixa amarela com o nome da prova e medalha com a posição (sem posição: a distância).
+- A cor (amarelo / neon azul) vale para os três modelos com traçado; na Medalha a escolha de cor some.
+- Selo FINISHER na prova completa, PARCIAL na prova que parou no meio, TREINO no treino livre.
+- Testado em emulação (desktop, iPhone 13 com Web Share, Pixel 7 sem Web Share) e com textos longos.
+
 ## Próximos passos sugeridos
 
 - **Encaixar o percurso nas ruas reais do OpenStreetMap (map matching, ex.: OSRM ou Valhalla)** em vez de desenhar

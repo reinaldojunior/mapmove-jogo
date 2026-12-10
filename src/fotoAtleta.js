@@ -2,6 +2,7 @@
 // para a animação num quadro escolhido e fotografa com luz de estúdio num renderizador só para isso, que é descartado
 // logo depois.
 // - fotografarAtleta: corpo inteiro, de lado, em passada larga (arte de compartilhar). Canvas recortado no corpo.
+// - fotografarComemoracao: corpo inteiro, de frente, no quadro mais alto da comemoração (modelo "Medalha").
 
 import * as THREE from 'three';
 import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
@@ -22,7 +23,18 @@ function montar(parte, { giroGraus, fase }) {
   const mixer = new THREE.AnimationMixer(model);
   mixer.clipAction(clipe).play();
   raiz.rotation.y = (giroGraus * Math.PI) / 180;
-  mixer.setTime(clipe.duration * fase);
+  // fase 'alto': o quadro em que o boneco fica mais alto (braços para cima na comemoração, seja qual for o clipe)
+  let t = clipe.duration * (fase === 'alto' ? 0 : fase);
+  if (fase === 'alto') {
+    let topo = -Infinity;
+    for (let k = 0; k < 16; k++) {
+      mixer.setTime(clipe.duration * (k / 16));
+      raiz.updateMatrixWorld(true);
+      const y = new THREE.Box3().setFromObject(raiz, true).max.y;
+      if (y > topo) { topo = y; t = clipe.duration * (k / 16); }
+    }
+  }
+  mixer.setTime(t);
   raiz.updateMatrixWorld(true);
   const caixa = new THREE.Box3().setFromObject(raiz, true);
   if (caixa.isEmpty()) return null;
@@ -96,3 +108,5 @@ function recortarNoCorpo(c) {
   out.getContext('2d').drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
   return out;
 }
+
+export const fotografarComemoracao = (parte) => fotografarAtleta(parte, { giroGraus: 0, fase: 'alto', elevacaoGraus: 4, fov: 24 });
