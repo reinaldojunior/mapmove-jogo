@@ -2,7 +2,7 @@
 // Aqui só a simulação (posição ao longo do percurso, faixa lateral, ultrapassagens, colocação); o desenho fica no jogo.
 // Funções puras, testadas em test/pelotao.test.js.
 
-import { mps, ESCALA_TEMPO } from './regras.js';
+import { mps, ESCALA_TEMPO, PULO } from './regras.js';
 
 export const FAIXAS = 8; // faixas etárias virtuais: ninguém sabe qual é a sua, só se pegou pódio nela
 
@@ -41,6 +41,35 @@ export function avancarPelotao(lista, dt, t, jogador, rnd = Math.random, fator =
     const ds = c.s - jogador.s, dd = c.d - jogador.d;
     if (Math.abs(ds) < 2.2 && Math.abs(dd) < 1.1) c.alvoD = Math.max(-3.4, Math.min(3.4, jogador.d + (dd >= 0 ? 1.3 : -1.3)));
     c.d += Math.max(-1, Math.min(1, c.alvoD - c.d)) * 1.2 * dt;
+  }
+}
+
+// obstáculos na frente de um corredor do pelotão: os baixos (cone, cavalete, barreira, bando de galinhas) ele pula,
+// com o mesmo pulo do jogador; os altos (bicicleta, cachorro, carro, vaca) ele contorna pelo lado mais perto que caiba
+// na rua. `obst` = [{ s, d, larg, prof, h }] perto dele. Mexe em c.y / c.vy (altura do pulo) e c.alvoD (para onde vai)
+// Às vezes (erro = 12%) ele se distrai: não pula nem desvia, esbarra e corre mais devagar por uns segundos (lento)
+export const NPC_OBST = { olhar: 14, folga: 0.45, pulaAte: 1.15, puloEm: 1.5, borda: 3.4, erro: 0.12, lento: 3, fatorLento: 0.55 };
+export const fatorTropecoNpc = (c) => (c.lento > 0 ? NPC_OBST.fatorLento : 1);
+export function npcObstaculos(c, obst, dt, rnd = Math.random) {
+  if (c.y > 0 || c.vy) { c.vy = (c.vy || 0) + PULO.gravidade * dt; c.y = Math.max(0, (c.y || 0) + c.vy * dt); if (c.y === 0) c.vy = 0; }
+  if (c.lento > 0) c.lento = Math.max(0, c.lento - dt);
+  for (const o of obst) {
+    const ds = o.s - c.s, meia = (o.larg || 1) / 2 + NPC_OBST.folga;
+    if (ds < -(o.prof || 0) / 2 || ds > NPC_OBST.olhar || Math.abs(o.d - c.d) > meia) continue;
+    // cada obstáculo é sorteado uma vez para cada corredor: vai errar este?
+    if (c.visto !== o) { c.visto = o; c.erra = rnd() < NPC_OBST.erro; }
+    if (c.erra) {
+      if (ds < (o.prof || 0) / 2 + 0.3 && !(c.y > 0)) { c.lento = NPC_OBST.lento; c.erra = false; c.esbarrouEm = o; }
+      continue;
+    }
+    if (o.h != null && o.h <= NPC_OBST.pulaAte) {
+      if (!(c.y > 0) && ds < NPC_OBST.puloEm + (o.prof || 0) / 2) { c.vy = PULO.velocidade; c.y = 1e-4; }
+      continue;
+    }
+    const esq = o.d - meia - 0.3, dir = o.d + meia + 0.3, B = NPC_OBST.borda;
+    let lado = Math.abs(esq - c.d) <= Math.abs(dir - c.d) ? esq : dir;
+    if (Math.abs(lado) > B) lado = lado === esq ? dir : esq;
+    c.alvoD = Math.max(-B, Math.min(B, lado));
   }
 }
 

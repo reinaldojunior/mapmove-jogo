@@ -993,7 +993,7 @@ function desenharPelotao(dt) {
     let p = npcPool.find((q) => q.npc === c);
     if (!p) { p = npcPool.slice(0, n).find((q) => !q.npc); if (!p) continue; p.npc = c; }
     const e = emEst(c.s), [rx, rz] = direita(e.ang);
-    p.holder.position.set(e.x + rx * c.d, e.y, e.z + rz * c.d);
+    p.holder.position.set(e.x + rx * c.d, e.y + (c.y || 0), e.z + rz * c.d); // c.y: pulando um obstáculo
     p.holder.rotation.y = -e.ang;
     p.holder.visible = true;
     caoDoNpc(p, npcPool.indexOf(p), dt);
@@ -1677,7 +1677,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
@@ -5785,8 +5785,15 @@ function passo(dt) {
         const alvoCurva = R.fatorCurva(curvaEm(c.s));
         c.fCurva = c.fCurva ?? 1;
         c.fCurva += (alvoCurva - c.fCurva) * Math.min(1, (alvoCurva < c.fCurva ? 2.5 : 0.8) * dt);
-        return CL.fatorNpc(s.clima, emEst(c.s).ang) * c.fCurva;
+        // subida e descida valem para eles como para você (o mesmo fator do seu ritmo), mudando aos poucos
+        c.fSubida = c.fSubida ?? 1;
+        c.fSubida += (R.fatorInclinacao(emEst(c.s).inclinacao) - c.fSubida) * Math.min(1, 1.5 * dt);
+        return CL.fatorNpc(s.clima, emEst(c.s).ang) * c.fCurva * c.fSubida * PL.fatorTropecoNpc(c); // esbarrou: mais devagar uns segundos
       }, escalaTempo());
+      // obstáculos: os baixos eles pulam, os altos contornam (antes passavam por dentro)
+      const obstNpc = entidades.filter((e) => !e.item && !e.mesa && !['decor', 'gel', 'moeda', 'mesa'].includes(e.tipo) && e.larg && Math.abs(e.d) < R.MEIA_RUA + 1.5
+        && e.s > s.s - 30 && e.s < s.s + 200);
+      for (const c of pelotao) if (c.s > s.s - 20 && c.s < s.s + 190) PL.npcObstaculos(c, obstNpc, dt);
       const pos = PL.colocacao(pelotao, s.s);
       if (s.posicao && pos.posicao < s.posicao.posicao && s.s > 60) {
         // sobe de posição: avisa nos marcos (30º, 20º, 10º e no top 5)

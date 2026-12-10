@@ -65,11 +65,13 @@ export const fatorEnergia = (e, baixa = ENERGIA_BAIXA) => (e >= baixa ? 1 : 0.72
 // o gel deixa o pace ~13% mais rápido que o pace base do nível (7:30 → 6:30)
 export const paceDoGel = (pace) => Math.round((pace * PACE_GEL) / PACE_BASE);
 
+// subida deixa o pace mais lento e descida mais rápido (5% de subida ≈ 15% mais devagar); vale também para o pelotão
+export const fatorInclinacao = (inclinacao = 0) => Math.max(0.6, Math.min(1.25, 1 - 3 * inclinacao));
 export function velocidadeAlvo({ gel = false, inclinacao = 0, naCalcada = false, energia = 100, pace = PACE_BASE, freando = false, energiaBaixa = ENERGIA_BAIXA } = {}) {
   let v = mps(gel ? paceDoGel(pace) : pace) * fatorEnergia(energia, energiaBaixa);
   if (freando) v *= FREIO.fator;
   // subida deixa o pace mais lento e descida mais rápido (5% de subida ≈ 15% mais devagar)
-  v *= Math.max(0.6, Math.min(1.25, 1 - 3 * inclinacao));
+  v *= fatorInclinacao(inclinacao);
   if (naCalcada) v *= 0.6;
   return v;
 }

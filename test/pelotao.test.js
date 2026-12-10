@@ -49,3 +49,40 @@ test('resultado final: pódio geral 1º a 3º; pódio por idade a partir do 4º'
   assert.equal(PL.premioColocacao({ geral: 30, faixa: 6 }, '21K').length, 0);
   assert.deepEqual(PL.premioColocacao({ geral: 4, faixa: 1 }, "21K").map((i) => i.rotulo), ["Pódio por idade (1º na faixa)"]); // 4º geral: entra no pódio da faixa
 });
+
+// pelotão diante de obstáculos: pula os baixos, contorna os altos
+import { npcObstaculos, fatorTropecoNpc, NPC_OBST } from '../src/pelotao.js';
+const acerta = () => 0.99; // nunca erra
+test('pelotão: pula a barreira na frente e volta ao chão', () => {
+  const c = { s: 100, d: 0, alvoD: 0, y: 0 };
+  const barreira = { s: 101.5, d: 0, larg: 3.6, prof: 0.5, h: 1.08 };
+  npcObstaculos(c, [barreira], 1 / 60, acerta);
+  assert.ok(c.y > 0 && c.vy > 0, 'começou o pulo');
+  let maxY = 0;
+  for (let i = 0; i < 120; i++) { npcObstaculos(c, [], 1 / 60); maxY = Math.max(maxY, c.y); }
+  assert.ok(maxY > barreira.h, `passa por cima (${maxY.toFixed(2)} m)`);
+  assert.equal(c.y, 0);
+});
+test('pelotão: contorna o ciclista pelo lado mais perto e não pula', () => {
+  const c = { s: 100, d: 0.3, alvoD: 0.3, y: 0 };
+  npcObstaculos(c, [{ s: 108, d: 0, larg: 0.9, prof: 1.8, h: 2.3 }], 1 / 60, acerta);
+  assert.equal(c.y, 0);
+  assert.ok(c.alvoD > 0.9, `vai para a direita (${c.alvoD})`);
+  const d2 = { s: 100, d: -3.2, alvoD: -3.2, y: 0 };
+  npcObstaculos(d2, [{ s: 108, d: -3, larg: 1.5, prof: 2, h: 2 }], 1 / 60, acerta);
+  assert.ok(d2.alvoD > -3 && d2.alvoD <= 3.4, `sem espaço na beira, passa pelo outro lado (${d2.alvoD})`);
+});
+test('pelotão: ignora o que já ficou para trás ou está longe da faixa dele', () => {
+  const c = { s: 100, d: 0, alvoD: 0, y: 0 };
+  npcObstaculos(c, [{ s: 95, d: 0, larg: 0.8, prof: 0.8, h: 0.95 }, { s: 105, d: 3, larg: 0.8, prof: 0.8, h: 0.95 }], 1 / 60);
+  assert.equal(c.y, 0); assert.equal(c.alvoD, 0);
+});
+test('pelotão: quem erra o obstáculo esbarra e corre mais devagar por uns segundos', () => {
+  const c = { s: 100, d: 0, alvoD: 0, y: 0 }, cone = { s: 104, d: 0, larg: 0.8, prof: 0.8, h: 0.95 };
+  npcObstaculos(c, [cone], 1 / 60, () => 0); // errou
+  assert.equal(c.y, 0);
+  c.s = 103.8; npcObstaculos(c, [cone], 1 / 60, () => 0.99); // o sorteio é um só por obstáculo
+  assert.equal(fatorTropecoNpc(c), NPC_OBST.fatorLento);
+  for (let i = 0; i < 60 * (NPC_OBST.lento + 0.1); i++) npcObstaculos(c, [], 1 / 60);
+  assert.equal(fatorTropecoNpc(c), 1);
+});
