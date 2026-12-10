@@ -389,6 +389,11 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
 
 ## Próximos passos sugeridos
 
+- **Mapa noturno (combinado para mais tarde, 10/12/2026)**: o jogo só tem dia. Candidatas com GPS no Portal: 1ª Night Run
+  Ampére (5K), 1ª Corrida CDS Night Run (Coronel Domingos Soares, 5K) e a Sunset Run de Manaus (5K e 10K, pôr do sol).
+  Precisa de um modo noturno: céu escuro com lua e estrelas, postes acesos, faróis e giroflex, coletes refletivos e
+  torcida com lanternas; serve para qualquer prova noturna depois.
+
 - **Encaixar o percurso nas ruas reais do OpenStreetMap (map matching, ex.: OSRM ou Valhalla)** em vez de desenhar
   a partir do GPS: cada rua uma vez só, com largura, faixas, canteiro e pontes/viadutos (tags `bridge`/`layer`)
   certos para qualquer cidade nova.
