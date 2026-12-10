@@ -1479,6 +1479,14 @@ let duplas = []; // trechos de avenida com canteiro e outra pista ao lado (ver p
 const giroAleatorio = () => aleat(0, Math.PI * 2);
 const arvoreDaBeira = () => {
   const r = Math.random();
+  // fazenda: eucalipto, mangueira e árvore grande (sem ipê e sem palmeira, que são de cidade)
+  if (prova?.terra) {
+    if (r < 0.4) return eucalipto();
+    if (r < 0.75) return mangueira();
+    const m = prop('arvoreGrande');
+    if (m) { m.scale.multiplyScalar(aleat(0.85, 1.1)); m.rotation.y = giroAleatorio(); return m; }
+    return mangueira();
+  }
   const m = r < 0.35 ? prop('ipe') : r < 0.75 ? prop('arvoreGrande') : null;
   if (m) { m.scale.multiplyScalar(aleat(0.85, 1.1)); m.rotation.y = giroAleatorio(); return m; }
   return Math.random() < 0.3 ? palmeira() : arvore(aleat(0.75, 0.95));
@@ -1558,6 +1566,21 @@ function eucalipto() {
     const c = new THREE.Mesh(GEO_COPA_EUC, matCopaEuc); c.position.set(aleat(-0.6, 0.6), y, aleat(-0.6, 0.6)); c.scale.set(sx, sy, sx); g.add(c);
   }
   g.scale.setScalar(h); g.rotation.y = giroAleatorio();
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+// mangueira de fazenda: tronco curto e grosso e copa larga, baixa e verde-escura (a árvore de sombra do pasto)
+const GEO_TRONCO_MANGA = new THREE.CylinderGeometry(0.28, 0.4, 2.4, 6).translate(0, 1.2, 0);
+const matTroncoManga = new THREE.MeshStandardMaterial({ color: 0x6b4a2e, roughness: 1, flatShading: true });
+const matsCopaManga = [0x2f5d2a, 0x3b6b30, 0x466f2c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 1, flatShading: true }));
+function mangueira(fixa = false) {
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(GEO_TRONCO_MANGA, matTroncoManga));
+  const copas = [[0, 4.2, 0, 3.0, 2.1], [1.6, 3.7, 0.6, 2.2, 1.6], [-1.5, 3.8, -0.5, 2.3, 1.7], [0.2, 3.6, -1.6, 2.0, 1.5], [-0.3, 5.3, 0.4, 1.9, 1.4]];
+  copas.forEach(([x, y, z, sx, sy], i) => {
+    const c = new THREE.Mesh(GEO_COPA_EUC, matsCopaManga[i % 3]); c.position.set(x, y, z); c.scale.set(sx, sy, sx); g.add(c);
+  });
+  if (!fixa) { g.scale.setScalar(aleat(0.85, 1.2)); g.rotation.y = giroAleatorio(); }
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
@@ -2379,8 +2402,9 @@ function plantarArvores() {
     const perto = pista.pertoDe(x, z);
     if (perto.dist > 12 && !naAgua(x, z) && !areasSemArvore.some(([ax, az, r]) => (x - ax) ** 2 + (z - az) ** 2 < r * r)) pontos.push([x, perto.y, z]);
   }
-  const variantes = [0, 1, 2].map(() => {
-    const g = achatar(arvore(1)).children[0].geometry;
+  // fazenda: matas de eucalipto e mangueiras no pasto; no resto, as árvores de sempre
+  const variantes = [0, 1, 2].map((k) => {
+    const g = achatar(prova?.terra ? (k === 0 ? mangueira(true) : eucalipto()) : arvore(1)).children[0].geometry;
     return g;
   });
   const blocos = new Map();
