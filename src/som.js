@@ -222,6 +222,62 @@ export function criarSom() {
     if (vol <= 0.001 && S.corrego) { const x = S.corrego; S.corrego = null; setTimeout(() => { for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }, 1200); }
   }
 
+  // ─── Corrida de Americana: maria-fumaça, apito da fábrica e patos (tudo sintetizado aqui, sem arquivo) ───
+  // apito a vapor: acorde de três tubos com o tom subindo no começo e chiado de vapor; `vol` 0–1
+  function apitoTrem(vol = 1) {
+    if (!pronto()) return;
+    const c = S.ctx, t = c.currentTime, dur = 1.5;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22 * vol, t + 0.08);
+    g.gain.setValueAtTime(0.22 * vol, t + dur - 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2600; f.connect(g).connect(S.master);
+    for (const fq of [523, 659, 784]) {
+      const o = c.createOscillator(); o.type = 'triangle';
+      o.frequency.setValueAtTime(fq * 0.9, t); o.frequency.exponentialRampToValueAtTime(fq, t + 0.12);
+      const vib = c.createOscillator(), vp = c.createGain(); vib.frequency.value = 5.5; vp.gain.value = fq * 0.004; vib.connect(vp).connect(o.frequency);
+      o.connect(f); o.start(t); vib.start(t); o.stop(t + dur + 0.05); vib.stop(t + dur + 0.05);
+    }
+    for (let k = 0; k < 16; k++) ruidoFiltrado(t + k * 0.09, 'bandpass', 3200, 1.2, 0.05 * vol, 0.12); // chiado do vapor
+  }
+  // apito de fábrica (a sirene da troca de turno): um tom grave que sobe, fica e desce
+  function apitoFabrica(vol = 1) {
+    if (!pronto()) return;
+    const c = S.ctx, t = c.currentTime, dur = 2.2;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16 * vol, t + 0.3);
+    g.gain.setValueAtTime(0.16 * vol, t + dur - 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400; f.connect(g).connect(S.master);
+    for (const fq of [262, 330]) {
+      const o = c.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(fq * 0.7, t); o.frequency.exponentialRampToValueAtTime(fq, t + 0.45);
+      o.frequency.setValueAtTime(fq, t + dur - 0.6); o.frequency.exponentialRampToValueAtTime(fq * 0.8, t + dur);
+      o.connect(f); o.start(t); o.stop(t + dur + 0.05);
+    }
+  }
+  // "tchu-tchu" da locomotiva: quatro baforadas de vapor por ciclo; chamado a cada quadro, agenda as próximas (vol 0
+  // desliga). `ritmo` 1 ≈ 2,4 ciclos por segundo
+  function tremVapor(vol, ritmo = 1) {
+    if (!pronto()) return;
+    const t = S.ctx.currentTime;
+    if (!(vol > 0.001)) { S.trem = null; return; }
+    S.trem ||= { prox: t + 0.02, k: 0 };
+    const periodo = 1 / (9.6 * Math.max(0.4, Math.min(1.6, ritmo)));
+    if (S.trem.prox < t) S.trem.prox = t + 0.02;
+    while (S.trem.prox < t + 0.12) {
+      const forte = S.trem.k % 4 === 0 ? 1 : 0.6;
+      ruidoFiltrado(S.trem.prox, 'bandpass', 900, 0.8, 0.32 * vol * forte, 0.11);
+      ruidoFiltrado(S.trem.prox, 'lowpass', 260, 0.7, 0.25 * vol * forte, 0.08);
+      S.trem.prox += periodo; S.trem.k++;
+    }
+  }
+  // pato: "quá-quá" anasalado
+  function quack(vol = 1) {
+    if (!pronto()) return;
+    const c = S.ctx;
+    for (const [dt, f0] of [[0, 620], [0.22, 560]]) {
+      const t = c.currentTime + dt, f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100; f.Q.value = 2.5; f.connect(S.master);
+      nota(t, 'sawtooth', f0, f0 * 0.75, 0.16, 0.3 * vol, { destino: f });
+    }
+  }
+
   // a cada quadro: respiração (volume e ritmo) e torcida de fundo
   function atualizar({ correndo, progresso = 1, inclinacao = 0, energia = 100, velocidade = 2.2, torcida = 0 }) {
     if (!S.ctx || S.ctx.state !== 'running') return;
@@ -269,6 +325,7 @@ export function criarSom() {
     S.cascos = null;
     if (S.trator) trator(0);
     if (S.corrego) corrego(0);
+    S.trem = null;
     for (const k of ['resp', 'torc']) {
       const src = S[k];
       if (!src) continue;
@@ -334,7 +391,8 @@ export function criarSom() {
 
   return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, carro, sirene,
     cascos, trator, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego,
+    apitoTrem, apitoFabrica, tremVapor, quack,
     // estado dos loops da fazenda (para os testes)
-    loops: () => ({ cascos: !!S.cascos, trator: !!S.trator, corrego: !!S.corrego }),
+    loops: () => ({ cascos: !!S.cascos, trator: !!S.trator, corrego: !!S.corrego, trem: !!S.trem }),
     get ligado() { return S.ligado; } };
 }

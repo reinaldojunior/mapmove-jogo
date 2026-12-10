@@ -375,6 +375,17 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
 - Entorno do OpenStreetMap gerado com `scripts/gerar-osm.py` em `public/osm/<slug>.json`. Cenário de rua padrão,
   sem modo especial. Retornos em U na mesma rua (10K km 2,2; 21K km 8,3) viram curva automática (`retornoGuiado`);
   robô a 4:00/km sem penalidade no 5K, 10K e 21K (antes: 1 penalidade em cada retorno).
+- Três surpresas só nesta prova (flag `americana: true`; `src/americana.js`, `src/americanaModelos.js`, modelos em
+  código, sem logo), todas fora da rua e sem ser obstáculo:
+  - **Princesa Tecelã**: fábrica de tecidos de tijolo com telhado shed, chaminé com fumaça, letreiro "TECELAGEM",
+    rolos de tecido e varais com panos balançando na grama, apito de fábrica (5K s 3699, 10K 8550, 21K 19295).
+  - **Lago do Botânico**: o lago real fica a ~83 m, fora da vista; a vista foi trazida com um espelho d'água ao lado da
+    rua, patos com filhotes, garças que levantam voo e a placa "JARDIM BOTÂNICO" (5K 1939 com o lago mais perto e a
+    placa "LAGO · NÃO ALIMENTE OS PATOS", 10K 3356, 21K 6594).
+  - **Maria-fumaça**: trilho a 21 m da rua por 345 m; locomotiva, tênder e dois vagões de madeira vêm de frente
+    soltando vapor e apitando (5K s 2741, 10K 7590, 21K 18336).
+  - Pior trecho +17 desenhos e +19,6 mil triângulos; 0 prédios do mapa removidos; descarte ao sair da prova.
+    `npm test` 353. Detalhes em `docs/percursos/americana/CONSTRUCAO.md`.
 
 ## Próximos passos sugeridos
 

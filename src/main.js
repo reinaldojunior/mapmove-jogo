@@ -43,6 +43,8 @@ import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
 import * as FZ from './fazenda.js';
 import * as FM from './fazendaModelos.js';
 import { criarPoeira, MAX_POR_NIVEL } from './poeira.js';
+import * as AM from './americana.js';
+import * as AMM from './americanaModelos.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso } from './osm.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
 import { posicaoEstendida, amostrasDoPercurso, planoFita, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
@@ -77,7 +79,8 @@ const PROVAS = [
   // circuito de rua no centro de Americana (prefeitura, Smart Mall, Jardim Botânico): 5K, 10K e 21K
   { slug: 'circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14', cidade: 'Americana', nome: 'Corrida de Americana',
     curto: 'Corrida de Americana', dificuldade: 'media', // o 21K sobe 119 m
-    retornoGuiado: true }, // retorno em U na mesma rua (10K km 2,2; 21K km 8,3): vira curva automática, como na fazenda
+    retornoGuiado: true, // retorno em U na mesma rua (10K km 2,2; 21K km 8,3): vira curva automática, como na fazenda
+    americana: true }, // três surpresas: fábrica de tecidos, lago com patos e garças, maria-fumaça (src/americana.js)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)
@@ -1633,9 +1636,12 @@ function posicionarCenario(item, s) {
   const tampaVista = item.molde.criar === arvoreDaBeira && naVistaLivre(s, Math.sign(item.d));
   const noViaduto = pista.elevacao?.(s) > 0.3;
   // prova no parque: nada de árvore, torcida ou banco dentro da água (lagos do mapa, ponte e barragem)
+  // Corrida de Americana: nada de árvore, prédio genérico, poste ou banco em cima da fábrica, do lago e do trilho
+  const naSurpresa = !!prova?.americana && !fora && americana.faixas.length > 0
+    && AM.ocupado(pista, americana.faixas, x, z, item.molde.predio ? 5 : Math.abs(item.d) < 8 ? 0 : 1.5);
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
-  item.obj.visible = !fora && !invade && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
+  item.obj.visible = !fora && !invade && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
     && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   item.obj.position.set(x, p.y, z);
@@ -1669,13 +1675,15 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if (o.userData.fazenda && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
 let fazenda = { els: [], ponte: [], asfalto: [], aberturas: [], cavaleiros: [] };
 let poeira = null;
 let cavaloGLB = null, vacaGLB = null, fazendaPedida = false; // modelos do Meshy (carregarFazenda)
+// Corrida de Americana: as três surpresas (montadas em prepararAmericana e montarAmericana)
+let americana = { els: [], faixas: [], texturas: [] };
 
 function addEntidade(e) {
   e.rot = e.rot || 0;
@@ -3010,6 +3018,248 @@ function atualizarPoeira(dt) {
   poeira.atualizar(dt);
 }
 
+// ─── CORRIDA DE AMERICANA: AS TRÊS SURPRESAS ──────────────────────────────────
+// Princesa Tecelã (fábrica de tecidos de tijolo com chaminé, telhado em dente de serra, rolos de tecido e varais na
+// calçada), Lago do Botânico (espelho d'água com patos, patinhos e garças que levantam voo, placa de madeira) e a
+// maria-fumaça que passa num trilho paralelo à rua. Onde fica cada uma: src/americana.js; modelos:
+// src/americanaModelos.js. Tudo só com prova.americana; o que é desenhado fica no grupoOSM (sai junto com ele) e nada
+// disso é obstáculo nem fica sobre a pista. docs/percursos/americana/CONSTRUCAO.md
+const matAguaLago = new THREE.MeshStandardMaterial({ color: 0x3f8fc4, roughness: 0.12, metalness: 0.2, normalMap: texAguaNormal, normalScale: new THREE.Vector2(0.5, 0.5),
+  side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+const matMargemLago = new THREE.MeshStandardMaterial({ color: 0xa69d6a, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+const _vAm = new THREE.Vector3(), _m4Am = new THREE.Matrix4(), _m4Corpo = new THREE.Matrix4(), _m4Asa = new THREE.Matrix4(), _qAm = new THREE.Quaternion(), _eAm = new THREE.Euler(), _sAm = new THREE.Vector3(), _pAm = new THREE.Vector3();
+
+// onde ficam as surpresas desta distância (antes do mapa: o cenário e as árvores já consultam as faixas)
+function prepararAmericana() {
+  limparAmericana();
+  americana = { els: [], faixas: [], texturas: [] };
+  if (!prova?.americana) return;
+  americana.els = AM.surpresasDaProva(pista, prova.rotulo);
+  americana.faixas = AM.faixasDasSurpresas(americana.els);
+  // fumaça da chaminé e da locomotiva: as mesmas partículas da poeira da fazenda (um desenho só)
+  if (!poeira) { poeira = criarPoeira(MAX_POR_NIVEL[0]); poeira.pontos.userData.fazenda = true; scene.add(poeira.pontos); }
+  poeira.limpar(); poeira.nivel(nivel); poeira.pontos.visible = true;
+}
+// texturas próprias (letreiro e placa) e o estado dos objetos; a geometria sai com o grupoOSM (descartarGrupo)
+function limparAmericana() {
+  for (const m of americana.texturas || []) { m.map?.dispose(); m.dispose(); }
+  americana.texturas = [];
+  americana.fab = americana.lago = americana.trem = null;
+  som.tremVapor(0);
+}
+// desenha as três (chamado em construirOSM, depois que o mapa chega)
+function montarAmericana() {
+  if (!prova?.americana) return;
+  for (const el of americana.els) {
+    if (el.tipo === 'fabrica') americana.fab = montarFabrica(el);
+    else if (el.tipo === 'lago') americana.lago = montarLago(el);
+    else if (el.tipo === 'trem') americana.trem = montarTrilho(el);
+  }
+}
+// ponto do mundo a `d` m do eixo, do lado da surpresa
+function noLado(el, s, d) { const p = emEst(s), [rx, rz] = direita(p.ang); return { x: p.x + rx * el.lado * d, y: p.y, z: p.z + rz * el.lado * d, ang: p.ang }; }
+// rumo no mundo de uma direção (ds ao longo da rua, dd para fora dela), para um modelo com a frente em +x
+function giroNoLado(el, ang, ds, dd) { const [fx, fz] = frente(ang), [rx, rz] = direita(ang); return Math.atan2(-(fz * ds + rz * el.lado * dd), fx * ds + rx * el.lado * dd); }
+function grupoAm(c, raioVer) { const g = new THREE.Group(); g.userData.americana = true; grupoOSM.add(g); return { g, c: [c.x, c.z], raioVer }; }
+
+// Princesa Tecelã: a fachada a 16 m do eixo, virada para a rua; letreiro "TECELAGEM" (sem nome de empresa) no portão
+function montarFabrica(el) {
+  const F = AM.FABRICA, c = noLado(el, el.s, F.dFrente + F.prof / 2), o = grupoAm(c, 330);
+  const m = AMM.fabricaDeTecidos(F);
+  m.grupo.position.set(c.x, c.y - 0.05, c.z);
+  m.grupo.rotation.y = -c.ang + Math.PI / 2 + (el.lado < 0 ? Math.PI : 0);
+  const L = m.letreiro, placa = tabuaComTexto(L.w, L.h, 'TECELAGEM', { fundo: '#efe4cc', cor: '#7a2e1c', tam: 62 });
+  placa.position.set(L.x, L.y, L.z); m.grupo.add(placa); americana.texturas.push(placa.material);
+  o.g.add(m.grupo);
+  m.grupo.updateMatrixWorld(true);
+  return { ...o, el, panos: m.panos, topo: m.grupo.localToWorld(m.topoChamine.clone()), tFum: 0, apitou: false, avisou: false };
+}
+
+// Lago do Botânico: espelho d'água de 64 m × 18 m (de 13 a 31 m do eixo) seguindo a rua, margem de terra, taboas e
+// pedras, 4 patos (2 mães com filhotes), 3 garças na beira e a placa de madeira na grama
+const GARCAS = [[-0.62, -1], [0.12, 1], [0.8, -1]]; // [s / meia-comprimento, margem (−1 = a do lado da rua)]
+function montarLago(el) {
+  const L = AM.LAGO, a = L.comp / 2, dc = (L.d0 + L.d1) / 2, b = (L.d1 - L.d0) / 2;
+  const o = grupoAm(noLado(el, el.s, dc), 280);
+  const borda = (s, folga) => { const k = (s - el.s) / (a + folga); return k * k >= 1 ? 0 : (b + folga) * Math.sqrt(1 - k * k) * (1 + 0.07 * Math.sin(s * 0.37 + folga * 3)); };
+  const elipse = (folga, dy, material) => {
+    const pos = [];
+    for (let s = el.s - a - folga; s < el.s + a + folga - 0.01; s += 2) {
+      const s2 = Math.min(s + 2, el.s + a + folga);
+      const [p0, p1, p2, p3] = [[s, -1], [s, 1], [s2, -1], [s2, 1]].map(([ss, k]) => noLado(el, ss, dc + k * borda(ss, folga)));
+      for (const p of [p0, p2, p1, p1, p2, p3]) pos.push(p.x, p.y + dy, p.z);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / 9, pos[i + 2] / 9);
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, material); m.receiveShadow = true; m.renderOrder = -1; o.g.add(m);
+  };
+  elipse(1.8, 0.02, matMargemLago);
+  elipse(0, 0.05, matAguaLago);
+  // taboas e pedras na beira (sem sombra)
+  const imT = new THREE.InstancedMesh(FM.geoTaboa, matVertice, 10), imP = new THREE.InstancedMesh(FM.geoPedra, mat(0x8d8478, { flatShading: true }), 8);
+  for (let k = 0; k < 10; k++) {
+    const sr = (sorteio(el.s, k) * 2 - 1) * 0.85, lado = k % 3 ? 1 : -1, s = el.s + sr * a, q = noLado(el, s, dc + lado * (borda(s, 0) + 0.3));
+    imT.setMatrixAt(k, _m4Am.compose(_pAm.set(q.x, q.y, q.z), _qAm.setFromEuler(_eAm.set(0, sorteio(k, 4) * 6, 0)), _sAm.set(1, 0.9 + sorteio(k, 2) * 0.4, 1)));
+    if (k < 8) {
+      const s2 = el.s + (sorteio(k, el.s) * 2 - 1) * a * 0.9, q2 = noLado(el, s2, dc + (k % 2 ? 1 : -1) * (borda(s2, 0) + 0.9)), r = 0.35 + sorteio(k, 7) * 0.4;
+      imP.setMatrixAt(k, _m4Am.compose(_pAm.set(q2.x, q2.y + r * 0.25, q2.z), _qAm, _sAm.set(r, r * 0.7, r)));
+    }
+  }
+  for (const im of [imT, imP]) { im.castShadow = false; im.computeBoundingSphere(); o.g.add(im); }
+  // patos: fêmeas (as mães) e machos; filhotes atrás das mães
+  const maes = AM.PATOS.filter((p) => p.filhotes), machos = AM.PATOS.filter((p) => !p.filhotes);
+  const imF = new THREE.InstancedMesh(AMM.geometriaPato(false), AMM.matCores, maes.length);
+  const imM = new THREE.InstancedMesh(AMM.geometriaPato(true), AMM.matCores, machos.length);
+  const imF2 = new THREE.InstancedMesh(AMM.geometriaPatinho(), AMM.matCores, maes.reduce((t, p) => t + p.filhotes, 0));
+  // garças: corpo e as duas asas (as asas só aparecem no voo)
+  const imG = new THREE.InstancedMesh(AMM.geometriaGarca(), AMM.matCores, GARCAS.length);
+  const imA = new THREE.InstancedMesh(AMM.geometriaAsa(), AMM.matCoresDuplo, GARCAS.length * 2);
+  for (const im of [imF, imM, imF2, imG, imA]) { im.frustumCulled = false; im.castShadow = true; o.g.add(im); }
+  const garcas = GARCAS.map(([k, m], i) => {
+    const s = el.s + k * a * 0.9, d = dc + m * Math.max(0.5, borda(s, 0) - 0.4);
+    return { s, d, rumo: m < 0 ? 0.6 + i : 3.4 - i * 0.7, voo: null };
+  });
+  // placa de madeira na grama, já na beira do lago (antes dela ficam as placas das ruas), de frente para quem vem e
+  // um pouco virada para a rua
+  const pp = noLado(el, el.s - a + 8, L.dPlaca), placa = new THREE.Group();
+  for (const x of [-1.55, 1.55]) { const p = malha(G.caixa, mat(0x6b4426), x, 1.1, 0); p.scale.set(0.16, 2.2, 0.16); placa.add(p); }
+  const pa = achatar(placa);
+  const texto = el.extra.placa || 'JARDIM BOTÂNICO', tab = tabuaComTexto(3.8, 0.9, texto, { fundo: '#8a5a32', cor: '#f6ead0', tam: texto.length > 18 ? 34 : 60 });
+  tab.position.y = 1.85; pa.add(tab); americana.texturas.push(tab.material);
+  pa.position.set(pp.x, pp.y, pp.z); pa.rotation.y = -pp.ang - el.lado * 0.3;
+  o.g.add(pa);
+  return { ...o, el, dc, imF, imM, imF2, imG, imA, maes, machos, garcas, avisou: false, grasnou: false };
+}
+function animarLago(L, t, dt) {
+  const s = estado, el = L.el;
+  const porPato = (im, i, p, atraso, y0) => {
+    const q = AM.patoEm(p, t, atraso), w = noLado(el, el.s + q.s, L.dc + q.d);
+    const giro = giroNoLado(el, w.ang, Math.cos(q.rumo), Math.sin(q.rumo));
+    im.setMatrixAt(i, _m4Am.compose(_pAm.set(w.x, w.y + y0 + Math.sin(t * 2.3 + i + atraso) * 0.015, w.z), _qAm.setFromEuler(_eAm.set(0, giro, 0)), _sAm.set(1, 1, 1)));
+  };
+  let f = 0;
+  L.maes.forEach((p, i) => { porPato(L.imF, i, p, 0, 0.02); for (let k = 1; k <= p.filhotes; k++) porPato(L.imF2, f++, p, 0.9 + k * 0.75, 0.02); });
+  L.machos.forEach((p, i) => porPato(L.imM, i, p, 0, 0.02));
+  // garças: em pé na beira; com o corredor chegando, levantam voo para longe da rua e para a frente
+  L.garcas.forEach((g, i) => {
+    if (g.voo == null && s.s > g.s - AM.GARCA.voa && s.s < g.s + 20) g.voo = 0;
+    if (g.voo != null && Math.abs(s.s - g.s) > AM.GARCA.volta) g.voo = null; // corredor longe: volta para o lugar
+    if (g.voo != null) g.voo += dt;
+    const v = AM.vooDaGarca(g.voo ?? 0), voando = g.voo != null && !v.fim;
+    const w = noLado(el, g.s + v.s, g.d + v.d), sumiu = g.voo != null && v.fim;
+    const giro = g.voo != null ? giroNoLado(el, w.ang, 5, 3.2) : giroNoLado(el, w.ang, Math.cos(g.rumo), Math.sin(g.rumo));
+    const esc = sumiu ? 0 : 1, y = w.y + (g.voo != null ? v.y : -0.12);
+    L.imG.setMatrixAt(i, _m4Corpo.compose(_pAm.set(w.x, y, w.z), _qAm.setFromEuler(_eAm.set(0, giro, g.voo != null ? -0.25 : 0)), _sAm.set(esc, esc, esc)));
+    // asas: no ombro (0,02; 1,02; ±0,1), batendo no voo; em pé ficam escondidas
+    for (const lado of [-1, 1]) {
+      const ea = voando ? 1 : 0;
+      _m4Am.compose(_pAm.set(0.02, 1.02, lado * 0.1), _qAm.setFromEuler(_eAm.set(lado * (0.25 + v.asa), 0, 0)), _sAm.set(ea, ea, lado * ea));
+      L.imA.setMatrixAt(i * 2 + (lado > 0 ? 1 : 0), _m4Asa.multiplyMatrices(_m4Corpo, _m4Am));
+    }
+  });
+  for (const im of [L.imF, L.imM, L.imF2, L.imG, L.imA]) im.instanceMatrix.needsUpdate = true;
+}
+
+// trilho da maria-fumaça a 21 m do eixo, com lastro, dormentes, postes de telégrafo e as passagens de nível
+function montarTrilho(el) {
+  const T = AM.TREM, o = grupoAm(noLado(el, (el.s0 + el.s1) / 2, T.d), 380);
+  const pts = [];
+  for (let s = el.s0; s <= el.s1 + 0.01; s += 4) { const q = noLado(el, s, T.d), [fx, fz] = frente(q.ang); pts.push({ ...q, s, ax: fx, az: fz }); }
+  // ruas que cruzam o trilho: tábuas entre os trilhos e uma cruz de Santo André de cada lado da rua
+  const cruz = [];
+  for (const t of encontrarTravessas(pista, osm.vias)) {
+    if (!t.lados.includes(el.lado)) continue;
+    for (const sc of t.vao ? [t.s - t.vao / 2, t.s + t.vao / 2] : [t.s]) if (sc > el.s0 + 3 && sc < el.s1 - 3) cruz.push(sc);
+  }
+  const postes = [];
+  for (const sc of cruz) for (const [ds, dd] of [[-4.6, -2.6], [4.6, 2.6]]) { const q = noLado(el, sc + ds, T.d + dd); postes.push({ x: q.x, y: q.y, z: q.z, giro: -q.ang + Math.PI / 2, cruz: true }); }
+  const fios = [];
+  for (let s = el.s0 + 6; s < el.s1; s += 40) {
+    if (cruz.some((c) => Math.abs(c - s) < 8)) continue;
+    const q = noLado(el, s, T.d + 3.4); postes.push({ x: q.x, y: q.y, z: q.z, giro: -q.ang });
+    const [rx, rz] = direita(q.ang); fios.push([[q.x - rx * 0.7, q.y + 7.05, q.z - rz * 0.7], [q.x + rx * 0.7, q.y + 7.05, q.z + rz * 0.7]]);
+  }
+  const trilhos = AMM.malhaDoTrilho(pts, { bitola: T.bitola, cruzamentos: cruz.map((sc) => ({ i: Math.round((sc - el.s0) / 4) })), postes });
+  o.g.add(trilhos);
+  // fios do telégrafo com um pouco de barriga
+  const lin = [];
+  for (let i = 0; i < fios.length - 1; i++) for (const k of [0, 1]) {
+    const a = fios[i][k], b = fios[i + 1][k];
+    for (let j = 0; j < 6; j++) { const f0 = j / 6, f1 = (j + 1) / 6, v = (f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f - 0.9 * 4 * f * (1 - f), a[2] + (b[2] - a[2]) * f]; lin.push(...v(f0), ...v(f1)); }
+  }
+  const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(lin, 3));
+  const matFio = new THREE.LineBasicMaterial({ color: 0x3a3d40 }); americana.texturas.push(matFio); // (descartado em limparAmericana)
+  o.g.add(new THREE.LineSegments(gl, matFio));
+  // dormentes de madeira a cada 0,7 m
+  const n = Math.floor((el.s1 - el.s0) / 0.7), imD = new THREE.InstancedMesh(G.caixa, mat(0x5a4632), n);
+  for (let i = 0; i < n; i++) {
+    const q = noLado(el, el.s0 + 0.35 + i * 0.7, T.d);
+    imD.setMatrixAt(i, _m4Am.compose(_pAm.set(q.x, q.y + 0.2, q.z), _qAm.setFromEuler(_eAm.set(0, -q.ang, 0)), _sAm.set(2.5, 0.14, 0.24)));
+  }
+  imD.castShadow = false; imD.receiveShadow = true; imD.computeBoundingSphere(); o.g.add(imD);
+  // o trem: locomotiva, tênder e dois vagões (escondidos até o corredor chegar)
+  const fab = { locomotiva: AMM.locomotiva, tender: AMM.tender, vagao: AMM.vagaoDeMadeira };
+  const carros = T.carros.map(([tipo]) => { const m = fab[tipo](); m.visible = false; o.g.add(m); return { tipo, obj: m }; });
+  return { ...o, el, carros, ativo: false, feito: false, sCab: 0, v: 0, apito: 0, tFum: 0 };
+}
+function posicionarTrem(T) {
+  const el = T.el;
+  AM.carrosDoTrem(T.sCab).forEach((c, i) => {
+    const q = noLado(el, c.s, AM.TREM.d), o = T.carros[i].obj;
+    o.position.set(q.x, q.y + 0.41, q.z); o.rotation.y = -q.ang - Math.PI / 2; o.visible = true;
+  });
+}
+
+// a cada quadro: o que está perto aparece, panos balançam, fumaça, patos, garças e o trem
+function passoAmericana(dt, vC) {
+  const s = estado;
+  for (const x of [americana.fab, americana.lago, americana.trem]) if (x) x.g.visible = Math.hypot(x.c[0] - s.x, x.c[1] - s.z) < x.raioVer;
+  const F = americana.fab;
+  if (F?.g.visible) {
+    F.panos.balancar(s.t, Math.min(1, (s.clima?.vento ?? 2) / 6));
+    F.tFum += dt;
+    if (poeira && F.tFum > 0.4) { F.tFum = 0; poeira.emitir(F.topo.x, F.topo.y, F.topo.z, 'chamine'); }
+    const ds = F.el.s - s.s;
+    if (!F.apitou && ds > 0 && ds < AM.FABRICA.apito) { F.apitou = true; som.apitoFabrica(); aviso('🧵 Antiga tecelagem: Americana, a Princesa Tecelã', 'km', 2200); }
+    if (ds > AM.FABRICA.apito + 100) F.apitou = false;
+  }
+  const L = americana.lago;
+  if (L?.g.visible) {
+    animarLago(L, s.t, dt);
+    const ds = L.el.s - s.s;
+    if (!L.avisou && ds > 0 && ds < 120) { L.avisou = true; aviso(L.el.extra.placa === 'JARDIM BOTÂNICO' ? '🦆 Lago do Jardim Botânico' : '🦆 Patos e garças no lago', 'km', 1800); }
+    if (!L.grasnou && Math.abs(ds) < 25) { L.grasnou = true; som.quack(); }
+    if (ds > 220) L.avisou = L.grasnou = false;
+  }
+  const T = americana.trem;
+  if (!T) return;
+  if (!T.ativo && !T.feito && AM.disparaTrem(s.s, T.el)) {
+    Object.assign(T, { ativo: true, v: AM.velTrem(Math.max(vC, 1)), sCab: AM.cabecaAoSurgir(s.s, T.el), apito: 0 });
+  }
+  if (T.feito && s.s < T.el.sA - 100) T.feito = false; // recomeçou a prova
+  if (!T.ativo) return;
+  T.sCab -= T.v * dt;
+  posicionarTrem(T);
+  const dist = T.sCab - s.s;
+  if (T.apito === 0 && dist < AM.TREM.apitoLonge) { T.apito = 1; som.apitoTrem(0.45); aviso('🚂 Olha a maria-fumaça!', 'km', 2000); }
+  if (T.apito === 1 && dist < AM.TREM.apitoPerto) { T.apito = 2; som.apitoTrem(1); }
+  som.tremVapor(Math.max(0, 1 - Math.abs(dist + 10) / 260), T.v / 14);
+  T.tFum += dt;
+  if (poeira && T.tFum > 0.07) {
+    T.tFum = 0;
+    const loco = T.carros[0].obj; loco.updateMatrixWorld(); loco.localToWorld(_vAm.set(3.9, 4.35, 0));
+    const [fx, fz] = frente(emEst(T.sCab).ang);
+    poeira.emitir(_vAm.x, _vAm.y, _vAm.z, 'vapor', [fx, fz]);
+  }
+  if (AM.tremAcabou(T.sCab, s.s, T.el)) {
+    T.ativo = false; T.feito = true;
+    for (const c of T.carros) c.obj.visible = false;
+    som.tremVapor(0);
+  }
+}
+
 // ─── CENÁRIO REAL (OPENSTREETMAP), NO ESTILO CLARO DO MAPBOX STANDARD ─────────
 
 const CORES_AREA = { bairro: 0xd9d3c6, esporte: 0x8fcf6c, grama: 0xa9dc84, parque: 0x9bd577, mata: 0x67ad50, agua: 0x3f9fd6 };
@@ -3153,6 +3403,7 @@ function plantarArvores() {
       const perto = pista.pertoDe(x, z, 200);
       if (perto.dist < 13 || perto.dist > 170) continue;
       if (areasSemArvore.some(([ax, az, r]) => (x - ax) ** 2 + (z - az) ** 2 < r * r)) continue;
+      if (prova?.americana && AM.ocupado(pista, americana.faixas, x, z, 3)) continue; // fábrica, lago e trilho
       if (perto.dist < 45 && vistasLivres.length) { const q = pista.em(perto.s), [rx, rz] = direita(q.ang); if (naVistaLivre(perto.s, Math.sign((x - q.x) * rx + (z - q.z) * rz))) continue; }
       const aqui = areaEm(osm, x, z);
       if ((aqui && (aqui.tipo === 'agua' || aqui.tipo === 'esporte')) || naAgua(x, z)) continue;
@@ -3162,7 +3413,8 @@ function plantarArvores() {
   }
   for (const [x, z] of osm.arvores) {
     const perto = pista.pertoDe(x, z);
-    if (perto.dist > 12 && !naAgua(x, z) && !areasSemArvore.some(([ax, az, r]) => (x - ax) ** 2 + (z - az) ** 2 < r * r)) pontos.push([x, perto.y, z]);
+    if (perto.dist > 12 && !naAgua(x, z) && !areasSemArvore.some(([ax, az, r]) => (x - ax) ** 2 + (z - az) ** 2 < r * r)
+      && !(prova?.americana && AM.ocupado(pista, americana.faixas, x, z, 3))) pontos.push([x, perto.y, z]);
   }
   // fazenda: matas de eucalipto e mangueiras no pasto; no resto, as árvores de sempre
   const variantes = [0, 1, 2].map((k) => {
@@ -3215,6 +3467,7 @@ function colocarPedalinhos() {
 }
 
 function construirOSM() {
+  limparAmericana(); // texturas e estado das surpresas de Americana (a geometria sai com o grupo)
   descartarGrupo(grupoOSM);
   scene.remove(grupoOSM);
   grupoOSM = new THREE.Group();
@@ -3239,9 +3492,12 @@ function construirOSM() {
   // igrejas, escolas e comércios do mapa ganham fachada própria no lugar do prédio genérico
   const fechado = prova?.parque || prova?.autodromo || prova?.terra; // no parque, no autódromo e na fazenda não há prédio nem fachada
   const locais = fechado ? [] : colocarLocais();
-  const predios = fechado ? null : malhaDePredios(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))));
+  // Corrida de Americana: o prédio do mapa que cai em cima da fábrica, do lago ou do trilho não é desenhado
+  const predios = fechado ? null : malhaDePredios(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
+    && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))));
   colocarMarcos();
   marcosDaFazenda(); // ponte no córrego e asfalto da rodovia (só na prova na terra)
+  montarAmericana(); // fábrica de tecidos, lago com patos e garças e o trilho da maria-fumaça (só em Americana)
   // a torre do mirante fica na beira do caminho: nenhuma árvore nasce em cima dela
   const mir = prova?.parque && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mirante;
   if (mir) { const { x, z } = posMirante(mir); areasSemArvore.push([x, z, 14]); }
@@ -3668,6 +3924,7 @@ function colocarLocais() {
     const perto = pista.pertoDe(l.x, l.z, 200);
     if (perto.dist > 130 || perto.dist < 16) continue;
     if (areaEm(osm, l.x, l.z)?.tipo === 'agua') continue;
+    if (prova?.americana && AM.ocupado(pista, americana.faixas, l.x, l.z, 8)) continue; // fábrica, lago e trilho no lugar
     const g = fachada(l.tipo, i);
     g.position.set(l.x, perto.y - 0.05, l.z);
     virarParaPercurso(g, l.x, l.z);
@@ -4173,6 +4430,7 @@ function* passosDoPercurso(escolha) {
       autodromo: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.autodromo,
       terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
       retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
+      americana: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.americana,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
       ruasOSM: ruas && Math.abs(ruas.pistaTotal - pista.total) < 0.5 ? ruas : null };
   } else {
@@ -4204,10 +4462,11 @@ function* passosDoPercurso(escolha) {
     { const sa = pista.total * 0.5, du = duplaEm(duplas, sa); ambulancia(sa, du ? -du.lado : (Math.random() < 0.5 ? -1 : 1)); }
     for (const p of postosDaProva(prova.rotulo)) postoHidratacao(p.s, p.lado);
     prepararFazenda(); // prova na terra: elementos da fazenda (depois dos postos, que tiram os que caem perto deles)
+    prepararAmericana(); // Corrida de Americana: onde ficam as três surpresas (desenhadas com o mapa, em construirOSM)
     desenharMapaBase();
     osmPronto = carregarOSM(escolha.distancia, pista);
   }
-  if (!prova) prepararFazenda(); // limpa a da prova anterior
+  if (!prova) { prepararFazenda(); prepararAmericana(); } // limpa a da prova anterior
   $('#mapa').hidden = !prova;
 }
 function prepararPercurso(escolha) { for (const _ of passosDoPercurso(escolha)) { /* tudo de uma vez */ } }
@@ -5618,6 +5877,7 @@ function passo(dt) {
   const c = { s: s.s, d: s.d, y: s.y, altura: s.agachado > 0 ? R.ALTURA_AGACHADO : R.ALTURA_EM_PE };
   const vCorredor = s.v * escalaTempo();
   if (prova?.terra) passoFazenda(dt);
+  if (prova?.americana) passoAmericana(dt, vCorredor);
   for (const e of entidades) {
     if (e.vs) e.s += e.vs * dt;
     if (e.passo) e.passo(dt, vCorredor); // fazenda: trator, vaca, quero-quero, galinhas e cavaleiros
