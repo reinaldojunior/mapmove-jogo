@@ -1382,20 +1382,30 @@ const matTrilha = new THREE.MeshStandardMaterial({ map: texTrilha, roughness: 0.
 // prova na terra (estrada de fazenda): terra vermelha do interior, sulcos de pneu, pedrinhas e capim entrando pelas beiradas
 const texTerra = textura(512, 512, (g, w, h) => {
   const px = (x) => ((x + 4) / 8) * w;
+  // a faixa de terra tem ~5,6 m (estrada de fazenda); de 2,8 m até a borda da fita é capim (a área de correr não muda)
+  const T = 2.8;
   g.fillStyle = '#a9693f'; g.fillRect(0, 0, w, h);
   const mancha = (x, y, r, cor) => { for (const dy of [-h, 0, h]) { const gr = g.createRadialGradient(x, y + dy, 0, x, y + dy, r); gr.addColorStop(0, cor); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y + dy - r, 2 * r, 2 * r); } };
-  for (let i = 0; i < 22; i++) mancha(Math.random() * w, Math.random() * h, 30 + Math.random() * 90, Math.random() < 0.5 ? 'rgba(118,66,36,0.28)' : 'rgba(200,146,98,0.3)');
-  for (const x of [-2.3, -1.0, 1.0, 2.3]) { // sulcos dos pneus
-    const gr = g.createLinearGradient(px(x) - 16, 0, px(x) + 16, 0);
-    gr.addColorStop(0, 'rgba(92,50,28,0)'); gr.addColorStop(0.5, 'rgba(92,50,28,0.32)'); gr.addColorStop(1, 'rgba(92,50,28,0)');
-    g.fillStyle = gr; g.fillRect(px(x) - 16, 0, 32, h);
+  for (let i = 0; i < 22; i++) mancha(px(-T) + Math.random() * (px(T) - px(-T)), Math.random() * h, 25 + Math.random() * 60, Math.random() < 0.5 ? 'rgba(118,66,36,0.28)' : 'rgba(200,146,98,0.3)');
+  for (const x of [-0.85, 0.85]) { // os dois sulcos das rodas
+    const gr = g.createLinearGradient(px(x) - 20, 0, px(x) + 20, 0);
+    gr.addColorStop(0, 'rgba(92,50,28,0)'); gr.addColorStop(0.5, 'rgba(92,50,28,0.38)'); gr.addColorStop(1, 'rgba(92,50,28,0)');
+    g.fillStyle = gr; g.fillRect(px(x) - 20, 0, 40, h);
   }
-  for (let i = 0; i < 5000; i++) { g.fillStyle = Math.random() < 0.55 ? 'rgba(84,46,24,0.5)' : 'rgba(226,186,146,0.55)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-  for (let i = 0; i < 2600; i++) { // capim entrando pelas beiradas
-    const lado = Math.random() < 0.5 ? -1 : 1, d = 4 - Math.pow(Math.random(), 2.2) * 1.5;
-    g.fillStyle = Math.random() < 0.5 ? '#6f9a3c' : Math.random() < 0.6 ? '#8fae4a' : '#b9b25c';
-    g.fillRect(px(lado * d) - 1, Math.random() * h, 2, 3 + Math.random() * 6);
+  for (let i = 0; i < 4500; i++) { g.fillStyle = Math.random() < 0.55 ? 'rgba(84,46,24,0.5)' : 'rgba(226,186,146,0.55)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  // capim das beiradas: base verde-seca e transição irregular para a terra
+  for (const lado of [-1, 1]) {
+    const x0 = lado < 0 ? 0 : px(T), x1 = lado < 0 ? px(-T) : w;
+    g.fillStyle = '#8aa64a'; g.fillRect(x0, 0, x1 - x0, h);
   }
+  for (let i = 0; i < 9000; i++) {
+    const lado = Math.random() < 0.5 ? -1 : 1, d = T - 0.45 + Math.random() * (4 - T + 0.45);
+    const dentro = d < T; if (dentro && Math.random() > (d - (T - 0.45)) / 0.45) continue; // tufos esparsos entrando na terra
+    const v = Math.random();
+    g.fillStyle = v < 0.35 ? '#6e9238' : v < 0.7 ? '#9cb555' : v < 0.9 ? '#c2b968' : '#5f8233';
+    g.fillRect(px(lado * d) - 1, Math.random() * h, 1.5 + Math.random(), 3 + Math.random() * 5);
+  }
+  for (let i = 0; i < 500; i++) { g.fillStyle = Math.random() < 0.5 ? '#7d9d42' : '#9cb555'; g.fillRect(px(aleat(-0.25, 0.25)), Math.random() * h, 1.5, 2 + Math.random() * 4); } // capim ralo no meio
 });
 const matTerra = new THREE.MeshStandardMaterial({ map: texTerra, roughness: 1, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
 // beira da estrada de terra: capim mais alto e seco, com terra aparecendo
