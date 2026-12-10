@@ -80,3 +80,35 @@ plano B, sem erro no console.
 - `npm test`: 342 testes (332 de antes + 10 novos: 1 em `regras.test.js`, 9 em `fazenda.test.js`).
 - Robô (`rob-fz.mjs`, passo fixo de 1/60 s, pace 4:00/km, desvia de obstáculo e pula galinha): ver o relatório final
   da etapa no ESTADO.md.
+
+## Revisão (10/12/2026)
+
+Folha de contato: [revisao.png](revisao.png). Commits da revisão: ver `git log` depois de 33071fe.
+
+**O que foi conferido e está certo**: tudo novo atrás de `prova.terra` (diff desde o `main`); a `curvasGuiadas()` só
+liga para `prova.terra` (fica, confirmado pelo dono); nada na altura da cabeça (arco a 4,6–5,9 m como o pórtico,
+cabos a ≥ 18 m, placas e estacas em d = 9, cavaleiros a 11–16 m, fora da cerca); bichos, cavaleiros e bandeira sem
+logo. Troca de prova na mesma sessão (Rústica → Meia de Indaiatuba, comparada com a Meia aberta do zero): nenhum
+objeto da fazenda visível, poeira escondida, batedor escondido, moto e carro líder de volta, travessas normais,
+asfalto e árvores normais; a única diferença na cena era o `InstancedMesh` dos cones (criado na primeira vez que
+sai um cone, em qualquer prova). Sons em loop param no `pararLoops` (chegada, sair, recomeçar).
+
+**Problemas achados e corrigidos**
+
+| Gravidade | Problema | Correção |
+|---|---|---|
+| alta (visual) | Cavaleiro de blocos: o tronco ia até a altura da cabeça e a escondia; o chapéu (aba de 1,04 m) parecia flutuar; as faixas refletivas do batedor (raio 0,42 m num tronco de 0,2 m) pareciam discos | tronco até os ombros, pescoço, cabeça inteira acima dele, aba de 0,52 m e copa encostada na cabeça; faixas rentes ao colete; ombros e osso do braço ajustados |
+| média | Batedor andava colado na vaca (d = 1,2 fixo, a 0,45 m dela) e atravessava a poça | `FZ.dDoBatedor`: passa no d livre (1,2 m de folga) de vaca, bezerro, poça e trator parado, a 1,5 m/s de lado; o pelotão desvia do d atual dele, dos dois lados (antes só checava a direita). Teste novo |
+| média | Cabeça da vaca quadrada; barbela era uma placa reta | testa, cara e focinho arredondados; barbela elipsoide |
+| média (desempenho) | `tabuaComTexto` com 6 materiais: cada face era um desenho (placa da Rota 13 desenhos, cada estaca de km 7, arco 7); o pior trecho do 10K dava **+25** | um material nas 6 faces; os dois lados do carreador numa malha só. Pior trecho do 10K agora **+14** desenhos (+14,2 mil triângulos); s ≈ 300 (torres e cabos): +8 e +20 mil |
+| média | Quero-quero 0,6 m atrás do pé ficava embaixo do aviso "Corre!" no pé da tela | corre ao lado do pé, 0,9 m à frente e 1 m para o lado do ninho |
+| baixa | Respingos de barro (0,12–0,22 m, marrom quase da cor da estrada, borda macia) quase não apareciam | 0,2–0,32 m, mais escuros, borda dura, sobem mais; 16 por pisada (6 freando). Espelho d'água da poça menos cinza e com 14 lados |
+| baixa | Geometria e textura próprias não eram descartadas (galinhas, ninho, arco, estacas; carreadores montados duas vezes por prova) | `descartar` na entidade (chamado ao sair da lista e no `limparEntidades`) e descarte dos carreadores de terra no `definirTravessas` |
+
+**Resultados**: `npm test` 343 passando (era 342; +1 do batedor); `npm run build` ok. Robô a 4:00/km: 6K e 10K até
+a chegada com **0 penalidade** (10K rodado 4 vezes; tropeços só em cachorro, cone e ciclista sorteados, e uma vez no
+trator, que o robô não prevê sempre). Console sem erro. iPhone 13 (6K) e Pixel 7 (10K) emulados: largada sem erro.
+
+**Para o dono decidir**: modelos do Meshy do cavalo e da vaca (o plano B fica até lá); a cabeça do cavalo de blocos
+ainda é uma caixa (não foi pedido mexer); na qualidade baixa a poeira tem só 48 partículas e a poeira do batedor e
+dos NPCs recicla os respingos em ~0,5 s.
