@@ -1469,6 +1469,10 @@ function getImCone() {
   if (!imCone) {
     imCone = new THREE.InstancedMesh(GEO_CONE_IM, matVertice, MAX_IM_CONES);
     imCone.castShadow = true;
+    // sem isto os cones somem longe da largada (mas a colisão continua): o three calcula a esfera de recorte da
+    // instância uma vez só, no primeiro quadro, quando todos os cones ainda têm escala zero perto da origem, e depois
+    // descarta a malha inteira sempre que a origem sai da tela
+    imCone.frustumCulled = false;
     for (let i = 0; i < MAX_IM_CONES; i++) imCone.setMatrixAt(i, M4_ESCALA0);
     imCone.instanceMatrix.needsUpdate = true;
     scene.add(imCone);
