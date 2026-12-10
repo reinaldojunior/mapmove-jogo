@@ -61,8 +61,19 @@ plano B, sem erro no console.
 11. **Galinhas**: o bando inteiro é um grupo `decor` que desenha as 8 aves (3 `InstancedMesh`); cada ave é uma
     entidade sem objeto (`tipo: 'galinha'`) só para a colisão. Ao espalhar, elas usam campos próprios (`fs`, `fd`) e
     não `vs`, que o laço geral de entidades já usa para mover carros.
-12. **Não feito (opcional ou só visual)**: relincho (sem arquivo, o DESIGN manda não sintetizar), "toc" de NPC na
-    ponte, desvio visual de NPC perto de galinha, charrete do cronômetro.
+12. **Orçamento (seção 12)**. Medido no jogo com `__dbg.orcamento()` (desenha com e sem os objetos da fazenda),
+    qualidade alta: pior trecho do 10K (vaca + trator + batedor + carreadores, s ≈ 2140) **+24 desenhos** e
+    +12,8 mil triângulos; mais triângulos em s ≈ 300 (torres + cabos + cavaleiros): +8 desenhos, +28,8 mil.
+    Qualidade baixa: +5 a +14 desenhos. Para caber nos 25: as duas rodas de cada eixo do trator são uma malha só
+    (giram juntas), rodas, porteira, placa, pedras e taboas não fazem sombra, carreador a mais de 300 m some, e a
+    sombra de contato dos bichos só aparece quando não há sombra de verdade (qualidade baixa).
+13. **Extras feitos**: O8 (asfalto da rodovia, item 4), O1 (arco de eucalipto com a tábua `LARGADA · CHEGADA` e
+    estacas de km em `d = +9`), O3 (placa da Rota dos Cavaleiros e do antigo ramal, com dormentes e trilho) e O4
+    (6 torres treliçadas de 32 m em `InstancedMesh` e cabos em `LineSegments`). Nos cabos a flecha ficou em 2,5 m
+    e não 4 m: com 4 m o condutor mais baixo (21 m) descia a 17 m no meio do vão, abaixo dos 18 m pedidos. A placa
+    usa a primeira passagem do percurso perto do guidepost (a ida).
+14. **Não feito (opcional ou só visual)**: relincho (sem arquivo, o DESIGN manda não sintetizar), "toc" de NPC na
+    ponte, desvio visual de NPC perto de galinha, charrete do cronômetro, O2, O5, O6, O7 e O9.
 
 ## Testes
 

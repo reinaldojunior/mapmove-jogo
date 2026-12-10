@@ -2280,6 +2280,8 @@ async function carregarTravessas(distancia, pistaAlvo) {
 const superficie = (s, d) => FZ.superficieEm(s, d, fazenda);
 const levantaPoeira = (s, d) => !!poeira && !!prova?.terra && !(estado.clima?.chuva > 0) && superficie(s, d) === 'terra';
 const _vFz = new THREE.Vector3();
+// sombra de contato só sem a sombra de verdade (qualidade baixa): com as duas, era um desenho a mais por bicho
+const sombraFz = (x, z) => { const m = sombraContato(x, z); m.visible = !sol.castShadow; return m; };
 
 // modelos do Meshy (public/modelos/cavalo.glb e vaca.glb), se existirem; sem eles, os bonecos de blocos (plano B)
 async function existeModelo(url) {
@@ -2382,6 +2384,7 @@ function cruzamentoDeTerra(t, sPista) {
       const pt = achatar(FM.porteira(lado * 1.75));
       pt.position.set(p.x + rx * lado * 8.4 + fx * 1.9, p.y, p.z + rz * lado * 8.4 + fz * 1.9);
       pt.rotation.y = -p.ang;
+      pt.traverse((o) => { o.castShadow = false; }); // porteira fina: sem sombra (economiza desenho)
       pt.userData.fazenda = true; t.objs.push(pt);
     }
   }
@@ -2393,18 +2396,24 @@ const _escape = new THREE.Vector3(0.9, 2.66, -0.25);
 function trator(s, lado) {
   if (!GEO_TRATOR.corpo) {
     GEO_TRATOR.corpo = achatar(FM.corpoTrator(PELES[2])).children[0].geometry;
-    for (const [k, r] of Object.entries(FM.RODAS_TRATOR)) GEO_TRATOR.rodas[k] = achatar(FM.rodaTrator(r.raio, r.larg)).children[0].geometry;
+    // as duas rodas de cada eixo numa malha só (giram juntas em volta do eixo): 2 desenhos em vez de 4
+    for (const [k, r] of Object.entries(FM.RODAS_TRATOR)) {
+      const par = new THREE.Group();
+      for (const z of [-1, 1]) { const roda = FM.rodaTrator(r.raio, r.larg); roda.position.z = z * r.z; par.add(roda); }
+      GEO_TRATOR.rodas[k] = achatar(par).children[0].geometry;
+    }
   }
   const g = new THREE.Group(), rodasT = [];
-  g.add(new THREE.Mesh(GEO_TRATOR.corpo, matVertice), sombraContato(3.9, 2.1));
-  for (const [k, r] of Object.entries(FM.RODAS_TRATOR)) for (const z of [-1, 1]) {
-    const m = new THREE.Mesh(GEO_TRATOR.rodas[k], matVertice); m.position.set(r.x, r.raio, z * r.z); g.add(m); rodasT.push({ m, raio: r.raio });
+  g.add(new THREE.Mesh(GEO_TRATOR.corpo, matVertice), sombraFz(3.9, 2.1));
+  for (const [k, r] of Object.entries(FM.RODAS_TRATOR)) {
+    const m = new THREE.Mesh(GEO_TRATOR.rodas[k], matVertice); m.position.set(r.x, r.raio, 0); g.add(m); rodasT.push({ m, raio: r.raio });
   }
   return addEntidade({
     tipo: 'trator', motivo: 'Bateu no trator', obj: g, s, d: lado * FZ.TRATOR.d0, rot: lado > 0 ? Math.PI : 0, lado,
     larg: FZ.TRATOR.larg, prof: FZ.TRATOR.prof, h: FZ.TRATOR.h, rodasT, desvio: { antes: 30, meia: 2.3 }, tFum: 0, tPo: 0,
     passo(dt, vM) {
       const s = estado;
+      if (this.rodasT[0].m.castShadow) for (const r of this.rodasT) r.m.castShadow = false; // rodas sem sombra (2 desenhos a menos)
       if (!this.andando && this.s > s.s && FZ.tempoAte(this.s, s.s, vM) <= FZ.TRATOR.arranca) {
         this.andando = true; this.tAnda = 0;
         aviso(`🚜 Trator cruzando pela ${this.lado < 0 ? 'esquerda' : 'direita'}!`, 'alerta', 1800);
@@ -2440,7 +2449,7 @@ function vaca(s, lado, { bezerro = false } = {}) {
       if (vacaGLB) { if (!matsBezerroGLB.has(tinta)) { const m = vacaGLB.material.clone(); m.color.multiply(new THREE.Color(tinta)); matsBezerroGLB.set(tinta, m); } malha.material = matsBezerroGLB.get(tinta); }
       else malha.material = FM.matBicho(tinta);
     }
-    g.add(malha, sombraContato(FM.VACA.comp, 1.0)); g.scale.setScalar(esc);
+    g.add(malha, sombraFz(FM.VACA.comp, 1.0)); g.scale.setScalar(esc);
     return { g, malha, cab: malha.skeleton.getBoneByName('cabeca'), rabo: malha.skeleton.getBoneByName('rabo'), fase: Math.random() * 6 };
   };
   // pastando: 4 s de cabeça baixa (mastigando) e 2 s erguida; o rabo espanta mosca; depois que o corredor passa, olha para ele
@@ -2511,7 +2520,7 @@ function respingar(x, y, z, n, tras = null) { if (poeira) poeira.emitir(x, y, z,
 // ─── quero-quero bravo (corre no chão atrás do corredor) ───
 function queroQuero(s, lado) {
   addEntidade({ tipo: 'decor', obj: achatar(FM.ninhoQQ()), s, d: lado * FZ.QUERO.dNinho });
-  const malha = clonarComOssos(FM.queroQueroModelo()), g = new THREE.Group(); g.add(malha, sombraContato(0.4, 0.22));
+  const malha = clonarComOssos(FM.queroQueroModelo()), g = new THREE.Group(); g.add(malha, sombraFz(0.4, 0.22));
   const b = (n) => malha.skeleton.getBoneByName(n);
   return addEntidade({
     tipo: 'decor', ave: true, obj: g, s, d: lado * FZ.QUERO.dEspera, rot: lado > 0 ? Math.PI : 0, lado, sNinho: s, malha,
@@ -2660,7 +2669,7 @@ function grupoDeCavaleiros(s0, lado) {
     }
     const c = novoCavaleiro({ pelagem: PELAGENS_TRILHA[Math.floor(sorteio(s0, 20 + k) * 4)], manta: FM.MANTAS[Math.floor(sorteio(s0, 30 + k) * 3)],
       tipo: sorteio(s0, 40 + k) < 0.35 ? 'amazona' : 'xadrez', pele: PELES[Math.floor(sorteio(s0, 50 + k) * PELES.length)] });
-    c.obj.add(sombraContato(3.0, 1.0));
+    c.obj.add(sombraFz(3.0, 1.0));
     c.obj.position.set(d, 0, -ds);
     c.obj.rotation.y = (lado < 0 ? 0 : Math.PI) + (sorteio(s0, 60 + k) - 0.5) * 0.87; // virado para a pista (±25°)
     c.fase = sorteio(s0, 70 + k) * 10; c.d = d; c.proxAceno = 1 + sorteio(s0, 80 + k) * 2; c.aceno = 0;
@@ -2697,7 +2706,7 @@ function desenharBatedor(dt) {
   if (!ativo) { if (B.c) B.c.obj.visible = false; B.s = null; if (prova?.terra) som.cascos(0); return; }
   if (!B.c) {
     B.c = novoCavaleiro({ pelagem: 'alazao', manta: FM.MANTAS[0], tipo: 'batedor', pele: PELES[1] });
-    B.c.obj.add(sombraContato(3.0, 1.0)); B.c.obj.userData.fazenda = true; scene.add(B.c.obj);
+    B.c.sombra = sombraFz(3.0, 1.0); B.c.obj.add(B.c.sombra); B.c.obj.userData.fazenda = true; scene.add(B.c.obj);
   }
   // mesma regra da moto: min(líder + 28, corredor + 38); na contagem, parado a 38 m da linha; nunca anda para trás
   let sc = s.modo === 'contagem' ? 38 : Math.min(PL.lider(pelotao, s.s) + 28, s.s + 38);
@@ -2705,6 +2714,7 @@ function desenharBatedor(dt) {
   const vNova = B.s != null && dt > 0 ? (sc - B.s) / dt : 0;
   B.v += (vNova - B.v) * Math.min(1, dt * 6); B.s = sc;
   const e = emEst(sc), [rx, rz] = direita(e.ang), o = B.c.obj;
+  if (B.c.sombra) B.c.sombra.visible = !sol.castShadow;
   o.position.set(e.x + rx * BATEDOR_D, e.y, e.z + rz * BATEDOR_D); o.rotation.y = -e.ang + Math.PI / 2;
   o.visible = sc > s.s - 15 && sc < s.s + 220;
   const corre = B.v >= 1, ritmo = Math.max(0.6, Math.min(1.5, B.v / 18)), t = relogio.elapsedTime;
@@ -2747,6 +2757,8 @@ function marcosDaFazenda() {
   }
   const pe = fazenda.els.find((e) => e.tipo === 'ponte');
   if (pe) construirPonte(pe.s);
+  const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG)?.fazenda;
+  if (cfg) { placaDaRota(cfg); torresDaLinha(cfg); }
 }
 function construirPonte(s0) {
   const madeira = new THREE.Group(), piso = new THREE.Group(), agua = new THREE.Group();
@@ -2785,7 +2797,7 @@ function construirPonte(s0) {
     imT.setMatrixAt(i, m4.compose(ps.set(q2.x + r2x * d2, q2.y, q2.z + r2z * d2), qt, sc.set(1, 0.9 + sorteio(k, 3) * 0.3, 1)));
     i++;
   }
-  for (const im of [imP, imT]) { im.castShadow = true; im.computeBoundingSphere(); im.userData.fazenda = true; grupoOSM.add(im); }
+  for (const im of [imP, imT]) { im.castShadow = false; im.computeBoundingSphere(); im.userData.fazenda = true; grupoOSM.add(im); }
   // sem eucalipto nem árvore do mapa em cima da ponte (raio de 14 m)
   const q0 = pista.em(s0);
   areasSemArvore.push([q0.x, q0.z, 14]);
@@ -2798,6 +2810,106 @@ function guardaCorpo() {
   s.d = Math.sign(s.d) * FZ.PONTE.guarda; s.x = e.x + rx * s.d; s.z = e.z + rz * s.d;
   s.ang += difAngulo(e.ang, s.ang) * 0.5;
   if (s.t - (s.guardaT ?? -9) > 2) { s.guardaT = s.t; s.v *= 0.9; aviso('🪵 Guarda-corpo!', '', 1000); }
+}
+
+// ─── extras da fazenda (DESIGN.md seção 15): arco rústico, estacas de km, placa da Rota dos Cavaleiros, torres ───
+const matTronco = mat(0x8b6a47), matTabua = mat(0xa8774a);
+function tabuaComTexto(w, h, texto, { fundo = '#a8774a', cor = '#3b2414', tam = 50, borda = matTabua } = {}) {
+  const mt = new THREE.MeshStandardMaterial({ map: texTexto(texto, { w: 512, h: Math.round(512 * h / w), fundo, cor, tam }), roughness: 0.9 });
+  return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), [borda, borda, borda, borda, mt, mt]);
+}
+// O1: dois mourões de eucalipto (5,9 m), trave de tronco a 5,7 m e tábua pendurada entre 4,6 e 5,4 m
+function arcoRustico(s, texto) {
+  const g = new THREE.Group();
+  for (const lado of [-1, 1]) { const p = malha(G.cilindro, matTronco, lado * 4.6, 2.95, 0); p.scale.set(0.18, 5.9, 0.18); g.add(p); }
+  const trave = malha(G.cilindro, matTronco, 0, 5.7, 0); trave.scale.set(0.16, 10, 0.16); trave.rotation.z = Math.PI / 2; g.add(trave);
+  for (const x of [-1.7, 1.7]) { const c = malha(G.caixa, mat(0x6b5a3a), x, 5.47, 0); c.scale.set(0.03, 0.3, 0.03); g.add(c); }
+  const tabua = tabuaComTexto(4.0, 0.8, texto, { tam: 46 }); tabua.position.y = 5.0; g.add(tabua);
+  return addEntidade({ tipo: 'decor', fixo: true, obj: achatar(g), s, d: 0 });
+}
+// estaca de km na beira direita (d = +9), tábua 0,7 × 0,5 m
+function estacaKm(s, texto) {
+  const g = new THREE.Group();
+  const p = malha(G.caixa, mat(0x6b4426), 0, 0.7, 0); p.scale.set(0.12, 1.4, 0.12); g.add(p);
+  const tabua = tabuaComTexto(0.7, 0.5, texto, { tam: 150 }); tabua.position.set(0, 1.2, 0.08); g.add(tabua);
+  return addEntidade({ tipo: 'decor', fixo: true, obj: achatar(g), s, d: 9 });
+}
+// O3: poste com duas tábuas-seta no guidepost do OSM (trazido para d = +9) e dormentes velhos com um trilho
+function placaDaRota(cfg) {
+  const [la, lo] = cfg.placaRota || [];
+  if (la == null) return;
+  const qs = pista.passagensPerto(la, lo, 30);
+  if (!qs.length) return;
+  const q = qs.reduce((a, b) => (b.s < a.s ? b : a)), p = emEst(q.s), [rx, rz] = direita(p.ang);
+  const g = new THREE.Group();
+  const poste = malha(G.caixa, mat(0x6b4426), 0, 1.1, 0); poste.scale.set(0.14, 2.2, 0.14); g.add(poste);
+  for (const [y, texto, fundo, cor, x] of [[1.95, 'ROTA DOS CAVALEIROS', '#2f6b3a', '#ffffff', 0.55], [1.5, 'ANTIGO RAMAL DE PIRACICABA · E. F. SOROCABANA', '#8a5a32', '#f3e6c8', -0.55]]) {
+    const t = tabuaComTexto(1.5, 0.32, texto, { fundo, cor, tam: texto.length > 20 ? 24 : 44, borda: mat(new THREE.Color(fundo).getHex()) });
+    t.position.set(x * 0.5, y, 0.1); g.add(t);
+    const ponta = malha(G.cone, mat(new THREE.Color(fundo).getHex()), x * 0.5 + Math.sign(x) * 0.84, y, 0.1); ponta.scale.set(0.16, 0.18, 0.03); ponta.rotation.z = -Math.sign(x) * Math.PI / 2; g.add(ponta);
+  }
+  for (let k = 0; k < 6; k++) { const d = malha(G.caixa, mat(0x5a4632), 2 + (k % 3) * 0.24, 0.075 + Math.floor(k / 3) * 0.15, -1.6); d.scale.set(0.2, 0.15, 2.0); g.add(d); }
+  const trilho = malha(G.caixa, mat(0x7a4a2a), 2.4, 0.05, 0.6); trilho.scale.set(0.08, 0.1, 3); trilho.rotation.y = 0.5; g.add(trilho);
+  const o = achatar(g);
+  o.position.set(p.x + rx * 9, p.y, p.z + rz * 9); o.rotation.y = -p.ang + Math.PI; // de frente para quem vem
+  o.traverse((m) => { m.castShadow = false; });
+  o.userData.fazenda = true; grupoOSM.add(o);
+  areasSemArvore.push([o.position.x, o.position.z, 3]);
+}
+// O4: torres treliçadas da LT (32 m) nas coordenadas do OSM e cabos em catenária; nada abaixo de 18 m sobre a pista
+let geoTorre = null;
+function torreTrelicada() {
+  const geos = [], barra = (a, b, r = 0.07) => {
+    const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), comp = va.distanceTo(vb);
+    const g = new THREE.BoxGeometry(r, comp, r);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize()));
+    g.translate((va.x + vb.x) / 2, (va.y + vb.y) / 2, (va.z + vb.z) / 2);
+    geos.push(g.toNonIndexed());
+  };
+  const meia = (y) => (y <= 24 ? 3 - (2.2 * y) / 24 : 0.8 - (0.3 * (y - 24)) / 8); // 6 m na base, 1,6 m a 24 m
+  const niveis = [0, 4, 8, 12, 16, 20, 24, 28, 32];
+  const canto = (y, i) => { const m = meia(y), sx = i & 1 ? 1 : -1, sz = i & 2 ? 1 : -1; return [sx * m, y, sz * m]; };
+  for (let k = 0; k < niveis.length - 1; k++) {
+    const y0 = niveis[k], y1 = niveis[k + 1];
+    for (const i of [0, 1, 3, 2]) barra(canto(y0, i), canto(y1, i), 0.14); // montantes
+    for (const [i, j] of [[0, 1], [1, 3], [3, 2], [2, 0]]) { barra(canto(y0, i), canto(y1, j)); barra(canto(y1, i), canto(y1, j)); } // diagonais e anéis
+  }
+  for (const y of [21, 25, 29]) for (const s of [-1, 1]) { barra([s * meia(y), y, -0.5], [s * (meia(y) + 3.5), y, 0], 0.1); barra([s * meia(y), y, 0.5], [s * (meia(y) + 3.5), y, 0], 0.1); }
+  return mergeGeometries(geos);
+}
+function torresDaLinha(cfg) {
+  const pts = (cfg.torres || []).map(([la, lo]) => { const { x, z } = pista.paraLocal(la, lo); return { x, z, y: alturaChao(x, z) }; });
+  if (pts.length < 2) return;
+  geoTorre ||= torreTrelicada();
+  const im = new THREE.InstancedMesh(geoTorre, mat(0xa7adb3), pts.length), m4 = new THREE.Matrix4(), qt = new THREE.Quaternion();
+  const cabos = [];
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    p.giro = Math.atan2(b.x - a.x, b.z - a.z); // braços perpendiculares à linha
+    qt.setFromAxisAngle(_gEixoY, p.giro);
+    im.setMatrixAt(i, m4.compose(new THREE.Vector3(p.x, p.y, p.z), qt, new THREE.Vector3(1, 1, 1)));
+    areasSemArvore.push([p.x, p.z, 6]);
+  });
+  // 6 condutores (3 de cada lado) e o cabo-guarda, flecha de 2,5 m (o mais baixo fica a ≥ 18,5 m)
+  const pontas = [[21, 1], [25, 1], [29, 1], [21, -1], [25, -1], [29, -1], [32, 0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p = pts[i], q = pts[i + 1];
+    for (const [y, lado] of pontas) {
+      const off = (t) => { const g = t.giro, m = lado ? (y <= 24 ? 3 - (2.2 * y) / 24 : 0.8 - (0.3 * (y - 24)) / 8) + 3.5 : 0; return [Math.cos(g) * m * lado, -Math.sin(g) * m * lado]; };
+      const [ax, az] = off(p), [bx, bz] = off(q);
+      let ant = null;
+      for (let k = 0; k <= 16; k++) {
+        const f = k / 16, v = [p.x + ax + (q.x + bx - p.x - ax) * f, p.y + y + (q.y - p.y) * f - 2.5 * 4 * f * (1 - f), p.z + az + (q.z + bz - p.z - az) * f];
+        if (ant) cabos.push(...ant, ...v);
+        ant = v;
+      }
+    }
+  }
+  const gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.Float32BufferAttribute(cabos, 3));
+  const linhas = new THREE.LineSegments(gc, new THREE.LineBasicMaterial({ color: 0x3a3d40 }));
+  im.castShadow = true; im.computeBoundingSphere();
+  im.userData.fazenda = linhas.userData.fazenda = true;
+  grupoOSM.add(im, linhas);
 }
 
 // a cada quadro (dentro de passo): elementos novos, desvio do pelotão, ponte, sons de loop
@@ -2819,6 +2931,7 @@ function passoFazenda(dt) {
     }
   }
   som.trator(volTrator);
+  for (const t of travessas) if (t.terra && t.objs) { const ver = Math.abs(t.s - s.s) < 300; if (t.objs[0].visible !== ver) for (const o of t.objs) o.visible = ver; } // carreador longe: some
   if (fazenda.ponte.length) {
     for (const c of pelotao) if (fazenda.ponte.some(([a, b]) => c.s >= a && c.s <= b)) { c.d = Math.max(-3.4, Math.min(3.4, c.d)); c.alvoD = Math.max(-3.4, Math.min(3.4, c.alvoD)); }
     const p0 = fazenda.ponte[0], dist = Math.abs((p0[0] + p0[1]) / 2 - s.s);
@@ -4045,10 +4158,12 @@ function* passosDoPercurso(escolha) {
   if (prova) {
     // percurso em circuito (chegada no mesmo lugar da largada): um pórtico só, "LARGADA · CHEGADA"
     const ini = emEst(6), fim = emEst(pista.total), mesmoLugar = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-    if (mesmoLugar) portico(6, 'LARGADA · CHEGADA', { cor: '#1fae5b', corTexto: '#ffffff' }).sAlt = [pista.total];
-    else portico(6, 'LARGADA', { cor: '#1fae5b', corTexto: '#ffffff' });
-    for (let km = 1; km * 1000 < pista.total - 150; km++) portico(km * 1000, `${km} KM`);
-    if (!mesmoLugar) portico(pista.total, 'CHEGADA', { cor: '#e63946', corTexto: '#ffffff' });
+    // fazenda: arco de eucalipto com tábua no lugar do pórtico azul e estacas de madeira nos km (nada sobre a pista)
+    const arco = prova.terra ? arcoRustico : portico;
+    if (mesmoLugar) arco(6, 'LARGADA · CHEGADA', { cor: '#1fae5b', corTexto: '#ffffff' }).sAlt = [pista.total];
+    else arco(6, 'LARGADA', { cor: '#1fae5b', corTexto: '#ffffff' });
+    for (let km = 1; km * 1000 < pista.total - 150; km++) (prova.terra ? estacaKm : portico)(km * 1000, `${km} KM`);
+    if (!mesmoLugar) arco(pista.total, 'CHEGADA', { cor: '#e63946', corTexto: '#ffffff' });
     const tapete = tapeteChip(6); if (!mesmoLugar) tapeteChip(pista.total); else if (tapete) tapete.sAlt = [pista.total];
     for (let km = 1; km * 1000 < pista.total - 300; km += 2) fotografo(km * 1000 + 18, Math.random() < 0.5 ? -1 : 1);
     { const sa = pista.total * 0.5, du = duplaEm(duplas, sa); ambulancia(sa, du ? -du.lado : (Math.random() < 0.5 ? -1 : 1)); }
