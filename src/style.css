@@ -955,7 +955,7 @@ kbd {
 .tela.inicio[data-painel="provas"] { padding-left: 16px; padding-right: 16px; }
 .tela.inicio[data-painel="provas"]::before { background: linear-gradient(180deg, rgba(6, 20, 64, 0.35) 0%, rgba(6, 20, 64, 0.15) 30%, rgba(6, 20, 64, 0.55) 70%, rgba(6, 20, 64, 0.9) 100%); }
 .tela.inicio[data-painel="provas"] #btnPainelVoltar { display: none; }
-.inicio .painel.painel-provas { width: min(440px, 100%); min-height: 100%; display: none; grid-template-rows: auto auto auto auto auto auto 1fr auto; gap: 0; align-content: start; text-align: left; }
+.inicio .painel.painel-provas { width: min(440px, 100%); min-height: 100%; display: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto auto 1fr auto; gap: 0; align-content: start; text-align: left; }
 .inicio[data-painel="provas"] .painel.painel-provas { display: grid; }
 .prova-topo { position: relative; display: flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 6px; }
 .prova-voltar { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 12px; }
@@ -964,9 +964,10 @@ kbd {
 .painel-provas h2 { margin: 0; font-family: 'Barlow Condensed', 'Baloo 2', sans-serif; font-style: italic; font-weight: 900; font-size: clamp(26px, 7.7cqw, 30px); letter-spacing: 1px; line-height: 1; text-shadow: 0 3px 0 #0f2a78; }
 
 /* cidades */
-.painel-provas .provas-abas { display: grid; gap: 8px; margin: 14px 0 0; }
-.seg-cidades { display: flex; gap: 4px; height: 46px; padding: 4px; border-radius: 16px; background: rgba(6, 20, 64, 0.6); border: 1.5px solid rgba(255, 255, 255, 0.25); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35); }
-.seg-cidades button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; background: none; color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.28); --pino-miolo: #1e6bff; }
+.painel-provas .provas-abas { display: grid; gap: 8px; margin: 14px 0 0; min-width: 0; }
+/* com quatro ou mais cidades os botões quebram em linhas de dois (em uma fila só, o painel alargava e a tela saía da borda) */
+.seg-cidades { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); grid-auto-rows: 38px; gap: 4px; padding: 4px; border-radius: 16px; background: rgba(6, 20, 64, 0.6); border: 1.5px solid rgba(255, 255, 255, 0.25); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35); }
+.seg-cidades button { min-width: 0; padding: 0 8px; white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 12px; background: none; color: #fff; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; text-shadow: 0 1.5px 0 rgba(0, 0, 0, 0.28); --pino-miolo: #1e6bff; }
 .seg-cidades button svg { width: 16px; height: 16px; color: #fff; }
 .seg-cidades button.ativa { color: #0b1d4a; text-shadow: none; background: linear-gradient(180deg, #ffd54a 0%, #ffbf1f 55%, #f2a400 100%); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), 0 3px 0 #b97a00; --pino-miolo: #ffd21f; }
 .seg-cidades button.ativa svg { color: #0b1d4a; }
@@ -1041,7 +1042,7 @@ kbd {
 @media (max-height: 760px) {
   .prova-topo { margin-top: 0; min-height: 40px; }
   .painel-provas .provas-abas { margin-top: 8px; }
-  .seg-cidades { height: 40px; }
+  .seg-cidades { grid-auto-rows: 32px; }
   .cartao-prova { margin-top: 10px; padding: 8px; }
   .mapa-prova { height: 104px; }
   .painel-provas .cartao-prova h3 { margin-top: 7px; font-size: 22px; }
