@@ -301,12 +301,13 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   `jogo_strava.foto` e o gatilho `jogo_perfis_proteger` respeitando `perfil.fotoFonte`. Antes de aplicar: etapas 1
   e 5 conferidas no banco e o gatilho de produção igual ao da etapa 1. Desfazer:
   `supabase/migrations/20261209_foto_escolhida.desfazer.sql`. Teste local: `supabase/teste/rodar-foto.sh`.
+- Envio das corridas conferido em 10/12/2026: a corrida de 09/12 chegou com a largada no servidor e sem marca.
 - **Pendente:**
   - personagens com sorriso (desenho animado 3D): **adiado pelo dono (09/12/2026)**, sem previsão. Os pedidos ficam
     prontos em `docs/personagens/sorriso-2026-12/` para quando ele quiser retomar.
 - Testado só em emulação (Android, iPhone, navegador sem Web Share); falta conferir em celulares de verdade.
 
-## Vikings Run, dificuldade e melhores tempos (09–10/12/2026)
+## Vikings Run, dificuldade e melhores tempos (09–10/12/2026, publicado)
 
 - **Vikings Run (autódromo) com curvas guiadas**, como o percurso ajustado (`curvasGuiadas()` em `src/main.js`): curva
   automática acima de ~100°, cones e staffs nas curvas, marca no minimapa, sem obstáculo em volta. O traçado do Portal
@@ -322,6 +323,7 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   - Migração `supabase/migrations/20261210_recordes_prova.sql`: coluna `jogo_corridas.prova` (slug) e função
     `jogo_recordes_prova(prova, modo)`. Vale o melhor tempo de cada jogador: corrida concluída, com 90% da distância,
     não invalidada e sem marca grave da etapa 1 (sem largada no servidor ainda vale).
+  - **Aplicada no Supabase de produção em 10/12/2026** (pelo conector), antes de publicar o jogo.
   - As corridas antigas não têm a prova (o 5K existe no Mirim e na Vikings): o ranking começa vazio.
   - Teste local: `supabase/teste/rodar-recordes.sh`. Desfazer: `20261210_recordes_prova.desfazer.sql`.
   - O jogo novo manda `prova`; sem a coluna no banco, reenvia sem ela.
