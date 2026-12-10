@@ -345,6 +345,25 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
 - Selo FINISHER na prova completa, PARCIAL na prova que parou no meio, TREINO no treino livre.
 - Testado em emulação (desktop, iPhone 13 com Web Share, Pixel 7 sem Web Share) e com textos longos.
 
+## Rústica de Indaiatuba (em construção, não publicada)
+
+- Prova `10-corrida-rustica-de-indaiatuba-2027-01-10` (6K e 10K), modo `terra`. Especificação em
+  `docs/percursos/rustica/DESIGN.md`; o que mudou no jogo real em `docs/percursos/rustica/CONSTRUCAO.md`.
+- Feito (passos 1 a 11 do DESIGN): cavaleiro batedor no lugar da moto, cavaleiros na trilha acenando, poeira
+  (corredor, NPCs, cavalo, trator), poças de lama (escorrega ×0,6; freando ×0,92; pulando nada), trator saindo do
+  carreador, vaca Nelore (e bezerro no 10K), quero-quero perseguindo, galinhas-d'angola atravessando, ponte de
+  madeira com guarda-corpo no córrego (10K), passos por superfície e sons sintetizados. Extras: asfalto na rodovia
+  (6K), arco de eucalipto e estacas de km, placa da Rota dos Cavaleiros, torres da linha de transmissão.
+- Tudo atrás de `prova.terra`; nas outras provas nada muda. Na fazenda os retornos fechados viram curva
+  automática (`curvasGuiadas`), senão o 10K dava 2 penalidades a 4:00/km.
+- **Plano B**: cavalo, cavaleiros, vaca, quero-quero, trator e galinhas são de blocos, feitos no código
+  (`src/fazendaModelos.js`). **Faltam os modelos do Meshy** (cavalo e vaca): quando existirem
+  `public/modelos/cavalo.glb` e `vaca.glb`, o jogo usa os dois sozinho (cavaleiro de blocos na sela).
+- Testes: `npm test` 342 (10 novos); robô a 4:00/km nas duas distâncias inteiras sem penalidade e sem tropeço
+  em elemento da fazenda; orçamento medido com `__dbg.orcamento()` (pior trecho +24 desenhos, ≤ 28,8 mil triângulos).
+- Falta para publicar: modelos do Meshy, conferir no celular de verdade (som e desempenho) e a revisão de quem
+  pediu.
+
 ## Próximos passos sugeridos
 
 - **Encaixar o percurso nas ruas reais do OpenStreetMap (map matching, ex.: OSRM ou Valhalla)** em vez de desenhar
