@@ -135,3 +135,20 @@ test('lama: perde 40% correndo, 8% freando, nada no ar; quero-quero persegue 1,8
   assert.equal(F.quero(1.81, 520, 500), false);
   assert.equal(F.quero(1.0, 541, 500), false);
 });
+
+test('batedor passa ao lado da vaca e da poça, sem andar colado nelas', () => {
+  const B = F.BATEDOR;
+  assert.equal(F.dDoBatedor([], 100), B.base);
+  assert.equal(F.dDoBatedor([{ s: 300, d: -1, meia: 1.3 }], 100), B.base); // longe: fica no lugar
+  for (const lado of [-1, 1]) {
+    const vaca = { s: 110, d: lado * 1.0, meia: 1.3 }, poca = { s: 110, d: lado * 0.9, meia: 1.55 };
+    for (const o of [vaca, poca]) {
+      const d = F.dDoBatedor([o], 100);
+      assert.ok(Math.abs(d - o.d) - o.meia > B.margem, `lado ${lado}: d ${d}`);
+      assert.ok(Math.abs(d) <= 3.1, `dentro da estrada: ${d}`);
+    }
+  }
+  // vaca de um lado e bezerro do outro: passa no meio (o mais longe dos dois)
+  const d = F.dDoBatedor([{ s: 110, d: -1, meia: 1.3 }, { s: 111, d: 2.4, meia: 0.25 }], 100);
+  assert.ok(d > 0.3 && d < 2.15, `${d}`);
+});

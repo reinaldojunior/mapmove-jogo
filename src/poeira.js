@@ -9,7 +9,8 @@ export const FONTES = {
   cavalo: { n: 2, vida: 1.0, t0: 0.4, t1: 1.4, a0: 0.45, sobe: 0.6, tras: 1.5, lado: 0.4, tom: 0 },
   trator: { n: 1, vida: 1.2, t0: 0.5, t1: 1.6, a0: 0.4, sobe: 0.4, tras: 0.6, lado: 0.4, tom: 0 },
   fumaca: { n: 1, vida: 1.0, t0: 0.2, t1: 0.7, a0: 0.5, sobe: 1.2, tras: 0.2, lado: 0.2, tom: 2 },
-  respingo: { n: 1, vida: 0.7, t0: 0.12, t1: 0.22, a0: 0.9, sobe: 2.5, tras: 0.8, lado: 1.2, tom: 1, gravidade: -9 }
+  // barro: maior, mais alto e mais escuro que a terra (com 0,12–0,22 m e o marrom da estrada, da câmera não se via)
+  respingo: { n: 1, vida: 0.9, t0: 0.2, t1: 0.32, a0: 1, sobe: 3.2, tras: 0.8, lado: 1.6, tom: 1, gravidade: -9 }
 };
 export const MAX_POR_NIVEL = [160, 96, 48];
 const easeOut = (k) => 1 - (1 - k) * (1 - k);
@@ -39,9 +40,9 @@ export function criarPoeira(max = MAX_POR_NIVEL[0]) {
       varying float vAlfa; varying float vTom;
       void main() {
         float r = length(gl_PointCoord - 0.5);
-        float a = vAlfa * (1.0 - smoothstep(0.25, 0.5, r));
+        float a = vAlfa * (1.0 - smoothstep(vTom > 0.5 && vTom < 1.5 ? 0.4 : 0.25, 0.5, r)); // barro de borda dura; poeira e fumaça macias
         if (a < 0.01) discard;
-        vec3 cor = vTom < 0.5 ? vec3(0.824, 0.655, 0.478) : vTom < 1.5 ? vec3(0.353, 0.227, 0.133) : vec3(0.357);
+        vec3 cor = vTom < 0.5 ? vec3(0.824, 0.655, 0.478) : vTom < 1.5 ? vec3(0.24, 0.14, 0.07) : vec3(0.357);
         gl_FragColor = vec4(cor, a);
       }`,
     transparent: true, depthWrite: false

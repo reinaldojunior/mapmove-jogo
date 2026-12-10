@@ -143,6 +143,19 @@ export function desviarPelotao(pelotao, e, { antes, meia, atras = 0 }, dt, lim =
   }
 }
 
+// cavaleiro batedor: em que d ele passa pelos obstáculos parados na estrada (vaca, bezerro, poça, trator na pista).
+// `obst` = [{ s, d, meia }] (meia = metade da largura no sentido de d). Fica em `base` se der; senão, o primeiro d da
+// lista com `margem` m livres de todos os obstáculos entre `atras` m atrás e `frente` m à frente de `s`; se nenhum
+// tiver, o que fica mais longe deles (vaca de um lado e bezerro do outro: passa no meio)
+export const BATEDOR = { base: 1.2, margem: 1.2, atras: 4, frente: 18, candidatos: [1.2, 2.6, -1.2, -2.6, 3.1, -3.1, 0] };
+export function dDoBatedor(obst, s, { base = BATEDOR.base, margem = BATEDOR.margem, atras = BATEDOR.atras, frente = BATEDOR.frente } = {}) {
+  const perto = obst.filter((o) => o.s > s - atras && o.s < s + frente);
+  if (!perto.length) return base;
+  const folga = (d) => Math.min(...perto.map((o) => Math.abs(d - o.d) - o.meia));
+  const cands = [base, ...BATEDOR.candidatos];
+  return cands.find((d) => folga(d) > margem) ?? cands.reduce((a, b) => (folga(b) > folga(a) ? b : a));
+}
+
 // gatilhos por tempo: quanto falta (s) para o corredor chegar em `sAlvo` andando a `vMundo` m/s
 export const tempoAte = (sAlvo, sCorredor, vMundo) => (sAlvo - sCorredor) / Math.max(vMundo, 4);
 
@@ -164,9 +177,10 @@ export function dGalinha(lado, k, tDesdeSaida) {
   return lado > 0 ? Math.max(-GALINHAS.dFim, d) : Math.min(GALINHAS.dFim, d);
 }
 
-// quero-quero: com o corredor a 2 m do ninho, persegue 1,8 s (ou até 40 m do ninho) colado no calcanhar (0,6 m atrás
-// e 1 m para o lado do ninho: a 3,2 m atrás, como no DESIGN.md, ele fica fora da câmera); devolve se ainda persegue
-export const QUERO = { dNinho: 6, dEspera: 5, tempo: 1.8, longe: 40, atras: 0.6, lado: 1.0, alturaMax: 0.55, susto: 1.05, pontos: 15 };
+// quero-quero: com o corredor a 2 m do ninho, persegue 1,8 s (ou até 40 m do ninho) correndo colado ao lado do pé
+// (0,9 m à frente e 1 m para o lado do ninho). A 3,2 m atrás, como no DESIGN.md, ele fica fora da câmera; atrás do
+// calcanhar fica embaixo do aviso "Corre!", no pé da tela. Devolve se ainda persegue
+export const QUERO = { dNinho: 6, dEspera: 5, tempo: 1.8, longe: 40, atras: -0.9, lado: 1.0, alturaMax: 0.55, susto: 1.05, pontos: 15 };
 export const quero = (tPerseguindo, sCorredor, sNinho) => tPerseguindo < QUERO.tempo && sCorredor - sNinho < QUERO.longe;
 
 // lama: de quanto a velocidade cai ao entrar na poça (sem freio, freando ou no ar)

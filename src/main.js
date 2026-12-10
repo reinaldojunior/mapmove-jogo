@@ -1665,7 +1665,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if (o.userData.fazenda && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if (o.userData.fazenda && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
@@ -2252,6 +2252,7 @@ function adicionarPistaTravessa(t, sPista) {
 }
 
 function definirTravessas(lista) {
+  for (const t of travessas) if (t.terra) for (const o of t.objs || []) descartarGrupo(o); // carreadores da fazenda: geometria própria
   scene.remove(grupoTravessas);
   grupoTravessas = new THREE.Group();
   scene.add(grupoTravessas);
@@ -2345,6 +2346,10 @@ function prepararFazenda() {
 const travessasDaFazenda = () => fazenda.els.filter((e) => e.tipo === 'trator' && !e.pulado)
   .map((e) => ({ s: e.s, lados: [-1, 1], principal: false, terra: true, x: !!e.extra?.x, ladoTrator: e.lado }));
 
+// descarta o que é só deste objeto da fazenda (geometria do achatar e tábuas com texto); materiais comuns ficam
+function descartarProprio(obj) {
+  obj.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); if (o.material.map) { o.material.map.dispose(); o.material.dispose(); } });
+}
 // cria o elemento quando o corredor chega a 260 m dele (antes da neblina)
 function criarDaFazenda(el) {
   const n0 = entidades.length, e = criarElemento(el);
@@ -2372,13 +2377,16 @@ function planoCarreador(comp) {
   return grupo;
 }
 function cruzamentoDeTerra(t, sPista) {
-  const p = emEst(sPista), [rx, rz] = direita(p.ang), [fx, fz] = frente(p.ang), inc = inclinacaoVisual(sPista);
+  const p = emEst(sPista), [rx, rz] = direita(p.ang), [fx, fz] = frente(p.ang), inc = inclinacaoVisual(sPista), geos = [];
   for (const lado of [-1, 1]) {
     const sai = lado === t.ladoTrator, comp = sai ? 26 : t.x ? 20 : 6, meio = 4 + comp / 2;
+    // os dois lados do carreador numa malha só (1 desenho por cruzamento, e não 2)
     const rua = planoCarreador(comp);
-    rua.position.set(p.x + rx * lado * meio, p.y + 0.015, p.z + rz * lado * meio);
+    rua.position.set(rx * lado * meio, 0.015, rz * lado * meio);
     rua.rotation.y = Math.PI / 2 - p.ang; rua.rotation.z = inc;
-    rua.userData.fazenda = true; t.objs.push(rua);
+    rua.updateMatrixWorld(true);
+    const m = rua.children[0];
+    geos.push(m.geometry.applyMatrix4(m.matrixWorld));
     if (!sai && !t.x) {
       // porteira aberta (100°) na linha da cerca, do lado oposto ao carreador do trator
       const pt = achatar(FM.porteira(lado * 1.75));
@@ -2388,6 +2396,10 @@ function cruzamentoDeTerra(t, sPista) {
       pt.userData.fazenda = true; t.objs.push(pt);
     }
   }
+  const chao = new THREE.Mesh(mergeGeometries(geos), matCarreador);
+  for (const g of geos) g.dispose();
+  chao.position.set(p.x, p.y, p.z); chao.receiveShadow = true; chao.userData.fazenda = true;
+  t.objs.unshift(chao);
 }
 
 // ─── trator velho atravessando a estrada ───
@@ -2482,7 +2494,7 @@ function vaca(s, lado, { bezerro = false } = {}) {
 
 // ─── poça de lama no sulco do pneu ───
 const matPoca = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
-const matEspelhoPoca = new THREE.MeshStandardMaterial({ color: 0x8fa3ad, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+const matEspelhoPoca = new THREE.MeshStandardMaterial({ color: 0x7f939a, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.45, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
 // 3 contornos irregulares (raio ±15%): barro escuro no meio, borda mais clara; espelhos d'água dentro
 const GEO_POCA = [0, 1, 2].map((k) => {
   const N = 16, raio = Array.from({ length: N }, (_, i) => 0.85 + 0.3 * sorteio(i + 1, k + 11));
@@ -2501,7 +2513,7 @@ const GEO_POCA = [0, 1, 2].map((k) => {
   barro.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
   barro.setIndex(idx); barro.computeVertexNormals();
   const espelhos = mergeGeometries([[-0.25, 0.3, 0.32], [0.3, -0.35, 0.26], [0.05, -0.05, 0.2]].slice(0, 2 + (k % 2)).map(([x, z, r]) =>
-    new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(r * 1.4, 1, r).translate(x, 0, z)));
+    new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2).scale(r * 1.4, 1, r).translate(x, 0, z)));
   return { barro, espelhos };
 });
 function poca(s, lado, semente) {
@@ -2519,7 +2531,8 @@ function respingar(x, y, z, n, tras = null) { if (poeira) poeira.emitir(x, y, z,
 
 // ─── quero-quero bravo (corre no chão atrás do corredor) ───
 function queroQuero(s, lado) {
-  addEntidade({ tipo: 'decor', obj: achatar(FM.ninhoQQ()), s, d: lado * FZ.QUERO.dNinho });
+  const ninho = achatar(FM.ninhoQQ());
+  addEntidade({ tipo: 'decor', obj: ninho, s, d: lado * FZ.QUERO.dNinho, descartar: () => descartarProprio(ninho) });
   const malha = clonarComOssos(FM.queroQueroModelo()), g = new THREE.Group(); g.add(malha, sombraFz(0.4, 0.22));
   const b = (n) => malha.skeleton.getBoneByName(n);
   return addEntidade({
@@ -2587,6 +2600,7 @@ function bandoDeGalinhas(s0, lado) {
   const B = { lado, aves: [], saiu: false, t: 0, espalha: 0, atingido: false, julgado: false, noAr: false, tCanto: 0 };
   const grupo = addEntidade({
     tipo: 'decor', obj: g, s: s0, d: 0, bando: B,
+    descartar() { for (const im of [imC, imH, imP]) im.dispose(); }, // geometria e material são do bando inteiro (recGalinha)
     passo(dt, vM) {
       const s = estado;
       if (!B.saiu && this.s > s.s && FZ.tempoAte(this.s, s.s, vM) <= FZ.GALINHAS.sai) { B.saiu = true; aviso("🐦 Galinhas-d'angola atravessando!", 'alerta', 1200); }
@@ -2699,7 +2713,7 @@ function grupoDeCavaleiros(s0, lado) {
 const torcidaDosCavaleiros = (s) => (fazenda.cavaleiros.some((c) => Math.abs(c - s) < 60) ? 0.15 : 0);
 
 // ─── cavaleiro batedor: abre caminho na frente do pelotão (no lugar da moto) ───
-const batedor = { c: null, s: null, v: 0, tPata: 4, pata: 0, tPo: 0 };
+const batedor = { c: null, s: null, d: 1.2, v: 0, tPata: 4, pata: 0, tPo: 0 };
 function desenharBatedor(dt) {
   const s = estado, B = batedor;
   const ativo = !!prova?.terra && (s.modo === 'jogando' || s.modo === 'contagem');
@@ -2713,9 +2727,18 @@ function desenharBatedor(dt) {
   if (B.s != null && s.modo === 'jogando') sc = Math.max(sc, B.s);
   const vNova = B.s != null && dt > 0 ? (sc - B.s) / dt : 0;
   B.v += (vNova - B.v) * Math.min(1, dt * 6); B.s = sc;
+  // passa ao lado da vaca, da poça e do trator parados na estrada (sem isso o cavalo andava colado neles): vai para
+  // o d livre a até 1,5 m/s de lado
+  const obst = [];
+  for (const x of entidades) {
+    if (x.tipo === 'vaca' || (x.tipo === 'trator' && Math.abs(x.d) < 6)) obst.push({ s: x.s, d: x.d, meia: (x.larg || 1) / 2 });
+    else if (x.tipo === 'lama') obst.push({ s: x.s, d: x.d, meia: R.POCA.meiaLarg + R.POCA.folga });
+  }
+  const alvoD = FZ.dDoBatedor(obst, sc);
+  B.d += Math.max(-1.5 * dt, Math.min(1.5 * dt, alvoD - B.d));
   const e = emEst(sc), [rx, rz] = direita(e.ang), o = B.c.obj;
   if (B.c.sombra) B.c.sombra.visible = !sol.castShadow;
-  o.position.set(e.x + rx * BATEDOR_D, e.y, e.z + rz * BATEDOR_D); o.rotation.y = -e.ang + Math.PI / 2;
+  o.position.set(e.x + rx * B.d, e.y, e.z + rz * B.d); o.rotation.y = -e.ang + Math.PI / 2;
   o.visible = sc > s.s - 15 && sc < s.s + 220;
   const corre = B.v >= 1, ritmo = Math.max(0.6, Math.min(1.5, B.v / 18)), t = relogio.elapsedTime;
   B.c.animar(t, corre, ritmo);
@@ -2727,18 +2750,20 @@ function desenharBatedor(dt) {
     if (B.pata > 0) { B.pata -= dt; for (const b of B.c.coxa1) b.rotation.z = 0.5; }
   }
   B.tPo += dt;
-  if (corre && o.visible && B.tPo > 0.12 && levantaPoeira(sc, BATEDOR_D)) { B.tPo = 0; const [fx, fz] = frente(e.ang); poeira.emitir(o.position.x - fx * 1.1, o.position.y, o.position.z - fz * 1.1, 'cavalo', [-fx, -fz]); }
+  if (corre && o.visible && B.tPo > 0.12 && levantaPoeira(sc, B.d)) { B.tPo = 0; const [fx, fz] = frente(e.ang); poeira.emitir(o.position.x - fx * 1.1, o.position.y, o.position.z - fz * 1.1, 'cavalo', [-fx, -fz]); }
   som.cascos(corre && o.visible ? 0.22 * Math.max(0, 1 - (sc - s.s) / 60) : 0, ritmo);
 }
-const BATEDOR_D = 1.2;
 // o pelotão sai da frente do cavalo (antes e depois dele) e nunca fica a menos de 1 m de lado dentro de ±3 m
 function desviarDoBatedor(dt) {
   const sc = batedor.s;
   if (sc == null) return;
-  FZ.desviarPelotao(pelotao, { s: sc, d: BATEDOR_D }, { antes: 6, meia: 1.0, atras: 6 }, dt);
+  const bd = batedor.d;
+  FZ.desviarPelotao(pelotao, { s: sc, d: bd }, { antes: 6, meia: 1.0, atras: 6 }, dt);
   for (const c of pelotao) {
-    if (Math.abs(c.s - sc) > 3.5 || Math.abs(c.d - BATEDOR_D) >= 1.05) continue;
-    c.d = BATEDOR_D + (c.d >= BATEDOR_D && BATEDOR_D + 1.05 <= 3.4 ? 1.05 : -1.05);
+    if (Math.abs(c.s - sc) > 3.5 || Math.abs(c.d - bd) >= 1.05) continue;
+    let lado = c.d >= bd ? 1 : -1;
+    if (Math.abs(bd + lado * 1.05) > 3.4) lado = -lado; // sem espaço desse lado: passa pelo outro
+    c.d = bd + lado * 1.05;
     c.alvoD = c.d;
   }
 }
@@ -2813,10 +2838,12 @@ function guardaCorpo() {
 }
 
 // ─── extras da fazenda (DESIGN.md seção 15): arco rústico, estacas de km, placa da Rota dos Cavaleiros, torres ───
-const matTronco = mat(0x8b6a47), matTabua = mat(0xa8774a);
-function tabuaComTexto(w, h, texto, { fundo = '#a8774a', cor = '#3b2414', tam = 50, borda = matTabua } = {}) {
+const matTronco = mat(0x8b6a47);
+// um material só nas seis faces: com a borda num material à parte, cada face virava um desenho (6 por tábua; a placa
+// da Rota dos Cavaleiros sozinha custava 13). Na quina de 6 cm a textura espremida nem aparece
+function tabuaComTexto(w, h, texto, { fundo = '#a8774a', cor = '#3b2414', tam = 50 } = {}) {
   const mt = new THREE.MeshStandardMaterial({ map: texTexto(texto, { w: 512, h: Math.round(512 * h / w), fundo, cor, tam }), roughness: 0.9 });
-  return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), [borda, borda, borda, borda, mt, mt]);
+  return new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.06), mt);
 }
 // O1: dois mourões de eucalipto (5,9 m), trave de tronco a 5,7 m e tábua pendurada entre 4,6 e 5,4 m
 function arcoRustico(s, texto) {
@@ -2825,14 +2852,16 @@ function arcoRustico(s, texto) {
   const trave = malha(G.cilindro, matTronco, 0, 5.7, 0); trave.scale.set(0.16, 10, 0.16); trave.rotation.z = Math.PI / 2; g.add(trave);
   for (const x of [-1.7, 1.7]) { const c = malha(G.caixa, mat(0x6b5a3a), x, 5.47, 0); c.scale.set(0.03, 0.3, 0.03); g.add(c); }
   const tabua = tabuaComTexto(4.0, 0.8, texto, { tam: 46 }); tabua.position.y = 5.0; g.add(tabua);
-  return addEntidade({ tipo: 'decor', fixo: true, obj: achatar(g), s, d: 0 });
+  const obj = achatar(g);
+  return addEntidade({ tipo: 'decor', fixo: true, obj, s, d: 0, descartar: () => descartarProprio(obj) });
 }
 // estaca de km na beira direita (d = +9), tábua 0,7 × 0,5 m
 function estacaKm(s, texto) {
   const g = new THREE.Group();
   const p = malha(G.caixa, mat(0x6b4426), 0, 0.7, 0); p.scale.set(0.12, 1.4, 0.12); g.add(p);
   const tabua = tabuaComTexto(0.7, 0.5, texto, { tam: 150 }); tabua.position.set(0, 1.2, 0.08); g.add(tabua);
-  return addEntidade({ tipo: 'decor', fixo: true, obj: achatar(g), s, d: 9 });
+  const obj = achatar(g);
+  return addEntidade({ tipo: 'decor', fixo: true, obj, s, d: 9, descartar: () => descartarProprio(obj) });
 }
 // O3: poste com duas tábuas-seta no guidepost do OSM (trazido para d = +9) e dormentes velhos com um trilho
 function placaDaRota(cfg) {
@@ -2844,7 +2873,7 @@ function placaDaRota(cfg) {
   const g = new THREE.Group();
   const poste = malha(G.caixa, mat(0x6b4426), 0, 1.1, 0); poste.scale.set(0.14, 2.2, 0.14); g.add(poste);
   for (const [y, texto, fundo, cor, x] of [[1.95, 'ROTA DOS CAVALEIROS', '#2f6b3a', '#ffffff', 0.55], [1.5, 'ANTIGO RAMAL DE PIRACICABA · E. F. SOROCABANA', '#8a5a32', '#f3e6c8', -0.55]]) {
-    const t = tabuaComTexto(1.5, 0.32, texto, { fundo, cor, tam: texto.length > 20 ? 24 : 44, borda: mat(new THREE.Color(fundo).getHex()) });
+    const t = tabuaComTexto(1.5, 0.32, texto, { fundo, cor, tam: texto.length > 20 ? 24 : 44 });
     t.position.set(x * 0.5, y, 0.1); g.add(t);
     const ponta = malha(G.cone, mat(new THREE.Color(fundo).getHex()), x * 0.5 + Math.sign(x) * 0.84, y, 0.1); ponta.scale.set(0.16, 0.18, 0.03); ponta.rotation.z = -Math.sign(x) * Math.PI / 2; g.add(ponta);
   }
@@ -2949,7 +2978,7 @@ function pisarNaLama(c, e) {
   s.v *= FZ.efeitoLama({ freando });
   if (!freando) s.tremor = 0.15;
   const [fx, fz] = frente(s.ang);
-  respingar(s.x, emEst(s.s).y, s.z, freando ? 4 : 10, [-fx, -fz]);
+  respingar(s.x, emEst(s.s).y, s.z, freando ? 6 : 16, [-fx, -fz]);
   aviso(freando ? '🟤 Passou devagar pela lama' : '🟤 Lama! Escorregou', freando ? '' : 'alerta', 1100);
   som.lama();
 }
@@ -4092,6 +4121,7 @@ function limparEntidades() {
   for (const e of entidades) {
     if (e.imCone != null) imCone?.setMatrixAt(e.imCone, M4_ESCALA0);
     else if (e.obj) scene.remove(e.obj);
+    e.descartar?.(); // fazenda: geometria e textura que são só deste objeto
   }
   if (imCone && imConeIdx > 0) {
     imConeIdx = 0;
@@ -4188,7 +4218,7 @@ function reiniciar(jaMontado = false) {
     penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0,
     posicaoPior: null, sustoQQ: 0, guardaT: -9
   });
-  batedor.s = null; batedor.v = 0;
+  batedor.s = null; batedor.v = 0; batedor.d = FZ.BATEDOR.base;
   fundo.position.z = 0;
   controles.reset();
 }
@@ -5629,6 +5659,7 @@ function passo(dt) {
     if (e.pego || (!e.fixo && e.s < s.s - 25) || Math.abs(e.d) > 30) {
       if (e.imCone != null) { imCone?.setMatrixAt(e.imCone, M4_ESCALA0); imCone && (imCone.instanceMatrix.needsUpdate = true); }
       else if (e.obj) scene.remove(e.obj);
+      e.descartar?.();
       return false;
     }
     return true;

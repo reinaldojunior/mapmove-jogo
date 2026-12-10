@@ -147,17 +147,19 @@ function pecasCavaleiro({ tipo = 'xadrez', pele = 0xc68642, acena = false }) {
     P.push(cap(jeans, 'corpo', [x0 + 0.34, 1.88, z * 0.44], [x0 + 0.06, 1.34, z * 0.47], 0.08));
     P.push([GEO.caixa, bota, 'corpo', [x0 + 0.1, 1.26, z * 0.47], [0.26, 0.12, 0.11]]);
   }
-  // tronco, cabeça e chapéu
-  P.push(cap(tipo === 'batedor' ? 0xff7a00 : camisa, 'tronco', [x0, y0 + 0.02, 0], [x0 + 0.02, y0 + 0.56, 0], 0.2, 0.75));
+  // tronco, pescoço, cabeça e chapéu: o tronco acaba nos ombros e a cabeça fica inteira acima dele (com o tronco
+  // até a altura da cabeça, ela sumia dentro dele e o chapéu parecia flutuar)
+  P.push(cap(tipo === 'batedor' ? 0xff7a00 : camisa, 'tronco', [x0, y0 + 0.05, 0], [x0 + 0.02, y0 + 0.38, 0], 0.19, 0.75));
   P.push([GEO.esfera, jeans, 'tronco', [x0, y0 + 0.03, 0], [0.2, 0.1, 0.18]]); // quadril
-  if (tipo === 'batedor') for (const y of [0.22, 0.36]) P.push([GEO.cil16, 0xd9d9d9, 'tronco', [x0 + 0.01, y0 + y, 0], [0.42, 0.045, 0.32]]); // faixas refletivas
-  P.push([GEO.esfera, pele, 'tronco', [x0 + 0.03, y0 + 0.73, 0], [0.13, 0.15, 0.13]]);
-  P.push([GEO.cil16, chapeu, 'tronco', [x0 + 0.03, y0 + 0.83, 0], [0.52, 0.02, 0.52]]);
-  P.push([GEO.cil16, chapeu, 'tronco', [x0 + 0.03, y0 + 0.9, 0], [0.24, 0.13, 0.24]]);
-  P.push([GEO.cil16, aba, 'tronco', [x0 + 0.03, y0 + 0.86, 0], [0.25, 0.03, 0.25]]); // fita do chapéu
-  if (tipo === 'amazona') P.push(cap(0x2a1a12, 'tronco', [x0 - 0.1, y0 + 0.7, 0], [x0 - 0.14, y0 + 0.36, 0], 0.045));
+  if (tipo === 'batedor') for (const y of [0.16, 0.3]) P.push([GEO.cil16, 0xd9d9d9, 'tronco', [x0 + 0.01, y0 + y, 0], [0.2, 0.04, 0.155]]); // faixas refletivas (rentes ao colete)
+  P.push(cap(pele, 'tronco', [x0 + 0.02, y0 + 0.52, 0], [x0 + 0.03, y0 + 0.62, 0], 0.06));     // pescoço
+  P.push([GEO.esfera, pele, 'tronco', [x0 + 0.03, y0 + 0.74, 0], [0.12, 0.14, 0.12]]);
+  P.push([GEO.cil16, chapeu, 'tronco', [x0 + 0.03, y0 + 0.845, 0], [0.26, 0.02, 0.26]]);     // aba (0,52 m)
+  P.push([GEO.cil16, chapeu, 'tronco', [x0 + 0.03, y0 + 0.92, 0], [0.125, 0.14, 0.125]]);   // copa
+  P.push([GEO.cil16, aba, 'tronco', [x0 + 0.03, y0 + 0.875, 0], [0.13, 0.03, 0.13]]);        // fita do chapéu
+  if (tipo === 'amazona') P.push(cap(0x2a1a12, 'tronco', [x0 - 0.1, y0 + 0.72, 0], [x0 - 0.16, y0 + 0.4, 0], 0.045));
   // braços: o esquerdo na rédea; o direito na rédea, segurando o mastro (batedor) ou acenando (osso próprio)
-  const ombro = (z) => [x0 + 0.02, y0 + 0.5, z * 0.24], mao = (z) => [0.42, 2.12, z * 0.12];
+  const ombro = (z) => [x0 + 0.02, y0 + 0.46, z * 0.22], mao = (z) => [0.42, 2.12, z * 0.12];
   P.push(cap(camisa, 'tronco', ombro(-1), [x0 + 0.2, y0 + 0.22, -0.27], 0.065));
   P.push(cap(pele, 'tronco', [x0 + 0.2, y0 + 0.22, -0.27], mao(-1), 0.05));
   if (tipo === 'batedor') {
@@ -175,7 +177,7 @@ function pecasCavaleiro({ tipo = 'xadrez', pele = 0xc68642, acena = false }) {
   }
   return P;
 }
-const ossosCavaleiro = () => [['tronco', 'corpo', [-0.08, CAVALO.quadril, 0]], ['bracoD', 'tronco', [-0.06, CAVALO.quadril + 0.5, 0.24]],
+const ossosCavaleiro = () => [['tronco', 'corpo', [-0.08, CAVALO.quadril, 0]], ['bracoD', 'tronco', [-0.06, CAVALO.quadril + 0.46, 0.22]],
   ['antebracoD', 'bracoD', [0.12, CAVALO.quadril + 0.22, 0.27]]];
 
 const cacheCavalo = new Map();
@@ -205,15 +207,17 @@ export function vacaNelore() {
     [GEO.esfera, branco, 'corpo', [-0.72, 1.22, 0], [0.42, 0.44, 0.44]],       // anca
     // cabeça (osso na base do pescoço)
     cap(cupim, 'cabeca', [0.86, 1.35, 0], [1.12, 1.46, 0], 0.17),
-    [GEO.caixa, cupim, 'cabeca', [0.98, 1.0, 0], [0.42, 0.34, 0.07]],          // barbela
-    [GEO.caixa, branco, 'cabeca', [1.27, 1.45, 0], [0.5, 0.3, 0.26], [0, 0, -0.25]],
-    [GEO.caixa, escuro, 'cabeca', [1.5, 1.36, 0], [0.12, 0.2, 0.24], [0, 0, -0.25]], // focinho
-    [GEO.caixa, branco, 'cabeca', [1.12, 1.47, -0.21], [0.22, 0.06, 0.12], [0.5, 0, 0]], // orelhas caídas
-    [GEO.caixa, branco, 'cabeca', [1.12, 1.47, 0.21], [0.22, 0.06, 0.12], [-0.5, 0, 0]],
-    [GEO.cone, chifre, 'cabeca', [1.13, 1.66, -0.1], [0.04, 0.14, 0.04], [-0.3, 0, 0]],
-    [GEO.cone, chifre, 'cabeca', [1.13, 1.66, 0.1], [0.04, 0.14, 0.04], [0.3, 0, 0]],
-    [GEO.bola, 0x111111, 'cabeca', [1.33, 1.52, -0.14], [0.03, 0.03, 0.02]],
-    [GEO.bola, 0x111111, 'cabeca', [1.33, 1.52, 0.14], [0.03, 0.03, 0.02]],
+    [GEO.esfera, cupim, 'cabeca', [0.97, 1.08, 0], [0.2, 0.2, 0.07]],          // barbela
+    // cabeça comprida e arredondada (testa larga afinando até o focinho), sem quinas
+    [GEO.esfera, branco, 'cabeca', [1.17, 1.5, 0], [0.16, 0.15, 0.14]],                    // testa
+    cap(branco, 'cabeca', [1.2, 1.48, 0], [1.42, 1.36, 0], 0.11, 0.95),                     // cara
+    [GEO.esfera, escuro, 'cabeca', [1.47, 1.33, 0], [0.09, 0.09, 0.11]],                   // focinho
+    [GEO.esfera, branco, 'cabeca', [1.1, 1.47, -0.2], [0.11, 0.035, 0.07], [0.5, 0, 0]],   // orelhas caídas
+    [GEO.esfera, branco, 'cabeca', [1.1, 1.47, 0.2], [0.11, 0.035, 0.07], [-0.5, 0, 0]],
+    [GEO.cone, chifre, 'cabeca', [1.13, 1.69, -0.08], [0.035, 0.12, 0.035], [-0.3, 0, 0]],
+    [GEO.cone, chifre, 'cabeca', [1.13, 1.69, 0.08], [0.035, 0.12, 0.035], [0.3, 0, 0]],
+    [GEO.bola, 0x111111, 'cabeca', [1.25, 1.53, -0.12], [0.028, 0.028, 0.02]],
+    [GEO.bola, 0x111111, 'cabeca', [1.25, 1.53, 0.12], [0.028, 0.028, 0.02]],
     // cauda fina com pompom preto
     cap(branco, 'rabo', [-0.98, 1.36, 0], [-1.05, 0.66, 0], 0.035),
     [GEO.esfera, escuro, 'rabo', [-1.05, 0.6, 0], [0.06, 0.12, 0.06]]
