@@ -332,7 +332,7 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
 - **Cones invisíveis (corrigido e publicado em 10/12/2026):** desde a instância única dos cones (09/12), longe da
   largada os cones de obstáculo sumiam e a colisão continuava. `imCone.frustumCulled = false`.
 
-## Quatro modelos de arte de compartilhar (10/12/2026, no ramo de desenvolvimento, falta publicar)
+## Quatro modelos de arte de compartilhar (10/12/2026, publicado)
 
 - O jogador escolhe o modelo na janela de compartilhar (guardado em `mapmove-cartao-modelo`):
   - **Mapa e atleta** (a arte que já existia);
