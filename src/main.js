@@ -67,6 +67,10 @@ const PROVAS = [
   // kartódromo e outra volta na pista grande; as voltas passam pelo mesmo asfalto (relevo plano, como no parque)
   { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, nome: 'Vikings Run', curto: 'Vikings Run',
     dificuldade: 'dificil' }, // curvas fechadas e meias-voltas do autódromo e do kartódromo
+  // na Fazenda Espírito Santo, perto da Rodovia João Ceccon: estradas de terra da fazenda e a Rota dos Cavaleiros (o antigo
+  // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
+  { slug: '10-corrida-rustica-de-indaiatuba-2027-01-10', cidade: 'Indaiatuba', nome: 'Corrida Rústica de Indaiatuba', curto: 'Rústica de Indaiatuba',
+    terra: true, dificuldade: 'dificil' }, // terra e subidas: o 10K sobe 168 m
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)
@@ -1006,7 +1010,7 @@ const lideres = (() => {
 })();
 function desenharLideres() {
   const s = estado, L = lideres;
-  const ativo = !!prova && !prova.parque && (s.modo === 'jogando' || s.modo === 'contagem'); // no parque não há carro líder nem moto
+  const ativo = !!prova && !prova.parque && !prova.terra && (s.modo === 'jogando' || s.modo === 'contagem'); // no parque e na fazenda não há carro líder nem moto
   const frente = ativo ? PL.lider(pelotao, s.s) : 0;
   if (ativo && !L.montado && PROPS['carro-picape']?.modelo) {
     const m = prop('carro-picape');
@@ -1238,9 +1242,10 @@ const matRua = new THREE.MeshStandardMaterial({ map: texAsfalto, roughness: 0.95
 const BORDA_AZUL = [3.48, 3.72];
 const matBordaAzul = new THREE.MeshStandardMaterial({ color: 0x1e88ff, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
 function ruaComBorda(amostras, grupo, opts) {
-  const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, o = { ...opts, uDe: [-M, M] }, mr = prova?.parque ? matTrilha : matRua;
-  const mb = prova?.parque ? matMeioFio : matBordaAzul; // no parque, meio-fio verde no lugar da linha azul
-  const partes = [[-b0, b0, mr, o], [b1, M, mr, o], [-M, -b1, mr, o], [b0, b1, mb, {}], [-b1, -b0, mb, {}]];
+  const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, o = { ...opts, uDe: [-M, M] }, mr = prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua;
+  const mb = prova?.parque ? matMeioFio : prova?.terra ? matTerra : matBordaAzul; // no parque, meio-fio verde no lugar da linha azul
+  const ob = prova?.terra ? o : {}; // na terra não há linha: a faixa da borda continua a textura da estrada
+  const partes = [[-b0, b0, mr, o], [b1, M, mr, o], [-M, -b1, mr, o], [b0, b1, mb, ob], [-b1, -b0, mb, ob]];
   for (const [d0, d1, m, op] of partes) grupo.add(fita(amostras, d0, d1, m, op));
 }
 // remendo dos buracos que a fita deixa perto do eixo (buracosDaRua em src/faixas.js): um quadrado de asfalto em cada
@@ -1265,7 +1270,7 @@ function remendosDaRua(amostras, grupo) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, prova?.parque ? matTrilha : matRua);
+  const m = new THREE.Mesh(geo, prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua);
   m.receiveShadow = true;
   grupo.add(m);
 }
@@ -1312,7 +1317,8 @@ function construirVisual() {
   visual = new THREE.Group();
   // amostras a cada 4 m (sem o pedaço extra depois da chegada num circuito, que caía em cima da largada)
   const amostras = amostrasDoPercurso(pista);
-  const MATS = { rua: matRua, calcada: prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : matCalcada, grama: matGrama };
+  const MATS = { rua: matRua, calcada: prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
+  matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;
   visual.userData.grama = [];
   const desenharFita = (amo, acimaRua = 0) => {
@@ -1373,6 +1379,32 @@ const texTrilha = textura(512, 512, (g, w, h) => {
 });
 const matMeioFio = new THREE.MeshStandardMaterial({ color: 0x2f9e57, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
 const matTrilha = new THREE.MeshStandardMaterial({ map: texTrilha, roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+// prova na terra (estrada de fazenda): terra vermelha do interior, sulcos de pneu, pedrinhas e capim entrando pelas beiradas
+const texTerra = textura(512, 512, (g, w, h) => {
+  const px = (x) => ((x + 4) / 8) * w;
+  g.fillStyle = '#a9693f'; g.fillRect(0, 0, w, h);
+  const mancha = (x, y, r, cor) => { for (const dy of [-h, 0, h]) { const gr = g.createRadialGradient(x, y + dy, 0, x, y + dy, r); gr.addColorStop(0, cor); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - r, y + dy - r, 2 * r, 2 * r); } };
+  for (let i = 0; i < 22; i++) mancha(Math.random() * w, Math.random() * h, 30 + Math.random() * 90, Math.random() < 0.5 ? 'rgba(118,66,36,0.28)' : 'rgba(200,146,98,0.3)');
+  for (const x of [-2.3, -1.0, 1.0, 2.3]) { // sulcos dos pneus
+    const gr = g.createLinearGradient(px(x) - 16, 0, px(x) + 16, 0);
+    gr.addColorStop(0, 'rgba(92,50,28,0)'); gr.addColorStop(0.5, 'rgba(92,50,28,0.32)'); gr.addColorStop(1, 'rgba(92,50,28,0)');
+    g.fillStyle = gr; g.fillRect(px(x) - 16, 0, 32, h);
+  }
+  for (let i = 0; i < 5000; i++) { g.fillStyle = Math.random() < 0.55 ? 'rgba(84,46,24,0.5)' : 'rgba(226,186,146,0.55)'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+  for (let i = 0; i < 2600; i++) { // capim entrando pelas beiradas
+    const lado = Math.random() < 0.5 ? -1 : 1, d = 4 - Math.pow(Math.random(), 2.2) * 1.5;
+    g.fillStyle = Math.random() < 0.5 ? '#6f9a3c' : Math.random() < 0.6 ? '#8fae4a' : '#b9b25c';
+    g.fillRect(px(lado * d) - 1, Math.random() * h, 2, 3 + Math.random() * 6);
+  }
+});
+const matTerra = new THREE.MeshStandardMaterial({ map: texTerra, roughness: 1, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+// beira da estrada de terra: capim mais alto e seco, com terra aparecendo
+const texCapim = textura(128, 128, (g, w, h) => {
+  g.fillStyle = '#8aa64a'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(150,98,60,0.25)'; g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 4 + Math.random() * 8, 2 + Math.random() * 5, 0, 0, Math.PI * 2); g.fill(); }
+  for (let i = 0; i < 1100; i++) { const v = Math.random(); g.fillStyle = v < 0.35 ? '#6e9238' : v < 0.7 ? '#9cb555' : v < 0.9 ? '#c2b968' : '#5f8233'; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 3 + Math.random() * 5); }
+}, [3, 1]);
+const matBeiraTerra = new THREE.MeshStandardMaterial({ map: texCapim, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const matRuaOSM = new THREE.MeshStandardMaterial({ map: texAsfaltoLiso, roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
 const matCalcadaOSM = new THREE.MeshStandardMaterial({ map: texCalcada, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const ACIMA_RUA = 0.06; // = ACIMA em src/ruasOSM.js
@@ -1481,15 +1513,31 @@ function getImCone() {
 }
 
 const MOLDES = [
-  { passo: 7, d: 7.75, criar: (lado) => segmentoTorcida(lado), folga: 7.4, vao: 8, densidade: { parque: 0.3, livre: 0.75, cidade: 1 }, noAutodromo: 0.3 },
+  { passo: 7, d: 7.75, criar: (lado) => segmentoTorcida(lado), folga: 7.4, vao: 8, densidade: { parque: 0.3, livre: 0.75, cidade: 1 }, noAutodromo: 0.3, naTerra: 0.08 },
   { passo: 15, d: () => aleat(10.5, 12.5), criar: arvoreDaBeira, folga: 9.5, vao: 7, densidade: { parque: 1, livre: 0.9, cidade: 0.6 } },
   { passo: 17, d: () => aleat(19, 24), criar: () => predio(!!prova), predio: true, folga: 14, vao: 13, densidade: { parque: 0, livre: 0.12, cidade: 0.6 } },
-  { passo: 30, d: 8.6, criar: () => prop('poste'), folga: 8, vao: 4, densidade: { parque: 1, livre: 0.4, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true },
-  { passo: 44, d: 9.8, criar: () => prop('banco'), folga: 9, vao: 4, densidade: { parque: 1, livre: 0.3, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true },
+  { passo: 30, d: 8.6, criar: () => prop('poste'), folga: 8, vao: 4, densidade: { parque: 1, livre: 0.4, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true },
+  { passo: 44, d: 9.8, criar: () => prop('banco'), folga: 9, vao: 4, densidade: { parque: 1, livre: 0.3, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true },
+  // fazenda (prova na terra): cerca de arame com mourões na beira, fora do limite da pista, e eucaliptos mais longe
+  { passo: 6, d: 8.4, criar: () => cercaDeArame(6), folga: 8, vao: 6, terra: true, densidade: { parque: 0.9, livre: 0.9, cidade: 0.9 }, naTerra: 0.92 },
+  { passo: 11, d: () => aleat(18, 40), criar: () => eucalipto(), folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
   // autódromo: pneus empilhados na beira da pista (fora do asfalto, nunca no caminho) e eucaliptos mais longe
   { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
   { passo: 9, d: () => aleat(16, 34), criar: () => eucalipto(), folga: 14, vao: 6, autodromo: true, densidade: { parque: 1, livre: 1, cidade: 1 } }
 ];
+// cerca de arame da fazenda: mourões de eucalipto a cada 3 m e três fios ao longo da estrada (eixo z)
+const GEO_MOURAO = new THREE.CylinderGeometry(0.055, 0.07, 1.35, 5).translate(0, 0.62, 0);
+const GEO_FIO = new THREE.BoxGeometry(0.018, 0.018, 1);
+const matMourao = new THREE.MeshStandardMaterial({ color: 0x8b6a47, roughness: 1, flatShading: true });
+const matFio = new THREE.MeshStandardMaterial({ color: 0x55585c, roughness: 0.6, metalness: 0.3 });
+function cercaDeArame(comp) {
+  const g = new THREE.Group();
+  for (let z = -comp / 2; z < comp / 2 - 0.01; z += 3) {
+    const m = new THREE.Mesh(GEO_MOURAO, matMourao); m.position.z = z; m.rotation.y = giroAleatorio(); m.rotation.z = aleat(-0.05, 0.05); m.castShadow = true; g.add(m);
+  }
+  for (const y of [0.45, 0.8, 1.15]) { const f = new THREE.Mesh(GEO_FIO, matFio); f.scale.z = comp; f.position.y = y + aleat(-0.03, 0.03); g.add(f); }
+  return g;
+}
 // pilha de 3 pneus (barreira de pneus do autódromo); geometria e material compartilhados
 const GEO_PNEU = new THREE.TorusGeometry(0.33, 0.14, 8, 16).rotateX(Math.PI / 2);
 const matPneu = new THREE.MeshStandardMaterial({ color: 0x1d1d1f, roughness: 0.9 });
@@ -1531,7 +1579,8 @@ function posicionarCenario(item, s) {
   const naTravessa = travessas.some((t) => Math.abs(t.s - s) < item.vao + (t.vao || 0) / 2 && t.lados.includes(Math.sign(item.d)));
   // sem dados do mapa (treino) vale "cidade"; com dados, cada trecho mostra o que combina com ele
   const zona = zonas ? zonaEm(zonas, s, Math.sign(item.d)) : (item.molde.densidade.cidade ? 'cidade' : 'nenhuma');
-  const combina = sorteio(s, item.k) < (prova?.autodromo && item.molde.noAutodromo != null ? item.molde.noAutodromo : (item.molde.densidade[zona] ?? 0));
+  const combina = sorteio(s, item.k) < (prova?.autodromo && item.molde.noAutodromo != null ? item.molde.noAutodromo
+    : prova?.terra && item.molde.naTerra != null ? item.molde.naTerra : (item.molde.densidade[zona] ?? 0));
   // nada de enfeite (árvore, poste, banco) na frente dos marcos da cidade
   const naFrenteDeMarco = areasSemArvore.some(([ax, az, r]) => (x - ax) ** 2 + (z - az) ** 2 < (r + 6) * (r + 6));
   // avenida dupla: nada de torcida, árvore ou prédio no canteiro e na outra pista
@@ -1542,8 +1591,9 @@ function posicionarCenario(item, s) {
   // prova no parque: nada de árvore, torcida ou banco dentro da água (lagos do mapa, ponte e barragem)
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
-  item.obj.visible = !fora && !invade && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !((prova?.parque || prova?.autodromo) && item.molde.predio)
-    && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo);
+  item.obj.visible = !fora && !invade && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
+    && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo)
+    && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   item.obj.position.set(x, p.y, z);
   item.obj.rotation.y = -p.ang + (item.rot || 0);
 }
@@ -2401,7 +2451,7 @@ function construirOSM() {
   const trilhas = malhaDeLinhas(osm.caminhos, 2.2, matCaminho, -0.03, -0.9);
   if (trilhas) grupoOSM.add(trilhas);
   // igrejas, escolas e comércios do mapa ganham fachada própria no lugar do prédio genérico
-  const fechado = prova?.parque || prova?.autodromo; // no parque e no autódromo não há prédio nem fachada
+  const fechado = prova?.parque || prova?.autodromo || prova?.terra; // no parque, no autódromo e na fazenda não há prédio nem fachada
   const locais = fechado ? [] : colocarLocais();
   const predios = fechado ? null : malhaDePredios(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))));
   colocarMarcos();
@@ -3100,7 +3150,7 @@ async function carregarOSM(distancia, pistaAlvo) {
   const sob = viadutos.flatMap((v) => v.sob);
   const cruzamentos = encontrarTravessas(pistaAlvo, osm.vias).map((t) => ({ ...t, carro: false }))
     .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !sob.some((v) => Math.abs(v - t.s) < 25));
-  definirTravessas(prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro
+  definirTravessas(prova?.parque || prova?.autodromo || prova?.terra ? [] : cruzamentos); // no parque, no autódromo e na fazenda não há rua cruzando nem carro
   definirPlacas(placasDoPercurso(osm, pistaAlvo, cruzamentos), semaforosDoPercurso());
 }
 
@@ -3333,6 +3383,7 @@ function* passosDoPercurso(escolha) {
     prova = { nome: dadosProva.nome, rotulo: escolha.distancia.rotulo, total: pista.total, ajustado: !!escolha.distancia.ajustado,
       parque: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.parque,
       autodromo: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.autodromo,
+      terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
       ruasOSM: ruas && Math.abs(ruas.pistaTotal - pista.total) < 0.5 ? ruas : null };
   } else {
@@ -4733,7 +4784,7 @@ function passo(dt) {
   }
 
   // carro desgovernado: aparece uma vez em algumas provas, no meio do percurso
-  if (prova && !prova.parque && s.festaEm && !festa && s.s > s.festaEm) { // no parque não entra carro
+  if (prova && !prova.parque && !prova.terra && s.festaEm && !festa && s.s > s.festaEm) { // no parque e na fazenda não entra carro
     // metade das vezes tenta a travessa (uma rua principal entre 80 e 300 m à frente); sem travessa, vem na contramão
     const t = (s.festaModo ? s.festaModo === 'travessa' : Math.random() < 0.5) && travessas.find((x) => x.principal && !x.carro && x.s > s.s + 80 && x.s < s.s + 300 && !(prova?.ajustado && pertoDeCurva(x.s)));
     if (t) { t.carro = true; festa = carroDesgovernadoTravessa(t); } else festa = carroDesgovernado(s.s + 230);
@@ -4973,7 +5024,7 @@ async function carregarProva() {
     const r = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
     const [c] = await r.json();
     // rótulos padronizados em maiúsculas (21k → 21K): XP, medalhas e recordes usam esse rótulo
-    const brutas = (c?.corrida_distancias || []).filter((d) => Array.isArray(d.percurso) && d.percurso.length > 10).sort((a, b) => a.km - b.km).map((d) => ({ ...d, rotulo: d.rotulo.toUpperCase() }));
+    const brutas = (c?.corrida_distancias || []).filter((d) => Array.isArray(d.percurso) && d.percurso.length > 10 && !/caminhada/i.test(d.rotulo || '')) // caminhada não é corrida.sort((a, b) => a.km - b.km).map((d) => ({ ...d, rotulo: d.rotulo.toUpperCase() }));
     // GPS espaçado (ex.: 42K = 2 voltas do 21K com metade dos pontos) é encaixado na distância mais detalhada da
     // mesma prova: voltas caem no mesmo lugar e as curvas não são cortadas (src/refino.js; nada muda no Portal)
     // distância que é N voltas de outra (ver `voltas` em PROVAS): monta a partir da volta certa; o Portal não muda
