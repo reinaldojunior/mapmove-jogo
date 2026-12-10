@@ -40,6 +40,9 @@ import { fotografarAtleta, fotografarComemoracao } from './fotoAtleta.js';
 import * as FT from './fantasma.js';
 import { manchasDeGrama, criarTufos, balancoDeArvore } from './grama.js';
 import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
+import * as FZ from './fazenda.js';
+import * as FM from './fazendaModelos.js';
+import { criarPoeira, MAX_POR_NIVEL } from './poeira.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso } from './osm.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
 import { posicaoEstendida, amostrasDoPercurso, planoFita, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
@@ -70,7 +73,7 @@ const PROVAS = [
   // na Fazenda Espírito Santo, perto da Rodovia João Ceccon: estradas de terra da fazenda e a Rota dos Cavaleiros (o antigo
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
   { slug: '10-corrida-rustica-de-indaiatuba-2027-01-10', cidade: 'Indaiatuba', nome: 'Corrida Rústica de Indaiatuba', curto: 'Rústica de Indaiatuba',
-    terra: true, dificuldade: 'dificil' }, // terra e subidas: o 10K sobe 168 m
+    terra: true, fazenda: FZ.FAZENDA_RUSTICA, dificuldade: 'dificil' }, // terra e subidas: o 10K sobe 168 m
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)
@@ -148,6 +151,7 @@ function aplicarQualidade(n) {
   renderer.setPixelRatio(NIVEIS[n].pr);
   sol.castShadow = NIVEIS[n].sombra;
   try { localStorage.setItem('mapmove-qualidade', String(n)); } catch { /* sem storage */ }
+  if (typeof poeira !== 'undefined' && poeira) poeira.nivel(n);
   if (typeof montarTufos === 'function' && typeof estado !== 'undefined') montarTufos();
   if (typeof redimensionar === 'function') redimensionar();
 }
@@ -991,6 +995,8 @@ function desenharPelotao(dt) {
   }
   for (const p of npcPool) if (p.viking && !p.holder.visible) p.viking.capacete.visible = p.viking.escudo.visible = false;
   desenharLideres();
+  if (prova?.terra || batedor.c) desenharBatedor(dt); // fazenda: cavaleiro batedor no lugar da moto
+  if (prova?.terra) poeiraDoPelotao(dt);
 }
 
 // moto batedora com giroflex e carro líder com o cronômetro da prova, abrindo caminho para quem lidera
@@ -1609,7 +1615,8 @@ function posicionarCenario(item, s) {
   // (confere o percurso inteiro: ida e volta e voltas passam de novo perto do mesmo lugar)
   if (!fora && Number.isFinite(pista.total)) invade = pista.pertoDe(x, z, item.folga + 40).dist < item.folga;
   // abre espaço na grade, nas árvores e nos prédios onde chega uma travessa
-  const naTravessa = travessas.some((t) => Math.abs(t.s - s) < item.vao + (t.vao || 0) / 2 && t.lados.includes(Math.sign(item.d)));
+  const naTravessa = travessas.some((t) => Math.abs(t.s - s) < item.vao + (t.vao || 0) / 2 && t.lados.includes(Math.sign(item.d)))
+    || (!!prova?.terra && fazenda.aberturas.some((a) => Math.abs(a.s - s) < a.meia + item.vao / 2 && (a.lado === 0 || a.lado === Math.sign(item.d)))); // trilha dos cavaleiros e ponte
   // sem dados do mapa (treino) vale "cidade"; com dados, cada trecho mostra o que combina com ele
   const zona = zonas ? zonaEm(zonas, s, Math.sign(item.d)) : (item.molde.densidade.cidade ? 'cidade' : 'nenhuma');
   const combina = sorteio(s, item.k) < (prova?.autodromo && item.molde.noAutodromo != null ? item.molde.noAutodromo
@@ -1658,9 +1665,13 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if (o.userData.fazenda && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
+// fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
+let fazenda = { els: [], ponte: [], asfalto: [], aberturas: [], cavaleiros: [] };
+let poeira = null;
+let cavaloGLB = null, vacaGLB = null, fazendaPedida = false; // modelos do Meshy (carregarFazenda)
 
 function addEntidade(e) {
   e.rot = e.rot || 0;
@@ -1674,6 +1685,7 @@ function addEntidade(e) {
 }
 
 function colocar(e) {
+  if (!e.obj && e.imCone == null) return; // galinha do bando: quem desenha é o grupo
   const p = emEst(e.s);
   const [rx, rz] = direita(p.ang);
   const x = p.x + rx * e.d, y = p.y + (e.dy || 0), z = p.z + rz * e.d;
@@ -1743,6 +1755,7 @@ const caoPronto = emPreparo(gltfLoader.loadAsync('/modelos/cao-meshy.glb').catch
 // (só baixa quando a prova escolhida é no parque)
 let capivaraModelo = null, capivaraPedida = false;
 function carregarCapivara(slug) {
+  carregarFazenda(slug); // prova na terra: cavalo e vaca do Meshy, se existirem
   if (capivaraPedida || !PROVAS.find((p) => p.slug === slug)?.parque) return;
   capivaraPedida = true;
   carregarRacas();
@@ -2198,6 +2211,7 @@ function adicionarTravessa(t) {
 }
 
 function adicionarPistaTravessa(t, sPista) {
+  if (t.terra) return cruzamentoDeTerra(t, sPista); // fazenda: carreador de terra e porteira
   const p = emEst(sPista);
   const [rx, rz] = direita(p.ang);
   for (const lado of t.lados) {
@@ -2248,6 +2262,7 @@ function definirTravessas(lista) {
 }
 
 async function carregarTravessas(distancia, pistaAlvo) {
+  if (prova?.terra) return definirTravessas(travessasDaFazenda()); // fazenda: só os carreadores do trator
   const chave = `mapmove-travessas-v1-${PROVA_SLUG}-${distancia.rotulo}${sufixo(distancia)}`; // posições s dependem da pista
   let lista = lerRecorde(chave);
   if (!lista) {
@@ -2256,6 +2271,597 @@ async function carregarTravessas(distancia, pistaAlvo) {
   }
   if (pista !== pistaAlvo) return;
   definirTravessas((lista || travessasGenericas(pistaAlvo.total)).map((t) => ({ ...t, carro: false })));
+}
+
+// ─── FAZENDA (PROVA NA TERRA: CORRIDA RÚSTICA) ────────────────────────────────
+// Elementos fixos por coordenada (src/fazenda.js), bichos e trator feitos no código (src/fazendaModelos.js, plano B),
+// poeira (src/poeira.js), ponte no córrego e o cavaleiro batedor. Tudo só com prova.terra; as outras provas não mudam.
+// Especificação: docs/percursos/rustica/DESIGN.md; o que mudou no jogo real: docs/percursos/rustica/CONSTRUCAO.md
+const superficie = (s, d) => FZ.superficieEm(s, d, fazenda);
+const levantaPoeira = (s, d) => !!poeira && !!prova?.terra && !(estado.clima?.chuva > 0) && superficie(s, d) === 'terra';
+const _vFz = new THREE.Vector3();
+
+// modelos do Meshy (public/modelos/cavalo.glb e vaca.glb), se existirem; sem eles, os bonecos de blocos (plano B)
+async function existeModelo(url) {
+  try { const r = await fetch(url, { method: 'HEAD' }); return r.ok && !/text\/html/.test(r.headers.get('content-type') || ''); } catch { return false; }
+}
+function carregarFazenda(slug) {
+  if (fazendaPedida || !PROVAS.find((p) => p.slug === slug)?.terra) return;
+  fazendaPedida = true;
+  for (const [nome, altura, guardar] of [['cavalo', 2.15, (m) => { cavaloGLB = m; }], ['vaca', FM.VACA.altura, (m) => { vacaGLB = m; }]]) {
+    emPreparo(existeModelo(`/modelos/${nome}.glb`).then((ok) => ok && gltfLoader.loadAsync(`/modelos/${nome}.glb`).then((g) => {
+      prepararMalhaAtleta(g.scene);
+      const m = rigarQuadrupede(g.scene, altura);
+      // altura do lombo atrás da cernelha (onde vai a sela): maior y perto do meio do corpo
+      const pos = m.geometry.attributes.position, bb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox);
+      const L = bb.max.x - bb.min.x;
+      let dorso = 0;
+      for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i) + 0.05 * L) < 0.08 * L && Math.abs(pos.getZ(i)) < 0.1) dorso = Math.max(dorso, pos.getY(i));
+      m.userData.dorso = dorso || FM.CAVALO.dorso;
+      guardar(m);
+    })).catch((e) => console.warn('fazenda', nome, e)));
+  }
+}
+
+// cavalo com arreio e cavaleiro: o do Meshy (se carregou) com o cavaleiro de blocos na sela, ou tudo de blocos
+const matsPelagemGLB = new Map();
+function novoCavaleiro(opts) {
+  const obj = new THREE.Group(), malhas = [];
+  if (cavaloGLB) {
+    const cav = clonarComOssos(cavaloGLB), tinta = FM.PELAGENS[opts.pelagem] ?? 0xffffff;
+    if (opts.pelagem && opts.pelagem !== 'alazao') {
+      if (!matsPelagemGLB.has(tinta)) { const m = cavaloGLB.material.clone(); m.color.multiply(new THREE.Color(tinta)); matsPelagemGLB.set(tinta, m); }
+      cav.material = matsPelagemGLB.get(tinta);
+    }
+    const cv = clonarComOssos(FM.arreioECavaleiro(opts));
+    cv.position.y = cavaloGLB.userData.dorso - FM.CAVALO.dorso;
+    obj.add(cav, cv); malhas.push(cav, cv);
+  } else { const m = clonarComOssos(FM.cavaloComCavaleiro(opts)); obj.add(m); malhas.push(m); }
+  for (const m of malhas) m.castShadow = nivel === 0;
+  const osso = (nome) => { for (const m of malhas) { const b = m.skeleton.getBoneByName(nome); if (b) return b; } return null; };
+  return { obj, malhas, tronco: osso('tronco'), braco: osso('bracoD'), antebraco: osso('antebracoD'), coxa1: malhas.map((m) => m.skeleton.getBoneByName('coxa1')).filter(Boolean),
+    rabo: malhas.map((m) => m.skeleton.getBoneByName('rabo')).filter(Boolean),
+    animar(t, corre, ritmo = 1) { for (const m of malhas) animarQuadrupede(m, t, corre, { ritmo: cavaloGLB ? ritmo : ritmo * (9 / 13) }); } };
+}
+
+// monta a fazenda da prova: elementos, ponte, aberturas na cerca e cruzamentos de terra (depois dos postos de água)
+function prepararFazenda() {
+  fazenda = { els: [], ponte: [], asfalto: [], aberturas: [], cavaleiros: [] };
+  if (poeira) { poeira.limpar(); poeira.pontos.visible = !!prova?.terra; }
+  const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG)?.fazenda;
+  if (!prova?.terra || !cfg) return;
+  if (!poeira) { poeira = criarPoeira(MAX_POR_NIVEL[0]); poeira.pontos.userData.fazenda = true; scene.add(poeira.pontos); }
+  poeira.nivel(nivel); poeira.pontos.visible = true;
+  fazenda.els = FZ.elementosDaFazenda(pista, cfg, prova.rotulo, { postos });
+  for (const el of fazenda.els) {
+    if (el.tipo === 'ponte') { fazenda.ponte.push([el.s - FZ.PONTE.meia, el.s + FZ.PONTE.meia]); fazenda.aberturas.push({ s: el.s, meia: 12, lado: 0 }); }
+    if (el.tipo === 'cavaleiros') { fazenda.aberturas.push({ s: el.s, meia: 8, lado: el.lado }); fazenda.cavaleiros.push(el.s); }
+  }
+  definirTravessas(travessasDaFazenda()); // reposiciona a cerca e as árvores
+}
+// junções do trator: entram como travessas de terra (tiram cerca e árvore; não são "principal": o laço dos carros não usa)
+const travessasDaFazenda = () => fazenda.els.filter((e) => e.tipo === 'trator' && !e.pulado)
+  .map((e) => ({ s: e.s, lados: [-1, 1], principal: false, terra: true, x: !!e.extra?.x, ladoTrator: e.lado }));
+
+// cria o elemento quando o corredor chega a 260 m dele (antes da neblina)
+function criarDaFazenda(el) {
+  const n0 = entidades.length, e = criarElemento(el);
+  for (const x of entidades.slice(n0)) if (x.obj) x.obj.userData.fazenda = true; // para medir o orçamento (__dbg)
+  return e;
+}
+function criarElemento(el) {
+  const sem = sorteio(el.s, 3);
+  if (el.tipo === 'cavaleiros') return grupoDeCavaleiros(el.s, el.lado);
+  if (el.tipo === 'queroquero') return queroQuero(el.s, el.lado);
+  if (el.tipo === 'lama') return poca(el.s, el.lado, sem);
+  if (el.tipo === 'galinhas') return bandoDeGalinhas(el.s, el.lado);
+  if (el.tipo === 'trator') return trator(el.s, el.lado);
+  if (el.tipo === 'vaca') return vaca(el.s, el.lado, el.extra);
+  return null;
+}
+
+// carreador de terra e porteira no lugar da rua transversal
+const matCarreador = new THREE.MeshStandardMaterial({ map: texTerra, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
+function planoCarreador(comp) {
+  const g = new THREE.PlaneGeometry(4.5, comp), uv = g.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * (comp / 8));
+  const m = new THREE.Mesh(g, matCarreador); m.rotation.x = -Math.PI / 2; m.receiveShadow = true;
+  const grupo = new THREE.Group(); grupo.rotation.order = 'YXZ'; grupo.add(m);
+  return grupo;
+}
+function cruzamentoDeTerra(t, sPista) {
+  const p = emEst(sPista), [rx, rz] = direita(p.ang), [fx, fz] = frente(p.ang), inc = inclinacaoVisual(sPista);
+  for (const lado of [-1, 1]) {
+    const sai = lado === t.ladoTrator, comp = sai ? 26 : t.x ? 20 : 6, meio = 4 + comp / 2;
+    const rua = planoCarreador(comp);
+    rua.position.set(p.x + rx * lado * meio, p.y + 0.015, p.z + rz * lado * meio);
+    rua.rotation.y = Math.PI / 2 - p.ang; rua.rotation.z = inc;
+    rua.userData.fazenda = true; t.objs.push(rua);
+    if (!sai && !t.x) {
+      // porteira aberta (100°) na linha da cerca, do lado oposto ao carreador do trator
+      const pt = achatar(FM.porteira(lado * 1.75));
+      pt.position.set(p.x + rx * lado * 8.4 + fx * 1.9, p.y, p.z + rz * lado * 8.4 + fz * 1.9);
+      pt.rotation.y = -p.ang;
+      pt.userData.fazenda = true; t.objs.push(pt);
+    }
+  }
+}
+
+// ─── trator velho atravessando a estrada ───
+const GEO_TRATOR = { corpo: null, rodas: {} };
+const _escape = new THREE.Vector3(0.9, 2.66, -0.25);
+function trator(s, lado) {
+  if (!GEO_TRATOR.corpo) {
+    GEO_TRATOR.corpo = achatar(FM.corpoTrator(PELES[2])).children[0].geometry;
+    for (const [k, r] of Object.entries(FM.RODAS_TRATOR)) GEO_TRATOR.rodas[k] = achatar(FM.rodaTrator(r.raio, r.larg)).children[0].geometry;
+  }
+  const g = new THREE.Group(), rodasT = [];
+  g.add(new THREE.Mesh(GEO_TRATOR.corpo, matVertice), sombraContato(3.9, 2.1));
+  for (const [k, r] of Object.entries(FM.RODAS_TRATOR)) for (const z of [-1, 1]) {
+    const m = new THREE.Mesh(GEO_TRATOR.rodas[k], matVertice); m.position.set(r.x, r.raio, z * r.z); g.add(m); rodasT.push({ m, raio: r.raio });
+  }
+  return addEntidade({
+    tipo: 'trator', motivo: 'Bateu no trator', obj: g, s, d: lado * FZ.TRATOR.d0, rot: lado > 0 ? Math.PI : 0, lado,
+    larg: FZ.TRATOR.larg, prof: FZ.TRATOR.prof, h: FZ.TRATOR.h, rodasT, desvio: { antes: 30, meia: 2.3 }, tFum: 0, tPo: 0,
+    passo(dt, vM) {
+      const s = estado;
+      if (!this.andando && this.s > s.s && FZ.tempoAte(this.s, s.s, vM) <= FZ.TRATOR.arranca) {
+        this.andando = true; this.tAnda = 0;
+        aviso(`🚜 Trator cruzando pela ${this.lado < 0 ? 'esquerda' : 'direita'}!`, 'alerta', 1800);
+        som.buzinaTrator();
+      }
+      const d0 = this.d;
+      if (this.andando) { this.tAnda += dt; this.d = FZ.dTrator(this.lado, this.tAnda); }
+      const andou = Math.abs(this.d - d0);
+      for (const r of this.rodasT) r.m.rotation.z -= andou / r.raio;
+      this.dy = Math.sin(s.t * 40) * 0.01; // motor ligado: treme
+      // fumaça do escapamento e poeira das rodas de trás (andando)
+      this.tFum += dt; this.tPo += dt;
+      if (poeira && this.tFum > 0.3) { this.tFum = 0; this.obj.localToWorld(_vFz.copy(_escape)); poeira.emitir(_vFz.x, _vFz.y, _vFz.z, 'fumaca'); }
+      if (andou > 0 && this.tPo > 0.2 && levantaPoeira(this.s, Math.min(3.9, Math.abs(this.d)) * Math.sign(this.d))) {
+        this.tPo = 0; this.obj.localToWorld(_vFz.set(-1.5, 0, 0));
+        poeira.emitir(_vFz.x, _vFz.y, _vFz.z, 'trator');
+      }
+      if (!this.passou && s.s > this.s + this.prof / 2 + 0.5) {
+        this.passou = true;
+        if (!this.atingido) { s.pontos += 20; aviso('🚜 Passou do trator! +20', 'km', 1400); }
+      }
+    }
+  });
+}
+
+// ─── vaca Nelore atravessada na estrada (e bezerro) ───
+const matsBezerroGLB = new Map();
+function vaca(s, lado, { bezerro = false } = {}) {
+  const modelo = vacaGLB || FM.vacaNelore();
+  const nova = (esc, tinta) => {
+    const malha = clonarComOssos(modelo), g = new THREE.Group();
+    if (tinta) {
+      if (vacaGLB) { if (!matsBezerroGLB.has(tinta)) { const m = vacaGLB.material.clone(); m.color.multiply(new THREE.Color(tinta)); matsBezerroGLB.set(tinta, m); } malha.material = matsBezerroGLB.get(tinta); }
+      else malha.material = FM.matBicho(tinta);
+    }
+    g.add(malha, sombraContato(FM.VACA.comp, 1.0)); g.scale.setScalar(esc);
+    return { g, malha, cab: malha.skeleton.getBoneByName('cabeca'), rabo: malha.skeleton.getBoneByName('rabo'), fase: Math.random() * 6 };
+  };
+  // pastando: 4 s de cabeça baixa (mastigando) e 2 s erguida; o rabo espanta mosca; depois que o corredor passa, olha para ele
+  const anima = function (t) {
+    const s = estado, k = (t + this.fase) % 6, baixa = k < 4;
+    this.cz = (this.cz ?? 0) + ((baixa ? -0.5 : 0) - (this.cz ?? 0)) * 0.08;
+    this.cab.rotation.z = this.cz + (baixa ? Math.sin(t * 2 * Math.PI * 2) * 0.05 : 0);
+    const olha = s.s > this.s + 3 ? (this.giroOlhar ?? 0.6) : 0;
+    this.cy = (this.cy ?? 0) + (olha - (this.cy ?? 0)) * 0.12;
+    this.cab.rotation.y = this.cy;
+    if (this.rabo) this.rabo.rotation.y = Math.sin(t * 2 * Math.PI * 1.4 + this.fase) * 0.5;
+  };
+  const v = nova(1, 0);
+  const e = addEntidade({
+    tipo: 'vaca', motivo: 'Esbarrou na vaca', obj: v.g, s, d: lado * 1.0, rot: lado > 0 ? 0 : Math.PI, lado,
+    larg: 2.6, prof: 0.9, h: 2.0, ...v, giroOlhar: lado > 0 ? 0.6 : -0.6, desvio: { antes: 35, meia: 1.7 }, anima,
+    passo(dt, vM) {
+      const s = estado, tempo = FZ.tempoAte(this.s, s.s, vM);
+      if (!this.avisado && this.s > s.s && tempo <= 3.5) { this.avisado = true; aviso('🐄 Vaca na estrada!', 'alerta', 1500); }
+      if (!this.mugiu && this.s > s.s && tempo <= 2) { this.mugiu = true; som.mugido(1); }
+    }
+  });
+  if (bezerro) {
+    const b = nova(0.6, 0xc9a27a);
+    addEntidade({ tipo: 'vaca', motivo: 'Esbarrou no bezerro', obj: b.g, s: s + 1, d: -lado * 2.4, rot: Math.PI / 2, larg: 0.5, prof: 1.55, h: 2.0,
+      ...b, giroOlhar: 0.6, desvio: { antes: 35, meia: 0.6 }, anima });
+  }
+  return e;
+}
+
+// ─── poça de lama no sulco do pneu ───
+const matPoca = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
+const matEspelhoPoca = new THREE.MeshStandardMaterial({ color: 0x8fa3ad, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+// 3 contornos irregulares (raio ±15%): barro escuro no meio, borda mais clara; espelhos d'água dentro
+const GEO_POCA = [0, 1, 2].map((k) => {
+  const N = 16, raio = Array.from({ length: N }, (_, i) => 0.85 + 0.3 * sorteio(i + 1, k + 11));
+  const escuro = new THREE.Color(0x5a3a22), claro = new THREE.Color(0x7a5034), pos = [0, 0, 0], cor = [escuro.r, escuro.g, escuro.b], idx = [];
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2, r = raio[i];
+    pos.push(Math.cos(a) * r * 0.82, 0, Math.sin(a) * r * 0.82, Math.cos(a) * r, 0, Math.sin(a) * r);
+    cor.push(escuro.r, escuro.g, escuro.b, claro.r, claro.g, claro.b);
+  }
+  for (let i = 0; i < N; i++) {
+    const a = 1 + i * 2, b = 1 + ((i + 1) % N) * 2;
+    idx.push(0, b, a, a, b, b + 1, a, b + 1, a + 1);
+  }
+  const barro = new THREE.BufferGeometry();
+  barro.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  barro.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  barro.setIndex(idx); barro.computeVertexNormals();
+  const espelhos = mergeGeometries([[-0.25, 0.3, 0.32], [0.3, -0.35, 0.26], [0.05, -0.05, 0.2]].slice(0, 2 + (k % 2)).map(([x, z, r]) =>
+    new THREE.CircleGeometry(1, 8).rotateX(-Math.PI / 2).scale(r * 1.4, 1, r).translate(x, 0, z)));
+  return { barro, espelhos };
+});
+function poca(s, lado, semente) {
+  const k = Math.floor(semente * 3) % 3, chuva = estado.clima?.chuva > 0 ? 1.25 : 1;
+  const g = new THREE.Group(), incl = new THREE.Group(); g.add(incl);
+  const barro = new THREE.Mesh(GEO_POCA[k].barro, matPoca); barro.position.y = 0.02;
+  const esp = new THREE.Mesh(GEO_POCA[k].espelhos, matEspelhoPoca); esp.position.y = 0.03;
+  for (const m of [barro, esp]) { m.scale.set((FZ.LAMA.larg / 2) * chuva, 1, (FZ.LAMA.comp / 2) * chuva); m.receiveShadow = true; incl.add(m); }
+  incl.rotation.x = inclinacaoVisual(s); // segue a subida da estrada
+  const e = addEntidade({ tipo: 'lama', fixo: true, obj: g, s, d: lado * FZ.LAMA.dCentro, lado, desvio: { antes: 35, meia: 1.55 }, npcs: new Set() });
+  barro.castShadow = esp.castShadow = false;
+  return e;
+}
+function respingar(x, y, z, n, tras = null) { if (poeira) poeira.emitir(x, y, z, 'respingo', tras, n); }
+
+// ─── quero-quero bravo (corre no chão atrás do corredor) ───
+function queroQuero(s, lado) {
+  addEntidade({ tipo: 'decor', obj: achatar(FM.ninhoQQ()), s, d: lado * FZ.QUERO.dNinho });
+  const malha = clonarComOssos(FM.queroQueroModelo()), g = new THREE.Group(); g.add(malha, sombraContato(0.4, 0.22));
+  const b = (n) => malha.skeleton.getBoneByName(n);
+  return addEntidade({
+    tipo: 'decor', ave: true, obj: g, s, d: lado * FZ.QUERO.dEspera, rot: lado > 0 ? Math.PI : 0, lado, sNinho: s, malha,
+    ossos: { cab: b('cabeca'), asaE: b('asaE'), asaD: b('asaD'), pE: b('pernaE'), pD: b('pernaD') }, modo: 'espera', tCanto: 0, tGrito: 0,
+    passo(dt, vM) {
+      const s = estado;
+      if (this.modo === 'espera') {
+        if (!this.avisado && this.sNinho > s.s && FZ.tempoAte(this.sNinho, s.s, vM) <= 3) { this.avisado = true; aviso('🐦 Ninho de quero-quero!', '', 1300); }
+        this.tCanto += dt;
+        if (this.tCanto > 2 && Math.abs(this.sNinho - s.s) < 90) { this.tCanto = 0; som.queroQuero(0.4); }
+        if (s.s >= this.sNinho - 2) {
+          this.modo = 'persegue'; this.tP = 0; this.s0 = this.s; this.d0 = this.d;
+          aviso('🐦 Quero-quero bravo! Corre!', 'alerta', 1200);
+        }
+      } else if (this.modo === 'persegue') {
+        this.tP += dt;
+        const k = Math.min(1, this.tP / 0.3);
+        this.s = this.s0 + (s.s - FZ.QUERO.atras - this.s0) * k;
+        this.d = this.d0 + (s.d + this.lado * FZ.QUERO.lado - this.d0) * k;
+        this.rot = Math.PI / 2;
+        s.sustoQQ = 0.1; // susto que dá gás (velocidade alvo × 1,05)
+        this.tGrito += dt;
+        if (this.tGrito > 0.32) { this.tGrito = 0; som.queroQuero(1); }
+        if (!FZ.quero(this.tP, s.s, this.sNinho)) {
+          this.modo = 'volta'; s.sustoQQ = 0;
+          s.pontos += FZ.QUERO.pontos; aviso(`😅 Fugiu do quero-quero! +${FZ.QUERO.pontos}`, 'km', 1400);
+        }
+      } else {
+        // volta andando para o ninho (0,8 m/s)
+        const ds = this.sNinho - this.s, dd = this.lado * FZ.QUERO.dEspera - this.d, n = Math.hypot(ds, dd);
+        if (n > 0.2) { const p = Math.min(n, 0.8 * dt); this.s += (ds / n) * p; this.d += (dd / n) * p; this.rot = -Math.PI / 2; }
+      }
+    },
+    anima(t) {
+      const o = this.ossos, corre = this.modo === 'persegue', anda = this.modo === 'volta';
+      if (corre) {
+        const a = Math.sin(t * 2 * Math.PI * 14) * FM.QQ.asaMax;
+        o.asaD.rotation.x = a; o.asaE.rotation.x = -a;
+        o.pE.rotation.z = Math.sin(t * 22) * 0.6; o.pD.rotation.z = -Math.sin(t * 22) * 0.6;
+        this.dy = Math.abs(Math.sin(t * 18)) * FM.QQ.pulo; // saltinhos (nunca passa de 0,55 m)
+        o.cab.rotation.y = 0;
+      } else {
+        o.asaD.rotation.x = 1.35; o.asaE.rotation.x = -1.35; // asas fechadas
+        o.pE.rotation.z = anda ? Math.sin(t * 8) * 0.4 : 0; o.pD.rotation.z = anda ? -Math.sin(t * 8) * 0.4 : 0;
+        this.dy = 0;
+        o.cab.rotation.y = anda ? 0 : Math.sin(t * 1.5) * 0.6; // cabeça girando, vigiando o ninho
+      }
+    }
+  });
+}
+
+// ─── bando de galinhas-d'angola atravessando em fila ───
+let recGalinha = null;
+const _gM = new THREE.Matrix4(), _gQ = new THREE.Quaternion(), _gP = new THREE.Vector3(), _gS = new THREE.Vector3(), _gO = new THREE.Matrix4(), _gT = new THREE.Matrix4(), _gEixoY = new THREE.Vector3(0, 1, 0);
+function bandoDeGalinhas(s0, lado) {
+  if (!recGalinha) {
+    const geos = FM.geometriasGalinha();
+    recGalinha = { geos, corpo: new THREE.MeshStandardMaterial({ map: FM.texPintas(), roughness: 0.8 }), cabeca: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 }), perna: new THREE.MeshStandardMaterial({ color: 0x8a8f96, roughness: 0.8 }) };
+  }
+  const n = nivel >= 2 ? 6 : 8, R0 = recGalinha;
+  const imC = new THREE.InstancedMesh(R0.geos.corpo, R0.corpo, n), imH = new THREE.InstancedMesh(R0.geos.cabeca, R0.cabeca, n), imP = new THREE.InstancedMesh(R0.geos.perna, R0.perna, n * 2);
+  const g = new THREE.Group();
+  for (const im of [imC, imH, imP]) { im.frustumCulled = false; im.castShadow = nivel === 0; g.add(im); }
+  const B = { lado, aves: [], saiu: false, t: 0, espalha: 0, atingido: false, julgado: false, noAr: false, tCanto: 0 };
+  const grupo = addEntidade({
+    tipo: 'decor', obj: g, s: s0, d: 0, bando: B,
+    passo(dt, vM) {
+      const s = estado;
+      if (!B.saiu && this.s > s.s && FZ.tempoAte(this.s, s.s, vM) <= FZ.GALINHAS.sai) { B.saiu = true; aviso("🐦 Galinhas-d'angola atravessando!", 'alerta', 1200); }
+      if (B.saiu) B.t += dt;
+      if (B.espalha > 0) B.espalha -= dt;
+      for (const a of B.aves) {
+        if (a.fs != null && B.espalha > 0) { a.s += a.fs * dt; a.d += a.fd * dt; }
+        else if (a.fs == null) a.d = FZ.dGalinha(lado, a.k, B.saiu ? B.t : 0);
+      }
+      // "tô-fraco" a cada 0,8 s com o corredor chegando (90 a 20 m)
+      B.tCanto += dt;
+      const falta = this.s - s.s;
+      if (B.tCanto > 0.8 && falta < 90 && falta > 20) { B.tCanto = 0; som.toFraco(0.8); }
+      // pulou o bando: passou por cima no ar, sem esbarrar
+      if (Math.abs(s.s - this.s) < 0.9 && s.y > FZ.GALINHAS.h) B.noAr = true;
+      if (!B.julgado && s.s > this.s + 0.9) {
+        B.julgado = true;
+        const ds = B.aves.map((a) => a.d), dentro = s.d > Math.min(...ds) - 0.8 && s.d < Math.max(...ds) + 0.8;
+        if (!B.atingido && B.noAr && dentro) { s.pontos += 10; aviso('🐦 Pulou as galinhas! +10', 'km', 1300); }
+      }
+    },
+    anima(t) {
+      // matrizes das aves no referencial do grupo (x = d, −z = à frente na pista)
+      let ip = 0;
+      for (const a of B.aves) {
+        const anda = (B.saiu && Math.abs(a.d + lado * FZ.GALINHAS.dFim) > 0.05 && Math.abs(a.d - lado * FZ.GALINHAS.d0) > 0.01) || B.espalha > 0;
+        const ph = t * 16 + a.k * 1.7, bob = anda ? Math.abs(Math.sin(ph)) * 0.04 : 0;
+        const giro = B.espalha > 0 && a.fs != null ? Math.atan2(a.fs, a.fd) : lado > 0 ? Math.PI : 0;
+        _gQ.setFromAxisAngle(_gEixoY, giro);
+        _gO.compose(_gP.set(a.d, bob + (B.espalha > 0 ? Math.abs(Math.sin(ph * 0.7)) * 0.25 : 0), -(a.s - this.s)), _gQ, _gS.set(1, 1, 1));
+        _gM.copy(_gO).multiply(_gT.compose(_gP.set(0, FM.GALINHA.yCorpo, 0), _gQ.identity(), _gS.set(...FM.GALINHA.corpo)));
+        imC.setMatrixAt(a.k, _gM);
+        _gM.copy(_gO).multiply(_gT.makeTranslation(anda ? Math.sin(ph * 0.5) * 0.05 : 0, 0, 0));
+        imH.setMatrixAt(a.k, _gM);
+        for (const z of [-0.05, 0.05]) {
+          _gQ.setFromAxisAngle(new THREE.Vector3(0, 0, 1), anda ? Math.sin(ph + (z > 0 ? Math.PI : 0)) * 0.6 : 0);
+          _gM.copy(_gO).multiply(_gT.compose(_gP.set(0, FM.GALINHA.quadril, z), _gQ, _gS.set(1, FM.GALINHA.quadril, 1)));
+          imP.setMatrixAt(ip++, _gM);
+        }
+      }
+      imC.instanceMatrix.needsUpdate = imH.instanceMatrix.needsUpdate = imP.instanceMatrix.needsUpdate = true;
+    }
+  });
+  for (let k = 0; k < n; k++) {
+    const ave = addEntidade({
+      tipo: 'galinha', motivo: "Tropeçou nas galinhas-d'angola", obj: null, s: s0 + (sorteio(s0, k) - 0.5) * 0.5, d: lado * FZ.GALINHAS.d0, k,
+      larg: FZ.GALINHAS.larg, prof: FZ.GALINHAS.prof, h: FZ.GALINHAS.h, perda: FZ.GALINHAS.perda,
+      aoBater() {
+        // só um esbarrão por bando: todas ficam atingidas e o bando espalha, gritando
+        const s = estado;
+        B.atingido = true; B.espalha = 1; som.alarmeAngola();
+        for (const a of B.aves) {
+          a.atingido = true;
+          const ds = a.s - s.s || 0.1, dd = a.d - s.d || 0.1, n2 = Math.hypot(ds, dd);
+          a.fs = (ds / n2) * 6; a.fd = (dd / n2) * 6;
+        }
+      }
+    });
+    B.aves.push(ave);
+  }
+  grupo.anima(0);
+  return grupo;
+}
+
+// ─── cavaleiros na trilha (torcida da Rota dos Cavaleiros) ───
+const PELAGENS_TRILHA = ['alazao', 'tordilho', 'baio', 'preto'];
+function grupoDeCavaleiros(s0, lado) {
+  const r = sorteio(s0, 7);
+  let n = r < 0.2 ? 1 : r < 0.7 ? 2 : 3;
+  if (nivel >= 2) n = Math.min(n, 2);
+  const g = new THREE.Group(), cavalos = [];
+  for (let k = 0; k < n; k++) {
+    const ds = (k - (n - 1) / 2) * 2.4;
+    // a 11–12,5 m do eixo; se cair perto de outra passagem do percurso, mais 2 m para fora (até 16 m)
+    let d = lado * (11 + sorteio(s0, 10 + k) * 1.5);
+    for (let tent = 0; tent < 3; tent++) {
+      const q = emEst(s0 + ds), [rx, rz] = direita(q.ang);
+      if (pista.pertoDe(q.x + rx * d, q.z + rz * d, 40).dist >= 11) break;
+      d = lado * Math.min(16, Math.abs(d) + 2);
+    }
+    const c = novoCavaleiro({ pelagem: PELAGENS_TRILHA[Math.floor(sorteio(s0, 20 + k) * 4)], manta: FM.MANTAS[Math.floor(sorteio(s0, 30 + k) * 3)],
+      tipo: sorteio(s0, 40 + k) < 0.35 ? 'amazona' : 'xadrez', pele: PELES[Math.floor(sorteio(s0, 50 + k) * PELES.length)] });
+    c.obj.add(sombraContato(3.0, 1.0));
+    c.obj.position.set(d, 0, -ds);
+    c.obj.rotation.y = (lado < 0 ? 0 : Math.PI) + (sorteio(s0, 60 + k) - 0.5) * 0.87; // virado para a pista (±25°)
+    c.fase = sorteio(s0, 70 + k) * 10; c.d = d; c.proxAceno = 1 + sorteio(s0, 80 + k) * 2; c.aceno = 0;
+    g.add(c.obj); cavalos.push(c);
+  }
+  const perto = cavalos.reduce((a, b) => (Math.abs(b.d) < Math.abs(a.d) ? b : a));
+  return addEntidade({
+    tipo: 'decor', obj: g, s: s0, d: 0, cavalos,
+    passo(dt) {
+      // aceno: com o corredor a menos de 45 m, o cavaleiro mais perto da pista ergue o braço por 1,2 s a cada 3–5 s
+      const s = estado;
+      if (Math.abs(this.s - s.s) > 45) { perto.aceno = 0; return; }
+      perto.proxAceno -= dt;
+      if (perto.aceno > 0) perto.aceno -= dt;
+      else if (perto.proxAceno <= 0) { perto.aceno = 1.2; perto.proxAceno = 3 + Math.random() * 2; }
+    },
+    anima(t) {
+      for (const c of this.cavalos) {
+        c.animar(t + c.fase, false);
+        for (const r of c.rabo) r.rotation.y = Math.sin(t * 1.7 + c.fase) * 0.4; // espantando mosca
+        if (c.braco) { c.braco.rotation.x = c.aceno > 0 ? -2.2 : 0; c.antebraco.rotation.x = c.aceno > 0 ? Math.sin(t * 2 * Math.PI * 6) * 0.4 : 0; }
+      }
+    }
+  });
+}
+// a torcida de fundo cresce um pouco perto dos grupos de cavaleiros (eles batem palma)
+const torcidaDosCavaleiros = (s) => (fazenda.cavaleiros.some((c) => Math.abs(c - s) < 60) ? 0.15 : 0);
+
+// ─── cavaleiro batedor: abre caminho na frente do pelotão (no lugar da moto) ───
+const batedor = { c: null, s: null, v: 0, tPata: 4, pata: 0, tPo: 0 };
+function desenharBatedor(dt) {
+  const s = estado, B = batedor;
+  const ativo = !!prova?.terra && (s.modo === 'jogando' || s.modo === 'contagem');
+  if (!ativo) { if (B.c) B.c.obj.visible = false; B.s = null; if (prova?.terra) som.cascos(0); return; }
+  if (!B.c) {
+    B.c = novoCavaleiro({ pelagem: 'alazao', manta: FM.MANTAS[0], tipo: 'batedor', pele: PELES[1] });
+    B.c.obj.add(sombraContato(3.0, 1.0)); B.c.obj.userData.fazenda = true; scene.add(B.c.obj);
+  }
+  // mesma regra da moto: min(líder + 28, corredor + 38); na contagem, parado a 38 m da linha; nunca anda para trás
+  let sc = s.modo === 'contagem' ? 38 : Math.min(PL.lider(pelotao, s.s) + 28, s.s + 38);
+  if (B.s != null && s.modo === 'jogando') sc = Math.max(sc, B.s);
+  const vNova = B.s != null && dt > 0 ? (sc - B.s) / dt : 0;
+  B.v += (vNova - B.v) * Math.min(1, dt * 6); B.s = sc;
+  const e = emEst(sc), [rx, rz] = direita(e.ang), o = B.c.obj;
+  o.position.set(e.x + rx * BATEDOR_D, e.y, e.z + rz * BATEDOR_D); o.rotation.y = -e.ang + Math.PI / 2;
+  o.visible = sc > s.s - 15 && sc < s.s + 220;
+  const corre = B.v >= 1, ritmo = Math.max(0.6, Math.min(1.5, B.v / 18)), t = relogio.elapsedTime;
+  B.c.animar(t, corre, ritmo);
+  if (B.c.tronco) B.c.tronco.rotation.z = corre ? -0.06 * Math.abs(Math.sin(t * 13 * ritmo * (cavaloGLB ? 1 : 9 / 13))) : 0;
+  if (!corre) {
+    // parado: de vez em quando raspa a pata dianteira direita
+    B.tPata -= dt;
+    if (B.tPata <= 0) { B.pata = 0.6; B.tPata = 3 + Math.random() * 2; }
+    if (B.pata > 0) { B.pata -= dt; for (const b of B.c.coxa1) b.rotation.z = 0.5; }
+  }
+  B.tPo += dt;
+  if (corre && o.visible && B.tPo > 0.12 && levantaPoeira(sc, BATEDOR_D)) { B.tPo = 0; const [fx, fz] = frente(e.ang); poeira.emitir(o.position.x - fx * 1.1, o.position.y, o.position.z - fz * 1.1, 'cavalo', [-fx, -fz]); }
+  som.cascos(corre && o.visible ? 0.22 * Math.max(0, 1 - (sc - s.s) / 60) : 0, ritmo);
+}
+const BATEDOR_D = 1.2;
+// o pelotão sai da frente do cavalo (antes e depois dele) e nunca fica a menos de 1 m de lado dentro de ±3 m
+function desviarDoBatedor(dt) {
+  const sc = batedor.s;
+  if (sc == null) return;
+  FZ.desviarPelotao(pelotao, { s: sc, d: BATEDOR_D }, { antes: 6, meia: 1.0, atras: 6 }, dt);
+  for (const c of pelotao) {
+    if (Math.abs(c.s - sc) > 3.5 || Math.abs(c.d - BATEDOR_D) >= 1.05) continue;
+    c.d = BATEDOR_D + (c.d >= BATEDOR_D && BATEDOR_D + 1.05 <= 3.4 ? 1.05 : -1.05);
+    c.alvoD = c.d;
+  }
+}
+
+// ─── ponte de madeira no córrego, asfalto da rodovia e água ───
+const matAguaCorrego = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
+const matAsfaltoRodovia = new THREE.MeshStandardMaterial({ map: texAsfalto, roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
+function marcosDaFazenda() {
+  if (!prova?.terra) return;
+  // rodovia (via primary do mapa): a estrada vira asfalto; passos de asfalto e sem poeira ali
+  fazenda.asfalto = FZ.trechosDeAsfalto(pista, osm.vias);
+  const amostras = visual.userData.amostras || [];
+  for (const [a, b] of fazenda.asfalto) {
+    const amo = amostras.filter((q) => q.s >= a - 4 && q.s <= b + 4);
+    if (amo.length > 1) { const f = fita(amo, -R.MEIA_RUA, R.MEIA_RUA, matAsfaltoRodovia, { inclinacao: true, dy: 0.004 }); f.userData.fazenda = true; grupoOSM.add(f); }
+  }
+  const pe = fazenda.els.find((e) => e.tipo === 'ponte');
+  if (pe) construirPonte(pe.s);
+}
+function construirPonte(s0) {
+  const madeira = new THREE.Group(), piso = new THREE.Group(), agua = new THREE.Group();
+  const viga = mat(0x6b4426), corrimao = mat(0x7a4e2b), tons = [mat(0x9c6a3c), mat(0x8a5a32), mat(0xa8774a)], cAgua = mat(0x2f6f86);
+  const naPista = (s, d, y, grupo, m, e, giro = 0) => {
+    const q = pista.em(s), [rx, rz] = direita(q.ang), o = malha(G.caixa, m, q.x + rx * d, q.y + y, q.z + rz * d);
+    o.scale.set(...e); o.rotation.y = -q.ang + giro; grupo.add(o); return o;
+  };
+  // tabuleiro: 24 tábuas de 0,45 m (vão de 0,05 m), 8,2 m de largura, em três tons
+  for (let k = 0; k < 24; k++) naPista(s0 - 6 + 0.25 + k * 0.5, 0, 0.06, piso, tons[k % 3], [8.2, 0.08, 0.45]);
+  // água embaixo do tabuleiro (aparece nos vãos) e o córrego atravessando, de d = −30 a +50
+  for (let ds = -5; ds <= 5; ds += 2) naPista(s0 + ds, 0, 0.012, agua, cAgua, [8.4, 0.02, 2.05]);
+  naPista(s0, -17, 0.012, agua, cAgua, [26, 0.02, 3]);
+  naPista(s0, 27, 0.012, agua, cAgua, [46, 0.02, 3]);
+  for (let ds = -6; ds < 6; ds += 2) for (const k of [-1, 1]) {
+    naPista(s0 + ds + 1, k * 4.0, -0.25, madeira, viga, [0.3, 0.3, 2.05]);       // vigas laterais
+    naPista(s0 + ds + 1, k * 4.15, 1.2, madeira, corrimao, [0.12, 0.12, 2.05]);  // corrimão
+    naPista(s0 + ds + 1, k * 4.15, 0.6, madeira, corrimao, [0.08, 0.08, 2.05]);  // travessa
+  }
+  for (let ds = -6; ds <= 6; ds += 2) for (const k of [-1, 1]) naPista(s0 + ds, k * 4.15, 0.6, madeira, viga, [0.14, 1.2, 0.14]); // montantes
+  for (const ds of [-5, 5]) for (const k of [-1, 1]) naPista(s0 + ds, k * 4.0, -0.95, madeira, viga, [0.25, 1.4, 0.25]);          // pilares
+  const mm = achatar(madeira); mm.userData.fazenda = true; grupoOSM.add(mm);
+  const mp = achatar(piso); mp.traverse((o) => { if (o.isMesh) { o.material = matVerticePiso; o.castShadow = false; o.receiveShadow = true; } }); mp.userData.fazenda = true; grupoOSM.add(mp);
+  const ma = achatar(agua); ma.traverse((o) => { if (o.isMesh) { o.material = matAguaCorrego; o.castShadow = false; o.receiveShadow = true; } }); ma.userData.fazenda = true; grupoOSM.add(ma);
+  // margens: pedras e touceiras de taboa (6 de cada por margem, a 5–12 m do eixo)
+  const imP = new THREE.InstancedMesh(FM.geoPedra, mat(0x8d8478, { flatShading: true }), 12), imT = new THREE.InstancedMesh(FM.geoTaboa, matVertice, 12);
+  const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), ps = new THREE.Vector3(), sc = new THREE.Vector3();
+  let i = 0;
+  for (const margem of [-1.9, 1.9]) for (let k = 0; k < 6; k++) {
+    const lado = k % 2 ? 1 : -1, d = lado * (5 + sorteio(s0 + margem, k) * 7);
+    const q = pista.em(s0 + margem + (sorteio(k, margem) - 0.5) * 1.2), [rx, rz] = direita(q.ang);
+    const r = 0.3 + sorteio(k, 5 + margem) * 0.4;
+    qt.setFromAxisAngle(_gEixoY, sorteio(k, 9) * 6);
+    imP.setMatrixAt(i, m4.compose(ps.set(q.x + rx * d, q.y + r * 0.3, q.z + rz * d), qt, sc.set(r, r * 0.7, r)));
+    const d2 = lado * (5.5 + sorteio(s0 - margem, k) * 6.5), q2 = pista.em(s0 + margem * 1.3 + (sorteio(margem, k) - 0.5)), [r2x, r2z] = direita(q2.ang);
+    imT.setMatrixAt(i, m4.compose(ps.set(q2.x + r2x * d2, q2.y, q2.z + r2z * d2), qt, sc.set(1, 0.9 + sorteio(k, 3) * 0.3, 1)));
+    i++;
+  }
+  for (const im of [imP, imT]) { im.castShadow = true; im.computeBoundingSphere(); im.userData.fazenda = true; grupoOSM.add(im); }
+  // sem eucalipto nem árvore do mapa em cima da ponte (raio de 14 m)
+  const q0 = pista.em(s0);
+  areasSemArvore.push([q0.x, q0.z, 14]);
+}
+// guarda-corpo: na ponte o corredor não passa de |d| = 3,75 (volta para dentro, perde um pouco de velocidade)
+function guardaCorpo() {
+  const s = estado;
+  if (!fazenda.ponte.some(([a, b]) => s.s >= a && s.s <= b) || Math.abs(s.d) <= FZ.PONTE.guarda) return;
+  const e = emEst(s.s), [rx, rz] = direita(e.ang);
+  s.d = Math.sign(s.d) * FZ.PONTE.guarda; s.x = e.x + rx * s.d; s.z = e.z + rz * s.d;
+  s.ang += difAngulo(e.ang, s.ang) * 0.5;
+  if (s.t - (s.guardaT ?? -9) > 2) { s.guardaT = s.t; s.v *= 0.9; aviso('🪵 Guarda-corpo!', '', 1000); }
+}
+
+// a cada quadro (dentro de passo): elementos novos, desvio do pelotão, ponte, sons de loop
+function passoFazenda(dt) {
+  const s = estado;
+  for (const el of fazenda.els) if (!el.criado && !el.pulado && s.sMax + 260 >= el.s) { el.criado = true; el.ent = criarDaFazenda(el); }
+  let volTrator = 0;
+  for (const e of entidades) {
+    if (e.desvio && (e.tipo !== 'trator' || Math.abs(e.d) < 5)) FZ.desviarPelotao(pelotao, e, e.desvio, dt);
+    if (e.tipo === 'trator' && e.s > s.s - 25) volTrator = Math.max(volTrator, 0.3 * Math.max(0, 1 - Math.abs(e.s - s.s) / 150) / 0.3);
+    // NPC que não conseguiu desviar da poça passa e espirra barro
+    if (e.tipo === 'lama' && Math.abs(e.s - s.s) < 60) {
+      for (const c of pelotao) {
+        if (Math.abs(c.s - e.s) > 2.5 || e.npcs.has(c) || !R.naPoca({ s: c.s, d: c.d, y: 0 }, e)) continue;
+        e.npcs.add(c);
+        const q = emEst(c.s), [rx, rz] = direita(q.ang);
+        respingar(q.x + rx * c.d, q.y, q.z + rz * c.d, 4);
+      }
+    }
+  }
+  som.trator(volTrator);
+  if (fazenda.ponte.length) {
+    for (const c of pelotao) if (fazenda.ponte.some(([a, b]) => c.s >= a && c.s <= b)) { c.d = Math.max(-3.4, Math.min(3.4, c.d)); c.alvoD = Math.max(-3.4, Math.min(3.4, c.alvoD)); }
+    const p0 = fazenda.ponte[0], dist = Math.abs((p0[0] + p0[1]) / 2 - s.s);
+    som.corrego(dist < 40 ? 1 - dist / 40 : 0);
+  }
+  desviarDoBatedor(dt);
+}
+
+// poça de lama: entrou correndo escorrega (×0,6), freando passa devagar (×0,92), pulando nada. Não conta tropeço
+function pisarNaLama(c, e) {
+  const s = estado;
+  if (e.pisada || !R.naPoca(c, e)) return;
+  e.pisada = true;
+  const freando = s.freio > 0;
+  s.v *= FZ.efeitoLama({ freando });
+  if (!freando) s.tremor = 0.15;
+  const [fx, fz] = frente(s.ang);
+  respingar(s.x, emEst(s.s).y, s.z, freando ? 4 : 10, [-fx, -fz]);
+  aviso(freando ? '🟤 Passou devagar pela lama' : '🟤 Lama! Escorregou', freando ? '' : 'alerta', 1100);
+  som.lama();
+}
+
+// poeira dos NPCs: a cada 0,3 s, dos até 8 que estão a menos de 40 m do corredor (passada no chão de terra)
+let tPoeiraNpc = 0;
+function poeiraDoPelotao(dt) {
+  const s = estado;
+  tPoeiraNpc += dt;
+  if (tPoeiraNpc < 0.3 || s.modo !== 'jogando') return;
+  tPoeiraNpc = 0;
+  let n = 0;
+  for (const c of pelotao) {
+    if (Math.abs(c.s - s.s) > 40 || !levantaPoeira(c.s, c.d)) continue;
+    const e = emEst(c.s), [rx, rz] = direita(e.ang), [fx, fz] = frente(e.ang);
+    poeira.emitir(e.x + rx * c.d, e.y, e.z + rz * c.d, 'npc', [-fx, -fz]);
+    if (++n >= 8) break;
+  }
+}
+// partículas andando com o vento (vem de clima.ventoDe, 0,3 × a força) e no tamanho certo para a tela
+function atualizarPoeira(dt) {
+  const cl = estado.clima, [vx, vz] = cl ? frente(cl.ventoDe || 0) : [0, 0], f = cl ? 0.3 * (cl.vento || 0) : 0;
+  poeira.vento.x = -vx * f; poeira.vento.z = -vz * f;
+  poeira.escala(renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)));
+  poeira.atualizar(dt);
 }
 
 // ─── CENÁRIO REAL (OPENSTREETMAP), NO ESTILO CLARO DO MAPBOX STANDARD ─────────
@@ -2489,6 +3095,7 @@ function construirOSM() {
   const locais = fechado ? [] : colocarLocais();
   const predios = fechado ? null : malhaDePredios(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))));
   colocarMarcos();
+  marcosDaFazenda(); // ponte no córrego e asfalto da rodovia (só na prova na terra)
   // a torre do mirante fica na beira do caminho: nenhuma árvore nasce em cima dela
   const mir = prova?.parque && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mirante;
   if (mir) { const { x, z } = posMirante(mir); areasSemArvore.push([x, z, 14]); }
@@ -3184,7 +3791,7 @@ async function carregarOSM(distancia, pistaAlvo) {
   const sob = viadutos.flatMap((v) => v.sob);
   const cruzamentos = encontrarTravessas(pistaAlvo, osm.vias).map((t) => ({ ...t, carro: false }))
     .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !sob.some((v) => Math.abs(v - t.s) < 25));
-  definirTravessas(prova?.parque || prova?.autodromo || prova?.terra ? [] : cruzamentos); // no parque, no autódromo e na fazenda não há rua cruzando nem carro
+  definirTravessas(prova?.terra ? travessasDaFazenda() : prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro; na fazenda, só os carreadores do trator
   definirPlacas(placasDoPercurso(osm, pistaAlvo, cruzamentos), semaforosDoPercurso());
 }
 
@@ -3446,9 +4053,11 @@ function* passosDoPercurso(escolha) {
     for (let km = 1; km * 1000 < pista.total - 300; km += 2) fotografo(km * 1000 + 18, Math.random() < 0.5 ? -1 : 1);
     { const sa = pista.total * 0.5, du = duplaEm(duplas, sa); ambulancia(sa, du ? -du.lado : (Math.random() < 0.5 ? -1 : 1)); }
     for (const p of postosDaProva(prova.rotulo)) postoHidratacao(p.s, p.lado);
+    prepararFazenda(); // prova na terra: elementos da fazenda (depois dos postos, que tiram os que caem perto deles)
     desenharMapaBase();
     osmPronto = carregarOSM(escolha.distancia, pista);
   }
+  if (!prova) prepararFazenda(); // limpa a da prova anterior
   $('#mapa').hidden = !prova;
 }
 function prepararPercurso(escolha) { for (const _ of passosDoPercurso(escolha)) { /* tudo de uma vez */ } }
@@ -3462,8 +4071,9 @@ function reiniciar(jaMontado = false) {
     energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(), maestria: efeitosMaestria(),
     fatorTenis: 1, fatorAderenciaTenis: 0, fatorSubidaTenis: 1, ritmoAlvo: false, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, garrafas: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
     penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0,
-    posicaoPior: null
+    posicaoPior: null, sustoQQ: 0, guardaT: -9
   });
+  batedor.s = null; batedor.v = 0;
   fundo.position.z = 0;
   controles.reset();
 }
@@ -4140,7 +4750,7 @@ function nivelTorcida(sAtual) {
   if (!Number.isFinite(pista.total)) return 0.45;
   if (sAtual < 200 || sAtual > pista.total - 300) return 1;
   const z = zonas ? zonaEm(zonas, sAtual, 1) : 'cidade';
-  return z === 'cidade' ? 0.55 : z === 'parque' ? 0.3 : 0.2;
+  return (z === 'cidade' ? 0.55 : z === 'parque' ? 0.3 : 0.2) + (prova?.terra ? torcidaDosCavaleiros(sAtual) : 0);
 }
 
 let ultimoResultado = null;
@@ -4620,7 +5230,7 @@ const RETORNO_AUTO = 1.75;
 // curvas guiadas: curva automática nos retornos e curvas muito fechadas (> ~100°), cones e staffs na curva, marca no
 // minimapa e nada de obstáculo em volta. No percurso ajustado (teste) e no autódromo (Vikings Run: o traçado do Portal
 // tem meias-voltas de raio < 4 m que não dá para fazer no dedo)
-function curvasGuiadas() { return !!(prova?.ajustado || prova?.autodromo); }
+function curvasGuiadas() { return !!(prova?.ajustado || prova?.autodromo || prova?.terra); } // na fazenda os retornos de 140° viram curva automática (ver CONSTRUCAO.md)
 const RAIO_AUTO = 3; // m: raio máximo da curva automática, em qualquer velocidade
 const FREIO_RETORNO_AUTO = 0.85; // na curva automática mantém 85% da velocidade (a curva normal desce até 50%) // rad (~100°): acima disso, no percurso ajustado, a curva é automática
 const GIRO_POR_TOQUE = 0.22;
@@ -4708,7 +5318,9 @@ function passo(dt) {
       s.energiaAvisada = true;
       aviso(s.geis ? '🔋 Energia baixa! Use um gel ⚡' : '🔋 Energia baixa! Pegue um gel ⚡', 'alerta', 1800);
     }
-    const alvo = R.velocidadeAlvo({ gel: s.gelAtivo > 0, inclinacao: p.inclinacao, naCalcada: Math.abs(s.d) > R.MEIA_RUA, energia: s.energia, pace: s.paceBase / s.fatorTenis, freando: s.freio > 0, energiaBaixa: limiarEnergia });
+    const alvo = R.velocidadeAlvo({ gel: s.gelAtivo > 0, inclinacao: p.inclinacao, naCalcada: Math.abs(s.d) > R.MEIA_RUA, energia: s.energia, pace: s.paceBase / s.fatorTenis, freando: s.freio > 0, energiaBaixa: limiarEnergia })
+      * (s.sustoQQ > 0 ? FZ.QUERO.susto : 1); // fazenda: o susto do quero-quero dá gás
+    s.sustoQQ = Math.max(0, (s.sustoQQ || 0) - dt);
     s.v = R.aproximarVelocidade(s.v, alvo * CL.fatorVento(cl, s.ang) * R.fatorHidratacao(s.agua, s.semAgua || 0), dt); // vento; sem água vai perdendo força
     // curva fechada ou retorno à frente (ou ainda virando): tira o pé sozinho, mais rápido do que o soltar normal
     let fCurva = R.fatorCurva(Math.max(curvaEm(s.s), Math.abs(difAngulo(p.ang, s.ang))));
@@ -4724,12 +5336,17 @@ function passo(dt) {
     // rede de segurança: o s nunca avança mais que o dobro do que o corredor andou no quadro
     const q = pista.projetarCorrendo(s.x, s.z, s.s, W * dt);
     s.s = Math.max(-20, Math.min(q.s, s.s + avancoMax(W * dt))); s.d = q.d;
+    if (prova?.terra) guardaCorpo(); // ponte de madeira: não sai pelo guarda-corpo
     s.sMax = Math.max(s.sMax, s.s);
     s.pontos += W * dt * 0.05;
     s.fase += dt * W * 0.6;
     // um passo a cada meia volta da passada, só com o pé no chão
     const idx = Math.floor(s.fase / Math.PI);
-    if (idx !== s.passoIdx) { s.passoIdx = idx; if (s.y === 0) som.passo(Math.abs(s.d) > R.MEIA_RUA); }
+    if (idx !== s.passoIdx) {
+      s.passoIdx = idx;
+      if (s.y === 0) som.passo(prova?.terra ? superficie(s.s, s.d) : Math.abs(s.d) > R.MEIA_RUA); // fazenda: terra, madeira, capim ou asfalto
+      if (s.y === 0 && levantaPoeira(s.s, s.d)) poeira.emitir(s.x, emEst(s.s).y, s.z, 'corredor', [-fx, -fz]);
+    }
     if (Math.abs(s.d) > R.LIMITE_CALCADA) penalizar();
     if (pelotao.length) {
       // calor, vento e curvas também valem para eles: na curva fechada reduzem antes e voltam a acelerar aos poucos
@@ -4783,7 +5400,9 @@ function passo(dt) {
     // juntos confundiam qual era o caminho); de 70 m antes a 40 m depois da curva, só a sinalização
     const longeDeCurva = !curvasGuiadas() || !curvasDaPista().some((c) => s.proximoSpawn > c.s - 70 - 30 && s.proximoSpawn < c.s + 40);
     let extra = 0;
-    if (dentro && livre(s.proximoSpawn, 40) && longeDeTravessa && longeDeCurva) extra = gerarPadrao(s.proximoSpawn, nivel);
+    // fazenda: nada sorteado a menos de 60 m dos elementos fixos (poça, trator, vaca, bichos, ponte)
+    const longeDaFazenda = !prova?.terra || (FZ.livreDeFixos(fazenda.els, s.proximoSpawn) && FZ.livreDeFixos(fazenda.els, s.proximoSpawn + 40));
+    if (dentro && livre(s.proximoSpawn, 40) && longeDeTravessa && longeDeCurva && longeDaFazenda) extra = gerarPadrao(s.proximoSpawn, nivel);
     s.proximoSpawn += extra + aleat(75, 120) - nivel * 15;
   }
   if (!prova) {
@@ -4848,8 +5467,10 @@ function passo(dt) {
   }
   const c = { s: s.s, d: s.d, y: s.y, altura: s.agachado > 0 ? R.ALTURA_AGACHADO : R.ALTURA_EM_PE };
   const vCorredor = s.v * escalaTempo();
+  if (prova?.terra) passoFazenda(dt);
   for (const e of entidades) {
     if (e.vs) e.s += e.vs * dt;
+    if (e.passo) e.passo(dt, vCorredor); // fazenda: trator, vaca, quero-quero, galinhas e cavaleiros
     // cachorro e carro esperam na lateral e cruzam quando o corredor chega perto
     if (e.gatilho && !e.vd && e.s - s.s < e.gatilho && e.s > s.s) {
       const tempo = (e.s - s.s) / Math.max(vCorredor, 4);
@@ -4868,6 +5489,7 @@ function passo(dt) {
     // o pórtico de "13 KM" da outra passagem fica no mesmo lugar e confundia
     if (e.fixo) e.obj.visible = [e.s, ...(e.sAlt || [])].some((v) => v > s.s - 200 && v < s.s + 900) && !(Math.abs(e.d) > R.LIMITE_CALCADA && pista.elevacao?.(e.s) > 0.3);
     if (e.tipo === 'decor' || e.pego || e.atingido) continue;
+    if (e.tipo === 'lama') { pisarNaLama(c, e); continue; }
     if (e.item) {
       if (R.coleta(c, e)) {
         e.pego = true;
@@ -4881,10 +5503,11 @@ function passo(dt) {
     } else if (s.parado <= 0 && R.colide(c, e)) {
       // tropeça e perde velocidade, mas segue correndo
       e.atingido = true;
-      s.v *= R.PERDA_TROPECO;
+      s.v *= e.perda ?? R.PERDA_TROPECO; // galinhas-d'angola: perde menos
       s.tropecos++;
       s.tremor = 0.35;
       aviso(`💥 ${e.motivo}!`, 'alerta', 1100);
+      e.aoBater?.();
     }
   }
   entidades = entidades.filter((e) => {
@@ -4967,6 +5590,7 @@ function desenhar(dt) {
   desenharStaffs(Math.min(dt || 0.016, 0.05));
   desenharFantasma(Math.min(dt || 0.016, 0.05));
   animarBarcoViking();
+  if (poeira?.pontos.visible) atualizarPoeira(Math.min(dt || 0.016, 0.05));
   renderer.render(scene, camera);
 }
 
