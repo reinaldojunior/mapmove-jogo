@@ -16,11 +16,27 @@ export const PENALIDADES_MAX = 3;
 export const PULO = { velocidade: 9.4, gravidade: -24 }; // sobe ~1,8 m e fica ~0,5 s acima do cavalete (1,1 m)
 export const PULO_ANTECIPADO = 0.22; // deslizou para cima um pouco antes de pousar: pula assim que encostar no chão
 export const FOLGA_PE = 0.15; // o pé raspando no alto do obstáculo não conta como batida
-// salto sobre o carro da travessa: mais alto que o pulo normal, só o bastante para passar o carro (sobe ~2,6 m; carro tem 2,2 m)
-// o carro precisa estar perto (3 a 9 m), para o corredor estar no alto quando passar por ele
-export const SALTO_CARRO = { velocidade: 11.6, de: 3, ate: 9 };
-export const carroParaSaltar = (sCorredor, carros) =>
-  carros.some((c) => c.s - sCorredor >= SALTO_CARRO.de && c.s - sCorredor <= SALTO_CARRO.ate);
+// salto sobre o carro: com um carro chegando, o pulo sai na medida para passar por cima dele inteiro, com folga.
+// Antes era um salto fixo (sobe 2,8 m) só com o carro a 3–9 m: correndo rápido sobrava ~0,1 s para acertar, e tocar
+// um pouco antes dava o pulo normal (1,8 m), que nunca passa um carro. Agora a força do salto vem da distância e da
+// velocidade de aproximação (corredor + carro que vem de frente), em qualquer ritmo e para qualquer altura de carro.
+// tMin/tMax: tempo até a frente do carro (em s); fora disso é o pulo normal
+export const SALTO_CARRO = { maximo: 13.2, folga: 0.3, tMin: 0.12, tMax: 1.1, margem: 0.35 };
+const precisa = (H, t) => H / t - (PULO.gravidade / 2) * t; // velocidade inicial para estar a H metros no instante t
+export function saltoSobreCarro(sCorredor, vCorredor, carros) {
+  let melhor = null;
+  for (const c of carros) {
+    const fecha = vCorredor - (c.vs || 0); // o carro desgovernado vem de frente: aproxima mais rápido
+    if (fecha <= 1) continue;
+    const meia = (c.prof ?? 1.7) / 2 + SALTO_CARRO.margem;
+    const t1 = (c.s - sCorredor - meia) / fecha, t2 = (c.s - sCorredor + meia) / fecha;
+    if (t1 < SALTO_CARRO.tMin || t1 > SALTO_CARRO.tMax) continue;
+    const H = (c.h ?? 2.2) - FOLGA_PE + SALTO_CARRO.folga;
+    const v = Math.min(SALTO_CARRO.maximo, Math.max(PULO.velocidade, precisa(H, t1), precisa(H, t2)));
+    if (!melhor || t1 < melhor.t1) melhor = { v, t1 };
+  }
+  return melhor ? melhor.v : null;
+}
 export const ALTURA_EM_PE = 2.1;
 export const ALTURA_AGACHADO = 1.2;
 export const TEMPO_AGACHADO = 0.9;

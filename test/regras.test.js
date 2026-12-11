@@ -88,12 +88,36 @@ test('janela da água dura ~1 s em qualquer pace', () => {
   assert.equal(R.resultadoAgua(100, 2, { s: 104, lado: 1 }), 'cedo');
 });
 
-test('salto sobre o carro: só com carro de 3 a 9 m à frente, e passa por cima', () => {
-  assert.equal(R.carroParaSaltar(100, [{ s: 107 }]), true);
-  assert.equal(R.carroParaSaltar(100, [{ s: 112 }]), false);
-  assert.equal(R.carroParaSaltar(100, [{ s: 101 }, { s: 130 }]), false);
-  const alturaMax = R.SALTO_CARRO.velocidade ** 2 / (2 * -R.PULO.gravidade);
-  assert.ok(alturaMax > 2.2 + 0.3 && alturaMax < 3, `altura ${alturaMax}`);
+// simula um toque de pulo com o carro a `dist` m: passa por cima sem bater?
+function passaCarro(dist, W, carro) {
+  const o = { d: 0, larg: 3.4, prof: 1.7, ...carro, s: dist };
+  const v0 = R.saltoSobreCarro(0, W, [o]) ?? R.PULO.velocidade;
+  let s = 0, y = 0, vy = v0;
+  for (let t = 0; t < 3; t += 1 / 240) {
+    s += W / 240; o.s += (o.vs || 0) / 240;
+    vy += R.PULO.gravidade / 240; y = Math.max(0, y + vy / 240);
+    if (R.colide({ s, d: 0, y, altura: R.ALTURA_EM_PE }, o)) return false;
+    if (s > o.s + 4) return true;
+  }
+  return true;
+}
+// tempo (s) da janela de toques que passam o carro
+const janela = (W, carro) => { let ok = 0; for (let x = 0; x < 40; x += 0.05) if (passaCarro(x, W, carro)) ok += 0.05; return ok / W; };
+
+test('salto sobre o carro: passa qualquer carro, em qualquer ritmo, com tempo de sobra para acertar o toque', () => {
+  // 10 m/s (trote) a 30 m/s (4:00/km com tênis e gel); do esportivo (1,45 m) à van (2,3 m)
+  for (const W of [10, 13.3, 18, 25, 30]) for (const h of [1.45, 1.7, 2.1, 2.3]) {
+    const j = janela(W, { h });
+    assert.ok(j > 0.4, `W ${W} h ${h}: janela ${j.toFixed(2)} s`);
+  }
+  // carro desgovernado vindo de frente (9,5 m/s), comprido no sentido da rua
+  assert.ok(janela(13.3, { h: 1.6, prof: 4.2, larg: 1.9, vs: -9.5 }) > 0.25);
+  // sem carro perto: pulo normal; colado demais: pulo normal (não dá mais)
+  assert.equal(R.saltoSobreCarro(0, 13.3, [{ s: 40, h: 1.7 }]), null);
+  assert.equal(R.saltoSobreCarro(0, 13.3, [{ s: 1, h: 1.7 }]), null);
+  // o salto nunca passa do teto (sobe no máximo ~3,6 m)
+  const alturaMax = R.SALTO_CARRO.maximo ** 2 / (2 * -R.PULO.gravidade);
+  assert.ok(alturaMax < 3.8, `altura ${alturaMax}`);
 });
 
 test('deslizar para baixo reduz o ritmo e poupa energia', () => {

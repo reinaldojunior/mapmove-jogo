@@ -387,6 +387,19 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   - Pior trecho +17 desenhos e +19,6 mil triângulos; 0 prédios do mapa removidos; descarte ao sair da prova.
     `npm test` 353. Detalhes em `docs/percursos/americana/CONSTRUCAO.md`.
 
+## Pulo sobre os carros mais fácil (11/12/2026, não publicado)
+
+- Queixa: difícil pular os carros, até os baixos. Causa: todo carro tinha 2,2 m de altura na colisão (o pulo normal
+  sobe 1,8 m) e o salto alto só saía com o carro a 3–9 m; correndo rápido sobrava ~0,1 s para acertar o toque, e
+  tocar antes dava o pulo normal, que batia sempre.
+- Agora (`R.saltoSobreCarro` em `src/regras.js`): com um carro chegando (0,12–1,1 s até ele), o salto sai na medida
+  para passar por cima do carro inteiro com 0,3 m de folga, pela velocidade de aproximação (vale para o carro
+  desgovernado que vem de frente); teto de 13,2 m/s (sobe ~3,6 m). Cada carro usa a altura real do modelo
+  (esportivo 1,45 m, sedã 1,7, SUV 2,1, van 2,3). Vale para todos os mapas e personagens (o pulo é o mesmo).
+- Janela para acertar o toque (teste em `test/regras.test.js`): a 13 m/s era 0,31 s, agora 0,52–0,69 s; a 25 m/s
+  era 0,08 s, agora 0,61–0,77 s. Robô na Meia 21K tocando 0,25–0,75 s antes: 4:00/km antes 2 de 5, agora 5 de 5;
+  7:30/km 8 de 8. O pelotão continua contornando os carros (mais altos que 1,15 m).
+
 ## Próximos passos sugeridos
 
 - **Mapa noturno (combinado para mais tarde, 10/12/2026)**: o jogo só tem dia. Candidatas com GPS no Portal: 1ª Night Run

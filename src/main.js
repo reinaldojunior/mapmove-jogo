@@ -2000,6 +2000,8 @@ function carro(s, lado) {
   // raio da roda em metros, já com a escala do carro (sem isso o giro saía ~100× mais lento)
   modelo?.updateMatrixWorld(true);
   const raioRoda = rodas.length ? new THREE.Box3().setFromObject(rodas[0]).getSize(new THREE.Vector3()).y / 2 : 0.35;
+  // altura de verdade do carro (esportivo 1,45 m, sedã 1,7, SUV 2,1, van 2,3): a batida e o salto usam a altura real
+  const alturaCarro = modelo ? Math.min(2.4, Math.max(1.3, new THREE.Box3().setFromObject(modelo).getSize(new THREE.Vector3()).y)) : 1.6;
   if (modelo && PINTA.has(nome)) {
     // a pintura principal (o material "body" de cor) ganha uma cor sorteada, só neste carro
     const cor = escolher(PINTURAS);
@@ -2012,7 +2014,7 @@ function carro(s, lado) {
       o.material = Array.isArray(o.material) ? ms : ms[0];
     });
   }
-  return addEntidade({ tipo: 'carro', motivo: 'Bateu no carro', obj: modelo || achatar(g), s, d: lado * 16, rot: lado > 0 ? Math.PI : 0, larg: 3.4, prof: 1.7, h: 2.2, gatilho: 55, rodas, raioRoda });
+  return addEntidade({ tipo: 'carro', motivo: 'Bateu no carro', obj: modelo || achatar(g), s, d: lado * 16, rot: lado > 0 ? Math.PI : 0, larg: 3.4, prof: 1.7, h: alturaCarro, gatilho: 55, rodas, raioRoda });
 }
 
 // ─── CARRO DESGOVERNADO: invade a prova na contramão, ziguezagueando; o pelotão desvia; a guarda vem atrás ──
@@ -5627,7 +5629,9 @@ function acao(tipo) {
     // carro da travessa logo à frente: salto alto com rolamento
     const carros = entidades.filter((e) => e.tipo === 'carro' && !e.atingido);
     const pulo = CL.fatorPulo(estado.clima || CL.CLIMAS[0]); // na chuva o pulo sai mais curto
-    if (R.carroParaSaltar(s.s, carros)) { s.vy = R.SALTO_CARRO.velocidade * pulo; s.saltoAnim = SALTO_ANIM.duracao; s.saltandoCarro = true; }
+    const salto = R.saltoSobreCarro(s.s, s.v * escalaTempo(), carros);
+    // a chuva encurta o pulo normal, mas o salto sobre o carro já vem com folga e não perde a medida
+    if (salto) { s.vy = Math.max(salto, R.PULO.velocidade * pulo); s.saltoAnim = SALTO_ANIM.duracao; s.saltandoCarro = true; }
     else s.vy = R.PULO.velocidade * pulo;
     s.agachado = 0;
   }
