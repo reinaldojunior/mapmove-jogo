@@ -420,6 +420,12 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   estourava o volume (pico 1,13 → 0,50); academia e campinho liberados das árvores; placas passam a descartar a
   geometria do texto (todos os mapas). Para o dono: o planetário fica atrás do minimapa, os aeromodelos do 10K não
   entram no quadro e o Lago do Café no 5K só aparece de relance. Detalhes na seção "Revisão" do CONSTRUCAO.md.
+- Ajuste de visibilidade (11/12/2026, aprovado pelo dono): surpresas mudadas de lugar para onde a câmera do jogo as
+  mostra (saída de curva; no 10K planetário, pelada e academia na segunda volta, com o parque à esquerda); bandeiras,
+  campinho e academia mais perto da rua; aviões voando por cima da rua a 9–16,5 m (no 5K, 90 m depois do piloto).
+  Planetário do 10K passou a pico de 2,9% da tela sem nada sob o HUD; aviões agora aparecem nas duas distâncias.
+  Lago do Café no 5K segue de relance (a avenida dupla fica no meio). Robô 0 penalidade nas quatro; `npm test` 374.
+  Medição: `scripts/teste/medir-surpresas.mjs`; tabela e fotos na seção "Ajuste de visibilidade" do CONSTRUCAO.md.
 
 ## Pulo sobre os carros mais fácil (11/12/2026, não publicado)
 

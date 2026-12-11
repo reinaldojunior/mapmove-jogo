@@ -24,47 +24,54 @@ export const ACADEMIA = [-22.87282, -47.04984]; // "Academia Pública", ~25 m (n
 export const TERCEIRA_IDADE = [-22.87329, -47.06126]; // "Centro de Convivência da 3a idade", ~43 m
 export const PISTA_AERO = [-22.87291, -47.06180]; // "Pista de aeromodelismo", ~41 m
 export const LAGO_CAFE = [-22.87080, -47.04757]; // "Lago do Café" (centro), a beira fica a 29 m da pista de cima
-// pontos na rua: a barraca vem para a reta antes da rotatória (no lugar de verdade a rua já está na curva fechada); o
-// trecho do bonde começa na reta da avenida de cima, à beira do parque, e termina perto da estação de verdade; as
-// bandeiras, o campinho, a academia e o domingo no gramado ficam nas retas mais perto dos lugares de verdade
-export const RUA_BARRACA = [-22.87940, -47.06221];
+// pontos na rua: a barraca, as bandeiras, o campinho, a academia e o planetário ficam onde a câmera do jogo os mostra.
+// No 5K o parque fica à direita, onde o minimapa e o HUD de cima tampam o céu e a tela em pé só mostra a beira de longe:
+// por isso eles vão para logo depois das curvas (o que fica do lado de fora da curva aparece de frente na chegada) e
+// mais perto da rua. O trecho do bonde começa na reta da avenida de cima, à beira do parque, e termina perto da estação
+// de verdade. *_VOLTA: a segunda volta do 10K (sentido contrário, o parque à esquerda, o lado livre da tela)
+export const RUA_PLANETARIO = [-22.87795, -47.05907]; // a cúpula 150 m depois do lugar antigo, na saída da curva
+export const RUA_BARRACA = [-22.87406, -47.06083];
 export const RUA_BONDE = [-22.87341, -47.05279];
-export const RUA_ESPLANADA = [-22.87805, -47.06249];
-export const RUA_PELADA = [-22.87735, -47.06196];
-export const RUA_ACADEMIA = [-22.87384, -47.06114];
+export const RUA_ESPLANADA = [-22.87340, -47.05684];
+export const RUA_PELADA = [-22.87910, -47.06172];
+export const RUA_ACADEMIA = [-22.87498, -47.06040];
+export const RUA_ESPLANADA_VOLTA = [-22.87805, -47.06249];
+export const RUA_PELADA_VOLTA = [-22.87474, -47.06043];
+export const RUA_ACADEMIA_VOLTA = [-22.87424, -47.06065];
 export const RUA_DOMINGO = [-22.87265, -47.05887];
 
 // [tipo, lat, lon, fração da distância no jogo, lado (-1 = esquerda, +1 = direita, 0 = do lado da coordenada), extra]
 // O s vem da coordenada (a passagem mais perto da fração); a fração só escolhe entre as passagens repetidas. O 10K dá
-// duas voltas (a segunda no sentido contrário): as bandeiras, o campinho, a academia e os aeromodelos ficam na
-// tabela da segunda volta (a mesma rua, do outro lado de quem volta), para espalhar as surpresas; o Lago do Café fica
-// na pista de cima da avenida (só o 10K passa nela; no 5K ele aparece do outro lado da avenida dupla)
+// duas voltas (a segunda no sentido contrário): as bandeiras, o campinho, a academia, os aeromodelos e o planetário
+// ficam na segunda volta (a mesma rua, do lado esquerdo de quem volta, onde o céu da tela fica livre do HUD); o Lago do
+// Café fica na pista de cima da avenida (só o 10K passa nela; no 5K ele aparece do outro lado da avenida dupla, que não
+// deixa trazê-lo para mais perto)
 export const SURPRESAS_CAMPINAS = {
   '5K': [
     ['concha', ...CONCHA, 0.196, 0],
-    ['planetario', ...PLANETARIO, 0.286, 0],
-    ['barraca', ...RUA_BARRACA, 0.380, 1],
-    ['esplanada', ...RUA_ESPLANADA, 0.439, 1],
-    ['pelada', ...RUA_PELADA, 0.457, 1],
-    ['academia', ...RUA_ACADEMIA, 0.543, 1],
-    ['aero', ...PISTA_AERO, 0.578, 0],
+    ['planetario', ...RUA_PLANETARIO, 0.314, 1],
+    ['pelada', ...RUA_PELADA, 0.369, 1],
+    ['academia', ...RUA_ACADEMIA, 0.514, 1],
+    ['barraca', ...RUA_BARRACA, 0.535, 1],
+    ['aero', ...PISTA_AERO, 0.578, 0, { voo: 90 }],
     ['domingo', ...RUA_DOMINGO, 0.647, 1],
+    ['esplanada', ...RUA_ESPLANADA, 0.689, 1],
     ['bonde', ...RUA_BONDE, 0.766, 1],
     ['cafe', ...LAGO_CAFE, 0.864, 0, { d0: 26, desloc: 14 }],
     ['lagoa', ...CARAVELA, 0.897, 0]
   ],
   '10K': [
     ['concha', ...CONCHA, 0.107, 0],
-    ['planetario', ...PLANETARIO, 0.155, 0],
-    ['barraca', ...RUA_BARRACA, 0.206, 1],
+    ['barraca', ...RUA_BARRACA, 0.290, 1],
     ['domingo', ...RUA_DOMINGO, 0.350, 1],
     ['bonde', ...RUA_BONDE, 0.414, 1],
     ['lagoa', ...CARAVELA, 0.485, 0],
     ['cafe', ...LAGO_CAFE, 0.531, 0, { d0: 12, desloc: -14 }],
     ['aero', ...PISTA_AERO, 0.688, 0],
-    ['academia', ...RUA_ACADEMIA, 0.706, -1],
-    ['pelada', ...RUA_PELADA, 0.752, -1],
-    ['esplanada', ...RUA_ESPLANADA, 0.762, -1]
+    ['academia', ...RUA_ACADEMIA_VOLTA, 0.713, -1],
+    ['pelada', ...RUA_PELADA_VOLTA, 0.719, -1],
+    ['esplanada', ...RUA_ESPLANADA_VOLTA, 0.762, -1],
+    ['planetario', ...PLANETARIO, 0.845, 0]
   ]
 };
 // raio da busca da passagem: o planetário e a concha ficam a ~180 m da rua
@@ -79,19 +86,24 @@ export const CONCHA_AC = { larg: 13, prof: 7, alt: 1.1, raio: 7.5, dFrente: 13, 
 export const PLANETARIO_M = { raio: 9.5, dCentro: 28, relogio: { ds: 24, d: 11.5 } };
 // barraca: 4,4 m de frente, 2,6 m de fundo, o balcão a 9,6 m do eixo (fora da calçada e da colisão)
 export const BARRACA_M = { comp: 4.4, prof: 2.6, d: 9.6 };
-// Esplanada das Nações: 10 mastros de 8 m a cada 4,6 m, a 13,5 m do eixo, numa calçada de pedra
-export const ESPLANADA_M = { n: 10, passo: 4.6, d: 13.5, altura: 8, larg: 1.8, alt: 1.2 };
-// campinho de 36 × 20 m (o comprido ao longo da rua), da beira a 13 m do eixo; 5 jogadores de cada time
-export const PELADA = { comp: 36, larg: 20, d0: 13, porTime: 5, gol: 22 };
-// academia: 5 aparelhos e 4 pessoas (de 10,5 a 17 m do eixo); acenam com o corredor a 35 m
-export const ACADEMIA_M = { comp: 24, d0: 10.5, d1: 17, acena: 35 };
-// aeromodelos: 3 aviões (2,4 m de asa) em círculos e um oito no céu, de 16 a 32 m de altura, em volta da pista de
-// aeromodelismo (o centro fica do lado dela, a 44 m do eixo); o piloto em pé na grama, a 11 m do eixo
-export const AERO = { dCentro: 44, dPiloto: 11, zumbido: 160 };
+// Esplanada das Nações: 10 mastros de 8 m a cada 4,6 m, a 11,5 m do eixo, numa calçada de pedra
+export const ESPLANADA_M = { n: 10, passo: 4.6, d: 11.5, altura: 8, larg: 1.8, alt: 1.2 };
+// campinho de 36 × 20 m (o comprido ao longo da rua), da beira a 11 m do eixo; 5 jogadores de cada time
+export const PELADA = { comp: 36, larg: 20, d0: 11, porTime: 5, gol: 22 };
+// academia: 5 aparelhos e 4 pessoas (de 9,5 a 16 m do eixo); acenam com o corredor a 35 m
+export const ACADEMIA_M = { comp: 24, d0: 9.5, d1: 16, acena: 35 };
+// aeromodelos: 3 aviões (2,4 m de asa) em círculos e um oito no céu, de 9 a 16,5 m de altura, voando por cima da rua
+// (o centro do voo fica no eixo; sobre a rua sempre acima de 9 m, longe da cabeça); o piloto em pé na grama, a 11 m do
+// eixo, do lado da pista de aeromodelismo. A 44 m do eixo e a 17–32 m de altura a câmera do jogo não mostrava nenhum
+// avião: do lado direito o céu da tela fica atrás do minimapa e do HUD. `extra.voo`: o voo fica tantos metros depois do
+// piloto (no 5K a pista de aeromodelismo fica antes de uma curva de 90° à direita, e só depois dela a câmera olha
+// para aquele lado)
+export const AERO = { dCentro: 0, dPiloto: 11, zumbido: 160 };
+export const vooAero = (el) => el.extra?.voo ?? 0;
 export const AVIOES = [
-  { tipo: 'circulo', ds: -10, raio: 22, h: 22, v: 15, fase: 0 },
-  { tipo: 'circulo', ds: 12, raio: 16, h: 30, v: -12, fase: 2 },
-  { tipo: 'oito', ds: 0, raio: 20, h: 17, v: 13, fase: 1 }
+  { tipo: 'circulo', ds: -10, raio: 22, h: 12, v: 15, fase: 0 },
+  { tipo: 'circulo', ds: 12, raio: 16, h: 15, v: -12, fase: 2 },
+  { tipo: 'oito', ds: 0, raio: 20, h: 11, v: 13, fase: 1 }
 ];
 // domingo no gramado: 190 m de ciclovia vermelha (d 10–12,6) com ciclistas e patinadores, carrinho de sorvete e
 // pipoqueiro com fila (d 14–16), piquenique (d 17–24) e pipas no céu (d 26–40, 14–22 m de altura)

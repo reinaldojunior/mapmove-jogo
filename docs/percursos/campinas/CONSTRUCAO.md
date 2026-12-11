@@ -18,16 +18,17 @@ Americana: nenhuma outra prova muda.
 
 O `s` vem da coordenada (`pista.passagensPerto`), como em Americana; a fração da tabela só escolhe entre passagens
 repetidas. O 10K dá duas voltas na lagoa (a segunda no sentido contrário, pela outra pista da avenida de cima): as
-bandeiras, o campinho, a academia e os aeromodelos ficam na segunda volta, para espalhar as surpresas.
+bandeiras, o campinho, a academia, os aeromodelos e o planetário ficam na segunda volta, para espalhar as surpresas e
+porque ali o parque fica à esquerda, o lado da tela sem HUD no céu (ajuste de visibilidade de 12/2026, no fim).
 
 | Surpresa | 5K (total 5417) | 10K (total 10017) |
 |---|---|---|
 | Concha Acústica e a banda | 1060 (km 1,06), direita | 1067 (km 1,07), direita |
-| Planetário e relógio de sol (relógio 24 m depois) | 1546 (km 1,55), direita | 1555 (km 1,55), direita |
-| Barraca de caldo de cana e água de coco | 2060 (km 2,06), direita | 2067 (km 2,07), direita |
-| Bandeiras da Esplanada das Nações | 2381 (km 2,38), direita | 7632 (km 7,63), esquerda |
-| Pelada no campinho | 2475 (km 2,48), direita | 7537 (km 7,54), esquerda |
-| Academia ao ar livre da terceira idade | 2940 (km 2,94), direita | 7073 (km 7,07), esquerda |
+| Planetário e relógio de sol (relógio 24 m depois) | 1700 (km 1,70), direita | 8462 (km 8,46), esquerda |
+| Barraca de caldo de cana e água de coco | 2900 (km 2,90), direita | 2901 (km 2,90), direita |
+| Bandeiras da Esplanada das Nações | 3730 (km 3,73), direita | 7632 (km 7,63), esquerda |
+| Pelada no campinho | 2000 (km 2,00), direita | 7200 (km 7,20), esquerda |
+| Academia ao ar livre da terceira idade | 2785 (km 2,79), direita | 7140 (km 7,14), esquerda |
 | Aeromodelos | 3129 (km 3,13), direita | 6888 (km 6,89), esquerda |
 | Domingo no gramado (ciclovia de 3411 a 3601) | 3506 (km 3,51), direita | 3505 (km 3,51), direita |
 | Bondinho (sai em sA; trilho s0–s1) | 4150 (km 4,15); 4110–4490, direita | 4149 (km 4,15); 4109–4489, direita |
@@ -40,31 +41,32 @@ bandeiras, o campinho, a academia e os aeromodelos ficam na segunda volta, para 
   letreiro "CONCHA ACÚSTICA". Quatro músicos (trompete, trombone, tuba e caixa; camisa branca e lenço vermelho)
   balançam no ritmo de 70 m antes a 30 m depois; a `banda` toca ao chegar (e de novo a cada 6,5 s enquanto ele
   passa). Aviso "🎺 Concha Acústica: tem banda tocando!" a 90 m.
-- **Planetário de Campinas** (`PLANETARIO`, a 182 m): tambor creme com janelinhas, cúpula branca com lanternim e a
+- **Planetário de Campinas** (`PLANETARIO`, a 182 m; no 5K, `RUA_PLANETARIO`, 150 m depois, na reta que sai da curva): tambor creme com janelinhas, cúpula branca com lanternim e a
   entrada com marquise e colunas virada para a rua, centro a **28 m** do eixo; letreiro "PLANETÁRIO". O **relógio de
   sol** fica no jardim da frente, 24 m depois e a 11,5 m do eixo (o de verdade fica 47 m depois, onde cairia a placa
   da rua): pedestal de pedra, mostrador com as horas e o ponteiro de bronze inclinado 23° (a latitude), virado para o
   sul; a sombra do ponteiro é desenhada no mostrador na direção do sol do jogo (`SOL_OFFSET`), porque a sombra de
   verdade só existe perto do corredor. Aviso "🔭 Planetário de Campinas e o relógio de sol" a 110 m.
 - **Barraca de caldo de cana e água de coco** (`RUA_BARRACA`): a de verdade fica na rotatória do sudoeste, já na
-  curva fechada; foi para a reta de antes. Balcão de madeira a **9,6 m** do eixo (fora da calçada e da colisão),
+  curva fechada; foi para a reta da avenida de cima, perto da pista de aeromodelismo (na reta antes da rotatória quase
+  não aparecia na câmera do jogo). Balcão de madeira a **9,6 m** do eixo (fora da calçada e da colisão),
   toldo listrado verde e branco, moenda com volante vermelho, feixe de cana, cocos verdes em pirâmide, isopor, copos
   de caldo e o vendedor sorrindo; letreiro "CALDO DE CANA · ÁGUA DE COCO". Aviso "🥤 Caldo de cana e água de coco
   geladinhos!" a 70 m.
-- **Esplanada das Nações** (`RUA_ESPLANADA`): 10 mastros brancos de 8 m a cada 4,6 m, a **13,5 m** do eixo, numa
+- **Esplanada das Nações** (`RUA_ESPLANADA`): 10 mastros brancos de 8 m a cada 4,6 m, a **11,5 m** do eixo, numa
   calçada de pedra; as bandeiras são genéricas, de faixas coloridas (nenhuma é de país de verdade, de propósito), numa
   textura de canvas só, e balançam com o vento do clima (sem vento a ponta cai um pouco). Aviso "🚩 Bandeiras da
   Esplanada das Nações" a 90 m.
-- **Pelada** (`RUA_PELADA`, perto dos campos de futebol de verdade): campinho de terra de 36 × 20 m (a beira a 13 m
+- **Pelada** (`RUA_PELADA`, perto dos campos de futebol de verdade): campinho de terra de 36 × 20 m (a beira a 11 m
   do eixo) com linhas e gols, dois times de 5 (vermelho e azul, cores lisas, sem escudo) que seguem a bola, e a bola
   indo e voltando com quiques. Ao passar: "⚽ Pelada no campinho: gooool!" a 20 m e o `gol` (apito e a turma gritando).
 - **Academia ao ar livre** (`RUA_ACADEMIA`, perto do Centro de Convivência da 3ª idade): 5 aparelhos de praça
-  (caminhada, rotação, barras, abdominal e leg press) de 10,5 a 17 m do eixo e 4 pessoas de cabelo branco se
+  (caminhada, rotação, barras, abdominal e leg press) de 9,5 a 16 m do eixo e 4 pessoas de cabelo branco se
   exercitando (os braços mexem); com o corredor a 35 m, acenam ("tchau!"). Aviso "💪 Academia ao ar livre: a turma da
   3ª idade acenando!" a 40 m. A "Academia Pública" de verdade fica no lugar do trilho do bonde; foi para cá.
 - **Aeromodelos** (`PISTA_AERO`, a 41 m): três aviõezinhos (vermelho, amarelo e azul, 2,4 m de asa) em dois círculos
-  e um oito de 16 a 32 m de altura, sobre a grama do lado da pista de aeromodelismo (centro do voo a 44 m do eixo,
-  nunca mais perto que 22 m), e o piloto com o rádio na beira (11 m), de costas para a rua, com uma criança.
+  e um oito de 9 a 16,5 m de altura (centro do voo a 16 m do eixo, do lado da pista de aeromodelismo; os círculos
+  cruzam por cima da rua, sempre acima de 9 m), e o piloto com o rádio na beira (11 m), de costas para a rua, com uma criança.
   O `aeromodelo` (zumbido) cresce e some com a distância (até 160 m). Aviso "✈️ Aeromodelos voando no Taquaral" a 140 m.
 - **Domingo no gramado** (`RUA_DOMINGO`): ciclovia vermelha de 190 m com faixa tracejada (d 10–12,6, só desse lado,
   nunca cruza a rua) com 3 ciclistas e 2 patinadores dando a volta; carrinho de sorvete e pipoqueiro com fila
@@ -202,13 +204,9 @@ depois, concha, planetário, barraca, bandeiras, pelada, academia, domingo, bond
 
 ### Sem correção (para o dono decidir)
 
-- **Planetário** (a 28 m, 13 m de altura): na câmera do jogo fica atrás do minimapa no 5K e no 10K; só aparece a
-  mais de 200 m, na borda. Trazê-lo para 23 m não resolve; precisaria ficar a ~10% da distância (d < 0,1 × (D + 6)),
-  ou seja, praticamente na calçada. Opções: aceitar, trocar de lado/lugar ou baixar o minimapa.
-- **Aeromodelos no 10K** (km 6,89, à esquerda, no grampo): nunca entram no quadro (a câmera aponta para o outro
-  lado da curva). No 5K aparecem. Opção: trocar para a fração de outra parte da volta.
-- **Lago do Café no 5K**: só de relance na borda esquerda (km 4,60–4,62), porque fica além da outra pista. No 10K
-  aparece bem (km 5,23).
+- ~~Planetário atrás do minimapa~~, ~~aeromodelos do 10K fora do quadro~~: resolvidos no ajuste de visibilidade abaixo.
+- **Lago do Café no 5K**: continua só de relance na borda esquerda (km 4,60–4,62). Não dá para trazer para perto: a
+  Av. Heitor Penteado passa entre a rua da prova e o lago, e do lado direito há prédios. No 10K aparece bem (km 5,24).
 - A lagoa foi **movida 20 m** dentro do mesmo trecho (o s da surpresa e a ordem das surpresas no 10K não mudaram).
 - Memória geral (fora de Campinas): cada troca de prova deixa ~90–170 geometrias vivas no `renderer.info`
   (Americana ↔ Indaiatuba +97/+92, Campinas +168 depois da correção das placas). As 42 geometrias das surpresas são
@@ -236,3 +234,42 @@ depois, concha, planetário, barraca, bandeiras, pelada, academia, domingo, bond
   e 7:30/km (26).
 - `npm test`: 374 (2 novos em `test/campinas.test.js`: caravela e chafariz na água e perto da beira; placas dos
   pontos com surpresa fora só em Campinas). `npm run build` ok.
+
+## Ajuste de visibilidade (12/2026)
+
+Pedido do dono: surpresas pequenas ou escondidas na câmera normal do jogo. Causa: a tela é em pé (só ~32° de largura
+de visão) e no 5K o parque fica à direita, onde o minimapa e o HUD de cima tampam o céu. O que fica a 10 m ou mais da
+rua do lado direito só entra na tela de longe, pequeno, e o que é alto some atrás do minimapa.
+
+Como foi medido: cada surpresa pintada de uma cor (o resto preto, sem neblina), na câmera do jogo do Pixel 7, de 10 em
+10 m desde 320 m antes; conta os pixels fora do HUD. "Metros visível" = trecho com a surpresa ocupando ≥ 0,3% da
+tela livre. Para escolher os lugares, um estimador em Node (os triângulos de cada surpresa projetados na mesma câmera;
+bateu com a medição no navegador) testou todas as posições de 10 em 10 m, e cada candidata passou pelas regras dos
+testes (sem passagem, prédio, local, travessa nem rua na faixa; barraca, bandeiras, campinho e academia em reta).
+
+O que mudou:
+- Lugares: o que fica do lado de fora de uma curva aparece de frente na chegada. No 5K, planetário 150 m depois (saída
+  da curva), pelada, academia e barraca na reta da avenida de cima, bandeiras depois do domingo no gramado. No 10K o
+  planetário, a pelada e a academia vão para a segunda volta, com o parque à esquerda (o lado da tela sem HUD).
+- Mais perto da rua: bandeiras de 13,5 para 11,5 m do eixo, campinho de 13 para 11 m, academia de 10,5–17 para
+  9,5–16 m.
+- Aeromodelos: voavam a 44 m do eixo e 17–32 m de altura, sempre fora da tela (no 5K, x de 470 a 1190 px numa tela de
+  412). Agora voam por cima da rua, de 9 a 16,5 m (nada na altura da cabeça); no 5K o voo fica 90 m depois do piloto
+  (`extra.voo`), porque a pista de aeromodelismo fica antes de uma curva de 90° à direita.
+
+| Surpresa | 5K antes | 5K depois | 10K antes* | 10K depois |
+|---|---|---|---|---|
+| Planetário | 140 m, pico 1,3%, 35% sob o HUD | 190 m, 1,6%, 21% | 270 m, 1,1%, 40% | 170 m, **2,9%, 0%** |
+| Bandeiras | 40 m, 0,5%, 47% | 90 m, 0,8%, 33% | 80 m, 1,0% | 80 m, 0,9% |
+| Pelada | 80 m, 0,5% | 90 m, 0,8% | 90 m, 0,7% | **160 m, 2,0%** |
+| Academia | 10 m, 0,3% | 20 m, 0,5% | 20 m, 0,3% | 50 m, 0,4% |
+| Barraca | 20 m, 0,5% | 40 m, 1,0% | 20 m, 0,5% | 50 m, 1,2% |
+| Aeromodelos | nenhum avião na tela | 3 aviões no céu livre de ~3,13 a 3,19 km | nenhum | no céu de ~6,80 a 6,86 km |
+
+\* 10K antes: estimador (a medição no navegador foi interrompida); no 5K ele bateu com a medição. Os aviões são
+pequenos demais para o critério de 0,3%; a conferência deles foi pela posição na tela e por foto.
+
+Conferência: fotos na câmera do jogo ([visibilidade-2026-12.jpg](visibilidade-2026-12.jpg): planetário 5K km 1,62,
+pelada 1,95, academia 2,75, barraca 2,88, bandeiras 3,68, aviões 3,16; planetário 10K 8,39, academia e pelada 7,16,
+aviões 6,80). O planetário do 5K melhorou, mas segue discreto na borda direita (não há lugar à esquerda sem avenida).
+Robô até 40 m da chegada, **0 penalidade**: 5K 4:00/km e 7:30/km, 10K 4:00/km e 7:30/km. `npm test` 374, build ok.

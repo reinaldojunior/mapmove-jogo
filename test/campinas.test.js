@@ -33,8 +33,8 @@ function curva(pista, s0) {
 
 test('campinas: as 11 surpresas de cada distância, na ordem, perto da fração e longe das pontas', () => {
   const ordem = {
-    '5K': ['concha', 'planetario', 'barraca', 'esplanada', 'pelada', 'academia', 'aero', 'domingo', 'bonde', 'cafe', 'lagoa'],
-    '10K': ['concha', 'planetario', 'barraca', 'domingo', 'bonde', 'lagoa', 'cafe', 'aero', 'academia', 'pelada', 'esplanada']
+    '5K': ['concha', 'planetario', 'pelada', 'academia', 'barraca', 'aero', 'domingo', 'esplanada', 'bonde', 'cafe', 'lagoa'],
+    '10K': ['concha', 'barraca', 'domingo', 'bonde', 'lagoa', 'cafe', 'aero', 'academia', 'pelada', 'esplanada', 'planetario']
   };
   for (const rot of DISTS) {
     const pista = pistas[rot], els = lista(rot);
@@ -44,8 +44,8 @@ test('campinas: as 11 surpresas de cada distância, na ordem, perto da fração 
       assert.ok(e.s > 500 && e.s < pista.total - 300, `${rot} ${e.tipo} perto das pontas`);
       assert.ok(e.lado === 1 || e.lado === -1, `${rot} ${e.tipo} lado ${e.lado}`);
     }
-    // no 10K, bandeiras, campinho, academia e aeromodelos ficam na segunda volta (as outras na primeira)
-    if (rot === '10K') for (const e of els) assert.equal(e.s > pista.total / 2, ['aero', 'academia', 'pelada', 'esplanada'].includes(e.tipo) || e.tipo === 'cafe', e.tipo);
+    // no 10K, bandeiras, campinho, academia, aeromodelos e planetário ficam na segunda volta (as outras na primeira)
+    if (rot === '10K') for (const e of els) assert.equal(e.s > pista.total / 2, ['aero', 'academia', 'pelada', 'esplanada', 'planetario'].includes(e.tipo) || e.tipo === 'cafe', e.tipo);
   }
   assert.deepEqual(CP.surpresasDaProva(pistas['10K'], '42K'), []);
 });
@@ -54,7 +54,7 @@ test('campinas: a concha, o planetário, a caravela, a pista dos aviões e o Lag
   for (const rot of DISTS) {
     const dist = (t) => doTipo(rot, t).distReal;
     assert.ok(dist('concha') > 150 && dist('concha') < 200, `${rot} concha a ${dist('concha').toFixed(0)} m`);
-    assert.ok(dist('planetario') > 150 && dist('planetario') < 200, `${rot} planetário a ${dist('planetario').toFixed(0)} m`);
+    if (rot === '10K') assert.ok(dist('planetario') > 150 && dist('planetario') < 200, `${rot} planetário a ${dist('planetario').toFixed(0)} m`);
     assert.ok(dist('lagoa') > 40 && dist('lagoa') < 80, `${rot} caravela a ${dist('lagoa').toFixed(0)} m`);
     assert.ok(dist('aero') > 25 && dist('aero') < 60, `${rot} pista de aeromodelismo a ${dist('aero').toFixed(0)} m`);
     assert.ok(dist('cafe') > 120 && dist('cafe') < 200, `${rot} Lago do Café a ${dist('cafe').toFixed(0)} m`);
@@ -63,6 +63,12 @@ test('campinas: a concha, o planetário, a caravela, a pista dos aviões e o Lag
       assert.equal(Math.sign(q.d), e.lado, `${rot} ${t}`);
     }
   }
+  // no 5K o planetário vem para a reta depois da curva (no lugar dele a cúpula ficava atrás do minimapa), do mesmo lado
+  // e a menos de 300 m do de verdade
+  const pl = doTipo('5K', 'planetario'), pista5 = pistas['5K'], cv = pista5.paraLocal(...CP.PLANETARIO), qp = pista5.em(pl.s);
+  assert.deepEqual([pl.lat, pl.lon], CP.RUA_PLANETARIO);
+  assert.ok(Math.hypot(cv.x - qp.x, cv.z - qp.z) < 300, `planetário do 5K a ${Math.hypot(cv.x - qp.x, cv.z - qp.z).toFixed(0)} m do de verdade`);
+  assert.equal(Math.sign(pista5.projetar(cv.x, cv.z, pl.s, 250, 250).d), pl.lado, '5K planetário do lado de verdade');
   // no 5K o Lago do Café fica do outro lado da avenida dupla (espelho a partir de 26 m); no 10K, na pista de cima
   assert.deepEqual([doTipo('5K', 'cafe').lado, CP.cafeD(doTipo('5K', 'cafe'))[0]], [-1, 26]);
   assert.deepEqual([doTipo('10K', 'cafe').lado, CP.cafeD(doTipo('10K', 'cafe'))[0]], [1, 12]);
@@ -232,16 +238,18 @@ test('campinas: sem a placa (nem o cartão) de ponto turístico dos lugares que 
   }
 });
 
-test('aeromodelos: sempre de 15 a 40 m de altura e longe da rua', () => {
+test('aeromodelos: sempre de 8 a 40 m de altura, e por cima da rua só bem acima da cabeça', () => {
+  let porCima = 0;
   for (const a of CP.AVIOES) for (let t = 0; t < 90; t += 0.25) {
     const q = CP.aviaoEm(a, t);
-    assert.ok(q.y >= 15 && q.y <= 40, `avião a ${q.y.toFixed(1)} m`);
-    assert.ok(CP.AERO.dCentro + q.d >= 15, `avião em cima da rua (d ${(CP.AERO.dCentro + q.d).toFixed(1)})`);
+    assert.ok(q.y >= 8 && q.y <= 40, `avião a ${q.y.toFixed(1)} m`);
+    if (CP.AERO.dCentro + q.d < 8.5) { porCima++; assert.ok(q.y >= 9, `avião baixo em cima da rua (${q.y.toFixed(1)} m)`); }
     assert.ok(Math.abs(q.s) < 45, 'avião longe demais');
     // o rumo aponta para onde ele vai
     const q2 = CP.aviaoEm(a, t + 0.02);
     assert.ok(Math.cos(q.rumo) * (q2.s - q.s) + Math.sin(q.rumo) * (q2.d - q.d) > 0, `rumo do avião em t ${t}`);
   }
+  assert.ok(porCima > 0, 'algum avião cruza por cima da rua (senão no 5K ele fica atrás do minimapa)');
 });
 
 test('pelada, ciclovia e pipas: a bola no campo, bicicletas só na ciclovia e pipas no céu', () => {
