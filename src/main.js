@@ -45,6 +45,8 @@ import * as FM from './fazendaModelos.js';
 import { criarPoeira, MAX_POR_NIVEL } from './poeira.js';
 import * as AM from './americana.js';
 import * as AMM from './americanaModelos.js';
+import * as CP from './campinas.js';
+import * as CPM from './campinasModelos.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso } from './osm.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
 import { posicaoEstendida, amostrasDoPercurso, planoFita, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
@@ -89,7 +91,8 @@ const PROVAS = [
     americana: true }, // três surpresas: fábrica de tecidos, lago com patos e garças, maria-fumaça (src/americana.js)
   // volta na Lagoa do Taquaral (Parque Portugal), largada e chegada no mesmo ponto: 5K e 10K; desenho plano, como Americana
   { slug: 'circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18', cidade: 'Campinas', relevo: 0, nome: 'Corrida de Campinas',
-    curto: 'Corrida de Campinas', dificuldade: 'facil' }, // em volta da lagoa: o 10K sobe 84 m
+    curto: 'Corrida de Campinas', dificuldade: 'facil', // em volta da lagoa: o 10K sobe 84 m
+    campinas: true }, // surpresas: caravela, bondinho, planetário, concha, chafariz e mais (src/campinas.js)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)
@@ -1101,17 +1104,20 @@ function animarCorredor(c, fase, { noAr = false, agachado = false, parado = fals
 
 // ─── CENÁRIO ──────────────────────────────────────────────────────────────────
 
-function torcedor() {
+// Corrida de Campinas: torcida dividida, um trecho da grade alvinegro e outro alviverde (só as cores, sem escudo,
+// nome de time nem marca)
+const TORCIDAS_CAMPINAS = [[0x161616, 0xf7f7f7], [0x1f8a3c, 0xf7f7f7]];
+function torcedor(cores = null) {
   const g = new THREE.Group();
   const pele = mat(escolher(PELES));
-  const corpo = malha(G.capsula, mat(escolher(CAMISAS)), 0, 1.0, 0); corpo.scale.set(0.5, 0.5, 0.4); g.add(corpo);
+  const corpo = malha(G.capsula, mat(escolher(cores || CAMISAS)), 0, 1.0, 0); corpo.scale.set(0.5, 0.5, 0.4); g.add(corpo);
   const cabeca = malha(G.esfera, pele, 0, 1.68, 0); cabeca.scale.setScalar(0.22); g.add(cabeca);
   if (Math.random() < 0.55) {
     for (const lado of [-1, 1]) {
       const b = malha(G.capsula, pele, lado * 0.42, 1.62, 0); b.scale.set(0.11, 0.3, 0.11); b.rotation.z = -lado * 0.75; g.add(b);
     }
   }
-  if (Math.random() < 0.25) { const bone = malha(G.esfera, mat(escolher(CAMISAS)), 0, 1.8, 0); bone.scale.set(0.24, 0.12, 0.24); g.add(bone); }
+  if (Math.random() < (cores ? 0.4 : 0.25)) { const bone = malha(G.esfera, mat(escolher(cores || CAMISAS)), 0, 1.8, 0); bone.scale.set(0.24, 0.12, 0.24); g.add(bone); }
   return g;
 }
 
@@ -1121,14 +1127,15 @@ function segmentoTorcida(lado) {
   const placa = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 0.9), escolher(matsFaixa));
   placa.position.set(0, 0.7, 0); placa.rotation.y = -lado * Math.PI / 2; g.add(placa);
   const topo = malha(G.caixa, mat(0xdfe6ee), 0, 1.2, 0); topo.scale.set(0.08, 0.08, 6.6); g.add(topo);
-  const modelo = prop('torcedor');
+  const cores = prova?.campinas ? escolher(TORCIDAS_CAMPINAS) : null;
+  const modelo = cores ? null : prop('torcedor'); // em Campinas, só os de cor de time
   if (modelo) {
     modelo.position.set(lado * aleat(0.7, 1.2), 0, aleat(-1.5, 1.5));
     modelo.rotation.y = (lado > 0 ? Math.PI : 0) + aleat(-0.4, 0.4);
     g.add(modelo);
   }
   for (let i = modelo ? 1 : 0; i < (modelo ? 3 : 4); i++) {
-    const p = torcedor();
+    const p = torcedor(cores);
     p.position.set(lado * aleat(0.7, 2.2), 0, -2.6 + i * 1.7 + aleat(0, 0.4));
     p.rotation.y = -lado * Math.PI / 2 + aleat(-0.3, 0.3);
     g.add(p);
@@ -1650,9 +1657,14 @@ function posicionarCenario(item, s) {
   const naSurpresa = !!prova?.americana && !fora && americana.faixas.length > 0
     && (AM.ocupado(pista, americana.faixas, x, z, item.molde.predio ? 5 : Math.abs(item.d) < 8 ? 0 : 1.5)
       || (!!item.molde.torcida && AM.naBeiraDoLago(americana.els, s, Math.sign(item.d))));
+  // Corrida de Campinas: o mesmo nas faixas das surpresas; sem a grade da torcida na beira das lagoas, na frente da
+  // barraca, da ciclovia e da academia
+  const naSurpresaCp = !!prova?.campinas && !fora && campinas.faixas.length > 0
+    && (CP.ocupado(pista, campinas.faixas, x, z, item.molde.predio ? 5 : Math.abs(item.d) < 8 ? 0 : 1.5)
+      || (!!item.molde.torcida && CP.semTorcida(campinas.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
-  item.obj.visible = !fora && !invade && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
+  item.obj.visible = !fora && !invade && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
     && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   item.obj.position.set(x, p.y, z);
@@ -1686,7 +1698,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
@@ -1695,6 +1707,8 @@ let poeira = null;
 let cavaloGLB = null, vacaGLB = null, fazendaPedida = false; // modelos do Meshy (carregarFazenda)
 // Corrida de Americana: as três surpresas (montadas em prepararAmericana e montarAmericana)
 let americana = { els: [], faixas: [], texturas: [] };
+// Corrida de Campinas: as surpresas em volta da Lagoa do Taquaral (montadas em prepararCampinas e montarCampinas)
+let campinas = { els: [], faixas: [], texturas: [], grupos: [] };
 
 function addEntidade(e) {
   e.rot = e.rot || 0;
@@ -3292,6 +3306,494 @@ function passoAmericana(dt, vC) {
   }
 }
 
+// ─── CORRIDA DE CAMPINAS: AS SURPRESAS DO TAQUARAL ────────────────────────────
+// Concha Acústica com a banda, Planetário e o relógio de sol, barraca de caldo de cana e água de coco, bandeiras da
+// Esplanada das Nações, pelada no campinho, academia da terceira idade, aeromodelos, domingo no gramado (ciclovia,
+// sorvete, pipoca, piquenique, balões e pipas), bondinho num trilho paralelo à rua, Lago do Café (garças e a
+// tartaruga) e a lagoa com a caravela, o chafariz, pedalinhos de cisne, gansos e capivaras. Onde fica cada uma:
+// src/campinas.js; modelos: src/campinasModelos.js. Tudo só com prova.campinas; fica no grupoOSM (sai junto com ele),
+// cada conjunto só aparece com o corredor perto e nada disso é obstáculo nem fica sobre a pista ou a calçada.
+// docs/percursos/campinas/CONSTRUCAO.md
+const _m4Cp = new THREE.Matrix4(), _m4Cp2 = new THREE.Matrix4(), _qCp = new THREE.Quaternion(), _eCp = new THREE.Euler(), _sCp = new THREE.Vector3(), _pCp = new THREE.Vector3(), _cCp = new THREE.Color();
+const GEO_CP = { caixa: new THREE.BoxGeometry(1, 1, 1), bola: new THREE.SphereGeometry(1, 8, 6) };
+const CABELO_BRANCO = [0xdedede, 0xbfbfbf, 0xa9a9a9, 0x3a2a1e];
+const CORES_ROUPA = [0xd8343c, 0x2f6fd0, 0xf2b631, 0x2fa45a, 0xe86fa8, 0x7b4fc2, 0x1fa7a0, 0xf07c2a, 0xf4f4f0];
+
+// onde ficam as surpresas desta distância (antes do mapa: o cenário e as árvores já consultam as faixas)
+function prepararCampinas() {
+  limparCampinas();
+  campinas = { els: [], faixas: [], texturas: [], grupos: [] };
+  if (!prova?.campinas) return;
+  campinas.els = CP.surpresasDaProva(pista, prova.rotulo);
+  campinas.faixas = CP.faixasDasSurpresas(campinas.els);
+  // gotas do chafariz: as mesmas partículas da poeira da fazenda (um desenho só)
+  if (!poeira) { poeira = criarPoeira(MAX_POR_NIVEL[0]); poeira.pontos.userData.fazenda = true; scene.add(poeira.pontos); }
+  poeira.limpar(); poeira.nivel(nivel); poeira.pontos.visible = true;
+}
+// texturas próprias (letreiros, fios, ciclovia) e o estado; a geometria sai com o grupoOSM (descartarGrupo)
+function limparCampinas() {
+  for (const m of campinas.texturas || []) { m.map?.dispose(); m.dispose(); }
+  campinas.texturas = [];
+  for (const o of campinas.grupos || []) o.g.traverse((x) => { if (x.isInstancedMesh) x.dispose(); });
+  if (campinas.grupos?.some((o) => o.tipo === 'lagoa')) som.corrego(0);
+  if (campinas.grupos?.some((o) => o.tipo === 'aero')) som.aeromodelo(0);
+  campinas.grupos = [];
+}
+// desenha tudo (chamado em construirOSM, depois que o mapa chega)
+const MONTAR_CP = {
+  concha: () => montarConcha, planetario: () => montarPlanetario, barraca: () => montarBarraca, esplanada: () => montarEsplanada,
+  pelada: () => montarPelada, academia: () => montarAcademia, aero: () => montarAero, domingo: () => montarDomingo,
+  bonde: () => montarBonde, cafe: () => montarCafe, lagoa: () => montarLagoa
+};
+function montarCampinas() {
+  if (!prova?.campinas) return;
+  for (const el of campinas.els) {
+    const o = MONTAR_CP[el.tipo]?.()(el);
+    if (o) { o.el = el; o.avisou = false; }
+  }
+}
+// giro de uma construção com a frente (−z) para a rua e +x no sentido da prova (do lado +1)
+const giroPredio = (ang, lado) => -ang + Math.PI / 2 + (lado < 0 ? Math.PI : 0);
+function grupoCp(c, raioVer, tipo, extra = {}) {
+  const g = new THREE.Group(); g.userData.campinas = true; grupoOSM.add(g);
+  const o = { g, c: [c.x, c.z], raioVer, tipo, ...extra };
+  campinas.grupos.push(o);
+  return o;
+}
+// grupo posto em `c` e girado como construção (frente para a rua)
+function noGrupoCp(o, c, el, giroExtra = 0) {
+  const g = new THREE.Group();
+  g.position.set(c.x, c.y, c.z); g.rotation.y = giroPredio(c.ang, el.lado) + giroExtra;
+  o.g.add(g);
+  return g;
+}
+function placaCp(alvo, L, texto, opts) {
+  const t = tabuaComTexto(L.w, L.h, texto, opts);
+  t.position.set(L.x, L.y, L.z); alvo.add(t); campinas.texturas.push(t.material);
+  return t;
+}
+// sem árvore da beira nos `antes` m antes da surpresa, do lado dela (tampavam a vista de quem vem chegando)
+const vistaCp = (el, antes, depois = 0) => vistasLivres.push([el.s - antes, el.s + depois, el.lado]);
+// geometria (já com cores) posta no mundo, para juntar várias numa malha só
+function geoNoMundo(geo, x, y, z, giro = 0, esc = 1) {
+  return geo.clone().applyMatrix4(_m4Cp.compose(_pCp.set(x, y, z), _qCp.setFromEuler(_eCp.set(0, giro, 0)), _sCp.set(esc, esc, esc)));
+}
+function malhaDeGeos(geos) {
+  const g = mergeGeometries(geos.map((x) => (x.index ? x.toNonIndexed() : x))); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, AMM.matCores); m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function poeInst(im, i, x, y, z, giro, esc = 1, rolo = 0, arfagem = 0) {
+  im.setMatrixAt(i, _m4Cp.compose(_pCp.set(x, y, z), _qCp.setFromEuler(_eCp.set(rolo, giro, arfagem, 'YXZ')), _sCp.set(esc, esc, esc)));
+}
+// espelho d'água (elipse seguindo a rua, com a beira ondulada) e a margem de terra; devolve a meia-largura na beira
+function espelhoCp(o, el, sC, comp, d0, d1) {
+  const a = comp / 2, dc = (d0 + d1) / 2, b = (d1 - d0) / 2;
+  const borda = (s, folga) => { const k = (s - sC) / (a + folga); return k * k >= 1 ? 0 : (b + folga) * Math.sqrt(1 - k * k) * (1 + 0.04 * Math.sin(s * 0.37 + folga * 3)); };
+  for (const [folga, dy, material] of [[1.8, 0.02, matMargemLago], [0, 0.05, matAguaLago]]) {
+    const pos = [];
+    for (let s = sC - a - folga; s < sC + a + folga - 0.01; s += 2) {
+      const s2 = Math.min(s + 2, sC + a + folga);
+      const [p0, p1, p2, p3] = [[s, -1], [s, 1], [s2, -1], [s2, 1]].map(([ss, k]) => noLado(el, ss, dc + k * borda(ss, folga)));
+      for (const p of [p0, p2, p1, p1, p2, p3]) pos.push(p.x, p.y + dy, p.z);
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    const uv = []; for (let i = 0; i < pos.length; i += 3) uv.push(pos[i] / 9, pos[i + 2] / 9);
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, material); m.receiveShadow = true; m.renderOrder = -1; o.g.add(m);
+  }
+  return (s) => borda(s, 0);
+}
+
+// Concha Acústica: palco e concha a 13 m do eixo, um pouco virados para quem vem; a banda toca quando o corredor passa
+function montarConcha(el) {
+  const C = CP.CONCHA_AC, c = noLado(el, el.s, C.dFrente + C.prof / 2), o = grupoCp(c, 300, 'concha');
+  vistaCp(el, 90);
+  const m = CPM.conchaAcustica(C), g = noGrupoCp(o, { ...c, y: c.y - 0.03 }, el, el.lado * C.giro);
+  g.add(m.malha);
+  placaCp(g, m.letreiro, 'CONCHA ACÚSTICA', { fundo: '#f4f2ec', cor: '#2f6b3f', tam: 50 });
+  o.musicos = ['trompete', 'trombone', 'tuba', 'caixa'].map((ins, k) => {
+    const mu = CPM.musico(ins, k); mu.position.set(-3 + k * 2, m.chao, 0.5 + (k % 2) * 0.9); g.add(mu); return mu;
+  });
+  o.chao = m.chao; o.tBanda = 0;
+  return o;
+}
+// Planetário a 28 m do eixo e o relógio de sol no jardim da frente, com a sombra do ponteiro desenhada para o sol do
+// jogo (a sombra de verdade só existe perto do corredor)
+function montarPlanetario(el) {
+  const P = CP.PLANETARIO_M, c = noLado(el, el.s, P.dCentro), o = grupoCp(c, 320, 'planetario');
+  vistaCp(el, 110, P.relogio.ds);
+  const m = CPM.planetario(P), g = noGrupoCp(o, { ...c, y: c.y - 0.05 }, el);
+  g.add(m.malha);
+  placaCp(g, m.letreiro, 'PLANETÁRIO', { fundo: '#f7f7f5', cor: '#22384a', tam: 60 });
+  // o ponteiro aponta para o sul (−z do modelo para +z do mundo: giro π); sombra para longe do sol, no espaço do modelo
+  const r = noLado(el, el.s + P.relogio.ds, P.relogio.d), giro = Math.PI;
+  const wx = -SOL_OFFSET.x, wz = -SOL_OFFSET.z;
+  const sombra = [wx * Math.cos(giro) - wz * Math.sin(giro), wx * Math.sin(giro) + wz * Math.cos(giro)];
+  const rel = CPM.relogioDeSol({ sombra, altoSol: SOL_OFFSET.y / Math.hypot(SOL_OFFSET.x, SOL_OFFSET.z) });
+  rel.position.set(r.x, r.y, r.z); rel.rotation.y = giro;
+  o.g.add(rel);
+  return o;
+}
+// barraca fora da calçada (o balcão a 9,6 m do eixo), virada para a rua
+function montarBarraca(el) {
+  const B = CP.BARRACA_M, c = noLado(el, el.s, B.d), o = grupoCp(c, 170, 'barraca');
+  vistaCp(el, 70);
+  const m = CPM.barraca(B), g = noGrupoCp(o, c, el);
+  g.add(m.malha);
+  placaCp(g, m.letreiro, 'CALDO DE CANA · ÁGUA DE COCO', { fundo: '#f6f4ee', cor: '#2f7a45', tam: 30 });
+  return o;
+}
+// Esplanada das Nações: a fileira de mastros a 13,5 m do eixo, bandeiras genéricas balançando com o vento do clima
+function montarEsplanada(el) {
+  const E = CP.ESPLANADA_M, c = noLado(el, el.s, E.d), o = grupoCp(c, 280, 'esplanada');
+  vistaCp(el, 90);
+  const m = CPM.esplanada(E), g = noGrupoCp(o, c, el);
+  g.add(m.grupo);
+  o.bandeiras = m.bandeiras;
+  return o;
+}
+// pelada: campinho de terra (36 × 20 m) da beira a 13 m do eixo, dois times de cores lisas e a bola indo e voltando
+const TIMES_PELADA = [[0xd8343c, 0xf4f4f0], [0x2f6fd0, 0x1d2a4a]];
+function montarPelada(el) {
+  const P = CP.PELADA, c = noLado(el, el.s, P.d0 + P.larg / 2), o = grupoCp(c, 230, 'pelada');
+  const g = noGrupoCp(o, c, el);
+  g.add(CPM.campinho(P));
+  // lugar de cada jogador (x ao longo do campo, z na largura; −z é a beira da rua). O primeiro de cada time é o goleiro
+  const casas = (lado) => [[lado * (P.comp / 2 - 1.2), 0], [lado * 11, -5], [lado * 12, 5], [lado * 4, -2], [lado * 2, 6]];
+  o.times = TIMES_PELADA.map(([camisa, calcao], k) => {
+    const im = new THREE.InstancedMesh(CPM.geometriaJogador(camisa, calcao), AMM.matCores, P.porTime);
+    im.frustumCulled = false; im.castShadow = true; g.add(im);
+    return { im, casas: casas(k ? 1 : -1) };
+  });
+  o.bola = new THREE.Mesh(GEO_CP.bola, mat(0xf7f7f7)); o.bola.scale.setScalar(0.11); o.bola.castShadow = true; g.add(o.bola);
+  o.gritou = false;
+  return o;
+}
+// academia ao ar livre: 5 aparelhos e 4 pessoas da terceira idade se exercitando; os braços (instâncias) mexem no
+// exercício e acenam quando o corredor passa
+function montarAcademia(el) {
+  const A = CP.ACADEMIA_M, c = noLado(el, el.s, A.d0 + 2.2), o = grupoCp(c, 200, 'academia');
+  const g = noGrupoCp(o, c, el), ap = CPM.aparelhosAcademia(A), pecas = [...ap.pecas];
+  o.pessoas = ap.lugares.map(([x, z, giro], k) => {
+    const pele = PELES[(k * 2 + 1) % 4], camisa = CORES_ROUPA[(k * 3) % CORES_ROUPA.length];
+    pecas.push(...CPM.pessoa([x, 0, z], giro, { camisa, calca: k % 2 ? 0x5b5f66 : 0x24345e, pele, cabelo: CABELO_BRANCO[k], bracos: false, saia: k === 1 }));
+    return { x, z, giro, pele };
+  });
+  g.add(CPM.malhaDePecas(pecas));
+  const im = new THREE.InstancedMesh(CPM.geometriaBraco(), AMM.matCores, o.pessoas.length * 2);
+  o.pessoas.forEach((p, k) => { for (const j of [0, 1]) im.setColorAt(k * 2 + j, _cCp.set(p.pele)); });
+  im.instanceColor.needsUpdate = true; im.frustumCulled = false; im.castShadow = true; g.add(im);
+  o.bracos = im;
+  return o;
+}
+// aeromodelos: três aviões em círculos e um oito no céu sobre a grama do lado da pista de aeromodelismo e o piloto
+// com o rádio na beira (de costas para a rua, olhando os aviões)
+const CORES_AVIAO = [0xd8343c, 0xf2c230, 0x2f6fd0];
+function montarAero(el) {
+  const A = CP.AERO, c = noLado(el, el.s, A.dCentro), o = grupoCp(c, 320, 'aero');
+  const im = new THREE.InstancedMesh(CPM.geometriaAviao(0xffffff), AMM.matCores, CP.AVIOES.length);
+  CP.AVIOES.forEach((_, i) => im.setColorAt(i, _cCp.set(CORES_AVIAO[i % 3])));
+  im.instanceColor.needsUpdate = true; im.frustumCulled = false; im.castShadow = false;
+  o.g.add(im); o.avioes = im;
+  const pp = noLado(el, el.s, A.dPiloto), giro = giroPredio(pp.ang, el.lado) + Math.PI;
+  const piloto = CPM.pessoa([pp.x, pp.y, pp.z], giro, { camisa: 0xf4f4f0, calca: 0x3b4a5a, pele: PELES[1], cabelo: 0x4a2f1c });
+  // rádio na frente do peito (no espaço da pessoa: z −0,3, à altura da cintura)
+  const radio = CPM.girarY([[GEO_CP.caixa, 0x2a2a2a, [0, 1.0, -0.3], [0.32, 0.2, 0.14]], [GEO_CP.caixa, 0x9aa0a6, [0.1, 1.35, -0.3], [0.015, 0.6, 0.015]]], [pp.x, pp.y, pp.z], giro);
+  const k2 = noLado(el, el.s - 2.2, A.dPiloto + 0.8);
+  const crianca = CPM.pessoa([k2.x, k2.y, k2.z], giro - 0.4, { camisa: 0xf2b631, calca: 0x2f6fd0, pele: PELES[2], cabelo: 0x111111, esc: 0.62, bracos: 'cima' });
+  o.g.add(CPM.malhaDePecas([...piloto, ...radio, ...crianca]));
+  return o;
+}
+// domingo no gramado: ciclovia vermelha (d 10–12,6) com ciclistas e patinadores, sorvete e pipoca com fila,
+// piquenique em toalhas xadrez, crianças com balões e pipas no céu
+function montarDomingo(el) {
+  const D = CP.DOMINGO, c = noLado(el, el.s, 16), o = grupoCp(c, 300, 'domingo');
+  vistaCp(el, 90);
+  // ciclovia: fita vermelha seguindo a rua, com a faixa branca tracejada no meio
+  const pos = [], s0 = el.s - D.comp / 2, s1 = el.s + D.comp / 2;
+  for (let s = s0; s < s1 - 0.01; s += 2) {
+    const s2 = Math.min(s + 2, s1);
+    const [p0, p1, p2, p3] = [[s, D.d0], [s, D.d1], [s2, D.d0], [s2, D.d1]].map(([ss, d]) => noLado(el, ss, d));
+    for (const p of [p0, p2, p1, p1, p2, p3]) pos.push(p.x, p.y + 0.05, p.z);
+  }
+  const gf = new THREE.BufferGeometry(); gf.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gf.computeVertexNormals();
+  const matCiclovia = new THREE.MeshStandardMaterial({ color: 0xb4473a, roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  campinas.texturas.push(matCiclovia);
+  const fita = new THREE.Mesh(gf, matCiclovia); fita.receiveShadow = true; fita.renderOrder = -1; o.g.add(fita);
+  const pecas = [], dm = (D.d0 + D.d1) / 2;
+  for (let s = s0 + 2; s < s1 - 2; s += 4) { const q = noLado(el, s, dm); pecas.push([GEO_CP.caixa, 0xf4f4f0, [q.x, q.y + 0.07, q.z], [0.12, 0.02, 1.6], [0, -q.ang, 0]]); }
+  const aqui = (ds, d) => noLado(el, el.s + ds, d);
+  const pessoaEm = (ds, d, giro, op) => { const q = aqui(ds, d); pecas.push(...CPM.pessoa([q.x, q.y, q.z], giroPredio(q.ang, el.lado) + giro, op)); };
+  // carrinhos (frente para a rua), o vendedor atrás e a fila na frente, olhando para o carrinho
+  for (const [ds, carrinho, fila] of [[-26, CPM.carrinhoSorvete, 3], [22, CPM.carrinhoPipoca, 2]]) {
+    const q = aqui(ds, 14.6), giro = giroPredio(q.ang, el.lado);
+    pecas.push(...CPM.girarY(carrinho(), [q.x, q.y, q.z], giro));
+    pessoaEm(ds - 0.2, 15.6, 0, { camisa: 0xf4f4f0, calca: 0x24345e, pele: PELES[ds < 0 ? 2 : 1], cabelo: 0x2b1d14 });
+    for (let k = 0; k < fila; k++) pessoaEm(ds - 0.6 - k * 0.85, 13.4 - k * 0.05, Math.PI - 0.5, { camisa: CORES_ROUPA[(k * 2 + (ds > 0 ? 3 : 0)) % 9], pele: PELES[(k + 1) % 4], cabelo: 0x4a2f1c, esc: k === 0 && ds < 0 ? 0.62 : k === 1 ? 0.7 : 1 });
+  }
+  // piquenique: toalhas xadrez com a família sentada; crianças em pé com balões
+  const TOALHAS = [[-62, 20, 0xd8343c], [-8, 22, 0x2f6fd0], [48, 19.5, 0x2fa45a]];
+  TOALHAS.forEach(([ds, d, cor], i) => {
+    const q = aqui(ds, d), giro = giroPredio(q.ang, el.lado) + i * 0.4;
+    pecas.push(...CPM.toalhaXadrez([q.x, q.y, q.z], giro, cor, 2.4));
+    [[-1.2, 0.2, Math.PI / 2], [1.2, -0.1, -Math.PI / 2], [0, -1.25, Math.PI]].forEach(([dx, dd, gi], k) => {
+      const p = aqui(ds + dx, d + dd);
+      pecas.push(...CPM.sentado([p.x, p.y, p.z], giroPredio(p.ang, el.lado) + gi, { camisa: CORES_ROUPA[(i * 3 + k) % 9], pele: PELES[(i + k) % 4], cabelo: k === 2 ? 0x111111 : CABELO_BRANCO[3], esc: k === 2 ? 0.7 : 1 }));
+    });
+    const k = aqui(ds + 2.2, d - 2.6), gk = giroPredio(k.ang, el.lado) - 0.3;
+    pecas.push(...CPM.pessoa([k.x, k.y, k.z], gk, { camisa: 0xf2b631, calca: 0x2f6fd0, pele: PELES[i % 4], cabelo: 0x2b1d14, esc: 0.62, bracos: 'cima' }));
+    pecas.push(...CPM.balao([k.x, k.y, k.z], gk, [0xe8343c, 0x7b4fc2, 0x1fa7a0][i], 0.62));
+  });
+  // quem solta pipa: o menino em pé, com o braço erguido segurando a linha
+  for (const p of CP.PIPAS) {
+    const q = aqui(p.ds, p.d);
+    pecas.push(...CPM.pessoa([q.x, q.y, q.z], giroPredio(q.ang, el.lado) + Math.PI, { camisa: CORES_ROUPA[(Math.round(p.ds) + 90) % 9], pele: PELES[1], cabelo: 0x111111, esc: 0.68, bracos: 'cima' }));
+  }
+  o.g.add(CPM.malhaDePecas(pecas));
+  // ciclistas e patinadores (instâncias) na volta da ciclovia
+  const bicis = CP.CICLISTAS.filter((x) => x.tipo === 'bici'), patins = CP.CICLISTAS.filter((x) => x.tipo === 'patins');
+  o.imBici = new THREE.InstancedMesh(CPM.geometriaCiclista(), AMM.matCores, bicis.length);
+  o.imPatins = new THREE.InstancedMesh(CPM.geometriaPatinador(), AMM.matCores, patins.length);
+  o.bicis = bicis; o.patins = patins;
+  // pipas (tingidas pela cor da instância) e as linhas até a mão dos meninos
+  o.imPipa = new THREE.InstancedMesh(CPM.geometriaPipa(), AMM.matCores, CP.PIPAS.length);
+  CP.PIPAS.forEach((_, i) => o.imPipa.setColorAt(i, _cCp.set([0xd8343c, 0xf2c230, 0x7b4fc2][i % 3])));
+  o.imPipa.instanceColor.needsUpdate = true;
+  for (const im of [o.imBici, o.imPatins, o.imPipa]) { im.frustumCulled = false; im.castShadow = true; o.g.add(im); }
+  const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(CP.PIPAS.length * 6), 3));
+  const matLinha = new THREE.LineBasicMaterial({ color: 0xf4f4f4, transparent: true, opacity: 0.7 }); campinas.texturas.push(matLinha);
+  o.linhas = new THREE.LineSegments(gl, matLinha); o.linhas.frustumCulled = false; o.g.add(o.linhas);
+  o.volta = CP.voltaDaCiclovia();
+  return o;
+}
+// bondinho: trilho a 12 m do eixo com os postes do fio; o bonde espera parado e sai tocando o sino quando o corredor
+// passa (anda na mesma direção a metade da velocidade dele, e o corredor o alcança)
+function montarBonde(el) {
+  const B = CP.BONDE, o = grupoCp(noLado(el, (el.s0 + el.s1) / 2, B.d), 440, 'bonde');
+  const pts = [];
+  for (let s = el.s0; s <= el.s1 + 0.01; s += 4) pts.push(noLado(el, s, B.d));
+  const postes = [];
+  for (let s = el.s0 + 8; s < el.s1 - 4; s += 30) {
+    const q = noLado(el, s, B.d + B.poste), [rx, rz] = direita(q.ang);
+    postes.push({ x: q.x, y: q.y, z: q.z, giro: Math.atan2(rz * el.lado, -rx * el.lado) }); // o braço por cima do trilho
+  }
+  const f = noLado(el, el.s1, B.d);
+  o.g.add(CPM.trilhoDoBonde(pts, { bitola: B.bitola, postes, fim: { x: f.x, y: f.y, z: f.z, giro: -f.ang + Math.PI / 2 }, fio: B.fio }));
+  // fio do bonde, com um pouco de barriga entre os postes
+  const lin = [], fioEm = (s) => { const q = noLado(el, s, B.d); return [q.x, q.y + 0.41 + B.fio, q.z]; };
+  for (let s = el.s0; s < el.s1 - 0.01; s += 5) {
+    const s2 = Math.min(s + 5, el.s1), barriga = (x) => { const k = (((x - el.s0 - 8) % 30) + 30) % 30 / 30; return -0.25 * 4 * k * (1 - k); };
+    const a = fioEm(s), b = fioEm(s2); a[1] += barriga(s); b[1] += barriga(s2);
+    lin.push(...a, ...b);
+  }
+  const gl = new THREE.BufferGeometry(); gl.setAttribute('position', new THREE.Float32BufferAttribute(lin, 3));
+  const matFio = new THREE.LineBasicMaterial({ color: 0x2a2d30 }); campinas.texturas.push(matFio);
+  o.g.add(new THREE.LineSegments(gl, matFio));
+  // dormentes a cada 0,7 m
+  const n = Math.floor((el.s1 - el.s0) / 0.7), imD = new THREE.InstancedMesh(GEO_CP.caixa.clone(), mat(0x5a4632), n);
+  for (let i = 0; i < n; i++) {
+    const q = noLado(el, el.s0 + 0.35 + i * 0.7, B.d);
+    imD.setMatrixAt(i, _m4Cp.compose(_pCp.set(q.x, q.y + 0.2, q.z), _qCp.setFromEuler(_eCp.set(0, -q.ang, 0)), _sCp.set(1.9, 0.14, 0.22)));
+  }
+  imD.castShadow = false; imD.receiveShadow = true; imD.computeBoundingSphere(); o.g.add(imD);
+  o.bonde = CPM.bonde({ comp: B.comp, bitola: B.bitola, fio: B.fio }); o.g.add(o.bonde);
+  Object.assign(o, { frente: CP.frenteAoSair(el), ativo: false, feito: false, v: 0, sino: 0 });
+  posicionarBonde(o, el);
+  return o;
+}
+function posicionarBonde(o, el) {
+  const q = noLado(el, o.frente - CP.BONDE.comp / 2, CP.BONDE.d);
+  o.bonde.position.set(q.x, q.y + 0.41, q.z); o.bonde.rotation.y = -q.ang + Math.PI / 2;
+}
+// Lago do Café: espelho de 48 × 22 m, garças na beira e a tartaruga tomando sol numa pedra
+function montarCafe(el) {
+  const L = CP.LAGO_CAFE_M, [d0, d1] = CP.cafeD(el), dc = (d0 + d1) / 2, o = grupoCp(noLado(el, el.sC, dc), 200, 'cafe');
+  const borda = espelhoCp(o, el, el.sC, L.comp, d0, d1);
+  const geos = [], garca = AMM.geometriaGarca(), esc = AM.GARCA.escala;
+  for (const [ds, m, rumo] of [[-12, -1, 0.5], [9, 1, 3.4], [16, 1, 2.6]]) {
+    const s = el.sC + ds, q = noLado(el, s, dc + m * Math.max(0.5, borda(s) - 0.35));
+    geos.push(geoNoMundo(garca, q.x, q.y - 0.12, q.z, giroNoLado(el, q.ang, Math.cos(rumo), Math.sin(rumo)), esc));
+  }
+  const pecas = [], pq = noLado(el, el.sC + 3, dc - 2);
+  pecas.push(...CPM.girarY(CPM.pedraComTartaruga(), [pq.x, pq.y + 0.05, pq.z], giroNoLado(el, pq.ang, -1, -0.6)));
+  for (let k = 0; k < 7; k++) {
+    const ds = (sorteio(el.sC, k) * 2 - 1) * L.comp * 0.42, s = el.sC + ds, m = k % 3 ? 1 : -1, q = noLado(el, s, dc + m * (borda(s) + 0.2));
+    pecas.push(...CPM.taboa([q.x, q.y, q.z], 0.9 + sorteio(k, 3) * 0.4));
+  }
+  geos.push(AMM.juntar(pecas));
+  const m = malhaDeGeos(geos); m.castShadow = false; o.g.add(m);
+  return o;
+}
+// a lagoa trazida para a vista: espelho de 96 × 32 m, a caravela ancorada balançando (velas com o vento do clima),
+// o chafariz, pedalinhos de cisne, gansos andando na grama e capivaras na outra ponta
+function montarLagoa(el) {
+  const L = CP.LAGOA, dc = (L.d0 + L.d1) / 2, o = grupoCp(noLado(el, el.sC, dc), 320, 'lagoa');
+  vistaCp(el, 150);
+  espelhoCp(o, el, el.sC, L.comp, L.d0, L.d1);
+  // caravela: proa para quem vem chegando, um pouco virada para a rua
+  const cv = CPM.caravela(L.caravela), qc = noLado(el, el.sC + L.caravela.ds, L.caravela.d);
+  cv.grupo.position.set(qc.x, qc.y + 0.05, qc.z); cv.grupo.rotation.y = giroNoLado(el, qc.ang, -1, -0.35);
+  o.g.add(cv.grupo); o.caravela = cv;
+  // chafariz: a boia, a coluna d'água (transparente, pulsando) e as gotas (partículas)
+  const qf = noLado(el, el.sC + L.chafariz.ds, L.chafariz.d);
+  const base = CPM.chafariz();
+  const geos = [geoNoMundo(base.geometry, qf.x, qf.y + 0.02, qf.z)];
+  // capivaras na grama da outra ponta
+  const geoCap = { pe: CPM.geometriaCapivara('pe'), deitada: CPM.geometriaCapivara('deitada') };
+  for (const cp of CP.CAPIVARAS) {
+    const q = noLado(el, el.sC + cp.ds, cp.d);
+    geos.push(geoNoMundo(geoCap[cp.tipo], q.x, q.y, q.z, giroNoLado(el, q.ang, Math.cos(cp.rumo), Math.sin(cp.rumo)), cp.escala));
+  }
+  o.g.add(malhaDeGeos(geos));
+  base.geometry.dispose(); geoCap.pe.dispose(); geoCap.deitada.dispose();
+  o.jato = CPM.colunaDagua(); o.jato.position.set(qf.x, qf.y + 0.5, qf.z); o.g.add(o.jato);
+  o.chafariz = qf; o.tGota = 0;
+  o.imPed = new THREE.InstancedMesh(CPM.geometriaPedalinho(), AMM.matCores, CP.PEDALINHOS.length);
+  o.imGanso = new THREE.InstancedMesh(CPM.geometriaGanso(), AMM.matCores, CP.GANSOS.n);
+  for (const im of [o.imPed, o.imGanso]) { im.frustumCulled = false; im.castShadow = true; o.g.add(im); }
+  o.grasnou = false;
+  return o;
+}
+
+// ─── a cada quadro ───
+function animarConcha(o, s, t, dt) {
+  const C = CP.CONCHA_AC, ds = o.el.s - s.s, toca = ds < C.toca && ds > -C.para;
+  o.musicos.forEach((mu, k) => {
+    mu.position.y = o.chao + (toca ? Math.abs(Math.sin(t * 7.3 + k * 1.3)) * 0.05 : 0);
+    mu.rotation.z = toca ? 0.07 * Math.sin(t * 3.65 + k) : 0;
+    mu.rotation.x = toca && k < 3 ? -0.08 + 0.06 * Math.sin(t * 7.3 + k) : 0;
+  });
+  o.tBanda -= dt;
+  if (toca && o.tBanda <= 0) { som.banda(Math.max(0.35, 1 - Math.abs(ds) / 90)); o.tBanda = 6.5; }
+  if (!toca) o.tBanda = 0;
+}
+function animarPelada(o, t) {
+  const P = CP.PELADA, b = CP.bolaEm(t), bx = b.ds, bz = -P.larg / 2 + b.d;
+  o.bola.position.set(bx, b.y, bz); o.bola.rotation.z = -t * 6 * (b.ida ? 1 : -1);
+  o.times.forEach(({ im, casas }, time) => {
+    casas.forEach(([hx, hz], i) => {
+      const goleiro = i === 0, puxa = goleiro ? 0 : 0.42;
+      const x = hx + (bx - hx) * puxa + Math.sin(t * 1.3 + i * 2 + time) * 0.6;
+      const z = goleiro ? Math.max(-2.2, Math.min(2.2, bz * 0.3)) : hz + (bz - hz) * 0.3 + Math.cos(t * 1.1 + i) * 0.5;
+      const giro = Math.atan2(-(bz - z), bx - x);
+      poeInst(im, i, x, goleiro ? 0 : Math.abs(Math.sin(t * 8 + i * 1.7)) * 0.07, z, giro);
+    });
+    im.instanceMatrix.needsUpdate = true;
+  });
+}
+function animarAcademia(o, s, t) {
+  const acena = Math.abs(o.el.s - s.s) < CP.ACADEMIA_M.acena;
+  o.pessoas.forEach((p, k) => {
+    _m4Cp.compose(_pCp.set(p.x, 0, p.z), _qCp.setFromEuler(_eCp.set(0, p.giro, 0)), _sCp.set(1, 1, 1));
+    for (const j of [0, 1]) {
+      const lado = j ? 1 : -1;
+      let rx = 0.55 * Math.sin(t * 2.4 + k + j * Math.PI), rz = lado * 0.12;
+      if (acena && (j === 1 || k % 2)) { rx = 0; rz = lado * (2.55 + 0.35 * Math.sin(t * 9 + k)); } // tchau!
+      _m4Cp2.compose(_pCp.set(lado * 0.26, 1.36, 0), _qCp.setFromEuler(_eCp.set(rx, 0, rz)), _sCp.set(1, 1, 1));
+      o.bracos.setMatrixAt(k * 2 + j, _m4Cp2.premultiply(_m4Cp));
+    }
+  });
+  o.bracos.instanceMatrix.needsUpdate = true;
+}
+function animarAero(o, s, t) {
+  const el = o.el;
+  CP.AVIOES.forEach((a, i) => {
+    const q = CP.aviaoEm(a, t), w = noLado(el, el.s + q.s, CP.AERO.dCentro + q.d);
+    poeInst(o.avioes, i, w.x, w.y + q.y, w.z, giroNoLado(el, w.ang, Math.cos(q.rumo), Math.sin(q.rumo)), 1, q.incl * el.lado);
+  });
+  o.avioes.instanceMatrix.needsUpdate = true;
+  const dist = Math.hypot(o.c[0] - s.x, o.c[1] - s.z, 22);
+  som.aeromodelo(Math.max(0, 1 - dist / CP.AERO.zumbido), 1 + 0.07 * Math.sin(t * 0.8));
+}
+function animarDomingo(o, t, vento) {
+  const el = o.el;
+  const porCiclovia = (im, lista, y0, balanca) => lista.forEach((c, i) => {
+    const q = CP.naCiclovia(c.fase + (c.v * t) / o.volta), w = noLado(el, el.s + q.ds, q.d);
+    poeInst(im, i, w.x, w.y + 0.06 + y0, w.z, giroNoLado(el, w.ang, Math.cos(q.rumo), Math.sin(q.rumo)), 1, balanca ? 0.12 * Math.sin(t * 3 + i) : 0);
+  });
+  porCiclovia(o.imBici, o.bicis, 0, false);
+  porCiclovia(o.imPatins, o.patins, 0, true);
+  const lin = o.linhas.geometry.attributes.position;
+  CP.PIPAS.forEach((p, i) => {
+    const q = CP.pipaEm(p, t, vento), w = noLado(el, el.s + q.ds, q.d), m = noLado(el, el.s + p.ds, p.d);
+    poeInst(o.imPipa, i, w.x, w.y + q.y, w.z, giroPredio(w.ang, el.lado), 1.25, -0.35, q.giro);
+    // linha: da mão erguida do menino (≈1,3 m) até a pipa
+    lin.setXYZ(i * 2, m.x, m.y + 1.3, m.z); lin.setXYZ(i * 2 + 1, w.x, w.y + q.y - 0.4, w.z);
+  });
+  lin.needsUpdate = true;
+  for (const im of [o.imBici, o.imPatins, o.imPipa]) im.instanceMatrix.needsUpdate = true;
+}
+function animarBonde(o, s, dt, vC) {
+  const el = o.el;
+  if ((o.ativo || o.feito) && s.s < el.sA - 100) { Object.assign(o, { frente: CP.frenteAoSair(el), ativo: false, feito: false, sino: 0 }); posicionarBonde(o, el); } // recomeçou a prova
+  if (!o.ativo && !o.feito && CP.disparaBonde(s.s, el)) {
+    Object.assign(o, { ativo: true, v: CP.velBonde(Math.max(vC, 1)), sino: 1 });
+    som.sinoBonde(0.7); aviso(CP.AVISOS.bonde[0], 'km', 2200);
+  }
+  if (!o.ativo) return;
+  o.frente = Math.min(CP.fimDoBonde(el), o.frente + o.v * dt);
+  posicionarBonde(o, el);
+  if (o.sino === 1 && o.frente - CP.BONDE.comp - s.s < CP.BONDE.sinoPerto) { o.sino = 2; som.sinoBonde(1); }
+  if (o.frente >= CP.fimDoBonde(el)) { o.ativo = false; o.feito = true; }
+}
+function animarLagoa(o, s, t, dt, vento) {
+  const el = o.el;
+  // caravela balançando na água; velas com o vento
+  const b = o.caravela.balanco;
+  b.rotation.x = (0.025 + vento * 0.03) * Math.sin(t * 0.9); b.rotation.z = 0.015 * Math.sin(t * 0.63 + 1);
+  b.position.y = 0.06 * Math.sin(t * 1.1);
+  o.caravela.velas.balancar(t, vento);
+  // chafariz: a coluna sobe e desce; as gotas saem do bocal
+  const h = 5.2 + 1.3 * Math.sin(t * 1.7) + 0.4 * Math.sin(t * 4.3);
+  o.jato.scale.set(1, h, 1);
+  const q = o.chafariz, dist = Math.hypot(q.x - s.x, q.z - s.z);
+  o.tGota += dt;
+  if (poeira && dist < 160 && o.tGota > 0.045) { o.tGota = 0; poeira.emitir(q.x, q.y + 0.4 + h * 0.6, q.z, 'agua'); }
+  som.corrego(Math.max(0, 1 - dist / 70) * 0.8);
+  CP.PEDALINHOS.forEach((p, i) => {
+    const r = CP.pedalinhoEm(p, t), w = noLado(el, el.sC + r.s, r.d);
+    poeInst(o.imPed, i, w.x, w.y + 0.03 + 0.03 * Math.sin(t * 2 + i), w.z, giroNoLado(el, w.ang, Math.cos(r.rumo), Math.sin(r.rumo)), 1, 0.03 * Math.sin(t * 1.6 + i));
+  });
+  for (let k = 0; k < CP.GANSOS.n; k++) {
+    const r = CP.gansoEm(t, k), w = noLado(el, el.sC + r.s, r.d);
+    poeInst(o.imGanso, k, w.x, w.y, w.z, giroNoLado(el, w.ang, Math.cos(r.rumo), Math.sin(r.rumo)), k === 0 ? 1 : 0.92, 0.05 * Math.sin(t * 5 + k));
+  }
+  o.imPed.instanceMatrix.needsUpdate = true; o.imGanso.instanceMatrix.needsUpdate = true;
+  const dg = el.sC + CP.GANSOS.centro[0] - s.s;
+  if (!o.grasnou && Math.abs(dg) < 22) { o.grasnou = true; som.ganso(0.9); }
+  if (dg > 200) o.grasnou = false;
+}
+// o que está perto aparece, cada surpresa se mexe, avisos e sons
+function passoCampinas(dt, vC) {
+  const s = estado, t = s.t, vento = Math.min(1, (s.clima?.vento ?? 2) / 6);
+  for (const o of campinas.grupos) {
+    const antes = o.g.visible;
+    o.g.visible = Math.hypot(o.c[0] - s.x, o.c[1] - s.z) < o.raioVer;
+    if (antes && !o.g.visible) { if (o.tipo === 'aero') som.aeromodelo(0); if (o.tipo === 'lagoa') som.corrego(0); }
+    const el = o.el;
+    // aviso (o do bonde sai quando ele parte)
+    const [texto, antesM] = CP.AVISOS[o.tipo] || [], sAv = el.sC ?? el.s, ds = sAv - s.s;
+    if (texto && o.tipo !== 'bonde') {
+      if (!o.avisou && ds > 0 && ds < antesM) {
+        o.avisou = true; aviso(texto, 'km', 2200);
+        if (o.tipo === 'pelada') som.gol(0.9);
+      }
+      if (ds > antesM + 150) o.avisou = false; // recomeçou a prova
+    }
+    if (o.tipo === 'bonde') animarBonde(o, s, dt, vC);
+    if (!o.g.visible) continue;
+    if (o.tipo === 'concha') animarConcha(o, s, t, dt);
+    else if (o.tipo === 'esplanada') o.bandeiras.balancar(t, vento);
+    else if (o.tipo === 'pelada') animarPelada(o, t);
+    else if (o.tipo === 'academia') animarAcademia(o, s, t);
+    else if (o.tipo === 'aero') animarAero(o, s, t);
+    else if (o.tipo === 'domingo') animarDomingo(o, t, vento);
+    else if (o.tipo === 'lagoa') animarLagoa(o, s, t, dt, vento);
+  }
+}
+
 // ─── CENÁRIO REAL (OPENSTREETMAP), NO ESTILO CLARO DO MAPBOX STANDARD ─────────
 
 const CORES_AREA = { bairro: 0xd9d3c6, esporte: 0x8fcf6c, grama: 0xa9dc84, parque: 0x9bd577, mata: 0x67ad50, agua: 0x3f9fd6 };
@@ -3436,6 +3938,7 @@ function plantarArvores() {
       if (perto.dist < 13 || perto.dist > 170) continue;
       if (areasSemArvore.some(([ax, az, r]) => (x - ax) ** 2 + (z - az) ** 2 < r * r)) continue;
       if (prova?.americana && AM.ocupado(pista, americana.faixas, x, z, 3)) continue; // fábrica, lago e trilho
+      if (prova?.campinas && CP.ocupado(pista, campinas.faixas, x, z, 3)) continue; // surpresas de Campinas
       if (perto.dist < 45 && vistasLivres.length) { const q = pista.em(perto.s), [rx, rz] = direita(q.ang); if (naVistaLivre(perto.s, Math.sign((x - q.x) * rx + (z - q.z) * rz))) continue; }
       const aqui = areaEm(osm, x, z);
       if ((aqui && (aqui.tipo === 'agua' || aqui.tipo === 'esporte')) || naAgua(x, z)) continue;
@@ -3446,7 +3949,8 @@ function plantarArvores() {
   for (const [x, z] of osm.arvores) {
     const perto = pista.pertoDe(x, z);
     if (perto.dist > 12 && !naAgua(x, z) && !areasSemArvore.some(([ax, az, r]) => (x - ax) ** 2 + (z - az) ** 2 < r * r)
-      && !(prova?.americana && AM.ocupado(pista, americana.faixas, x, z, 3))) pontos.push([x, perto.y, z]);
+      && !(prova?.americana && AM.ocupado(pista, americana.faixas, x, z, 3))
+      && !(prova?.campinas && CP.ocupado(pista, campinas.faixas, x, z, 3))) pontos.push([x, perto.y, z]);
   }
   // fazenda: matas de eucalipto e mangueiras no pasto; no resto, as árvores de sempre
   const variantes = [0, 1, 2].map((k) => {
@@ -3500,6 +4004,7 @@ function colocarPedalinhos() {
 
 function construirOSM() {
   limparAmericana(); // texturas e estado das surpresas de Americana (a geometria sai com o grupo)
+  limparCampinas(); // idem, Campinas
   descartarGrupo(grupoOSM);
   scene.remove(grupoOSM);
   grupoOSM = new THREE.Group();
@@ -3526,10 +4031,12 @@ function construirOSM() {
   const locais = fechado ? [] : colocarLocais();
   // Corrida de Americana: o prédio do mapa que cai em cima da fábrica, do lago ou do trilho não é desenhado
   const predios = fechado ? null : malhaDePredios(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
-    && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))));
+    && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))
+    && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))));
   colocarMarcos();
   marcosDaFazenda(); // ponte no córrego e asfalto da rodovia (só na prova na terra)
   montarAmericana(); // fábrica de tecidos, lago com patos e garças e o trilho da maria-fumaça (só em Americana)
+  montarCampinas(); // caravela, bondinho, planetário, concha e as outras surpresas (só em Campinas)
   // a torre do mirante fica na beira do caminho: nenhuma árvore nasce em cima dela
   const mir = prova?.parque && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mirante;
   if (mir) { const { x, z } = posMirante(mir); areasSemArvore.push([x, z, 14]); }
@@ -3957,6 +4464,7 @@ function colocarLocais() {
     if (perto.dist > 130 || perto.dist < 16) continue;
     if (areaEm(osm, l.x, l.z)?.tipo === 'agua') continue;
     if (prova?.americana && AM.ocupado(pista, americana.faixas, l.x, l.z, 8)) continue; // fábrica, lago e trilho no lugar
+    if (prova?.campinas && CP.ocupado(pista, campinas.faixas, l.x, l.z, 8)) continue; // surpresas de Campinas no lugar
     const g = fachada(l.tipo, i);
     g.position.set(l.x, perto.y - 0.05, l.z);
     virarParaPercurso(g, l.x, l.z);
@@ -4464,6 +4972,7 @@ function* passosDoPercurso(escolha) {
       terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
       retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
       americana: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.americana,
+      campinas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.campinas,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
       ruasOSM: ruas && Math.abs(ruas.pistaTotal - pista.total) < 0.5 ? ruas : null };
   } else {
@@ -4496,10 +5005,11 @@ function* passosDoPercurso(escolha) {
     for (const p of postosDaProva(prova.rotulo)) postoHidratacao(p.s, p.lado);
     prepararFazenda(); // prova na terra: elementos da fazenda (depois dos postos, que tiram os que caem perto deles)
     prepararAmericana(); // Corrida de Americana: onde ficam as três surpresas (desenhadas com o mapa, em construirOSM)
+    prepararCampinas(); // Corrida de Campinas: onde ficam as surpresas (desenhadas com o mapa, em construirOSM)
     desenharMapaBase();
     osmPronto = carregarOSM(escolha.distancia, pista);
   }
-  if (!prova) { prepararFazenda(); prepararAmericana(); } // limpa a da prova anterior
+  if (!prova) { prepararFazenda(); prepararAmericana(); prepararCampinas(); } // limpa a da prova anterior
   $('#mapa').hidden = !prova;
 }
 function prepararPercurso(escolha) { for (const _ of passosDoPercurso(escolha)) { /* tudo de uma vez */ } }
@@ -5920,6 +6430,7 @@ function passo(dt) {
   const vCorredor = s.v * escalaTempo();
   if (prova?.terra) passoFazenda(dt);
   if (prova?.americana) passoAmericana(dt, vCorredor);
+  if (prova?.campinas) passoCampinas(dt, vCorredor);
   for (const e of entidades) {
     if (e.vs) e.s += e.vs * dt;
     if (e.passo) e.passo(dt, vCorredor); // fazenda: trator, vaca, quero-quero, galinhas e cavaleiros

@@ -393,8 +393,27 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   Taquaral (Parque Portugal). Nome no jogo "Corrida de Campinas" (sem o patrocinador), dificuldade fácil, desenho
   plano (`relevo: 0`, como Americana). Entorno em `public/osm/<slug>.json` (129 KB), cópia do percurso em
   `dados/percursos/`. Robô a 4:00/km: 5K e 10K com 0 penalidades (sem retorno guiado).
-- Surpresas escolhidas (11/12/2026): caravela na lagoa, bondinho do Taquaral, Planetário e Concha Acústica, chafariz e
-  relógio de sol, e mais ideias a propor.
+- Surpresas (11/12/2026), tudo atrás da flag `campinas: true` (`src/campinas.js`, `src/campinasModelos.js`, bloco
+  "CORRIDA DE CAMPINAS" no `main.js`; sons sintetizados em `som.js`, gotas do chafariz em `poeira.js`). Km no 5K / 10K:
+  - **Concha Acústica** com banda de 4 músicos tocando quando o corredor passa (km 1,06 / 1,07).
+  - **Planetário** e o **relógio de sol** com a sombra do ponteiro (km 1,55 / 1,55).
+  - **Barraca de caldo de cana e água de coco** fora da calçada (km 2,06 / 2,07).
+  - **Bandeiras da Esplanada das Nações**: 10 mastros, bandeiras genéricas balançando com o vento (km 2,38 / 7,63).
+  - **Pelada no campinho**: dois times de cores lisas, bola indo e voltando, "gooool!" (km 2,48 / 7,54).
+  - **Academia ao ar livre** com a turma da 3ª idade que acena (km 2,94 / 7,07).
+  - **Aeromodelos**: 3 aviões em círculos e oito a 16–32 m, com zumbido (km 3,13 / 6,89).
+  - **Domingo no gramado**: ciclovia com ciclistas e patinadores, sorvete e pipoca com fila, piquenique, balões e
+    pipas (km 3,41–3,60 / 3,41–3,60).
+  - **Bondinho do Taquaral**: trilho a 12 m da rua; o bonde sai tocando o sino quando o corredor passa e é alcançado
+    (km 4,15 / 4,15).
+  - **Lago do Café** com garças e a tartaruga tomando sol (km 4,70, além da outra pista / 5,31).
+  - **Lagoa**: caravela balançando com as velas da Ordem de Cristo, chafariz, pedalinhos de cisne, gansos e capivaras
+    (km 4,84 / 4,84).
+  - **Torcida dividida** alvinegra e alviverde, sem escudo nem nome de time (a prova toda).
+  - Pior trecho medido +9 desenhos / +23,3 mil triângulos (o conjunto inteiro, sem o recorte da câmera, +15 / +32,8
+    mil); 0 prédios do mapa removidos; descarte ao sair da prova. Robô a 4:00 e 7:30/km no 5K e no
+    10K com 0 penalidades; `npm test` 372. Detalhes e decisões em
+    `docs/percursos/campinas/CONSTRUCAO.md`; fotos em `docs/percursos/campinas/revisao.png` e `revisao2.png`.
 
 ## Pulo sobre os carros mais fácil (11/12/2026, não publicado)
 

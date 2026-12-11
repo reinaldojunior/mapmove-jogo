@@ -278,6 +278,76 @@ export function criarSom() {
     }
   }
 
+  // ─── Corrida de Campinas: sino do bonde, banda na concha, gansos, aeromodelos e o gol da pelada (sintetizados) ───
+  // sino do bonde: "blém-blém", parciais de sino (1; 2,76; 5,4) caindo devagar
+  function sinoBonde(vol = 1) {
+    if (!pronto()) return;
+    const c = S.ctx;
+    for (const dt of [0, 0.34]) {
+      const t = c.currentTime + dt;
+      for (const [k, g] of [[1, 0.24], [2.76, 0.1], [5.4, 0.05]]) nota(t, 'sine', 1180 * k, 1180 * k * 0.995, 1.1 / Math.sqrt(k), g * vol, { ataque: 0.003 });
+      ruidoFiltrado(t, 'highpass', 5000, 0.7, 0.05 * vol, 0.03);
+    }
+  }
+  // banda da concha (~2,6 s): trompete (dente de serra filtrado com vibrato), tuba no tempo forte, caixa e bumbo
+  function banda(vol = 1) {
+    if (!pronto()) return;
+    const c = S.ctx, t0 = c.currentTime + 0.05, b = 0.27; // colcheia a ~111 bpm
+    const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2400; f.connect(S.master);
+    const MEL = [[523, 0, 1], [659, 1, 1], [784, 2, 1], [1047, 3, 2], [784, 5, 1], [880, 6, 1], [784, 7, 1], [659, 8, 2], [523, 10, 1], [587, 11, 1], [659, 12, 1], [523, 13, 3]];
+    for (const [fq, k, n] of MEL) nota(t0 + k * b, 'sawtooth', fq, fq * 0.998, n * b * 0.95, 0.09 * vol, { ataque: 0.02, destino: f });
+    for (let k = 0; k < 16; k += 2) {
+      const t = t0 + k * b;
+      nota(t, 'triangle', k % 4 ? 98 : 131, (k % 4 ? 98 : 131) * 0.99, b * 0.9, 0.22 * vol, { ataque: 0.01 });
+      nota(t, 'sine', 90, 45, 0.18, 0.3 * vol);
+      ruidoFiltrado(t + b, 'bandpass', 2200, 0.9, 0.16 * vol, 0.09);
+    }
+  }
+  // ganso: "quén-quén" anasalado, mais grave que o pato
+  function ganso(vol = 1) {
+    if (!pronto()) return;
+    const c = S.ctx;
+    for (const [dt, f0] of [[0, 430], [0.26, 400], [0.55, 440]]) {
+      const t = c.currentTime + dt, f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 3; f.connect(S.master);
+      nota(t, 'sawtooth', f0, f0 * 0.82, 0.17, 0.26 * vol, { destino: f });
+    }
+  }
+  // zumbido dos aeromodelos: motorzinho a explosão (dente de serra ~190 Hz com o tom variando), em loop; vol 0 desliga
+  function aeromodelo(vol, tom = 1) {
+    if (!pronto()) return;
+    const c = S.ctx, t = c.currentTime;
+    if (vol > 0.001 && !S.aero) {
+      const g = c.createGain(); g.gain.value = 0;
+      const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.8;
+      const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = 190;
+      const o2 = c.createOscillator(); o2.type = 'square'; o2.frequency.value = 383;
+      const lfo = c.createOscillator(); lfo.frequency.value = 0.4; const lp = c.createGain(); lp.gain.value = 14; lfo.connect(lp).connect(o.frequency);
+      const g2 = c.createGain(); g2.gain.value = 0.3; o2.connect(g2).connect(f);
+      o.connect(f).connect(g).connect(S.master); o.start(t); o2.start(t); lfo.start(t);
+      S.aero = { g, o, o2, oscs: [o, o2, lfo] };
+    }
+    if (S.aero) {
+      S.aero.g.gain.setTargetAtTime(Math.max(0, Math.min(1, vol)) * 0.07, t, 0.25);
+      S.aero.o.frequency.setTargetAtTime(190 * tom, t, 0.4); S.aero.o2.frequency.setTargetAtTime(383 * tom, t, 0.4);
+    }
+    if (vol <= 0.001 && S.aero) { const x = S.aero; S.aero = null; x.g.gain.setTargetAtTime(0, t, 0.1); setTimeout(() => { for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }, 800); }
+  }
+  // gol da pelada: apito curto e a turminha gritando "gooool" (vozes em vogal "o" subindo e caindo)
+  function gol(vol = 1) {
+    if (!pronto()) return;
+    const c = S.ctx, t = c.currentTime;
+    nota(t, 'sine', 2900, 2950, 0.22, 0.08 * vol, { ataque: 0.01 });
+    const mix = c.createGain(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), vg = c.createGain();
+    f1.type = f2.type = 'bandpass'; f1.frequency.value = 500; f1.Q.value = 4; f2.frequency.value = 850; f2.Q.value = 5;
+    vg.gain.setValueAtTime(0.0001, t + 0.3); vg.gain.exponentialRampToValueAtTime(0.45 * vol, t + 0.45); vg.gain.setValueAtTime(0.45 * vol, t + 1.3); vg.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+    mix.connect(f1).connect(vg); mix.connect(f2).connect(vg); vg.connect(S.master);
+    for (const fq of [180, 196, 210, 233, 262]) {
+      const v = c.createOscillator(); v.type = 'sawtooth';
+      v.frequency.setValueAtTime(fq, t + 0.3); v.frequency.linearRampToValueAtTime(fq * 1.25, t + 0.7); v.frequency.linearRampToValueAtTime(fq * 1.1, t + 1.9);
+      v.connect(mix); v.start(t + 0.3); v.stop(t + 1.95);
+    }
+  }
+
   // a cada quadro: respiração (volume e ritmo) e torcida de fundo
   function atualizar({ correndo, progresso = 1, inclinacao = 0, energia = 100, velocidade = 2.2, torcida = 0 }) {
     if (!S.ctx || S.ctx.state !== 'running') return;
@@ -326,6 +396,7 @@ export function criarSom() {
     if (S.trator) trator(0);
     if (S.corrego) corrego(0);
     S.trem = null;
+    if (S.aero) { const x = S.aero; S.aero = null; x.g.gain.value = 0; for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }
     for (const k of ['resp', 'torc']) {
       const src = S[k];
       if (!src) continue;
@@ -392,7 +463,8 @@ export function criarSom() {
   return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, carro, sirene,
     cascos, trator, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego,
     apitoTrem, apitoFabrica, tremVapor, quack,
+    sinoBonde, banda, ganso, aeromodelo, gol,
     // estado dos loops da fazenda (para os testes)
-    loops: () => ({ cascos: !!S.cascos, trator: !!S.trator, corrego: !!S.corrego, trem: !!S.trem }),
+    loops: () => ({ cascos: !!S.cascos, trator: !!S.trator, corrego: !!S.corrego, trem: !!S.trem, aero: !!S.aero }),
     get ligado() { return S.ligado; } };
 }

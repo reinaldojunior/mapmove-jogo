@@ -1,4 +1,5 @@
-// Poeira, barro e fumaça (prova na terra; em Americana, a fumaça da chaminé e do trem): um único THREE.Points (1 desenho)
+// Poeira, barro e fumaça (prova na terra; em Americana, a fumaça da chaminé e do trem; em Campinas, a água do chafariz):
+// um único THREE.Points (1 desenho)
 // com um anel de partículas.
 // Cada partícula nasce, cresce, sobe e some (alfa caindo); o barro dos respingos cai com gravidade.
 import * as THREE from 'three';
@@ -14,7 +15,9 @@ export const FONTES = {
   respingo: { n: 1, vida: 0.9, t0: 0.2, t1: 0.32, a0: 1, sobe: 3.2, tras: 0.8, lado: 1.6, tom: 1, gravidade: -9 },
   // Corrida de Americana: fumaça leve da chaminé da fábrica (cinza) e o vapor da maria-fumaça (quase branco)
   chamine: { n: 1, vida: 3.6, t0: 1.4, t1: 5.0, a0: 0.3, sobe: 1.6, tras: 0, lado: 0.7, tom: 2 },
-  vapor: { n: 1, vida: 2.4, t0: 0.9, t1: 3.6, a0: 0.62, sobe: 3.4, tras: 0.6, lado: 0.5, tom: 3 }
+  vapor: { n: 1, vida: 2.4, t0: 0.9, t1: 3.6, a0: 0.62, sobe: 3.4, tras: 0.6, lado: 0.5, tom: 3 },
+  // Corrida de Campinas: o jato do chafariz da lagoa (sobe ~5 m e cai com a gravidade, branco-azulado)
+  agua: { n: 2, vida: 1.5, t0: 0.3, t1: 0.75, a0: 0.8, sobe: 9.5, tras: 0, lado: 0.9, tom: 4, gravidade: -9.8 }
 };
 export const MAX_POR_NIVEL = [160, 96, 48];
 const easeOut = (k) => 1 - (1 - k) * (1 - k);
@@ -46,7 +49,7 @@ export function criarPoeira(max = MAX_POR_NIVEL[0]) {
         float r = length(gl_PointCoord - 0.5);
         float a = vAlfa * (1.0 - smoothstep(vTom > 0.5 && vTom < 1.5 ? 0.4 : 0.25, 0.5, r)); // barro de borda dura; poeira e fumaça macias
         if (a < 0.01) discard;
-        vec3 cor = vTom < 0.5 ? vec3(0.824, 0.655, 0.478) : vTom < 1.5 ? vec3(0.24, 0.14, 0.07) : vTom < 2.5 ? vec3(0.357) : vec3(0.88, 0.88, 0.86);
+        vec3 cor = vTom < 0.5 ? vec3(0.824, 0.655, 0.478) : vTom < 1.5 ? vec3(0.24, 0.14, 0.07) : vTom < 2.5 ? vec3(0.357) : vTom < 3.5 ? vec3(0.88, 0.88, 0.86) : vec3(0.86, 0.94, 1.0);
         gl_FragColor = vec4(cor, a);
       }`,
     transparent: true, depthWrite: false
