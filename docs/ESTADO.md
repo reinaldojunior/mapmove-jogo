@@ -387,6 +387,15 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   - Pior trecho +17 desenhos e +19,6 mil triângulos; 0 prédios do mapa removidos; descarte ao sair da prova.
     `npm test` 353. Detalhes em `docs/percursos/americana/CONSTRUCAO.md`.
 
+## Corrida de Campinas (em construção, não publicada)
+
+- Prova `circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18` (5K e 10K, 18/04/2027), volta na Lagoa do
+  Taquaral (Parque Portugal). Nome no jogo "Corrida de Campinas" (sem o patrocinador), dificuldade fácil, desenho
+  plano (`relevo: 0`, como Americana). Entorno em `public/osm/<slug>.json` (129 KB), cópia do percurso em
+  `dados/percursos/`. Robô a 4:00/km: 5K e 10K com 0 penalidades (sem retorno guiado).
+- Surpresas escolhidas (11/12/2026): caravela na lagoa, bondinho do Taquaral, Planetário e Concha Acústica, chafariz e
+  relógio de sol, e mais ideias a propor.
+
 ## Pulo sobre os carros mais fácil (11/12/2026, não publicado)
 
 - Queixa: difícil pular os carros, até os baixos. Causa: todo carro tinha 2,2 m de altura na colisão (o pulo normal

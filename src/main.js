@@ -87,6 +87,9 @@ const PROVAS = [
     curto: 'Corrida de Americana', dificuldade: 'media', // o 21K sobe 119 m
     retornoGuiado: true, // retorno em U na mesma rua (10K km 2,2; 21K km 8,3): vira curva automática, como na fazenda
     americana: true }, // três surpresas: fábrica de tecidos, lago com patos e garças, maria-fumaça (src/americana.js)
+  // volta na Lagoa do Taquaral (Parque Portugal), largada e chegada no mesmo ponto: 5K e 10K; desenho plano, como Americana
+  { slug: 'circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18', cidade: 'Campinas', relevo: 0, nome: 'Corrida de Campinas',
+    curto: 'Corrida de Campinas', dificuldade: 'facil' }, // em volta da lagoa: o 10K sobe 84 m
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)
