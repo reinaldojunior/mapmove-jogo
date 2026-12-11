@@ -107,10 +107,21 @@ export const LAGO_CAFE_M = { comp: 48, larg: 22 };
 // O bonde espera parado com a frente 90 m à frente de sA; quando o corredor passa por sA ele toca o sino e sai na
 // mesma direção a 50% da velocidade do corredor (no mínimo 3 m/s do mundo): o corredor o alcança perto de sA + 180
 export const BONDE = { d: 12, atras: 40, frente: 340, bitola: 1.0, espera: 90, fator: 0.5, vMin: 3, comp: 9.4, sinoPerto: 28, poste: 2.3, fio: 4.6 };
-// lagoa trazida para a vista: espelho d'água de 96 m × 32 m (d 12–44) seguindo a rua, com o centro 20 m antes do s da
-// caravela (o lado de depois já é a curva da esquina). A lagoa de verdade começa a ~40 m da rua ali
-export const LAGOA = { comp: 96, d0: 12, d1: 44, desloc: -20,
-  caravela: { ds: 8, d: 30, comp: 20, larg: 6 }, chafariz: { ds: -28, d: 24 } };
+// lagoa trazida para a vista: espelho d'água de 96 m × 32 m (d 12–44) seguindo a rua, com o centro no s da caravela
+// (48 m depois já vem a rua que cruza e a curva da esquina). A lagoa de verdade começa a ~40 m da rua ali.
+// Na câmera do jogo (retrato) a rua chega na lagoa fazendo a curva para o lado dela e o minimapa cobre o horizonte
+// à direita: só a ponta de depois do espelho e o que fica perto da beira aparecem (revisão de 12/2026). Por isso a
+// caravela fica na metade de depois, a 22 m do eixo, com a proa para quem vem e um pouco virada para a rua (`rumo`:
+// ds, dd), e o chafariz perto da beira
+export const LAGOA = { comp: 96, d0: 12, d1: 44, desloc: 0,
+  caravela: { ds: 20, d: 22, comp: 20, larg: 6, rumo: [-1, -0.55] }, chafariz: { ds: -4, d: 17.5 } };
+
+// placas de ponto turístico do mapa (e o cartão "Ponto turístico") dos lugares que já viraram surpresa: saem em
+// Campinas. Ficavam na beira, na frente da surpresa (Caravela, Chafariz, Lago do Café) ou apontavam para o lugar de
+// verdade, longe da surpresa trazida para perto (Planetário "→ 180 m"; o cartão da Concha Acústica aparecia no km 4,05,
+// do outro lado da lagoa, e a concha fica no km 1,06)
+export const PONTOS_COM_SURPRESA = ['Caravela Anunciação', 'Chafariz', 'Lago do Café', 'Planetário de Campinas', 'Concha Acústica'];
+export const semPlacaDaSurpresa = (placas) => placas.filter((p) => p.tipo !== 'ponto' || !PONTOS_COM_SURPRESA.includes(p.nome));
 
 // aviso de cada surpresa (emoji + texto) e quantos metros antes dela ele aparece
 export const AVISOS = {
@@ -199,13 +210,14 @@ export function encontroDoBonde(t, vCorredor) {
 }
 
 // ─── lagoa: pedalinhos de cisne e gansos (as contas de elipse e da fila são as dos patos de Americana) ───
-// pedalinhos em volta da caravela e do chafariz: { centro: [ds, d] (ds a partir do centro do espelho), a, b, fase, giro }
+// pedalinhos: dois na água aberta além da caravela e três na metade de antes (longe do chafariz): { centro: [ds, d]
+// (ds a partir do centro do espelho), a, b, fase, giro }
 export const PEDALINHOS = [
-  { centro: [8, 30], a: 17, b: 10, fase: 0, giro: 0.07 },
-  { centro: [8, 30], a: 17, b: 10, fase: 2.1, giro: 0.07 },
-  { centro: [8, 30], a: 17, b: 10, fase: 4.2, giro: 0.07 },
-  { centro: [-28, 24], a: 8, b: 4.6, fase: 1, giro: -0.11 },
-  { centro: [-28, 24], a: 8, b: 4.6, fase: 4.1, giro: -0.11 }
+  { centro: [18, 34], a: 12, b: 4.5, fase: 0, giro: 0.08 },
+  { centro: [18, 34], a: 12, b: 4.5, fase: 3.1, giro: 0.08 },
+  { centro: [-18, 26], a: 12, b: 6, fase: 0, giro: -0.07 },
+  { centro: [-18, 26], a: 12, b: 6, fase: 2.1, giro: -0.07 },
+  { centro: [-18, 26], a: 12, b: 6, fase: 4.2, giro: -0.07 }
 ];
 // gansos em fila na grama da ponta de cá da lagoa (andando devagar numa volta pequena); capivaras na ponta de lá,
 // uma pastando em pé, uma deitada e um filhote

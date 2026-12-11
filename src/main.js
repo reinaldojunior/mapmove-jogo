@@ -3458,6 +3458,7 @@ function montarEsplanada(el) {
 const TIMES_PELADA = [[0xd8343c, 0xf4f4f0], [0x2f6fd0, 0x1d2a4a]];
 function montarPelada(el) {
   const P = CP.PELADA, c = noLado(el, el.s, P.d0 + P.larg / 2), o = grupoCp(c, 230, 'pelada');
+  vistaCp(el, 90); // as árvores da beira tampavam o campinho de quem vem chegando
   const g = noGrupoCp(o, c, el);
   g.add(CPM.campinho(P));
   // lugar de cada jogador (x ao longo do campo, z na largura; −z é a beira da rua). O primeiro de cada time é o goleiro
@@ -3475,6 +3476,7 @@ function montarPelada(el) {
 // exercício e acenam quando o corredor passa
 function montarAcademia(el) {
   const A = CP.ACADEMIA_M, c = noLado(el, el.s, A.d0 + 2.2), o = grupoCp(c, 200, 'academia');
+  vistaCp(el, 90); // idem: na câmera do jogo a turma só aparece de 40 a 100 m antes, e as árvores ficavam na frente
   const g = noGrupoCp(o, c, el), ap = CPM.aparelhosAcademia(A), pecas = [...ap.pecas];
   o.pessoas = ap.lugares.map(([x, z, giro], k) => {
     const pele = PELES[(k * 2 + 1) % 4], camisa = CORES_ROUPA[(k * 3) % CORES_ROUPA.length];
@@ -3634,7 +3636,7 @@ function montarLagoa(el) {
   espelhoCp(o, el, el.sC, L.comp, L.d0, L.d1);
   // caravela: proa para quem vem chegando, um pouco virada para a rua
   const cv = CPM.caravela(L.caravela), qc = noLado(el, el.sC + L.caravela.ds, L.caravela.d);
-  cv.grupo.position.set(qc.x, qc.y + 0.05, qc.z); cv.grupo.rotation.y = giroNoLado(el, qc.ang, -1, -0.35);
+  cv.grupo.position.set(qc.x, qc.y + 0.05, qc.z); cv.grupo.rotation.y = giroNoLado(el, qc.ang, ...L.caravela.rumo);
   o.g.add(cv.grupo); o.caravela = cv;
   // chafariz: a boia, a coluna d'água (transparente, pulsando) e as gotas (partículas)
   const qf = noLado(el, el.sC + L.chafariz.ds, L.chafariz.d);
@@ -4735,7 +4737,8 @@ async function carregarOSM(distancia, pistaAlvo) {
   const cruzamentos = encontrarTravessas(pistaAlvo, osm.vias).map((t) => ({ ...t, carro: false }))
     .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !sob.some((v) => Math.abs(v - t.s) < 25));
   definirTravessas(prova?.terra ? travessasDaFazenda() : prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro; na fazenda, só os carreadores do trator
-  definirPlacas(placasDoPercurso(osm, pistaAlvo, cruzamentos), semaforosDoPercurso());
+  const lista = placasDoPercurso(osm, pistaAlvo, cruzamentos);
+  definirPlacas(prova?.campinas ? CP.semPlacaDaSurpresa(lista) : lista, semaforosDoPercurso()); // Campinas: sem a placa do ponto que virou surpresa
   if (prova?.americana) afastarPlacaDoLago(); // Corrida de Americana: a placa do lago não fica atrás da do ponto turístico
 }
 
@@ -4868,7 +4871,8 @@ function limparPlacas() {
 
 function soltarPlaca(p) {
   grupoPlacas.remove(p.obj);
-  p.obj.traverse((o) => { if (o.isMesh && o.material.map && o.material.isMeshBasicMaterial) { o.material.map.dispose(); o.material.dispose(); } });
+  // a chapa com o nome: textura, material e o plano são só desta placa (o plano ficava na placa de vídeo)
+  p.obj.traverse((o) => { if (o.isMesh && o.material.map && o.material.isMeshBasicMaterial) { o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); } });
   p.obj = null;
 }
 

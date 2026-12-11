@@ -332,14 +332,15 @@ export function criarSom() {
     }
     if (vol <= 0.001 && S.aero) { const x = S.aero; S.aero = null; x.g.gain.setTargetAtTime(0, t, 0.1); setTimeout(() => { for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }, 800); }
   }
-  // gol da pelada: apito curto e a turminha gritando "gooool" (vozes em vogal "o" subindo e caindo)
+  // gol da pelada: apito curto e a turminha gritando "gooool" (vozes em vogal "o" subindo e caindo). As 5 vozes
+  // somadas passavam de 1 (estourava) com 0,45: com 0,2 o pico fica em ~0,5, como o sino e a banda
   function gol(vol = 1) {
     if (!pronto()) return;
     const c = S.ctx, t = c.currentTime;
     nota(t, 'sine', 2900, 2950, 0.22, 0.08 * vol, { ataque: 0.01 });
     const mix = c.createGain(), f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), vg = c.createGain();
     f1.type = f2.type = 'bandpass'; f1.frequency.value = 500; f1.Q.value = 4; f2.frequency.value = 850; f2.Q.value = 5;
-    vg.gain.setValueAtTime(0.0001, t + 0.3); vg.gain.exponentialRampToValueAtTime(0.45 * vol, t + 0.45); vg.gain.setValueAtTime(0.45 * vol, t + 1.3); vg.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+    vg.gain.setValueAtTime(0.0001, t + 0.3); vg.gain.exponentialRampToValueAtTime(0.2 * vol, t + 0.45); vg.gain.setValueAtTime(0.2 * vol, t + 1.3); vg.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
     mix.connect(f1).connect(vg); mix.connect(f2).connect(vg); vg.connect(S.master);
     for (const fq of [180, 196, 210, 233, 262]) {
       const v = c.createOscillator(); v.type = 'sawtooth';

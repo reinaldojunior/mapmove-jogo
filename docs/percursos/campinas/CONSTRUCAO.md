@@ -32,7 +32,7 @@ bandeiras, o campinho, a academia e os aeromodelos ficam na segunda volta, para 
 | Domingo no gramado (ciclovia de 3411 a 3601) | 3506 (km 3,51), direita | 3505 (km 3,51), direita |
 | Bondinho (sai em sA; trilho s0–s1) | 4150 (km 4,15); 4110–4490, direita | 4149 (km 4,15); 4109–4489, direita |
 | Lago do Café (centro do espelho) | 4699 (km 4,70), esquerda, além da outra pista | 5306 (km 5,31), direita |
-| Lagoa: caravela, chafariz, pedalinhos, gansos e capivaras (centro do espelho; caravela 8 m depois) | 4837 (km 4,84), direita | 4841 (km 4,84), direita |
+| Lagoa: caravela, chafariz, pedalinhos, gansos e capivaras (centro do espelho; caravela 20 m depois; revisão) | 4857 (km 4,86), direita | 4861 (km 4,86), direita |
 | Torcida dividida (alvinegra e alviverde) | a prova toda | a prova toda |
 
 - **Concha Acústica** (`CONCHA`, -22.87493, -47.05343; a de verdade fica a 180 m): palco de 13 × 7 m com degraus e a
@@ -85,9 +85,10 @@ bandeiras, o campinho, a academia e os aeromodelos ficam na segunda volta, para 
 - **Lagoa do Taquaral** (`CARAVELA`, a 58 m): a lagoa de verdade começa a ~40 m da rua, atrás das árvores; a vista foi
   trazida com um espelho d'água de 96 × 32 m (d 12–44) seguindo a rua, com margem. Nele: a **caravela** (réplica da
   Anunciação: casco de seções, tolda, gurupés, três mastros com velas latinas e a cruz vermelha da Ordem de Cristo,
-  flâmulas e cordame) ancorada a 30 m do eixo, balançando na água, as velas enchendo com o vento do clima; o
-  **chafariz** (boia, coluna d'água transparente pulsando de 4 a 7 m e gotas em partículas) com o som de água
-  crescendo perto; 5 **pedalinhos de cisne** (3 em volta da caravela, 2 em volta do chafariz); 5 **gansos** em fila
+  flâmulas e cordame) ancorada a 22 m do eixo na metade de depois do espelho (era 30 m no meio; ver Revisão),
+  balançando na água, as velas enchendo com o vento do clima; o **chafariz** (boia, coluna d'água transparente
+  pulsando de 4 a 7 m e gotas em partículas) perto da beira (17,5 m), com o som de água crescendo perto; 5
+  **pedalinhos de cisne** (2 na água aberta além da caravela, 3 na metade de antes); 5 **gansos** em fila
   andando na grama da ponta de cá (grasnam ao passar) e 3 **capivaras** na ponta de lá (uma pastando, uma deitada e
   o filhote). Aviso "⛵ Caravela na Lagoa do Taquaral" a 150 m do centro.
 - **Torcida dividida**: em Campinas cada trecho da grade da torcida é alvinegro ou alviverde (camisas e bonés só
@@ -180,5 +181,58 @@ conjunto vira uma malha só com cores por vértice.
 - Concha, planetário e lagoa foram trazidos para perto da rua (de 180 m e 40 m para 13–28 m); barraca, relógio de
   sol e academia saíram do lugar exato (ver Decisões).
 - O polígono da lagoa no arquivo do mapa está malformado (cunhas de água); não aparece na vista do jogo.
-- As placas de ponto turístico do mapa ("Lago do Café", "Caravela Anunciação", "Chafariz") continuam na beira e às
-  vezes aparecem na frente da surpresa nas fotos (ficam a 8,7 m, antes da água).
+- ~~As placas de ponto turístico do mapa ficavam na frente da surpresa~~: saíram na revisão (ver abaixo).
+
+## Revisão (12/2026)
+
+Revisão crítica depois da construção, olhando tudo **na câmera do jogo** (retrato, Pixel 7, correndo de verdade e
+guiando nas curvas), não na câmera livre. Folha de fotos: [revisao-final.png](revisao-final.png) (lagoa antes e
+depois, concha, planetário, barraca, bandeiras, pelada, academia, domingo, bonde, Lago do Café, segunda volta do
+10K e a lagoa com chuva).
+
+### Achados e correções
+
+| Gravidade | Problema | Correção |
+|---|---|---|
+| Alta | A lagoa (caravela, chafariz, pedalinhos) **nunca aparecia** na câmera do jogo, no 5K e no 10K: a caravela ficava a 30 m e 8 m antes do centro, a rua faz a curva para o lado dela e o horizonte da direita fica atrás do minimapa. Medido ponto a ponto: 0 amostras visíveis | Espelho d'água 20 m adiante (`desloc` 0, centro no s da surpresa), caravela a 22 m na metade de depois do espelho (`ds` 20, proa para a rua e para trás), chafariz a 17,5 m, pedalinhos 2 na água aberta além da caravela e 3 na metade de antes. Agora aparece de ~km 4,76 a 4,82 nas duas distâncias. Gansos e capivaras continuam na grama; a água continua fora das faixas de prédio e rua (testes) |
+| Média | Placas de ponto turístico do mapa (Caravela Anunciação, Chafariz, Lago do Café, Planetário de Campinas, Concha Acústica) ficavam na frente da surpresa; a do planetário dizia "→ 180 m" (o lugar foi trazido para 28 m) e o cartão da Concha aparecia no km 4,05, longe dela | Só em Campinas, a placa e o cartão desses 5 pontos saem (`CP.semPlacaDaSurpresa`); Lagoa do Taquaral e as placas de rua ficam |
+| Média | Som do "gooool!" estourava (pico 1,13 com o volume cheio) | Vozes com ganho 0,2 em vez de 0,45: pico 0,50 (banda 0,42, sino 0,39–0,51, ganso 0,09, aviões 0,09; o apito do trem de Americana é 0,65) |
+| Média | Academia (5K) escondida pelas árvores da beira; o campinho da pelada também | `vistaCp` com 90 m antes nas duas: a academia aparece de ~km 2,88 a 2,92 e o campinho de 2,30 a 2,41 |
+| Baixa (geral, todos os mapas) | Ao soltar uma placa, o plano do texto não era descartado (2 geometrias por placa a cada troca de prova) | `soltarPlaca` descarta a geometria do texto também |
+
+### Sem correção (para o dono decidir)
+
+- **Planetário** (a 28 m, 13 m de altura): na câmera do jogo fica atrás do minimapa no 5K e no 10K; só aparece a
+  mais de 200 m, na borda. Trazê-lo para 23 m não resolve; precisaria ficar a ~10% da distância (d < 0,1 × (D + 6)),
+  ou seja, praticamente na calçada. Opções: aceitar, trocar de lado/lugar ou baixar o minimapa.
+- **Aeromodelos no 10K** (km 6,89, à esquerda, no grampo): nunca entram no quadro (a câmera aponta para o outro
+  lado da curva). No 5K aparecem. Opção: trocar para a fração de outra parte da volta.
+- **Lago do Café no 5K**: só de relance na borda esquerda (km 4,60–4,62), porque fica além da outra pista. No 10K
+  aparece bem (km 5,23).
+- A lagoa foi **movida 20 m** dentro do mesmo trecho (o s da surpresa e a ordem das surpresas no 10K não mudaram).
+- Memória geral (fora de Campinas): cada troca de prova deixa ~90–170 geometrias vivas no `renderer.info`
+  (Americana ↔ Indaiatuba +97/+92, Campinas +168 depois da correção das placas). As 42 geometrias das surpresas são
+  todas descartadas; o crescimento vem do cenário comum. O semáforo cria um material por luz sem descarte. São
+  anteriores a Campinas; não mexi.
+
+### Conferência
+
+- Isolamento: tudo atrás de `prova.campinas`; torcida dividida só em Campinas (refeita por prova). Troca Campinas 10K
+  → Meia de Indaiatuba duas vezes na mesma sessão: 11 grupos `campinas` → 0, texturas próprias 0, poeira 0
+  partículas; 42/42 geometrias, 6/15 materiais e 3/5 texturas das surpresas descartados (os demais são
+  compartilhados e ficam). Chafariz, aviões e córrego param em `pararLoops`/`limparCampinas` e ao sumir da vista;
+  pausa suspende o áudio; mudo zera o volume geral. Sino, banda e gol são curtos (até 2,6 s) e terminam sozinhos.
+- Regras de jogo: nenhum obstáculo novo, nada novo na rua nem na calçada (|d| < 8,5), nada na altura da cabeça
+  sobre a pista (o gurupés da caravela aponta para d ~15). Colisão, pulo, água, pelotão, ranking e recordes sem
+  mudança.
+- Visual: tudo no chão, nada atravessa a rua, bonde nos trilhos, caravela inteira na água (teste novo confere os
+  cantos do casco e o gurupés), chafariz moderado também com chuva e nublado, nenhuma bandeira de país real, nenhum
+  escudo nem nome de time.
+- Orçamento (`__dbg.orcamento()` de 25 em 25 m, câmera do jogo): pior trecho 5K **+9 desenhos / +23,3 mil
+  triângulos** (s 2775), 10K igual (s 2775; s 5275–5300 com bonde, lagoa e Lago do Café +9 / +23,0 mil); lagoa nova
+  no 5K no máximo +9 / +13,2 mil. Dentro do alvo (+25 / +40 mil). Nada caro por quadro (animações só com o grupo
+  visível e perto).
+- Robô até 40 m da chegada, **0 penalidade** nas quatro: 5K 4:00/km (14 tropeços) e 7:30/km (17), 10K 4:00/km (21)
+  e 7:30/km (26).
+- `npm test`: 374 (2 novos em `test/campinas.test.js`: caravela e chafariz na água e perto da beira; placas dos
+  pontos com surpresa fora só em Campinas). `npm run build` ok.

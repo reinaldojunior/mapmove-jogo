@@ -408,12 +408,18 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
     (km 4,15 / 4,15).
   - **Lago do Café** com garças e a tartaruga tomando sol (km 4,70, além da outra pista / 5,31).
   - **Lagoa**: caravela balançando com as velas da Ordem de Cristo, chafariz, pedalinhos de cisne, gansos e capivaras
-    (km 4,84 / 4,84).
+    (km 4,86 / 4,86; espelho d'água, caravela e chafariz trazidos para a vista na revisão).
   - **Torcida dividida** alvinegra e alviverde, sem escudo nem nome de time (a prova toda).
   - Pior trecho medido +9 desenhos / +23,3 mil triângulos (o conjunto inteiro, sem o recorte da câmera, +15 / +32,8
     mil); 0 prédios do mapa removidos; descarte ao sair da prova. Robô a 4:00 e 7:30/km no 5K e no
-    10K com 0 penalidades; `npm test` 372. Detalhes e decisões em
-    `docs/percursos/campinas/CONSTRUCAO.md`; fotos em `docs/percursos/campinas/revisao.png` e `revisao2.png`.
+    10K com 0 penalidades; `npm test` 374. Detalhes e decisões em
+    `docs/percursos/campinas/CONSTRUCAO.md`; fotos em `docs/percursos/campinas/revisao.png`, `revisao2.png` e
+    `revisao-final.png`.
+- Revisão (12/2026, na câmera do jogo): a lagoa não aparecia nunca (curva + minimapa) e foi trazida para a vista;
+  placa e cartão de ponto turístico do mapa saem nos 5 lugares que viraram surpresa (só em Campinas); "gooool!"
+  estourava o volume (pico 1,13 → 0,50); academia e campinho liberados das árvores; placas passam a descartar a
+  geometria do texto (todos os mapas). Para o dono: o planetário fica atrás do minimapa, os aeromodelos do 10K não
+  entram no quadro e o Lago do Café no 5K só aparece de relance. Detalhes na seção "Revisão" do CONSTRUCAO.md.
 
 ## Pulo sobre os carros mais fácil (11/12/2026, não publicado)
 

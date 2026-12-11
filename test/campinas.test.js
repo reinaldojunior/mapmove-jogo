@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import { PistaReal, difAngulo } from '../src/pista.js';
 import { refinarDistancias } from '../src/refino.js';
 import { posicaoEstendida } from '../src/faixas.js';
-import { prepararOSM } from '../src/osm.js';
+import { prepararOSM, placasDoPercurso } from '../src/osm.js';
 import { encontrarTravessas } from '../src/travessas.js';
 import * as R from '../src/regras.js';
 import * as CP from '../src/campinas.js';
@@ -179,7 +179,7 @@ test('bondinho: sai quando o corredor passa e é alcançado dentro do trilho em 
 });
 
 test('lagoa: pedalinhos na água, longe da caravela e do chafariz; gansos e capivaras na grama', () => {
-  const L = CP.LAGOA, cv = L.caravela, u = [-1, -0.35].map((x) => x / Math.hypot(1, 0.35)); // eixo da caravela (como no jogo)
+  const L = CP.LAGOA, cv = L.caravela, u = cv.rumo.map((x) => x / Math.hypot(...cv.rumo)); // eixo da caravela (como no jogo)
   const distCaravela = (ds, d) => {
     const x = ds - cv.ds, y = d - cv.d, k = Math.max(-cv.comp / 2, Math.min(cv.comp / 2, x * u[0] + y * u[1]));
     return Math.hypot(x - k * u[0], y - k * u[1]);
@@ -201,6 +201,35 @@ test('lagoa: pedalinhos na água, longe da caravela e do chafariz; gansos e capi
     assert.ok(Math.hypot(a.s - b.s, a.d - b.d) > 0.6, `gansos amontoados em t ${t.toFixed(2)}`);
   }
   for (const c of CP.CAPIVARAS) assert.ok(!CP.naAgua(c.ds, c.d, -2.5) && c.d > 9 && Math.abs(c.ds) < L.comp / 2, `capivara em ${c.ds}`);
+});
+
+// revisão (12/2026): na câmera do jogo (retrato) a rua chega na lagoa fazendo a curva para o lado dela e o minimapa
+// cobre o horizonte à direita; a caravela a 30 m, no meio do espelho, nunca entrava no quadro
+test('lagoa: a caravela inteira na água, na metade de depois do espelho e perto da beira (aparece na câmera do jogo)', () => {
+  const L = CP.LAGOA, cv = L.caravela, n = Math.hypot(...cv.rumo), u = cv.rumo.map((x) => x / n), w = [-u[1], u[0]];
+  // casco (proa, popa e os quatro cantos) e a ponta do gurupés (4,5 m além da proa)
+  for (const k of [-1, 1]) for (const m of [-1, 0, 1]) {
+    const ds = cv.ds + k * (cv.comp / 2) * u[0] + m * (cv.larg / 2) * (k > 0 ? 0.3 : 0.8) * w[0];
+    const d = cv.d + k * (cv.comp / 2) * u[1] + m * (cv.larg / 2) * (k > 0 ? 0.3 : 0.8) * w[1];
+    assert.ok(CP.naAgua(ds, d, 0.3), `caravela fora d'água em (${ds.toFixed(1)}, ${d.toFixed(1)})`);
+  }
+  assert.ok(CP.naAgua(cv.ds + (cv.comp / 2 + 4.5) * u[0], cv.d + (cv.comp / 2 + 4.5) * u[1], 0), 'gurupés sobre a água');
+  assert.ok(cv.ds > 0 && cv.d <= 24, 'caravela na metade de depois, a até 24 m do eixo');
+  assert.ok(L.chafariz.d <= 20 && CP.naAgua(L.chafariz.ds, L.chafariz.d, 3), 'chafariz perto da beira');
+  // o espelho não passa da rua que cruza depois da lagoa (o teste das faixas confere com as ruas do mapa)
+  assert.ok(L.desloc + L.comp / 2 <= 50);
+});
+
+test('campinas: sem a placa (nem o cartão) de ponto turístico dos lugares que viraram surpresa', () => {
+  for (const rot of DISTS) {
+    const pista = pistas[rot], osm = osms[rot], placas = placasDoPercurso(osm, pista, encontrarTravessas(pista, osm.vias));
+    const nomes = placas.filter((p) => p.tipo === 'ponto').map((p) => p.nome);
+    for (const n of ['Caravela Anunciação', 'Chafariz', 'Planetário de Campinas', 'Concha Acústica', 'Lago do Café']) assert.ok(nomes.includes(n), `${rot}: o mapa tem ${n}`);
+    const ficam = CP.semPlacaDaSurpresa(placas);
+    assert.deepEqual(ficam.filter((p) => CP.PONTOS_COM_SURPRESA.includes(p.nome)), [], rot);
+    assert.equal(placas.length - ficam.length, CP.PONTOS_COM_SURPRESA.length, `${rot}: só essas saem`);
+    assert.ok(ficam.some((p) => p.tipo === 'ponto' && /Lagoa Isaura/.test(p.nome)) && ficam.some((p) => p.tipo === 'rua'), `${rot}: as outras ficam`);
+  }
 });
 
 test('aeromodelos: sempre de 15 a 40 m de altura e longe da rua', () => {
