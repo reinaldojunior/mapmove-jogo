@@ -421,7 +421,7 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   esqueleto de `rustica-nova/vaqueiro.js`) no lugar do cavaleiro de blocos; galopa e pula as poças em vez de desviar.
 - Vista: neblina de 220 m a 2,4 km (chuva: 90–700 m) e câmera até 5 km (`ajustarVista`). Qualidade: alta → nível médio
   da prévia, média → baixo, baixa → menos que o baixo.
-- Fase 2 (branch `claude/rustica-nova`, não publicada):
+- Fase 2 (publicada em 12/12/2026):
   - Qualidade automática: o mundo segue o nível do jogo (`definirNivel`) e refaz aos poucos, sem travar. Cai um nível
     abaixo de 40 fps; sobe um nível depois de 4 janelas seguidas acima de 57 fps (só se não caiu nesta sessão).
   - A faixa vermelha do jogo saiu: a estrada é a faixa de terra da prévia (10 m, beiradas que somem no capim), na
