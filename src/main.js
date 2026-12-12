@@ -49,6 +49,7 @@ import * as CP from './campinas.js';
 import * as CPM from './campinasModelos.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso } from './osm.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
+import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { posicaoEstendida, amostrasDoPercurso, planoFita, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
 import { prepararOSM, zonasDoPercurso, zonaEm, areaEm, pontoNoPoligono, placasDoPercurso, abreviarRua } from './osm.js';
@@ -2762,7 +2763,21 @@ function grupoDeCavaleiros(s0, lado) {
 const torcidaDosCavaleiros = (s) => (fazenda.cavaleiros.some((c) => Math.abs(c - s) < 60) ? 0.15 : 0);
 
 // ─── cavaleiro batedor: abre caminho na frente do pelotão (no lugar da moto) ───
-const batedor = { c: null, s: null, d: 1.2, v: 0, tPata: 4, pata: 0, tPo: 0 };
+const batedor = { c: null, s: null, d: 1.2, v: 0, tPata: 4, pata: 0, tPo: 0, pulo: 0 };
+// vaqueiro de chapéu de couro (public/modelos/vaqueiro-batedor.glb) com esqueleto próprio (rustica-nova/vaqueiro.js):
+// galopa e pula as poças de lama. Enquanto carrega (ou se faltar), fica o cavaleiro de sempre
+let vaqueiroGLB = null, vaqueiroPedido = false;
+function pedirVaqueiro() {
+  if (vaqueiroPedido) return; vaqueiroPedido = true;
+  gltfLoader.loadAsync('/modelos/vaqueiro-batedor.glb').then((g) => { vaqueiroGLB = g.scene; }).catch((e) => console.warn('vaqueiro', e));
+}
+function vestirVaqueiro(B) {
+  const v = rigarVaqueiro(vaqueiroGLB), esc = 2.55 / v.altura;
+  v.malha.castShadow = nivel === 0; v.malha.receiveShadow = true; v.malha.material.envMapIntensity = 0.8;
+  const m = new THREE.Group(); m.add(v.malha); m.scale.setScalar(esc); m.rotation.y = Math.PI / 2; // o modelo olha para +z; aqui a frente é +x
+  for (const o of [...B.c.obj.children]) if (o !== B.c.sombra) o.visible = false;
+  B.c.obj.add(m); B.vaq = v; B.vaqObj = m;
+}
 function desenharBatedor(dt) {
   const s = estado, B = batedor;
   const ativo = !!prova?.terra && (s.modo === 'jogando' || s.modo === 'contagem');
@@ -2771,6 +2786,8 @@ function desenharBatedor(dt) {
     B.c = novoCavaleiro({ pelagem: 'alazao', manta: FM.MANTAS[0], tipo: 'batedor', pele: PELES[1] });
     B.c.sombra = sombraFz(3.0, 1.0); B.c.obj.add(B.c.sombra); B.c.obj.userData.fazenda = true; scene.add(B.c.obj);
   }
+  pedirVaqueiro();
+  if (vaqueiroGLB && !B.vaq) vestirVaqueiro(B);
   // mesma regra da moto: min(líder + 28, corredor + 38); na contagem, parado a 38 m da linha; nunca anda para trás
   let sc = s.modo === 'contagem' ? 38 : Math.min(PL.lider(pelotao, s.s) + 28, s.s + 38);
   if (B.s != null && s.modo === 'jogando') sc = Math.max(sc, B.s);
@@ -2781,7 +2798,7 @@ function desenharBatedor(dt) {
   const obst = [];
   for (const x of entidades) {
     if (x.tipo === 'vaca' || (x.tipo === 'trator' && Math.abs(x.d) < 6)) obst.push({ s: x.s, d: x.d, meia: (x.larg || 1) / 2 });
-    else if (x.tipo === 'lama') obst.push({ s: x.s, d: x.d, meia: R.POCA.meiaLarg + R.POCA.folga });
+    else if (x.tipo === 'lama' && !B.vaq) obst.push({ s: x.s, d: x.d, meia: R.POCA.meiaLarg + R.POCA.folga }); // o vaqueiro pula a lama
   }
   const alvoD = FZ.dDoBatedor(obst, sc);
   B.d += Math.max(-1.5 * dt, Math.min(1.5 * dt, alvoD - B.d));
@@ -2790,6 +2807,17 @@ function desenharBatedor(dt) {
   o.position.set(e.x + rx * B.d, e.y, e.z + rz * B.d); o.rotation.y = -e.ang + Math.PI / 2;
   o.visible = sc > s.s - 15 && sc < s.s + 220;
   const corre = B.v >= 1, ritmo = Math.max(0.6, Math.min(1.5, B.v / 18)), t = relogio.elapsedTime;
+  if (B.vaq) {
+    // pulo: sai ~2 m antes de uma poça no caminho dele, 0,75 s no ar (passa a poça inteira), até 1 m de altura
+    if (B.pulo === 0 && corre && entidades.some((x) => x.tipo === 'lama' && x.s - sc > 1.6 && x.s - sc < 2.6 + B.v * dt && Math.abs(x.d - B.d) < FZ.LAMA.larg / 2 + 0.6)) B.pulo = 1e-4;
+    if (B.pulo > 0) { B.pulo += dt / 0.75; if (B.pulo >= 1) B.pulo = 0; }
+    B.vaqObj.position.y = B.pulo > 0 ? Math.sin(Math.PI * B.pulo) * 1.0 : 0;
+    animarVaqueiro(B.vaq, corre ? t : 0, Math.max(0.8, ritmo), B.pulo);
+    B.tPo += dt;
+    if (corre && o.visible && B.pulo === 0 && B.tPo > 0.12 && levantaPoeira(sc, B.d)) { B.tPo = 0; const [fx, fz] = frente(e.ang); poeira.emitir(o.position.x - fx * 1.1, o.position.y, o.position.z - fz * 1.1, 'cavalo', [-fx, -fz]); }
+    som.cascos(corre && o.visible && B.pulo === 0 ? 0.22 * Math.max(0, 1 - (sc - s.s) / 60) : 0, ritmo);
+    return;
+  }
   B.c.animar(t, corre, ritmo);
   if (B.c.tronco) B.c.tronco.rotation.z = corre ? -0.06 * Math.abs(Math.sin(t * 13 * ritmo * (cavaloGLB ? 1 : 9 / 13))) : 0;
   if (!corre) {
@@ -5276,7 +5304,7 @@ function reiniciar(jaMontado = false) {
     penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0,
     posicaoPior: null, sustoQQ: 0, guardaT: -9
   });
-  batedor.s = null; batedor.v = 0; batedor.d = FZ.BATEDOR.base;
+  batedor.s = null; batedor.v = 0; batedor.pulo = 0; batedor.d = FZ.BATEDOR.base;
   fundo.position.z = 0;
   controles.reset();
 }

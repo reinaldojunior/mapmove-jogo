@@ -417,6 +417,8 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   dos dados), áreas e rios do OSM, árvores do jogo e do mapa, tufos. Cerca, torcida, bichos e peças da fazenda longe
   da estrada (|d| > 4,6 m) ficam no chão de verdade (`colocar`, `posicionarCenario`). A ponte abre um canal no chão e a
   água do córrego fica 60 cm abaixo das margens.
+- Batedor da fazenda (todas as provas na terra): o vaqueiro de chapéu da prévia (`public/modelos/vaqueiro-batedor.glb`,
+  esqueleto de `rustica-nova/vaqueiro.js`) no lugar do cavaleiro de blocos; galopa e pula as poças em vez de desviar.
 - Vista: neblina de 220 m a 2,4 km (chuva: 90–700 m) e câmera até 5 km (`ajustarVista`). Qualidade: alta → nível médio
   da prévia, média → baixo, baixa → menos que o baixo.
 
