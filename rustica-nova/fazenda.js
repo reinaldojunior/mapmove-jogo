@@ -14,6 +14,7 @@ import { animarQuadrupede } from '../src/quadrupede.js';
 import { criarPoeira, MAX_POR_NIVEL } from '../src/poeira.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { rigarVaqueiro, animarVaqueiro } from './vaqueiro.js';
 
 const PELES = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a1e];
 const PELAGENS_TRILHA = ['alazao', 'tordilho', 'baio', 'preto'];
@@ -279,15 +280,15 @@ export function montarFazenda(ctx) {
   // cavaleiro batedor: abre caminho uns 30 m na frente do corredor, desviando dos bichos, do trator e da lama
   const batedor = novoCavaleiro({ pelagem: 'alazao', manta: FM.MANTAS[0], tipo: 'batedor', pele: PELES[1] });
   quadro(batedor.obj); batedor.d = FZ.BATEDOR.base; batedor.tPo = 0;
-  // vaqueiro de chapéu de couro (public/modelos/vaqueiro-batedor.glb, 28 mil triângulos): pose de galope sem ossos,
-  // então o galope é o conjunto subindo, descendo e balançando. Enquanto carrega (ou se faltar), fica o de blocos
+  // vaqueiro de chapéu de couro (public/modelos/vaqueiro-batedor.glb, 28 mil triângulos) com esqueleto próprio
+  // (rustica-nova/vaqueiro.js): galopa e pula as poças de lama. Enquanto carrega (ou se faltar), fica o de blocos
+  batedor.pulo = 0;
   new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/')).loadAsync('/modelos/vaqueiro-batedor.glb').then((g) => {
-    const m = g.scene, caixa = new THREE.Box3().setFromObject(m), esc = 2.55 / (caixa.max.y - caixa.min.y);
-    m.traverse((o) => { if (o.isMesh) { o.castShadow = sombra; o.receiveShadow = true; o.material.envMapIntensity = 0.8; } });
-    m.scale.setScalar(esc); m.position.y = -caixa.min.y * esc; m.rotation.y = Math.PI / 2; // o modelo olha para +z; aqui a frente é +x
-    const gal = new THREE.Group(); gal.add(m); // o balanço gira em volta do meio do cavalo
-    batedor.obj.remove(batedor.malha); batedor.obj.add(gal); batedor.galope = gal;
-  }).catch(() => {});
+    const v = rigarVaqueiro(g.scene), esc = 2.55 / v.altura;
+    v.malha.castShadow = sombra; v.malha.receiveShadow = true; v.malha.material.envMapIntensity = 0.8;
+    const m = new THREE.Group(); m.add(v.malha); m.scale.setScalar(esc); m.rotation.y = Math.PI / 2; // o modelo olha para +z; aqui a frente é +x
+    batedor.obj.remove(batedor.malha); batedor.obj.add(m); batedor.vaq = v; batedor.esc = esc; batedor.m = m;
+  }).catch((e) => console.warn('vaqueiro', e));
 
   // cavaleiros parados na trilha, virados para a estrada; o mais perto acena quando o corredor chega
   for (const e of L.els.filter((x) => x.tipo === 'cavaleiros')) {
@@ -471,20 +472,22 @@ export function montarFazenda(ctx) {
       obst.push({ s: e.s, d: (a + b) / 2, meia: Math.abs(a - b) / 2 + FZ.TRATOR.larg / 2 + 0.3 });
     }
     // batedor: ~32 m à frente, galopando, no d livre (até 1,5 m/s de lado)
-    const sb = Math.min(TOTAL - 2, S.s + 32), alvoB = FZ.dDoBatedor(obst, sb);
+    const sb = Math.min(TOTAL - 2, S.s + 32), alvoB = FZ.dDoBatedor(obst.filter((o) => !o.lama), sb); // a lama ele pula
     batedor.d += Math.max(-1.5 * dt, Math.min(1.5 * dt, alvoB - batedor.d));
     const pb = em(sb, batedor.d); batedor.obj.position.set(pb.x, emS(sb).y, pb.z); batedor.obj.rotation.y = giroPara(pb.fx, pb.fz);
     const ritmo = Math.max(0.6, Math.min(1.5, S.v / 18));
-    if (batedor.galope) { // galope: 2 batidas por passada, cabeça desce quando a frente toca o chão
-      const fase = t * 2 * Math.PI * 1.9 * Math.max(0.8, ritmo);
-      batedor.galope.position.y = Math.abs(Math.sin(fase)) * 0.09;
-      batedor.galope.rotation.z = Math.sin(fase) * 0.045;
+    if (batedor.vaq) {
+      // pulo: sai ~2 m antes de uma poça no caminho dele, 0,75 s no ar (passa os 4,5 m da poça), até 1 m de altura
+      if (batedor.pulo === 0 && pocas.some((p) => p.s - sb > 1.6 && p.s - sb < 2.6 && Math.abs(p.d - batedor.d) < FZ.LAMA.larg / 2 + 0.6)) batedor.pulo = 1e-4;
+      if (batedor.pulo > 0) { batedor.pulo += dt / 0.75; if (batedor.pulo >= 1) batedor.pulo = 0; }
+      batedor.m.position.y = batedor.pulo > 0 ? Math.sin(Math.PI * batedor.pulo) * 1.0 : 0;
+      animarVaqueiro(batedor.vaq, t, Math.max(0.8, ritmo), batedor.pulo);
     } else {
       animarQuadrupede(batedor.malha, t, true, { ritmo: ritmo * (9 / 13) });
       if (batedor.tronco) batedor.tronco.rotation.z = -0.06 * Math.abs(Math.sin(t * 9 * ritmo));
     }
     batedor.tPo += dt;
-    if (batedor.tPo > 0.12) { batedor.tPo = 0; poeira.emitir(pb.x - pb.fx * 1.1, pb.y, pb.z - pb.fz * 1.1, 'cavalo', [-pb.fx, -pb.fz]); }
+    if (batedor.tPo > 0.12 && !(batedor.pulo > 0)) { batedor.tPo = 0; poeira.emitir(pb.x - pb.fx * 1.1, pb.y, pb.z - pb.fz * 1.1, 'cavalo', [-pb.fx, -pb.fz]); }
     // corredor: mesmo desvio do batedor (base no meio da estrada), pulo sobre as galinhas e barro na poça
     const alvoC = FZ.dDoBatedor(obst.filter((o) => !o.lama), S.s, { base: 0, margem: 0.9, atras: 1.5, frente: 14 }); // na lama ele pisa (respingo)
     let pulo = 0;
@@ -500,5 +503,5 @@ export function montarFazenda(ctx) {
     return { d: alvoC, pulo };
   }
   function ajustarTela(altPx, fov) { poeira.escala(altPx / (2 * Math.tan(((fov / 2) * Math.PI) / 180))); }
-  return { passo, semArvore, ajustarTela, els: L.els, poeira, ents };
+  return { passo, semArvore, ajustarTela, els: L.els, poeira, ents, batedor, pularBatedor: () => { if (batedor.vaq) batedor.pulo = 1e-4; } };
 }

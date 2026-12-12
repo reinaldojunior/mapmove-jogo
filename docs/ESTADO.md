@@ -393,7 +393,9 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   Testes: `__teste.congelar()` e `__teste.avancar(seg)` andam a simulação no tempo certo para as fotos.
 - Batedor da prévia: vaqueiro de chapéu de couro enviado pelo dono (modelo parado em pose de galope, sem ossos),
   reduzido de 1,16 milhão para 28 mil triângulos e texturas 1024 (`public/modelos/vaqueiro-batedor.glb`, 600 KB);
-  o galope é o conjunto subindo e balançando. Tons variados nas árvores (paleta por árvore, ipês) e entrada pontilhada
+  esqueleto próprio em `rustica-nova/vaqueiro.js` (o rigging do Meshy/Higgsfield só aceita humanoide): corpo, cabeça,
+  rabo e coxa+canela das dianteiras e das traseiras (cada par anda junto). Galope com patas alternando, corpo subindo,
+  cabeça e rabo; salto de 1 m em 0,75 s sobre as poças de lama (empina, encolhe as dianteiras, desce de frente). Tons variados nas árvores (paleta por árvore, ipês) e entrada pontilhada
   de árvores, capim e cana na borda do que foi montado.
 - Próximas fases: relevo real na corrida, qualidade automática no jogo, levar para dentro do jogo.
 
