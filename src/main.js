@@ -49,6 +49,7 @@ import * as CP from './campinas.js';
 import * as CPM from './campinasModelos.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso } from './osm.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
+import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { posicaoEstendida, amostrasDoPercurso, planoFita, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
 import { prepararOSM, zonasDoPercurso, zonaEm, areaEm, pontoNoPoligono, placasDoPercurso, abreviarRua } from './osm.js';
 
@@ -78,7 +79,7 @@ const PROVAS = [
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
   // relevo: 0 = desenho plano (o 10K sobe 168 m: com o relevo desenhado a estrada e as árvores ficavam no ar, acima do
   // chão de fundo, e aparecia céu no lugar do pasto). A subida continua valendo no ritmo e no aviso da tela.
-  { slug: '10-corrida-rustica-de-indaiatuba-2027-01-10', cidade: 'Indaiatuba', relevo: 0, nome: 'Corrida Rústica de Indaiatuba', curto: 'Rústica de Indaiatuba',
+  { slug: '10-corrida-rustica-de-indaiatuba-2027-01-10', cidade: 'Indaiatuba', relevo: 0, mundo: '/rustica-nova/', nome: 'Corrida Rústica de Indaiatuba', curto: 'Rústica de Indaiatuba',
     // largada e chegada pelo mesmo caminho ao lado da rodovia, mas o GPS desenhou a volta a 15–40 m da ida (duas
     // estradas com grama no meio): os últimos metros encostam no traçado da largada
     chegadaNaLargada: { '6K': 600, '10K': 520 },
@@ -119,6 +120,7 @@ palco.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe9ff, 80, 230);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 700);
+let mundo = null; // relevo real da prova (montarMundo)
 
 // luz de ambiente gerada na hora (sem arquivo): dá brilho e reflexo aos materiais
 {
@@ -247,6 +249,7 @@ function aplicarClima(c) {
   sol.intensity = 3.1 * (1 - 0.6 * fechado);
   // asfalto molhado: mais escuro e brilhante
   for (const m of [matRua, matRuaFaixas, matRuaOutra]) { m.roughness = c?.chuva ? 0.38 : 0.95; m.color.setScalar(c?.chuva ? 0.78 : 1); }
+  ajustarVista(c);
   chuva.visible = !!c?.chuva;
   chuva.geometry.setDrawRange(0, [2800, 1600, 700][nivel] || 700);
 }
@@ -1334,7 +1337,7 @@ function ondeTufo(s, d) {
   if (du && Math.sign(d) === du.lado && Math.abs(d) > du.dist - 4.8 && Math.abs(d) < du.dist + 7) return { ok: false };
   return { ok: true, x, y: p.y - 0.02, z };
 }
-function montarTufos() { tufos.montar(TUFOS_POR_NIVEL[nivel] || 0, estado?.s || 0, ondeTufo); }
+function montarTufos() { tufos.montar(mundo ? 0 : TUFOS_POR_NIVEL[nivel] || 0, estado?.s || 0, ondeTufo); } // relevo real: o capim vem do mundo
 
 function descartarGrupo(grupo) {
   grupo.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
@@ -1354,6 +1357,7 @@ function construirVisual() {
     const amoRua = acimaRua ? amo.map((q) => ({ ...q, y: q.y + acimaRua })) : amo;
     for (const [d0, d1, tipo, opts] of faixasComuns(false)) {
       if (tipo === 'rua') { ruaComBorda(amoRua, visual, opts); continue; }
+      if (mundo) continue; // relevo real: a beira e o pasto são o chão do mundo
       const f = fita(amo, d0, d1, MATS[tipo], opts);
       if (tipo === 'grama') { f.renderOrder = -1; visual.userData.grama.push(f); }
       visual.add(f);
@@ -1377,6 +1381,7 @@ function construirVisual() {
   chao.position.set(cx / amostras.length, minY - 1.5, cz / amostras.length);
   // prova no parque (relevo plano): o chão vai antes das áreas do mapa, senão cobre os lagos
   chao.renderOrder = prova?.parque || prova?.autodromo ? -3 : -2;
+  if (mundo) { chao.position.y = minY - 60; chao.renderOrder = -4; } // relevo real: só cobre o que fica além dos dados
   visual.add(chao);
   // morros ao fundo (Pão de Açúcar e Corcovado) só no treino
   fundo.visible = !Number.isFinite(pista.total);
@@ -1559,6 +1564,7 @@ function getImCone() {
   return imCone;
 }
 
+const eucaliptoDaFazenda = () => eucalipto();
 const MOLDES = [
   { passo: 7, d: 7.75, criar: (lado) => segmentoTorcida(lado), torcida: true, folga: 7.4, vao: 8, densidade: { parque: 0.3, livre: 0.75, cidade: 1 }, noAutodromo: 0.3, naTerra: 0.08 },
   { passo: 15, d: () => aleat(10.5, 12.5), criar: arvoreDaBeira, folga: 9.5, vao: 7, densidade: { parque: 1, livre: 0.9, cidade: 0.6 } },
@@ -1567,7 +1573,7 @@ const MOLDES = [
   { passo: 44, d: 9.8, criar: () => prop('banco'), folga: 9, vao: 4, densidade: { parque: 1, livre: 0.3, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true },
   // fazenda (prova na terra): cerca de arame com mourões na beira, fora do limite da pista, e eucaliptos mais longe
   { passo: 6, d: 8.4, criar: () => cercaDeArame(6), folga: 8, vao: 6, terra: true, densidade: { parque: 0.9, livre: 0.9, cidade: 0.9 }, naTerra: 0.92 },
-  { passo: 11, d: () => aleat(18, 40), criar: () => eucalipto(), folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
+  { passo: 11, d: () => aleat(18, 40), criar: eucaliptoDaFazenda, folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
   // autódromo: pneus empilhados na beira da pista (fora do asfalto, nunca no caminho) e eucaliptos mais longe
   { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
   { passo: 9, d: () => aleat(16, 34), criar: () => eucalipto(), folga: 14, vao: 6, autodromo: true, densidade: { parque: 1, livre: 1, cidade: 1 } }
@@ -1667,7 +1673,9 @@ function posicionarCenario(item, s) {
   item.obj.visible = !fora && !invade && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
     && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
-  item.obj.position.set(x, p.y, z);
+  // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
+  if (mundo && (item.molde.criar === arvoreDaBeira || item.molde.criar === eucaliptoDaFazenda)) item.obj.visible = false;
+  item.obj.position.set(x, mundo && Math.abs(item.d) > 4.6 ? mundo.altura(x, z) : p.y, z);
   item.obj.rotation.y = -p.ang + (item.rot || 0);
 }
 
@@ -1725,7 +1733,9 @@ function colocar(e) {
   if (!e.obj && e.imCone == null) return; // galinha do bando: quem desenha é o grupo
   const p = emEst(e.s);
   const [rx, rz] = direita(p.ang);
-  const x = p.x + rx * e.d, y = p.y + (e.dy || 0), z = p.z + rz * e.d;
+  const x = p.x + rx * e.d, z = p.z + rz * e.d;
+  // relevo real: fora da estrada, no chão de verdade (o pasto sobe e desce ao lado dela)
+  const y = (mundo && Math.abs(e.d) > 4.6 ? mundo.altura(x, z) : p.y) + (e.dy || 0);
   const rotY = -p.ang + e.rot;
   if (e.imCone != null) {
     const hide = Math.abs(e.d) > R.LIMITE_CALCADA && pista.elevacao?.(e.s) > 0.3;
@@ -2835,8 +2845,18 @@ function construirPonte(s0) {
   for (let k = 0; k < 24; k++) naPista(s0 - 6 + 0.25 + k * 0.5, 0, 0.06, piso, tons[k % 3], [8.2, 0.08, 0.45]);
   // água embaixo do tabuleiro (aparece nos vãos) e o córrego atravessando, de d = −30 a +50
   for (let ds = -5; ds <= 5; ds += 2) naPista(s0 + ds, 0, 0.012, agua, cAgua, [8.4, 0.02, 2.05]);
-  naPista(s0, -17, 0.012, agua, cAgua, [26, 0.02, 3]);
-  naPista(s0, 27, 0.012, agua, cAgua, [46, 0.02, 3]);
+  if (mundo) { // relevo real: o córrego corre num canal aberto no chão; a água fica 60 cm abaixo das margens
+    mundo.definirPonte(s0);
+    const q = pista.em(s0), [rx, rz] = direita(q.ang);
+    for (let d = -34; d <= 54; d += 3) {
+      if (Math.abs(d) < 5) continue;
+      const x = q.x + rx * d, z = q.z + rz * d;
+      naPista(s0, d, mundo.alturaSemCanal(x, z) - 0.6 - q.y, agua, cAgua, [3.3, 0.02, 3.2]);
+    }
+  } else {
+    naPista(s0, -17, 0.012, agua, cAgua, [26, 0.02, 3]);
+    naPista(s0, 27, 0.012, agua, cAgua, [46, 0.02, 3]);
+  }
   for (let ds = -6; ds < 6; ds += 2) for (const k of [-1, 1]) {
     naPista(s0 + ds + 1, k * 4.0, -0.25, madeira, viga, [0.3, 0.3, 2.05]);       // vigas laterais
     naPista(s0 + ds + 1, k * 4.15, 1.2, madeira, corrimao, [0.12, 0.12, 2.05]);  // corrimão
@@ -3816,7 +3836,7 @@ scene.add(grupoOSM);
 let chunksArvores = [];
 let pedalinhos = [];
 
-const alturaChao = (x, z) => pista.pertoDe(x, z).y;
+const alturaChao = (x, z) => (mundo ? mundo.altura(x, z) : pista.pertoDe(x, z).y);
 
 function malhaDePoligono(listas, material, dy, ordem) {
   const pos = [], uv = [];
@@ -4015,18 +4035,18 @@ function construirOSM() {
   aguasCenario = []; trechosAgua = [];
   if (!osm) return;
   const porTipo = {};
-  for (const a of osm.areas) (porTipo[a.tipo] ||= []).push(a.pts);
+  if (!mundo) for (const a of osm.areas) (porTipo[a.tipo] ||= []).push(a.pts); // relevo real: chão, água e mata vêm dos dados
   for (const [tipo, listas] of Object.entries(porTipo)) {
     const m = malhaDePoligono(listas, matsArea[tipo], tipo === 'agua' ? -0.05 : -0.08, ORDEM_AREA[tipo]);
     if (m) grupoOSM.add(m);
   }
   // margem de terra clara em volta dos lagos
-  const margens = osm.areas.filter((a) => a.tipo === 'agua').map((a) => [...a.pts, a.pts[0]]);
+  const margens = mundo ? [] : osm.areas.filter((a) => a.tipo === 'agua').map((a) => [...a.pts, a.pts[0]]);
   const margem = malhaDeLinhas(margens, 1.8, matMargem, -0.055, -2.25);
   if (margem) grupoOSM.add(margem);
-  const rios = malhaDeLinhas(osm.rios, 5, matRio, -0.06, -2.1);
+  const rios = mundo ? null : malhaDeLinhas(osm.rios, 5, matRio, -0.06, -2.1);
   if (rios) grupoOSM.add(rios);
-  const trilhas = malhaDeLinhas(osm.caminhos, 2.2, matCaminho, -0.03, -0.9);
+  const trilhas = mundo ? null : malhaDeLinhas(osm.caminhos, 2.2, matCaminho, -0.03, -0.9);
   if (trilhas) grupoOSM.add(trilhas);
   // igrejas, escolas e comércios do mapa ganham fachada própria no lugar do prédio genérico
   const fechado = prova?.parque || prova?.autodromo || prova?.terra; // no parque, no autódromo e na fazenda não há prédio nem fachada
@@ -4045,12 +4065,12 @@ function construirOSM() {
   if (prova?.parque) pistasForaDoPercurso(); // antes das árvores: nenhuma nasce em cima da pista
   if (predios) grupoOSM.add(predios);
   barcoViking = prova?.autodromo ? montarBarcoViking() : null; // antes das árvores: abre a vista do barco
-  plantarArvores();
+  if (!mundo) plantarArvores(); // relevo real: a mata vem dos dados
   colocarPedalinhos();
   // com o mapa real, a faixa de grama da beira fica estreita para os parques e lagos aparecerem
   for (const gr of visual.userData.grama || []) visual.remove(gr);
   const amostras = visual.userData.amostras;
-  if (amostras) for (const [a, b, , opts] of faixasComuns(true).filter((f) => f[2] === 'grama')) {
+  if (amostras && !mundo) for (const [a, b, , opts] of faixasComuns(true).filter((f) => f[2] === 'grama')) {
     const gr = fita(amostras, a, b, matGrama, opts);
     gr.renderOrder = -1;
     visual.add(gr);
@@ -4059,6 +4079,7 @@ function construirOSM() {
   aguasCenario = osm.areas.filter((a) => a.tipo === 'agua'); trechosAgua = [];
   if (prova?.parque) marcosDoParque();
   for (const it of cenario) posicionarCenario(it, it.s);
+  mundo?.refazer(); // áreas sem árvore novas (ponte, marcos): o chão e a mata são remontados
 }
 
 // pista principal do parque que sai do percurso (no Mirim, a volta da represa segue reto no km 4 enquanto a prova
@@ -5183,9 +5204,11 @@ function* passosDoPercurso(escolha) {
       campinas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.campinas,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
       ruasOSM: ruas && Math.abs(ruas.pistaTotal - pista.total) < 0.5 ? ruas : null };
+    montarMundo(escolha);
   } else {
     pista = new PistaReta();
     prova = null;
+    montarMundo(null);
   }
   yield 'Desenhando a pista…';
   definirFaixas(prova ? prova.nome : 'CORRIDA DE RUA');
@@ -5219,6 +5242,26 @@ function* passosDoPercurso(escolha) {
   }
   if (!prova) { prepararFazenda(); prepararAmericana(); prepararCampinas(); } // limpa a da prova anterior
   $('#mapa').hidden = !prova;
+}
+// relevo real (src/mundoReal.js): só na prova que tem `mundo` em PROVAS e com os dados já baixados (prepararDadosMundo).
+// O chão, a mata, o capim e os açudes vêm dos dados; a estrada e a jogabilidade continuam as do jogo. A altura do desenho
+// do percurso passa a ser a do leito da estrada no relevo (a inclinação da corrida continua vindo do GPS)
+function montarMundo(escolha) {
+  mundo?.descartar(); mundo = null;
+  const base = escolha && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo, dados = base && dadosProntos(base);
+  if (dados) {
+    try {
+      mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore });
+      pista.y = mundo.alturasPista; pista.yChao = pista.y;
+    } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
+  }
+  ajustarVista(estado.clima);
+}
+// com o relevo real a vista vai longe (neblina de 220 m a 2,4 km); nas outras provas fica a de sempre (80–230 m)
+function ajustarVista(clima) {
+  const far = mundo ? 5000 : 700;
+  if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
+  if (mundo) { const chuva = !!clima?.chuva; scene.fog.near = chuva ? 90 : 220; scene.fog.far = chuva ? 700 : 2400; }
 }
 function prepararPercurso(escolha) { for (const _ of passosDoPercurso(escolha)) { /* tudo de uma vez */ } }
 
@@ -5786,6 +5829,8 @@ async function largar(escolha, clima) {
     if (escolha) ultimaEscolha = escolha;
     const ETAPAS = 4; let n = 0;
     mostrarProgresso(0.7, 'Traçando o percurso…'); await quadro(); await quadro();
+    { const base = ultimaEscolha?.tipo === 'prova' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo; // relevo real (Rústica)
+      if (base) { mostrarProgresso(0.7, 'Baixando o relevo e o satélite…'); await prepararDadosMundo(base).catch((e) => console.warn('mundo real:', e)); } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
     if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch(() => {}); }
     iniciar(escolha, clima, { jaMontado: true });
@@ -6765,6 +6810,7 @@ function desenhar(dt) {
   desenharFantasma(Math.min(dt || 0.016, 0.05));
   animarBarcoViking();
   if (poeira?.pontos.visible) atualizarPoeira(Math.min(dt || 0.016, 0.05));
+  if (mundo) mundo.atualizar(s.x, s.z, Math.min(dt || 0.016, 0.05));
   renderer.render(scene, camera);
 }
 
@@ -8077,7 +8123,7 @@ $('#btnPrestigioOk')?.addEventListener('click', () => {
 $('#btnPrestigioCancelar')?.addEventListener('click', () => { $('#prestigioConfirmar').hidden = true; $('#btnPrestigio').hidden = false; });
 
 // ganchos para testes automatizados
-window.__jogo = { L, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };
+window.__jogo = { L, mundo: () => mundo, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };
 
 // voltou para o jogo (ex.: depois de abrir o Strava): busca corridas novas
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && estado.modo === 'inicio') sincronizarStrava(); });

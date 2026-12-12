@@ -1,0 +1,654 @@
+// Mundo real da Corrida Rústica (fase 1): o cenário da prévia /rustica-nova/ dentro da corrida do jogo.
+//  - relevo: Copernicus DEM 30 m (modelo de superfície: na mata mede a copa; o chão fica uns 9 m abaixo)
+//  - cor do chão: Sentinel-2 (10 m); o que nasce em cada lugar: ESA WorldCover (mata, pasto, roça, água)
+// Os dados estão no sistema da prévia (Mercator transversa centrada na área). O jogo projeta o percurso do jeito dele;
+// um ajuste afim (mínimos quadrados nos pontos do percurso, que são os mesmos) leva as coordenadas do jogo às dos dados.
+// A estrada do jogo continua a mesma (largura, textura, jogabilidade); aqui só o chão em volta, a mata, o capim, a cana,
+// os açudes e as casas. A altura do percurso (pista.y) passa a ser a do leito da estrada no relevo real; a inclinação
+// que pesa na corrida (pista.inc) continua vindo do GPS.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as TX from '../teste-grafico/texturas.js';
+import * as TF from '../rustica-nova/texturas.js';
+
+const sstep = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// qualidade do jogo (0 alta, 1 média, 2 baixa) → parâmetros do cenário
+const NIVEIS = [
+  { passo: 2.5, passoLonge: 12.5, raio: 420, perto: 140, grama: 25, cana: 5000, dens: 0.7, folhas: 20, longe: 2, tamEstr: 1024 },
+  { passo: 4, passoLonge: 20, raio: 300, perto: 110, grama: 10, cana: 4500, dens: 0.4, folhas: 14, longe: 2, tamEstr: 512 },
+  { passo: 5, passoLonge: 25, raio: 240, perto: 90, grama: 6, cana: 3000, dens: 0.3, folhas: 12, longe: 3, tamEstr: 512 }
+];
+
+// ─── dados (baixados uma vez e guardados) ───
+const cache = new Map();
+const imagem = (url) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url; });
+const pixels = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return g.getImageData(0, 0, img.width, img.height).data; };
+export function carregarDadosMundo(base) {
+  if (!cache.has(base)) {
+    cache.set(base, Promise.all([
+      fetch(base + 'dados.json').then((r) => r.json()), fetch(base + 'relevo.bin').then((r) => r.arrayBuffer()),
+      imagem(base + 'satelite.jpg'), imagem(base + 'cobertura.png')
+    ]).then(([D, bufRelevo, imgSat, imgCob]) => {
+      const CW = D.imagem.w, CH = D.imagem.h, COBp = pixels(imgCob), COB = new Uint8Array(CW * CH);
+      for (let i = 0; i < COB.length; i++) COB[i] = COBp[i * 4];
+      return { D, REL: new Int16Array(bufRelevo), imgSat, SAT: pixels(imgSat), COB };
+    }).catch((e) => { cache.delete(base); throw e; }));
+  }
+  return cache.get(base);
+}
+// já carregado (para a montagem síncrona do percurso)
+export function dadosProntos(base) { return cache.get(base)?.pronto || null; }
+export async function prepararDadosMundo(base) { const d = await carregarDadosMundo(base); cache.get(base).pronto = d; return d; }
+
+// ajuste afim por mínimos quadrados: [X, Z] = [a x + b z + c, d x + e z + f]
+function ajusteAfim(de, para) {
+  const n = de.length, M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], vx = [0, 0, 0], vz = [0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    const r = [de[i][0], de[i][1], 1];
+    for (let a = 0; a < 3; a++) { for (let b = 0; b < 3; b++) M[a][b] += r[a] * r[b]; vx[a] += r[a] * para[i][0]; vz[a] += r[a] * para[i][1]; }
+  }
+  const resolver = (A, v) => { // Cramer 3×3
+    const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det(A); return [0, 1, 2].map((k) => det(A.map((l, i) => l.map((x, j) => (j === k ? v[i] : x)))) / D);
+  };
+  const [a, b, c] = resolver(M, vx), [d, e, f] = resolver(M, vz);
+  const det = a * e - b * d;
+  return {
+    para: (x, z) => [a * x + b * z + c, d * x + e * z + f],
+    de: (X, Z) => { const u = X - c, w = Z - f; return [(e * u - b * w) / det, (-d * u + a * w) / det]; },
+    lin1: new THREE.Vector3(a, b, c), lin2: new THREE.Vector3(d, e, f)
+  };
+}
+
+export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [] }) {
+  const { D, REL, imgSat, SAT, COB } = dados;
+  const Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
+  const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
+  const RW = D.relevo.w, RH = D.relevo.h, RP = D.relevo.passo, CW = D.imagem.w, CHh = D.imagem.h;
+  const grupo = new THREE.Group(); grupo.name = 'mundoReal'; scene.add(grupo);
+
+  // ─── jogo → dados ───
+  const validos = percurso.filter((p) => Array.isArray(p) && p.length >= 2);
+  let ref = D.percursos[rotulo];
+  if (!ref || ref.length !== validos.length) ref = Object.values(D.percursos).find((v) => v.length === validos.length);
+  if (!ref) throw new Error('percurso do jogo não bate com o dos dados do mundo');
+  // (o jogo encosta a chegada no traçado da largada, chegadaNaLargada: esses pontos mudaram e saem da segunda conta)
+  const de = validos.map(([la, lo]) => { const q = pista.paraLocal(la, lo); return [q.x, q.z]; }), para = ref.map((p) => [p[0], p[1]]);
+  const residuos = (T) => de.map((p, i) => { const [X, Z] = T.para(...p); return Math.hypot(X - para[i][0], Z - para[i][1]); });
+  let T = ajusteAfim(de, para);
+  const r0 = residuos(T), med = [...r0].sort((a, b) => a - b)[r0.length >> 1];
+  let bons = r0.map((r, i) => i).filter((i) => r0[i] < Math.max(1.5, 3 * med));
+  if (bons.length >= 10 && bons.length < de.length) T = ajusteAfim(bons.map((i) => de[i]), bons.map((i) => para[i]));
+  else bons = r0.map((r, i) => i);
+  const r1 = residuos(T), erroMax = Math.max(...bons.map((i) => r1[i]));
+
+  // ─── grades de dados (em coordenadas dos dados) ───
+  const bil = (grade, w, h, passo, X, Z, esc = 1) => {
+    let j = (X - A.x0) / passo - 0.5, i = (Z - A.z0) / passo - 0.5;
+    j = Math.min(w - 1.001, Math.max(0, j)); i = Math.min(h - 1.001, Math.max(0, i));
+    const j0 = j | 0, i0 = i | 0, fj = j - j0, fi = i - i0, k = i0 * w + j0;
+    return ((grade[k] * (1 - fj) + grade[k + 1] * fj) * (1 - fi) + (grade[k + w] * (1 - fj) + grade[k + w + 1] * fj) * fi) * esc;
+  };
+  const celD = (X, Z) => Math.min(CHh - 1, Math.max(0, Math.floor((Z - A.z0) / 10))) * CW + Math.min(CW - 1, Math.max(0, Math.floor((X - A.x0) / 10)));
+  const ARV = new Float32Array(RW * RH), AG = new Float32Array(CW * CHh);
+  for (let i = 0; i < RH; i++) for (let j = 0; j < RW; j++) {
+    let n = 0, t = 0;
+    for (let a = -3; a <= 3; a++) for (let b = -3; b <= 3; b++) {
+      const ii = i * 2 + 1 + a, jj = j * 2 + 1 + b; if (ii < 0 || jj < 0 || ii >= CHh || jj >= CW) continue;
+      n++; if (COB[ii * CW + jj] === 10) t++;
+    }
+    ARV[i * RW + j] = n ? t / n : 0;
+  }
+  for (let i = 1; i < CHh - 1; i++) for (let j = 1; j < CW - 1; j++) {
+    let t = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (COB[(i + a) * CW + j + b] === 80) t++;
+    AG[i * CW + j] = t / 9;
+  }
+  // as mesmas funções em coordenadas do jogo
+  const dsm = (x, z) => { const [X, Z] = T.para(x, z); return bil(REL, RW, RH, RP, X, Z, 0.1); };
+  const arv = (x, z) => { const [X, Z] = T.para(x, z); return bil(ARV, RW, RH, RP, X, Z); };
+  const agua = (x, z) => { const [X, Z] = T.para(x, z); return bil(AG, CW, CHh, 10, X, Z); };
+  const cob = (x, z) => { const [X, Z] = T.para(x, z); return COB[celD(X, Z)]; };
+  const sat = (x, z) => { const [X, Z] = T.para(x, z), k = celD(X, Z) * 4; return [SAT[k], SAT[k + 1], SAT[k + 2]]; };
+  const chao = (x, z) => dsm(x, z) - 9 * arv(x, z); // chão = superfície menos a copa
+
+  // ─── traçado: as amostras do percurso do jogo (5 m) ───
+  const N = pista.x.length, PX = Float32Array.from(pista.x), PZ = Float32Array.from(pista.z);
+  const PS = N > 1 ? pista.s[1] - pista.s[0] : 5;
+  const FX = new Float32Array(N), FZ = new Float32Array(N), RA = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const a = Math.max(0, i - 1), b = Math.min(N - 1, i + 1), dx = PX[b] - PX[a], dz = PZ[b] - PZ[a], l = Math.hypot(dx, dz) || 1;
+    FX[i] = dx / l; FZ[i] = dz / l;
+  }
+  { // leito da estrada: o chão alisado ao longo do caminho (±50 m, desvio de 20 m)
+    const bruto = new Float32Array(N); for (let i = 0; i < N; i++) bruto[i] = chao(PX[i], PZ[i]);
+    const sig = 20 / PS, J = Math.ceil(2.5 * sig), pesos = []; for (let k = -J; k <= J; k++) pesos.push(Math.exp(-(k * k) / (2 * sig * sig)));
+    for (let i = 0; i < N; i++) { let s = 0, w = 0; for (let k = -J; k <= J; k++) { const q = Math.min(N - 1, Math.max(0, i + k)); s += bruto[q] * pesos[k + J]; w += pesos[k + J]; } RA[i] = s / w; }
+  }
+  // passagens repetidas (coladas na primeira, pista.dup): mesma altura da passagem de baixo, sem degrau
+  const CEL = 25, hash = new Map(), chave = (a, b) => (a + 4000) * 16384 + (b + 4000);
+  for (let i = 0; i < N; i++) { const k = chave(Math.floor(PX[i] / CEL), Math.floor(PZ[i] / CEL)); if (!hash.has(k)) hash.set(k, []); hash.get(k).push(i); }
+  if (pista.dup) for (let i = 0; i < N; i++) if (pista.dup[i]) {
+    let m = Infinity, bi = -1;
+    for (const j of hash.get(chave(Math.floor(PX[i] / CEL), Math.floor(PZ[i] / CEL))) || []) {
+      if (pista.dup[j] || Math.abs(j - i) < 20) continue;
+      const d = (PX[j] - PX[i]) ** 2 + (PZ[j] - PZ[i]) ** 2; if (d < m) { m = d; bi = j; }
+    }
+    if (bi >= 0 && m < 4) RA[i] = RA[bi];
+  }
+  const Y0 = RA[0]; // a largada fica na altura 0 do jogo
+
+  // ponto do caminho mais perto: d = distância ao eixo, ra = altura do leito ali (interpolada ao longo)
+  const perto = (x, z) => {
+    const a = Math.floor(x / CEL), b = Math.floor(z / CEL); let m = Infinity, bi = -1;
+    for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) {
+      const l = hash.get(chave(a + da, b + db)); if (!l) continue;
+      for (const i of l) { const dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < m) { m = d; bi = i; } }
+    }
+    if (bi < 0) return { d: 99, i: -1, ra: 0 };
+    const dx = x - PX[bi], dz = z - PZ[bi], ao = dx * FX[bi] + dz * FZ[bi], lat = -dx * FZ[bi] + dz * FX[bi];
+    const t = ao / PS, j = Math.min(N - 1, Math.max(0, bi + Math.sign(t))), ra = RA[bi] + (RA[j] - RA[bi]) * Math.min(1, Math.abs(t));
+    return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra };
+  };
+  // córrego da ponte (definido depois, com a fazenda): canal de ~5 m que passa debaixo dela
+  let ponte = null;
+  const canal = (x, z) => {
+    if (!ponte) return 0;
+    const dx = x - ponte.x, dz = z - ponte.z, ao = dx * ponte.fx + dz * ponte.fz, lat = -dx * ponte.fz + dz * ponte.fx;
+    if (Math.abs(ao) > 3.5 || lat < -36 || lat > 56) return 0;
+    return 1.1 * (1 - sstep(Math.abs(ao), 1.4, 3.5)) * (1 - sstep(Math.abs(lat - 10), 38, 46));
+  };
+  // altura do chão (absoluta): a estrada (abaulada, valeta dos lados) emenda no relevo em ~20 m
+  const MEIA = 4.2;
+  const alturaAbs = (x, z, comCanal = true) => {
+    const c = chao(x, z) - 2.4 * agua(x, z), { d, i, ra } = perto(x, z), k = comCanal ? canal(x, z) : 0;
+    if (i < 0) return c - k;
+    const leito = ra + 0.1 * (1 - Math.min(1, (d / MEIA) ** 2)) - 0.35 * Math.exp(-(((d - 5.6) / 0.8) ** 2));
+    return leito + (c - leito) * sstep(d, MEIA + 0.6, 22) - k;
+  };
+  const altura = (x, z) => alturaAbs(x, z) - Y0;
+  // o chão debaixo da estrada fica 30 cm mais baixo (a estrada do jogo passa por cima sem o capim furar)
+  const alturaMalha = (x, z) => { const { d } = perto(x, z); return altura(x, z) - 0.3 * (1 - sstep(d, 4.5, 5.4)); };
+  const alturasPista = Array.from(RA, (v) => v - Y0);
+
+  // ─── chão: foto do satélite (cor) × grão de capim ou de terra ───
+  const texSat = new THREE.Texture(imgSat); texSat.needsUpdate = true; texSat.colorSpace = THREE.NoColorSpace; texSat.anisotropy = 8;
+  texSat.generateMipmaps = true; texSat.minFilter = THREE.LinearMipmapLinearFilter;
+  const tCapim = TF.capim(), tTerra = TF.terra();
+  for (const t of [tCapim.cor, tTerra.cor]) t.colorSpace = THREE.NoColorSpace;
+  // pedaços de 100 m na grade do jogo, cobrindo a área dos dados
+  const cantos = [[A.x0, A.z0], [A.x1, A.z0], [A.x0, A.z1], [A.x1, A.z1]].map(([X, Z]) => T.de(X, Z));
+  const gx0 = Math.max(...[cantos[0][0], cantos[2][0]]) + RP, gx1 = Math.min(...[cantos[1][0], cantos[3][0]]) - RP;
+  const gz0 = Math.max(...[cantos[0][1], cantos[1][1]]) + RP, gz1 = Math.min(...[cantos[2][1], cantos[3][1]]) - RP;
+  const PED = 100, OX = gx0, OZ = gz0, NPX = Math.floor((gx1 - gx0) / PED), NPZ = Math.floor((gz1 - gz0) / PED);
+  const mascara = new THREE.DataTexture(new Uint8Array(NPX * NPZ), NPX, NPZ, THREE.RedFormat);
+  mascara.magFilter = mascara.minFilter = THREE.NearestFilter; mascara.unpackAlignment = 1; mascara.needsUpdate = true;
+  const uChao = {
+    uSat: { value: texSat }, uArea: { value: new THREE.Vector4(A.x0, A.z0, LX, LZ) }, uTerra: { value: tTerra.cor },
+    uMasc: { value: mascara }, uMascInfo: { value: new THREE.Vector4(OX, OZ, NPX, NPZ) },
+    uCentro: { value: new THREE.Vector2() }, uRaio: { value: Q.raio }, uAf1: { value: T.lin1 }, uAf2: { value: T.lin2 }
+  };
+  const DADOS_GLSL = 'vec2 paraDados(vec2 p) { return vec2(dot(uAf1, vec3(p, 1.0)), dot(uAf2, vec3(p, 1.0))); }\n';
+  function matChao(longe) {
+    const m = new THREE.MeshStandardMaterial({ map: tCapim.cor, normalMap: longe ? null : tCapim.normal, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.96, metalness: 0 });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, uChao);
+      sh.vertexShader = 'varying vec2 vMundo;\n' + (longe ? 'attribute float aCopa; uniform vec2 uCentro; uniform float uRaio;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${longe ? 'transformed.y += aCopa * smoothstep(uRaio + 60.0, uRaio + 300.0, length(transformed.xz - uCentro));' : ''}
+        vMundo = (modelMatrix * vec4(transformed, 1.0)).xz;`);
+      sh.fragmentShader = 'uniform sampler2D uSat, uTerra, uMasc; uniform vec4 uArea, uMascInfo; uniform vec3 uAf1, uAf2; varying vec2 vMundo;\n' + DADOS_GLSL + sh.fragmentShader
+        .replace('void main() {', `void main() {
+          ${longe ? `{ ivec2 pc = ivec2(floor((vMundo - uMascInfo.xy) / ${PED.toFixed(1)}));
+            if (pc.x >= 0 && pc.y >= 0 && pc.x < int(uMascInfo.z) && pc.y < int(uMascInfo.w) && texelFetch(uMasc, pc, 0).r > 0.5) discard; }` : ''}`)
+        .replace('#include <map_fragment>', `
+          vec2 dm = paraDados(vMundo);
+          vec2 suv = vec2((dm.x - uArea.x) / uArea.z, 1.0 - (dm.y - uArea.y) / uArea.w);
+          vec3 s = texture2D(uSat, suv).rgb;
+          float verm = s.r - s.g;
+          float solo = smoothstep(0.03, 0.12, verm);
+          float l = dot(s, vec3(0.3, 0.59, 0.11));
+          float dist = length(vMundo - cameraPosition.xz);
+          s = mix(vec3(l), s, 1.12) * mix(1.42, 1.22, smoothstep(300.0, 1500.0, dist)) + vec3(0.035, 0.028, 0.0);
+          vec3 grao = mix(texture2D(map, vMapUv).rgb / 0.486, texture2D(uTerra, vMapUv * 0.75).rgb / 0.541, solo);
+          grao = pow(grao, vec3(1.35));
+          float macro = texture2D(map, vMapUv * 0.083).g / 0.486;
+          grao *= mix(1.0, macro, 0.35);
+          grao = mix(grao, vec3(1.0), smoothstep(60.0, 420.0, dist));
+          diffuseColor.rgb *= pow(max(s, 0.0), vec3(2.2)) * grao;`);
+    };
+    return m;
+  }
+  const matPerto = matChao(false), matLonge = matChao(true);
+  const descartaveis = [texSat, tCapim.cor, tCapim.normal, tTerra.cor, tTerra.normal, mascara, matPerto, matLonge].filter(Boolean);
+
+  // malha de longe: a área toda com o relevo de superfície (a mata vira volume)
+  {
+    const k = Q.longe, w = Math.floor((RW - 1) / k) + 1, h = Math.floor((RH - 1) / k) + 1;
+    const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), copa = new Float32Array(w * h), idx = [];
+    for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) {
+      const ii = i * k, jj = j * k, v = i * w + j, [x, z] = T.de(A.x0 + RP / 2 + jj * RP, A.z0 + RP / 2 + ii * RP);
+      pos[v * 3] = x; pos[v * 3 + 2] = z; copa[v] = 9 * ARV[ii * RW + jj];
+      pos[v * 3 + 1] = REL[ii * RW + jj] * 0.1 - copa[v] - 0.6 - 2.4 * AG[Math.min(CHh - 1, ii * 2 + 1) * CW + Math.min(CW - 1, jj * 2 + 1)] - Y0;
+      uv[v * 2] = x / 3; uv[v * 2 + 1] = z / 3;
+    }
+    for (let i = 0; i < h - 1; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j, b = a + 1, c = a + w, e = c + 1; idx.push(a, c, b, b, c, e); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    { const P = g.attributes.position; for (let v = 0; v < P.count; v++) P.array[v * 3 + 1] += copa[v]; g.computeVertexNormals(); for (let v = 0; v < P.count; v++) P.array[v * 3 + 1] -= copa[v]; }
+    g.setAttribute('aCopa', new THREE.BufferAttribute(copa, 1));
+    const m = new THREE.Mesh(g, matLonge); m.frustumCulled = false; m.renderOrder = -3; grupo.add(m);
+  }
+
+  // ─── açudes (WorldCover): plano no nível do açude, recortado pela máscara de água ───
+  const mascAgua = new THREE.DataTexture(new Uint8Array(CW * CHh), CW, CHh, THREE.RedFormat);
+  { const a = mascAgua.image.data; for (let i = 0; i < CHh; i++) for (let j = 0; j < CW; j++) a[(CHh - 1 - i) * CW + j] = Math.round(AG[i * CW + j] * 255); }
+  mascAgua.magFilter = mascAgua.minFilter = THREE.LinearFilter; mascAgua.unpackAlignment = 1; mascAgua.needsUpdate = true;
+  const texOnda = TX.agua(256); texOnda.repeat.set(1 / 9, 1 / 9);
+  descartaveis.push(mascAgua, texOnda);
+  {
+    const visto = new Uint8Array(CW * CHh);
+    const m = new THREE.MeshStandardMaterial({ color: 0x3d5f52, roughness: 0.25, metalness: 0.1, normalMap: texOnda, normalScale: new THREE.Vector2(0.08, 0.08), envMapIntensity: 1.1 });
+    m.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, { uMA: { value: mascAgua }, uArea: uChao.uArea, uAf1: uChao.uAf1, uAf2: uChao.uAf2 });
+      sh.vertexShader = 'varying vec2 vMundo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMundo = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = 'uniform sampler2D uMA; uniform vec4 uArea; uniform vec3 uAf1, uAf2; varying vec2 vMundo;\n' + DADOS_GLSL + sh.fragmentShader.replace('void main() {', `void main() {
+        { vec2 dm = paraDados(vMundo); if (texture2D(uMA, vec2((dm.x - uArea.x) / uArea.z, 1.0 - (dm.y - uArea.y) / uArea.w)).r < 0.42) discard; }`);
+    };
+    descartaveis.push(m);
+    for (let k0 = 0; k0 < COB.length; k0++) {
+      if (COB[k0] !== 80 || visto[k0]) continue;
+      const fila = [k0], cels = []; visto[k0] = 1;
+      while (fila.length) { const k = fila.pop(); cels.push(k); for (const v of [k - 1, k + 1, k - CW, k + CW]) if (v >= 0 && v < COB.length && !visto[v] && COB[v] === 80) { visto[v] = 1; fila.push(v); } }
+      if (cels.length < 6) continue;
+      let i0 = 1e9, i1 = -1, j0 = 1e9, j1 = -1; const hs = [];
+      for (const k of cels) { const i = Math.floor(k / CW), j = k % CW; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); hs.push(bil(REL, RW, RH, RP, A.x0 + j * 10 + 5, A.z0 + i * 10 + 5, 0.1)); }
+      hs.sort((a, b) => a - b);
+      const nivelAgua = hs[Math.floor(hs.length / 2)] - 0.9 - Y0;
+      const w = (j1 - j0 + 4) * 10, h = (i1 - i0 + 4) * 10, [cx, cz] = T.de(A.x0 + (j0 + j1 + 1) * 5, A.z0 + (i0 + i1 + 1) * 5);
+      const g = new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);
+      const uv = g.attributes.uv, P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) + cx, P.getZ(i) + cz);
+      const malha = new THREE.Mesh(g, m); malha.position.set(cx, nivelAgua, cz); malha.receiveShadow = true; grupo.add(malha);
+    }
+  }
+
+  // ─── casas da fazenda (prédios do OSM): parede caiada e telhado de telha ───
+  {
+    const parede = new THREE.MeshStandardMaterial({ color: 0xece6da, roughness: 0.9 }), telha = new THREE.MeshStandardMaterial({ color: 0xa9503a, roughness: 0.75 });
+    descartaveis.push(parede, telha);
+    for (const polD of D.osm?.predio || []) {
+      if (polD.length < 4) continue;
+      const pol = polD.map(([X, Z]) => T.de(X, Z));
+      if (pol.some(([x, z]) => perto(x, z).d < 7)) continue; // nada em cima da estrada
+      const base = Math.min(...pol.map(([x, z]) => altura(x, z))) - 0.3;
+      const sh = new THREE.Shape(pol.map(([x, z]) => new THREE.Vector2(x, -z)));
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 3.6, bevelEnabled: false }).rotateX(-Math.PI / 2);
+      const m = new THREE.Mesh(g, parede); m.position.y = base; m.castShadow = m.receiveShadow = true; grupo.add(m);
+      const t = new THREE.ExtrudeGeometry(sh, { depth: 0.35, bevelEnabled: true, bevelSize: 0.5, bevelThickness: 0.3, bevelSegments: 1 }).rotateX(-Math.PI / 2);
+      const mt = new THREE.Mesh(t, telha); mt.position.y = base + 3.6; mt.castShadow = true; grupo.add(mt);
+    }
+  }
+
+  // ─── árvores: mata nativa (dois formatos) e eucalipto ───
+  const tempo = { value: 0 };
+  const FADE_V = (fade) => fade ? `vFade = 1.0 - smoothstep(${fade[0].toFixed(1)}, ${fade[1].toFixed(1)}, length(instanceMatrix[3].xz - uCentro));` : 'vFade = 1.0;';
+  const FADE_F = 'if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vFade) discard;';
+  function comFade(sh, fade) {
+    sh.uniforms.uCentro = uChao.uCentro;
+    sh.vertexShader = 'uniform vec2 uCentro; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FADE_V(fade));
+    sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n' + FADE_F);
+  }
+  function lumMedia(tex) {
+    const d = tex.image.data, lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    let soma = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4 * 7) if (d[i + 3] > 110) { soma += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]); n++; }
+    return soma / Math.max(1, n);
+  }
+  function matFolhas(tex, vento = 0.05, fade = null) {
+    const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.8, metalness: 0 });
+    const L = lumMedia(tex);
+    m.onBeforeCompile = (sh) => {
+      comFade(sh, fade);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / ${L.toFixed(5)});`);
+      sh.uniforms.uTempo = tempo;
+      sh.vertexShader = 'uniform float uTempo;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 ip = instanceMatrix[3].xyz;
+        float bal = sin(uTempo * 1.3 + ip.x * 0.2 + position.y * 0.6) + 0.5 * sin(uTempo * 2.7 + ip.z * 0.3 + position.x);
+        transformed.xz += bal * ${vento.toFixed(3)} * max(position.y - 2.0, 0.0) * 0.2;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        normal = normalize( vNormal );`).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        totalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.12, 0.03);`);
+    };
+    descartaveis.push(m);
+    return m;
+  }
+  const tCasca = TX.casca();
+  const FADE_LONGE = [Q.perto + 70, Q.perto + 120];
+  const casca = (fade) => { const m = new THREE.MeshStandardMaterial({ map: tCasca.cor, normalMap: tCasca.normal, roughness: 0.95 }); if (fade) m.onBeforeCompile = (sh) => comFade(sh, fade); descartaveis.push(m); return m; };
+  const cascaEuc = (fade) => { const m = new THREE.MeshStandardMaterial({ color: 0xa8987e, roughness: 0.8 }); if (fade) m.onBeforeCompile = (sh) => comFade(sh, fade); descartaveis.push(m); return m; };
+  function modeloArvore(semente, { altura: H = 10, raioCopa = 4.2, cachos = 30, euc = false, simples = false } = {}) {
+    const r = TX.sorteador(semente), tronco = [], copa = [];
+    const alt = H * (0.9 + r() * 0.2), base = euc ? 0.2 : 0.22 + r() * 0.12;
+    const t = new THREE.CylinderGeometry(base * (euc ? 0.35 : 0.55), base, alt * (euc ? 0.95 : 0.62), simples ? 5 : 7, simples ? 1 : 4, true).translate(0, alt * (euc ? 0.475 : 0.31), 0);
+    const tp = t.attributes.position; for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); tp.setX(i, tp.getX(i) + Math.sin(y * 0.5 + semente) * (euc ? 0.04 : 0.12) * y / alt); }
+    tronco.push(t);
+    const centro = new THREE.Vector3(0, alt * (euc ? 0.7 : 0.68), 0), pontas = [];
+    const nGalhos = euc ? 4 : 5;
+    for (let k = 0; k < nGalhos; k++) {
+      const ang = (k / nGalhos) * Math.PI * 2 + r(), y0 = alt * (euc ? 0.55 + r() * 0.3 : 0.42 + r() * 0.2), comp = raioCopa * (0.6 + r() * 0.35);
+      const dir = new THREE.Vector3(Math.cos(ang), euc ? 1.4 : 0.75 + r() * 0.5, Math.sin(ang)).normalize();
+      const gb = new THREE.CylinderGeometry(base * 0.15, base * 0.32, comp, simples ? 3 : 5, 1, true).translate(0, comp / 2, 0);
+      gb.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)).translate(0, y0, 0);
+      tronco.push(gb); pontas.push(dir.clone().multiplyScalar(comp).add(new THREE.Vector3(0, y0, 0)));
+    }
+    for (let k = 0; k < cachos; k++) {
+      const pta = pontas[k % pontas.length], u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1), rr = Math.cbrt(r());
+      const p = new THREE.Vector3(Math.sin(v) * Math.cos(u), Math.cos(v) * (euc ? 2.4 : 0.65), Math.sin(v) * Math.sin(u)).multiplyScalar(raioCopa * rr);
+      p.add(centro).lerp(pta, 0.35);
+      const tam = (euc ? 2.2 : 1.8) + r() * 1.3;
+      for (let q = 0; q < 2; q++) {
+        const pl = new THREE.PlaneGeometry(tam, tam);
+        pl.rotateY(r() * Math.PI).rotateX((r() - 0.5) * 1.2).rotateZ((r() - 0.5) * 0.6).translate(p.x, p.y, p.z);
+        const nn = pl.attributes.normal, pp = pl.attributes.position;
+        for (let i = 0; i < pp.count; i++) { const n = new THREE.Vector3(pp.getX(i), pp.getY(i), pp.getZ(i)).sub(centro).normalize(); n.y += 0.35; n.normalize(); nn.setXYZ(i, n.x, n.y, n.z); }
+        copa.push(pl);
+      }
+    }
+    return { tronco: mergeGeometries(tronco), copa: mergeGeometries(copa) };
+  }
+  const texCopa = [TX.folhas(512, 9, 0), TX.folhas(512, 15, -10), TF.folhasEucalipto(512)];
+  descartaveis.push(...texCopa, tCasca.cor, tCasca.normal);
+  const TIPOS = [
+    { perto: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: Q.folhas }), longe: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: 8, simples: true }), casca, copa: (f) => matFolhas(texCopa[0], 0.05, f) },
+    { perto: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: Q.folhas }), longe: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: 8, simples: true }), casca, copa: (f) => matFolhas(texCopa[1], 0.05, f) },
+    { perto: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: Math.round(Q.folhas * 1.4), euc: true }), longe: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: 10, euc: true, simples: true }), casca: cascaEuc, copa: (f) => matFolhas(texCopa[2], 0.035, f) }
+  ];
+  const PALETA_NATIVA = [[0x336612, 32], [0x264f14, 20], [0x4a5c1a, 14], [0x5a7a1f, 9], [0x2c5634, 9], [0x3f6a10, 8], [0x6e5422, 2.2], [0x8a7a2a, 1.6], [0xd9ad16, 1.6], [0x9a5a8e, 0.8]].map(([h, w]) => [new THREE.Color(h), w]);
+  const PALETA_EUC = [[0x3f6a3c, 40], [0x4c6e4a, 30], [0x557352, 20], [0x36603a, 10]].map(([h, w]) => [new THREE.Color(h), w]);
+  const somaPeso = (p) => p.reduce((a, [, w]) => a + w, 0), SN = somaPeso(PALETA_NATIVA), SE = somaPeso(PALETA_EUC);
+  function corArvore(euc, sorte, alvo) {
+    const pal = euc ? PALETA_EUC : PALETA_NATIVA; let x = sorte * (euc ? SE : SN), k = 0;
+    while (k < pal.length - 1 && x > pal[k][1]) { x -= pal[k][1]; k++; }
+    return alvo.copy(pal[k][0]);
+  }
+  const geos = [];
+  class Balde {
+    constructor(geo, mat, cap, sombra) {
+      this.cap = cap; this.im = new THREE.InstancedMesh(geo, mat, cap); this.im.count = 0; this.im.frustumCulled = false;
+      this.im.castShadow = sombra; this.im.receiveShadow = true;
+      this.im.setColorAt(0, new THREE.Color(1, 1, 1)); grupo.add(this.im); geos.push(geo);
+    }
+    encher(listas) {
+      let n = 0, pedido = 0; for (const l of listas) pedido += l.m.length / 16; this.pedido = pedido;
+      const M = this.im.instanceMatrix.array, C = this.im.instanceColor.array;
+      for (const l of listas) {
+        if (n >= this.cap) break;
+        const k = Math.min(l.m.length / 16, this.cap - n); if (k <= 0) continue;
+        M.set(l.m.subarray(0, k * 16), n * 16); C.set(l.c.subarray(0, k * 3), n * 3); n += k;
+      }
+      this.im.count = n; this.im.instanceMatrix.needsUpdate = true; this.im.instanceColor.needsUpdate = true;
+    }
+  }
+  const baldesArv = TIPOS.map((t) => ({
+    pertoT: new Balde(t.perto.tronco, t.casca(null), 1500, true), pertoC: new Balde(t.perto.copa, t.copa(null), 1500, true),
+    longeT: new Balde(t.longe.tronco, t.casca(FADE_LONGE), 6000, false), longeC: new Balde(t.longe.copa, t.copa(FADE_LONGE), 6000, false)
+  }));
+
+  // capim alto em tufos (beira da estrada) e cana (roça perto da estrada), balançando com o vento
+  function matTufo(tex, fade) {
+    const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
+    m.onBeforeCompile = (sh) => {
+      comFade(sh, fade);
+      sh.uniforms.uTempo = tempo;
+      sh.vertexShader = 'uniform float uTempo;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vec3 ip = instanceMatrix[3].xyz; float h = max(position.y, 0.0);
+        float w = sin(uTempo * 1.9 + ip.x * 0.35 + ip.z * 0.27) + 0.6 * sin(uTempo * 3.3 + ip.x * 0.9 - ip.z * 0.4);
+        transformed.x += w * 0.12 * h * h; transformed.z += w * 0.07 * h * h;`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        normal = normalize( vNormal );`);
+    };
+    descartaveis.push(m, tex);
+    return m;
+  }
+  const cartoes = (larg, alt, n) => {
+    const partes = []; for (let k = 0; k < n; k++) partes.push(new THREE.PlaneGeometry(larg, alt).translate(0, alt / 2, 0).rotateY((k / n) * Math.PI));
+    const g = mergeGeometries(partes), nn = g.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0); return g;
+  };
+  const baldeGrama = new Balde(cartoes(1.0, 0.7, 3), matTufo(TX.tufo(), [Q.perto - 10, Q.perto + 30]), 26000, false);
+  const baldeCana = new Balde(cartoes(1.7, 2.9, 3), matTufo(TF.cana(), [Q.perto + 10, Q.perto + 70]), Q.cana, false);
+
+  // ─── pedaços de 100 m perto do corredor ───
+  const pedacos = new Map();
+  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), vv = new THREE.Vector3(), ee = new THREE.Vector3(), cc = new THREE.Color(), EIXO = new THREE.Vector3(0, 1, 0);
+  const SECO = new THREE.Color(0.85, 0.72, 0.45);
+  const lista = () => ({ m: [], c: [] });
+  const poe = (l, x, y, z, esc, giro, r, g, b, escY = esc) => {
+    m4.compose(vv.set(x, y, z), qq.setFromAxisAngle(EIXO, giro), ee.set(esc, escY, esc)); l.m.push(...m4.elements); l.c.push(r, g, b);
+  };
+  const fecha = (l) => ({ m: new Float32Array(l.m), c: new Float32Array(l.c) });
+  const livre = (x, z, folga = 0) => !semArvore().some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + folga) ** 2);
+  function geoPedaco(x0, z0, ps) {
+    const n = Math.round(PED / ps) + 1;
+    const G = new Float32Array((n + 2) * (n + 2));
+    for (let a = -1; a <= n; a++) for (let b = -1; b <= n; b++) G[(a + 1) * (n + 2) + b + 1] = alturaMalha(x0 + b * ps, z0 + a * ps);
+    const h = (a, b) => G[(a + 1) * (n + 2) + b + 1];
+    const nV = n * n + 4 * n, pos = new Float32Array(nV * 3), nor = new Float32Array(nV * 3), uv = new Float32Array(nV * 2), idx = [];
+    const put = (v, a, b, desce) => {
+      const x = x0 + b * ps, z = z0 + a * ps;
+      pos[v * 3] = x; pos[v * 3 + 1] = h(a, b) - desce; pos[v * 3 + 2] = z; uv[v * 2] = x / 3; uv[v * 2 + 1] = z / 3;
+      const nx = h(a, b - 1) - h(a, b + 1), nz = h(a - 1, b) - h(a + 1, b), l = Math.hypot(nx, 2 * ps, nz);
+      nor[v * 3] = nx / l; nor[v * 3 + 1] = (2 * ps) / l; nor[v * 3 + 2] = nz / l;
+    };
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) put(a * n + b, a, b, 0);
+    for (let a = 0; a < n - 1; a++) for (let b = 0; b < n - 1; b++) { const v = a * n + b; idx.push(v, v + n, v + 1, v + 1, v + n, v + n + 1); }
+    let v = n * n;
+    const bordas = [(k) => [0, k], (k) => [n - 1, k], (k) => [k, 0], (k) => [k, n - 1]];
+    for (const f of bordas) {
+      const ini = v;
+      for (let k = 0; k < n; k++) { const [a, b] = f(k); put(v++, a, b, 3); }
+      for (let k = 0; k < n - 1; k++) { const [a, b] = f(k), [a2, b2] = f(k + 1), t0 = a * n + b, t1 = a2 * n + b2; idx.push(t0, ini + k, t1, t1, ini + k, ini + k + 1, t0, t1, ini + k, t1, ini + k + 1, ini + k); }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeBoundingSphere();
+    return g;
+  }
+  // as árvores de um pedaço (a mesma sequência serve aos pedaços e à mata distante): [tipo, x, y, z, esc, giro, r, g, b]
+  function arvoresDoPedaco(x0, z0, r) {
+    const out = [];
+    for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
+      const cx = x0 + b * 10, cz = z0 + a * 10, c = cob(cx + 5, cz + 5);
+      let nArv = c === 10 ? 1.3 * Q.dens : c === 20 ? 0.35 * Q.dens : c === 30 ? 0.012 : 0;
+      while (nArv > 0) {
+        if (r() < Math.min(1, nArv)) {
+          const x = cx + r() * 10, z = cz + r() * 10, pp = perto(x, z);
+          const bloco = TX.sorteador(Math.floor(x / 60) * 31 + Math.floor(z / 60) * 977)();
+          const tipo = c === 10 && bloco < 0.3 ? 2 : r() < 0.55 ? 0 : 1;
+          // tronco longe da estrada e a copa sem passar por cima dela (nada na altura da cabeça)
+          if (pp.d >= (tipo === 2 ? 9.5 : 11.5) && agua(x, z) < 0.15 && livre(x, z, tipo === 2 ? 1.5 : 3)) {
+            const esc = c === 20 ? 0.45 + r() * 0.2 : tipo === 2 ? 0.85 + r() * 0.3 : 0.8 + r() * 0.45;
+            corArvore(tipo === 2, r(), cc).multiplyScalar(0.95 + r() * 0.3);
+            out.push([tipo, x, altura(x, z) - 0.15, z, esc, r() * 7, cc.r, cc.g, cc.b]);
+          }
+        }
+        nArv -= 1;
+      }
+    }
+    return out;
+  }
+  const GRAMA_PS = Q.grama * PS / 2; // a prévia tinha amostras a cada 2 m
+  function montarPedaco(pi, pj, ps) {
+    const x0 = OX + pi * PED, z0 = OZ + pj * PED, r = TX.sorteador(pi * 7919 + pj * 104729 + 1);
+    const malha = new THREE.Mesh(geoPedaco(x0, z0, ps), matPerto); malha.receiveShadow = true; malha.renderOrder = -2; grupo.add(malha);
+    const arvs = TIPOS.map(lista);
+    for (const [tipo, x, y, z, esc, giro, cr, cg, cb] of arvoresDoPedaco(x0, z0, r)) poe(arvs[tipo], x, y, z, esc, giro, cr, cg, cb);
+    const grama = lista(), cana = lista();
+    for (let i = 0; i < N; i++) {
+      if (PX[i] < x0 || PX[i] >= x0 + PED || PZ[i] < z0 || PZ[i] >= z0 + PED) continue;
+      for (let k = 0; k < GRAMA_PS; k++) {
+        const lado = r() < 0.5 ? -1 : 1, off = 4.7 + Math.pow(r(), 1.5) * 11.5, ao = (r() - 0.5) * PS;
+        const x = PX[i] + FX[i] * ao - FZ[i] * off * lado, z = PZ[i] + FZ[i] * ao + FX[i] * off * lado, pp = perto(x, z);
+        if (pp.d < 4.6 || agua(x, z) > 0.2 || !livre(x, z)) continue;
+        const [sr, sg, sb] = sat(x, z);
+        cc.setRGB(sr / 255, sg / 255, sb / 255).multiplyScalar(2.6); if (sr > sg) cc.lerp(SECO, 0.5);
+        const e = 0.6 + r() * 0.8;
+        poe(grama, x, altura(x, z) - 0.03, z, e, r() * 7, cc.r, cc.g, cc.b, e * (0.8 + r() * 0.6));
+      }
+      for (const lado of [-1, 1]) for (let fat = 0; fat < PS / 2; fat++) {
+        const ao = fat * 2 - PS / 2 + 1, bx = PX[i] + FX[i] * ao, bz = PZ[i] + FZ[i] * ao;
+        const xc = bx - FZ[i] * 14 * lado, zc = bz + FX[i] * 14 * lado, [sr, sg] = sat(xc, zc);
+        if (cob(xc, zc) !== 40 || sr > sg * 0.95) continue;
+        for (let off = 9.5; off < 26; off += 1.5) {
+          const x = bx - FZ[i] * off * lado + (r() - 0.5) * 0.3, z = bz + FX[i] * off * lado + (r() - 0.5) * 0.3;
+          if (perto(x, z).d < 9 || cob(x, z) !== 40 || !livre(x, z)) continue;
+          const talhao = TX.sorteador(Math.floor(x / 70) * 131 + Math.floor(z / 70) * 7177)();
+          cc.setHSL(0.2 + talhao * 0.08 + r() * 0.02, 0.4 + talhao * 0.1, 0.42 + (1 - talhao) * 0.08 + r() * 0.07);
+          poe(cana, x, altura(x, z) - 0.1, z, 0.9 + r() * 0.25, r() * 7, cc.r, cc.g, cc.b, 0.85 + r() * 0.35);
+        }
+      }
+    }
+    return { malha, ps, x0, z0, arv: arvs.map(fecha), grama: fecha(grama), cana: fecha(cana), cx: x0 + PED / 2, cz: z0 + PED / 2 };
+  }
+
+  // ─── mata distante: copas simples (~46 triângulos) entre as árvores de verdade e a copa do relevo ───
+  const BOLA_IN = FADE_LONGE, BOLA_OUT = [Q.raio + 180, Q.raio + 300];
+  const geoBola = (() => {
+    const rb = TX.sorteador(77), partes = [];
+    for (const [esc, ox, oy, oz] of [[1, 0, 0, 0], [0.66, 0.5, 0.28, 0.22]]) {
+      const g = new THREE.IcosahedronGeometry(esc, 0), P = g.attributes.position, mexe = new Map(), n = new THREE.Vector3();
+      for (let v = 0; v < P.count; v++) {
+        const k = `${P.getX(v).toFixed(3)},${P.getY(v).toFixed(3)},${P.getZ(v).toFixed(3)}`;
+        if (!mexe.has(k)) mexe.set(k, 0.85 + rb() * 0.25);
+        const f = mexe.get(k); P.setXYZ(v, P.getX(v) * f, P.getY(v) * f, P.getZ(v) * f);
+      }
+      g.computeVertexNormals();
+      const N_ = g.attributes.normal;
+      for (let v = 0; v < P.count; v++) { n.set(P.getX(v), P.getY(v), P.getZ(v)).normalize(); n.y += 0.35; n.normalize(); N_.setXYZ(v, n.x, n.y, n.z); }
+      g.translate(ox, oy, oz); g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(P.count * 3).fill(1), 3));
+      partes.push(g);
+    }
+    const t = new THREE.CylinderGeometry(0.035, 0.05, 2, 3, 1, true).translate(0, -1.6, 0).toNonIndexed();
+    t.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: t.attributes.position.count }, () => [0.32, 0.22, 0.16]).flat(), 3));
+    partes.push(t);
+    return mergeGeometries(partes);
+  })();
+  const matBola = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true });
+  matBola.onBeforeCompile = (sh) => {
+    sh.uniforms.uCentro = uChao.uCentro;
+    sh.vertexShader = 'uniform vec2 uCentro; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float d = length(instanceMatrix[3].xz - uCentro);
+        vFade = smoothstep(${BOLA_IN[0].toFixed(1)}, ${BOLA_IN[1].toFixed(1)}, d) * (1.0 - smoothstep(${BOLA_OUT[0].toFixed(1)}, ${BOLA_OUT[1].toFixed(1)}, d)); }`);
+    sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n' + FADE_F);
+  };
+  descartaveis.push(matBola);
+  const baldeBola = new Balde(geoBola, matBola, 16000, false);
+  const bolas = new Map();
+  function montarBolas(pi, pj) {
+    const x0 = OX + pi * PED, z0 = OZ + pj * PED, todas = lista(), poucas = lista();
+    for (const [tipo, x, y, z, esc, giro, cr, cg, cb] of arvoresDoPedaco(x0, z0, TX.sorteador(pi * 7919 + pj * 104729 + 1))) {
+      const fica = TX.sorteador(Math.round(x * 7.3) * 92821 + Math.round(z * 3.1))() < 0.36, k = 1.4;
+      const [cy, rh, rv] = tipo === 2 ? [15.5, 3.3, 6] : [7.6, 4.6, 3.4];
+      poe(todas, x, y + cy * esc, z, rh * esc, giro, cr, cg, cb, rv * esc);
+      if (fica) poe(poucas, x, y + cy * esc, z, rh * esc * k, giro, cr, cg, cb, rv * esc * k);
+    }
+    return { todas: fecha(todas), poucas: fecha(poucas) };
+  }
+  const centroDe = (i, j) => [OX + (i + 0.5) * PED, OZ + (j + 0.5) * PED];
+  function atualizarBolas(px, pz, t0, tudo) {
+    const R0 = BOLA_IN[0] - 70, R1 = BOLA_OUT[1] + 70;
+    const i0 = Math.max(0, Math.floor((px - R1 - OX) / PED)), i1 = Math.min(NPX - 1, Math.floor((px + R1 - OX) / PED));
+    const j0 = Math.max(0, Math.floor((pz - R1 - OZ) / PED)), j1 = Math.min(NPZ - 1, Math.floor((pz + R1 - OZ) / PED));
+    let novo = false;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      if (!tudo && performance.now() - t0 > 9) return novo;
+      const [cx, cz] = centroDe(i, j), d = Math.hypot(cx - px, cz - pz);
+      if (d > R0 && d < R1 && !bolas.has(j * NPX + i)) { bolas.set(j * NPX + i, montarBolas(i, j)); novo = true; }
+    }
+    for (const [k] of bolas) {
+      const i = k % NPX, j = (k - i) / NPX, [cx, cz] = centroDe(i, j);
+      if (Math.hypot(cx - px, cz - pz) > R1 + 200) bolas.delete(k);
+    }
+    return novo;
+  }
+  function encherBolas(px, pz) {
+    const R0 = BOLA_IN[0] - 70, R1 = BOLA_OUT[1] + 70, lst = [];
+    for (const [k, v] of bolas) {
+      const i = k % NPX, j = (k - i) / NPX, [cx, cz] = centroDe(i, j), d = Math.hypot(cx - px, cz - pz);
+      if (d > R0 && d < R1) lst.push([d, d < BOLA_IN[1] + 110 ? v.todas : v.poucas]);
+    }
+    baldeBola.encher(lst.sort((a, b) => a[0] - b[0]).map((e) => e[1]));
+  }
+
+  let mudou = false;
+  function encherBaldes(px, pz) {
+    const dist = (p) => Math.hypot(p.cx - px, p.cz - pz);
+    const lst = [...pedacos.values()].sort((a, b) => dist(a) - dist(b));
+    TIPOS.forEach((_, t) => {
+      const perto_ = lst.filter((p) => dist(p) < Q.perto).map((p) => p.arv[t]), longe_ = lst.filter((p) => dist(p) >= Q.perto && dist(p) < FADE_LONGE[1] + 75).map((p) => p.arv[t]);
+      baldesArv[t].pertoT.encher(perto_); baldesArv[t].pertoC.encher(perto_); baldesArv[t].longeT.encher(longe_); baldesArv[t].longeC.encher(longe_);
+    });
+    baldeGrama.encher(lst.filter((p) => dist(p) < Q.perto + 40).map((p) => p.grama));
+    baldeCana.encher(lst.filter((p) => dist(p) < Q.perto + 80).map((p) => p.cana));
+  }
+  let ultimoEncher = { x: 1e9, z: 1e9 };
+  function tirarPedaco(k, p) { grupo.remove(p.malha); p.malha.geometry.dispose(); pedacos.delete(k); mascara.image.data[k] = 0; mudou = true; }
+  function atualizarPedacos(px, pz, tudo = false) {
+    const R = Q.raio, i0 = Math.max(0, Math.floor((px - R - OX) / PED)), i1 = Math.min(NPX - 1, Math.floor((px + R - OX) / PED));
+    const j0 = Math.max(0, Math.floor((pz - R - OZ) / PED)), j1 = Math.min(NPZ - 1, Math.floor((pz + R - OZ) / PED));
+    const falta = [];
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const [cx, cz] = centroDe(i, j), d = Math.hypot(cx - px, cz - pz);
+      if (d < R && !pedacos.has(j * NPX + i)) falta.push([d, i, j]);
+    }
+    falta.sort((a, b) => a[0] - b[0]);
+    const t0 = performance.now(), passoDe = (d) => (d < Q.perto + 60 ? Q.passo : Q.passoLonge);
+    for (const [d, i, j] of falta) {
+      pedacos.set(j * NPX + i, montarPedaco(i, j, passoDe(d))); mascara.image.data[j * NPX + i] = 255; mudou = true;
+      if (!tudo && performance.now() - t0 > 6) break;
+    }
+    for (const p of pedacos.values()) {
+      if (!tudo && performance.now() - t0 > 8) break;
+      const ps = passoDe(Math.hypot(p.cx - px, p.cz - pz));
+      if (ps !== p.ps) { p.malha.geometry.dispose(); p.malha.geometry = geoPedaco(p.x0, p.z0, ps); p.ps = ps; }
+    }
+    for (const [k, p] of pedacos) if (Math.hypot(p.cx - px, p.cz - pz) > R + 90) tirarPedaco(k, p);
+    if (atualizarBolas(px, pz, t0, tudo)) mudou = true;
+    if (mudou || Math.hypot(px - ultimoEncher.x, pz - ultimoEncher.z) > 35) {
+      mascara.needsUpdate = true; encherBaldes(px, pz); encherBolas(px, pz); ultimoEncher = { x: px, z: pz }; mudou = false;
+    }
+  }
+
+  let tudoNoProximo = true;
+  const mundo = {
+    Y0, erroAjuste: erroMax, alturasPista, altura,
+    // altura do chão sem o canal do córrego (para a água dele)
+    alturaSemCanal: (x, z) => alturaAbs(x, z, false) - Y0,
+    perto,
+    // a ponte da fazenda (em s do percurso): abre o canal do córrego debaixo dela e refaz o chão
+    definirPonte(s) {
+      const p = pista.em(s), ang = p.ang;
+      ponte = { x: p.x, z: p.z, fx: Math.sin(ang), fz: -Math.cos(ang) };
+      mundo.refazer();
+    },
+    // desmonta os pedaços (a fazenda mudou: áreas sem árvore, ponte); são remontados no próximo atualizar
+    // (o próximo atualizar monta tudo de uma vez: chamado na montagem do percurso, antes da largada)
+    refazer() { for (const [k, p] of pedacos) tirarPedaco(k, p); bolas.clear(); ultimoEncher = { x: 1e9, z: 1e9 }; tudoNoProximo = true; },
+    atualizar(px, pz, dt = 0, tudo = false) {
+      tempo.value += dt; texOnda.offset.set(tempo.value * 0.004, tempo.value * 0.0025);
+      uChao.uCentro.value.set(px, pz);
+      atualizarPedacos(px, pz, tudo || tudoNoProximo); tudoNoProximo = false;
+    },
+    info: () => ({ pedacos: pedacos.size, bolas: baldeBola.im.count, arvPerto: baldesArv.map((b) => b.pertoT.im.count), arvLonge: baldesArv.map((b) => b.longeT.im.count), grama: baldeGrama.im.count, cana: baldeCana.im.count, erroAjuste: +erroMax.toFixed(2) }),
+    descartar() {
+      for (const [k, p] of pedacos) tirarPedaco(k, p);
+      grupo.traverse((o) => { if (o.geometry && !geos.includes(o.geometry)) o.geometry.dispose(); });
+      for (const g of geos) g.dispose();
+      for (const b of [...baldesArv.flatMap((b) => Object.values(b)), baldeGrama, baldeCana, baldeBola]) b.im.dispose();
+      for (const d of descartaveis) d.dispose?.();
+      scene.remove(grupo);
+    }
+  };
+  return mundo;
+}

@@ -405,6 +405,21 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   Ganchos: `__teste.info().cortados`, `__teste.passoReal(dt)` (anda como no celular, montando aos poucos).
 - Próximas fases: relevo real na corrida, qualidade automática no jogo, levar para dentro do jogo.
 
+### Rústica no jogo com relevo real (12/12/2026, branch `claude/rustica-nova`, não publicada)
+
+- A Corrida Rústica do jogo usa o chão da prévia: `src/mundoReal.js` (porte de `rustica-nova/main.js`), ligado pela chave
+  `mundo: '/rustica-nova/'` da prova em `PROVAS`. Os dados são baixados antes de montar o percurso (`prepararDadosMundo`).
+- Jogo → dados: ajuste afim por mínimos quadrados nos pontos do percurso (os mesmos do Portal); os pontos que o jogo
+  mexeu (`chegadaNaLargada`) saem da segunda conta. Erro medido: 5 cm.
+- Altura do desenho do percurso (`pista.y`) = leito da estrada no relevo (chão alisado ±50 m), largada em 0. A inclinação
+  da corrida (`pista.inc`, aviso de subida) continua vindo do GPS.
+- A estrada continua a do jogo. Com o mundo ligado saem: beira e faixa de grama, chão plano (fica 60 m abaixo, só além
+  dos dados), áreas e rios do OSM, árvores do jogo e do mapa, tufos. Cerca, torcida, bichos e peças da fazenda longe
+  da estrada (|d| > 4,6 m) ficam no chão de verdade (`colocar`, `posicionarCenario`). A ponte abre um canal no chão e a
+  água do córrego fica 60 cm abaixo das margens.
+- Vista: neblina de 220 m a 2,4 km (chuva: 90–700 m) e câmera até 5 km (`ajustarVista`). Qualidade: alta → nível médio
+  da prévia, média → baixo, baixa → menos que o baixo.
+
 ## Corrida de Americana (em construção, não publicada)
 
 - Prova `circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14` (5K, 10K e 21K, 14/03/2027), circuito de
