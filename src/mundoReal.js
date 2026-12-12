@@ -63,7 +63,7 @@ function ajusteAfim(de, para) {
 
 export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [] }) {
   const { D, REL, imgSat, SAT, COB } = dados;
-  const Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
+  let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
   const RW = D.relevo.w, RH = D.relevo.h, RP = D.relevo.passo, CW = D.imagem.w, CHh = D.imagem.h;
   const grupo = new THREE.Group(); grupo.name = 'mundoReal'; scene.add(grupo);
@@ -292,11 +292,14 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
 
   // ─── árvores: mata nativa (dois formatos) e eucalipto ───
   const tempo = { value: 0 };
-  const FADE_V = (fade) => fade ? `vFade = 1.0 - smoothstep(${fade[0].toFixed(1)}, ${fade[1].toFixed(1)}, length(instanceMatrix[3].xz - uCentro));` : 'vFade = 1.0;';
+  // as faixas de troca (começa a sumir, some de vez, em m do corredor) são uniforms: a qualidade muda sem recompilar
+  const faixa = () => ({ value: new THREE.Vector2() });
+  const FADE_LONGE = faixa(), FADE_GRAMA = faixa(), FADE_CANA = faixa(), BOLA_OUT = faixa(), BOLA_IN = FADE_LONGE;
+  const FADE_V = (fade) => fade ? 'vFade = 1.0 - smoothstep(uFade.x, uFade.y, length(instanceMatrix[3].xz - uCentro));' : 'vFade = 1.0;';
   const FADE_F = 'if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vFade) discard;';
   function comFade(sh, fade) {
-    sh.uniforms.uCentro = uChao.uCentro;
-    sh.vertexShader = 'uniform vec2 uCentro; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FADE_V(fade));
+    sh.uniforms.uCentro = uChao.uCentro; if (fade) sh.uniforms.uFade = fade;
+    sh.vertexShader = 'uniform vec2 uCentro, uFade; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FADE_V(fade));
     sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n' + FADE_F);
   }
   function lumMedia(tex) {
@@ -325,7 +328,6 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     return m;
   }
   const tCasca = TX.casca();
-  const FADE_LONGE = [Q.perto + 70, Q.perto + 120];
   const casca = (fade) => { const m = new THREE.MeshStandardMaterial({ map: tCasca.cor, normalMap: tCasca.normal, roughness: 0.95 }); if (fade) m.onBeforeCompile = (sh) => comFade(sh, fade); descartaveis.push(m); return m; };
   const cascaEuc = (fade) => { const m = new THREE.MeshStandardMaterial({ color: 0xa8987e, roughness: 0.8 }); if (fade) m.onBeforeCompile = (sh) => comFade(sh, fade); descartaveis.push(m); return m; };
   function modeloArvore(semente, { altura: H = 10, raioCopa = 4.2, cachos = 30, euc = false, simples = false } = {}) {
@@ -416,8 +418,8 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     const partes = []; for (let k = 0; k < n; k++) partes.push(new THREE.PlaneGeometry(larg, alt).translate(0, alt / 2, 0).rotateY((k / n) * Math.PI));
     const g = mergeGeometries(partes), nn = g.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0); return g;
   };
-  const baldeGrama = new Balde(cartoes(1.0, 0.7, 3), matTufo(TX.tufo(), [Q.perto - 10, Q.perto + 30]), 26000, false);
-  const baldeCana = new Balde(cartoes(1.7, 2.9, 3), matTufo(TF.cana(), [Q.perto + 10, Q.perto + 70]), Q.cana, false);
+  const baldeGrama = new Balde(cartoes(1.0, 0.7, 3), matTufo(TX.tufo(), FADE_GRAMA), 26000, false);
+  const baldeCana = new Balde(cartoes(1.7, 2.9, 3), matTufo(TF.cana(), FADE_CANA), 5000, false);
 
   // ─── pedaços de 100 m perto do corredor ───
   const pedacos = new Map();
@@ -478,7 +480,6 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     }
     return out;
   }
-  const GRAMA_PS = Q.grama * PS / 2; // a prévia tinha amostras a cada 2 m
   function montarPedaco(pi, pj, ps) {
     const x0 = OX + pi * PED, z0 = OZ + pj * PED, r = TX.sorteador(pi * 7919 + pj * 104729 + 1);
     const malha = new THREE.Mesh(geoPedaco(x0, z0, ps), matPerto); malha.receiveShadow = true; malha.renderOrder = -2; grupo.add(malha);
@@ -487,7 +488,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     const grama = lista(), cana = lista();
     for (let i = 0; i < N; i++) {
       if (PX[i] < x0 || PX[i] >= x0 + PED || PZ[i] < z0 || PZ[i] >= z0 + PED) continue;
-      for (let k = 0; k < GRAMA_PS; k++) {
+      for (let k = 0; k < Q.grama * PS / 2; k++) { // (a prévia tinha amostras a cada 2 m)
         const lado = r() < 0.5 ? -1 : 1, off = 4.7 + Math.pow(r(), 1.5) * 11.5, ao = (r() - 0.5) * PS;
         const x = PX[i] + FX[i] * ao - FZ[i] * off * lado, z = PZ[i] + FZ[i] * ao + FX[i] * off * lado, pp = perto(x, z);
         if (pp.d < 4.6 || agua(x, z) > 0.2 || !livre(x, z)) continue;
@@ -513,7 +514,6 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   }
 
   // ─── mata distante: copas simples (~46 triângulos) entre as árvores de verdade e a copa do relevo ───
-  const BOLA_IN = FADE_LONGE, BOLA_OUT = [Q.raio + 180, Q.raio + 300];
   const geoBola = (() => {
     const rb = TX.sorteador(77), partes = [];
     for (const [esc, ox, oy, oz] of [[1, 0, 0, 0], [0.66, 0.5, 0.28, 0.22]]) {
@@ -536,10 +536,10 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   })();
   const matBola = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true });
   matBola.onBeforeCompile = (sh) => {
-    sh.uniforms.uCentro = uChao.uCentro;
-    sh.vertexShader = 'uniform vec2 uCentro; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(sh.uniforms, { uCentro: uChao.uCentro, uBolaIn: BOLA_IN, uBolaOut: BOLA_OUT });
+    sh.vertexShader = 'uniform vec2 uCentro, uBolaIn, uBolaOut; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       { float d = length(instanceMatrix[3].xz - uCentro);
-        vFade = smoothstep(${BOLA_IN[0].toFixed(1)}, ${BOLA_IN[1].toFixed(1)}, d) * (1.0 - smoothstep(${BOLA_OUT[0].toFixed(1)}, ${BOLA_OUT[1].toFixed(1)}, d)); }`);
+        vFade = smoothstep(uBolaIn.x, uBolaIn.y, d) * (1.0 - smoothstep(uBolaOut.x, uBolaOut.y, d)); }`);
     sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n' + FADE_F);
   };
   descartaveis.push(matBola);
@@ -557,7 +557,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   }
   const centroDe = (i, j) => [OX + (i + 0.5) * PED, OZ + (j + 0.5) * PED];
   function atualizarBolas(px, pz, t0, tudo) {
-    const R0 = BOLA_IN[0] - 70, R1 = BOLA_OUT[1] + 70;
+    const R0 = BOLA_IN.value.x - 70, R1 = BOLA_OUT.value.y + 70;
     const i0 = Math.max(0, Math.floor((px - R1 - OX) / PED)), i1 = Math.min(NPX - 1, Math.floor((px + R1 - OX) / PED));
     const j0 = Math.max(0, Math.floor((pz - R1 - OZ) / PED)), j1 = Math.min(NPZ - 1, Math.floor((pz + R1 - OZ) / PED));
     let novo = false;
@@ -573,10 +573,10 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     return novo;
   }
   function encherBolas(px, pz) {
-    const R0 = BOLA_IN[0] - 70, R1 = BOLA_OUT[1] + 70, lst = [];
+    const R0 = BOLA_IN.value.x - 70, R1 = BOLA_OUT.value.y + 70, lst = [];
     for (const [k, v] of bolas) {
       const i = k % NPX, j = (k - i) / NPX, [cx, cz] = centroDe(i, j), d = Math.hypot(cx - px, cz - pz);
-      if (d > R0 && d < R1) lst.push([d, d < BOLA_IN[1] + 110 ? v.todas : v.poucas]);
+      if (d > R0 && d < R1) lst.push([d, d < BOLA_IN.value.y + 110 ? v.todas : v.poucas]);
     }
     baldeBola.encher(lst.sort((a, b) => a[0] - b[0]).map((e) => e[1]));
   }
@@ -586,7 +586,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     const dist = (p) => Math.hypot(p.cx - px, p.cz - pz);
     const lst = [...pedacos.values()].sort((a, b) => dist(a) - dist(b));
     TIPOS.forEach((_, t) => {
-      const perto_ = lst.filter((p) => dist(p) < Q.perto).map((p) => p.arv[t]), longe_ = lst.filter((p) => dist(p) >= Q.perto && dist(p) < FADE_LONGE[1] + 75).map((p) => p.arv[t]);
+      const perto_ = lst.filter((p) => dist(p) < Q.perto).map((p) => p.arv[t]), longe_ = lst.filter((p) => dist(p) >= Q.perto && dist(p) < FADE_LONGE.value.y + 75).map((p) => p.arv[t]);
       baldesArv[t].pertoT.encher(perto_); baldesArv[t].pertoC.encher(perto_); baldesArv[t].longeT.encher(longe_); baldesArv[t].longeC.encher(longe_);
     });
     baldeGrama.encher(lst.filter((p) => dist(p) < Q.perto + 40).map((p) => p.grama));
@@ -621,6 +621,13 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   }
 
   let tudoNoProximo = true;
+  function usarNivel(n) {
+    Q = NIVEIS[Math.max(0, Math.min(2, n))];
+    FADE_LONGE.value.set(Q.perto + 70, Q.perto + 120); FADE_GRAMA.value.set(Q.perto - 10, Q.perto + 30);
+    FADE_CANA.value.set(Q.perto + 10, Q.perto + 70); BOLA_OUT.value.set(Q.raio + 180, Q.raio + 300);
+    uChao.uRaio.value = Q.raio; baldeCana.cap = Q.cana;
+  }
+  usarNivel(nivel);
   const mundo = {
     Y0, erroAjuste: erroMax, alturasPista, altura,
     // altura do chão sem o canal do córrego (para a água dele)
@@ -634,7 +641,11 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     },
     // desmonta os pedaços (a fazenda mudou: áreas sem árvore, ponte); são remontados no próximo atualizar
     // (o próximo atualizar monta tudo de uma vez: chamado na montagem do percurso, antes da largada)
-    refazer() { for (const [k, p] of pedacos) tirarPedaco(k, p); bolas.clear(); ultimoEncher = { x: 1e9, z: 1e9 }; tudoNoProximo = true; },
+    refazer(tudo = true) { for (const [k, p] of pedacos) tirarPedaco(k, p); bolas.clear(); ultimoEncher = { x: 1e9, z: 1e9 }; tudoNoProximo ||= tudo; },
+    // qualidade do jogo mudou (no meio da corrida): o chão e a mata são remontados aos poucos, do mais perto para o
+    // mais longe (sem travar; enquanto isso a malha de longe cobre o que falta)
+    definirNivel(n) { const antes = Q; usarNivel(n); if (Q !== antes) mundo.refazer(false); },
+    nivel: () => NIVEIS.indexOf(Q),
     atualizar(px, pz, dt = 0, tudo = false) {
       tempo.value += dt; texOnda.offset.set(tempo.value * 0.004, tempo.value * 0.0025);
       uChao.uCentro.value.set(px, pz);
