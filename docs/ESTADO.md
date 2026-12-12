@@ -384,6 +384,13 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   Triângulos por quadro (com a sombra), pior trecho na mata: alto ~480 mil, médio ~245 mil, baixo ~155 mil.
 - Créditos na tela: "Contém dados Copernicus Sentinel modificados (2026) · Copernicus DEM GLO-30 © DLR/Airbus ·
   ESA WorldCover 2021 (CC BY 4.0)".
+- Fazenda na prévia (`rustica-nova/fazenda.js`, reaproveita `src/fazenda.js`, `src/fazendaModelos.js`, `src/poeira.js`
+  e `src/quadrupede.js`, nas mesmas posições do jogo): arco de largada, estacas de km, placa da Rota dos Cavaleiros com
+  dormentes, torres e cabos da linha de transmissão, ponte com córrego (canal cavado no relevo), carreadores com
+  porteira, poças de lama, gado pastando; com movimento: batedor, cavaleiros acenando, trator cruzando (fumaça e poeira),
+  vaca e bezerro, quero-quero perseguindo, galinhas-d'angola atravessando, respingo de lama e avisos na tela. O corredor
+  desvia sozinho e pula as galinhas (sem pontos nem penalidade). Cerca e árvores abrem espaço para as peças.
+  Testes: `__teste.congelar()` e `__teste.avancar(seg)` andam a simulação no tempo certo para as fotos.
 - Próximas fases: relevo real na corrida, qualidade automática no jogo, levar para dentro do jogo.
 
 ## Corrida de Americana (em construção, não publicada)

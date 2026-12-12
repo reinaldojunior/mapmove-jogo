@@ -15,6 +15,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from '../teste-grafico/texturas.js';
 import * as TF from './texturas.js';
+import { lugaresDaFazenda, montarFazenda } from './fazenda.js';
 
 // ─── qualidade ───
 // passo = tamanho da malha do chão perto (m); raio = até onde vai o chão detalhado; dens = árvores na mata
@@ -101,13 +102,22 @@ async function iniciar() {
     const dx = x - PX[bi], dz = z - PZ[bi], ao = dx * FX[bi] + dz * FZ[bi], lat = -dx * FZ[bi] + dz * FX[bi];
     return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi };
   };
+  // fazenda (posição de cada peça e bicho do jogo) e o córrego que passa debaixo da ponte (canal de ~5 m)
+  const LUG = lugaresDaFazenda({ D, DIST, TOTAL, PX, PZ, N, PS });
+  const iPonte = LUG.els.find((e) => e.tipo === 'ponte') ? Math.round(LUG.els.find((e) => e.tipo === 'ponte').s / PS) : -1;
+  const canal = (x, z) => {
+    if (iPonte < 0) return 0;
+    const dx = x - PX[iPonte], dz = z - PZ[iPonte], ao = dx * FX[iPonte] + dz * FZ[iPonte], lat = -dx * FZ[iPonte] + dz * FX[iPonte];
+    if (Math.abs(ao) > 3 || lat < -32 || lat > 52) return 0;
+    return 1.7 * (1 - sstep(Math.abs(ao), 1.2, 3)) * (1 - sstep(Math.abs(lat - 10), 34, 42));
+  };
   // altura final do chão: a estrada (abaulada, com valeta dos lados) emenda no relevo em ~20 m
   const MEIA = 4.2;
   const altura = (x, z) => {
     const c = chao(x, z) - 2.4 * agua(x, z), { d, i } = perto(x, z);
-    if (i < 0) return c;
+    if (i < 0) return c - canal(x, z);
     const leito = RA[i] + 0.1 * (1 - Math.min(1, (d / MEIA) ** 2)) - 0.35 * Math.exp(-(((d - 5.6) / 0.8) ** 2));
-    return leito + (c - leito) * sstep(d, MEIA + 0.6, 22);
+    return leito + (c - leito) * sstep(d, MEIA + 0.6, 22) - canal(x, z);
   };
   // o chão debaixo da estrada fica 30 cm mais baixo (a faixa da estrada passa por cima sem o capim furar)
   const alturaMalha = (x, z) => { const { d } = perto(x, z); return altura(x, z) - 0.3 * (1 - sstep(d, 4.5, 5.4)); };
@@ -286,6 +296,12 @@ async function iniciar() {
     }
   }
 
+  // ─── fazenda: peças paradas e bichos do jogo (rustica-nova/fazenda.js) ───
+  const elAviso = document.getElementById('aviso'); let tAviso = 0;
+  const aviso = (txt) => { elAviso.textContent = txt; elAviso.classList.add('vis'); clearTimeout(tAviso); tAviso = setTimeout(() => elAviso.classList.remove('vis'), 1800); };
+  const FAZ = montarFazenda({ scene, emS, altura, perto, TOTAL, cob, lugares: LUG, nivel: nomeNivel, texTerra: tEst.cor, aviso });
+  const livre = (x, z, folga = 0) => !FAZ.semArvore.some(([a, b, r]) => Math.hypot(x - a, z - b) < r + folga);
+
   // ─── cerca de arame dos dois lados onde tem pasto ou roça (postes de eucalipto a cada 3 m, 3 fios) ───
   {
     const tM = TX.casca(256);
@@ -302,7 +318,7 @@ async function iniciar() {
       for (let s = 20; s < TOTAL - 20; s += 3) {
         const p = emS(s), x = p.x - p.fz * OFF * lado, z = p.z + p.fx * OFF * lado;
         const c = cob(p.x - p.fz * (OFF + 6) * lado, p.z + p.fx * (OFF + 6) * lado), pp = perto(x, z);
-        const ok = (c === 30 || c === 40) && pp.d > OFF - 0.6 && agua(x, z) < 0.2;
+        const ok = (c === 30 || c === 40) && pp.d > OFF - 0.6 && agua(x, z) < 0.2 && !LUG.aberto(s, lado) && livre(x, z);
         if (!ok) { ant = null; continue; }
         const y = altura(x, z);
         postes.push(new THREE.CylinderGeometry(0.06, 0.075, 1.5, 5, 1, true).translate(x, y + 0.65, z)); // 10 triângulos por poste
@@ -477,7 +493,7 @@ async function iniciar() {
           const bloco = TX.sorteador(Math.floor(x / 60) * 31 + Math.floor(z / 60) * 977)(); // talhões de 60 m
           const tipo = c === 10 && bloco < 0.3 ? 2 : r() < 0.55 ? 0 : 1;
           // tronco longe da estrada e a copa sem passar por cima dela (eucalipto tem copa estreita)
-          if (pp.d >= (tipo === 2 ? 9.5 : 11.5) && agua(x, z) < 0.15) {
+          if (pp.d >= (tipo === 2 ? 9.5 : 11.5) && agua(x, z) < 0.15 && livre(x, z, tipo === 2 ? 1.5 : 3)) {
             const esc = c === 20 ? 0.45 + r() * 0.2 : tipo === 2 ? 0.85 + r() * 0.3 : 0.8 + r() * 0.45;
             cc.setHSL(tipo === 2 ? 0.36 + r() * 0.04 : 0.22 + r() * 0.07, 0.25 + r() * 0.2, 0.42 + r() * 0.14).multiplyScalar(1.8);
             poe(arvs[tipo], x, altura(x, z) - 0.15, z, esc, r() * 7, cc.r, cc.g, cc.b);
@@ -504,7 +520,7 @@ async function iniciar() {
         if (cob(xc, zc) !== 40 || sr > sg * 0.95) continue;
         for (let off = 9.5; off < 26; off += 1.5) {
           const x = PX[i] - FZ[i] * off * lado + (r() - 0.5) * 0.3, z = PZ[i] + FX[i] * off * lado + (r() - 0.5) * 0.3;
-          if (perto(x, z).d < 9 || cob(x, z) !== 40) continue;
+          if (perto(x, z).d < 9 || cob(x, z) !== 40 || !livre(x, z)) continue;
           cc.setHSL(0.24 + r() * 0.04, 0.45, 0.5 + r() * 0.12);
           poe(cana, x, altura(x, z) - 0.1, z, 0.9 + r() * 0.25, r() * 7, cc.r, cc.g, cc.b, 0.85 + r() * 0.35);
         }
@@ -611,14 +627,15 @@ async function iniciar() {
   const MODOS = ['jogo', 'cinema', 'drone'], NOMES = { jogo: 'jogo', cinema: 'cinema', drone: 'drone' };
   let modoCam = 'jogo';
   const VEL = Number(qs.get('v')) || 6; // m/s
-  let sCorr = Number(qs.get('s')) || 30, camAng = null;
+  let congelado = false, sCorr = Number(qs.get('s')) || 30, camAng = null, dCorr = 0, puloCorr = 0, alvoCorr = { d: 0, pulo: 0 };
   const relogio = new THREE.Clock();
   const fps = { n: 0, t: 0, valor: 0, hist: [] };
   const elFps = document.getElementById('fps'), elKm = document.getElementById('km');
 
   function posicionar(dt) {
     const p = emS(sCorr);
-    corredor.holder.position.set(p.x, p.y, p.z);
+    dCorr += Math.max(-2.2 * dt, Math.min(2.2 * dt, alvoCorr.d - dCorr)); puloCorr = alvoCorr.pulo;
+    corredor.holder.position.set(p.x - p.fz * dCorr, p.y + puloCorr, p.z + p.fx * dCorr);
     corredor.holder.rotation.y = Math.atan2(p.fx, p.fz) + Math.PI;
     const ang = Math.atan2(p.fx, p.fz);
     if (camAng === null) camAng = ang;
@@ -648,13 +665,18 @@ async function iniciar() {
     return c;
   }
 
-  function quadro() {
-    const dt = Math.min(relogio.getDelta(), 0.05);
+  function simular(dt) {
     tempo.value += dt;
-    texOnda.offset.set(tempo.value * 0.004, tempo.value * 0.0025);
     sCorr += dt * VEL; if (sCorr > TOTAL - 5) sCorr = 30;
     corredor.mixer?.update(dt * 1.15);
-    const c = posicionar(dt);
+    alvoCorr = FAZ.passo(dt, { s: sCorr, d: dCorr, v: VEL }, tempo.value);
+    return posicionar(dt);
+  }
+  function quadro() {
+    const dt = congelado ? 0 : Math.min(relogio.getDelta(), 0.05);
+    texOnda.offset.set(tempo.value * 0.004, tempo.value * 0.0025);
+    const c = simular(dt);
+    FAZ.ajustarTela(renderer.domElement.height, camera.fov);
     atualizarPedacos(c.x, c.z); uChao.uCentro.value.set(c.x, c.z);
     renderer.info.reset();
     if (composer) composer.render(dt); else renderer.render(scene, camera);
@@ -670,7 +692,7 @@ async function iniciar() {
   });
   const btnCam = document.getElementById('btnCamera');
   btnCam.onclick = () => { modoCam = MODOS[(MODOS.indexOf(modoCam) + 1) % MODOS.length]; btnCam.textContent = 'Câmera: ' + NOMES[modoCam]; };
-  const pular = (s) => { sCorr = s; camAng = null; const c = posicionar(1); atualizarPedacos(c.x, c.z, true); uChao.uCentro.value.set(c.x, c.z); };
+  const pular = (s) => { sCorr = s; camAng = null; dCorr = 0; FAZ.poeira.limpar(); elAviso.classList.remove('vis'); const c = posicionar(1); atualizarPedacos(c.x, c.z, true); uChao.uCentro.value.set(c.x, c.z); };
   document.getElementById('btnPular').onclick = () => pular(sCorr + 500 > TOTAL - 5 ? 30 : sCorr + 500);
 
   // monta o chão em volta da largada antes de mostrar
@@ -687,9 +709,13 @@ async function iniciar() {
   // para os testes automáticos
   window.__teste = {
     nivel: nomeNivel, fps, renderer, camera, scene, TOTAL, emS, altura, pedacos, mascara, acudes,
+    fazenda: LUG.els.map((e) => [e.tipo, Math.round(e.s), e.lado]), sPlaca: LUG.sPlaca, FAZ,
     info: () => ({ desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles, pedacos: pedacos.size, arvPerto: baldesArv.map((b) => b.pertoT.im.count), arvLonge: baldesArv.map((b) => b.longeT.im.count), grama: baldeGrama.im.count, cana: baldeCana.im.count }),
     ir: (s, cam = 'jogo') => { modoCam = cam; btnCam.textContent = 'Câmera: ' + NOMES[cam]; pular(s); },
-    pausar: () => { relogio.stop(); }
+    pausar: () => { relogio.stop(); },
+    congelar: (v = true) => { congelado = v; },
+    // testes: anda a simulação `seg` segundos de uma vez (passos de 1/30 s), sem esperar o desenho
+    avancar: (seg) => { let c; for (let k = 0; k < Math.round(seg * 30); k++) c = simular(1 / 30); atualizarPedacos(c.x, c.z, true); uChao.uCentro.value.set(c.x, c.z); }
   };
 }
 
