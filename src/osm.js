@@ -49,6 +49,7 @@ export function prepararOSM(dados, paraLocal) {
     areas, predios, ruas, pontos,
     rios: linhas(dados.rio),
     caminhos: linhas(dados.caminho),
+    pistas: linhas(dados.pista), // pista principal do parque (asfalto): os pedaços fora do percurso viram caminho igual ao da prova
     locais: (dados.local || []).map((l) => { const q = paraLocal(l.la, l.lo); return { tipo: l.c, x: q.x, z: q.z }; }),
     semaforos: (dados.semaforo || []).map(([la, lo]) => { const q = paraLocal(la, lo); return [q.x, q.z]; }),
     arvores: (dados.arvore || []).map(([la, lo]) => { const q = paraLocal(la, lo); return [q.x, q.z]; }),

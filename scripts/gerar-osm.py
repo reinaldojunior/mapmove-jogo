@@ -112,6 +112,11 @@ out['ponte'] = [dict({'t': t['highway'], 'p': R5(geom(refs))}, **({'n': t['name'
                 and any(dist(a, o) < 60 for a, o in geom(refs))]
 out['caminho'] = [{'p': R6(geom(refs))} for wid, (refs, t) in ways.items()
                   if t.get('highway') in ('footway', 'path', 'cycleway', 'pedestrian') and len(geom(refs)) > 1 and perto(geom(refs), 200)]
+# pista principal de parque (asfalto, ou ciclovia e caminhada oficiais): o jogo desenha os pedaços fora do percurso iguais
+# ao caminho da prova (no Parque do Mirim, a volta da represa continua reto no km 4 enquanto a prova contorna o laguinho)
+out['pista'] = [{'p': R6(geom(refs))} for wid, (refs, t) in ways.items()
+                if t.get('highway') in ('footway', 'path', 'cycleway', 'pedestrian') and len(geom(refs)) > 1 and perto(geom(refs), 200)
+                and (t.get('surface') == 'asphalt' or t.get('highway') == 'cycleway' or (t.get('bicycle') == 'designated' and t.get('foot') == 'designated'))]
 
 def tipo(t):
     if t.get('historic'): return 'monumento'
