@@ -11,6 +11,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from './texturas.js';
+import MIRIM from './mirim.json'; // caminho real do 5K e o entorno do mapa (origem = mirante; x leste, z sul)
 
 // ─── qualidade ───
 const NIVEIS = {
@@ -23,29 +24,37 @@ const nomeNivel = NIVEIS[qs.get('q')] ? qs.get('q') : 'medio';
 const Q = NIVEIS[nomeNivel];
 const automatico = !qs.get('q');
 
-// ─── traçado: 100 m de corrida (s de 0 a 100) e mais rua antes e depois, para o horizonte ───
-const LARG = 8, MEIA = LARG / 2, GUIA = 0.15, CALC = 2.3; // rua de 8 m, guia de 15 cm, calçada de 2,3 m
-const centro = (s) => new THREE.Vector3(6 * Math.sin(s / 40) + 2.5 * Math.sin(s / 17 + 1), 0, -s);
+// ─── traçado: o caminho real do 5K do Parque do Mirim em volta do mirante. O corredor faz os 100 m que chegam e
+// passam pela torre (a represa fica à esquerda e a barragem logo à frente); o resto do caminho só aparece ao fundo
+const LARG = 8, MEIA = LARG / 2, GUIA = 0.12, BEIRA = 1.2; // caminho de 8 m (como no jogo), meio-fio verde
+const curva = new THREE.CatmullRomCurve3(MIRIM.caminho.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+const TOTAL = curva.getLength();
 function emS(s) {
-  const p = centro(s), q = centro(s + 0.5), f = q.clone().sub(p).normalize();
+  const u = THREE.MathUtils.clamp(s / TOTAL, 0, 1), p = curva.getPointAt(u), f = curva.getTangentAt(u).setY(0).normalize();
   return { p, f, d: new THREE.Vector3(-f.z, 0, f.x) }; // d = direita
 }
-const S0 = -160, S1 = 420;
-const amostras = []; for (let s = S0; s <= S1; s += 2) amostras.push(centro(s));
-// distância até o eixo da rua (para plantar sem cair na rua)
+const S0 = 0, S1 = TOTAL;
+const amostras = []; for (let s = S0; s <= S1; s += 2) amostras.push(emS(s).p);
 function distRua(x, z) {
   let m = Infinity;
   for (const a of amostras) { const dx = a.x - x, dz = a.z - z, d = dx * dx + dz * dz; if (d < m) m = d; }
   return Math.sqrt(m);
 }
+// ponto do caminho mais perto do mirante e os 100 m da volta: 75 m chegando e 25 m depois
+let sMir = 0; { let m = Infinity; for (let s = 0; s < TOTAL; s += 1) { const { p } = emS(s), d = p.x * p.x + p.z * p.z; if (d < m) { m = d; sMir = s; } } }
+const VOLTA0 = sMir - 75, VOLTA1 = sMir + 25;
+// represa e lagos do mapa
+const noPoligono = (x, z, pts) => { let d = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) d = !d; } return d; };
+const naAgua = (x, z) => MIRIM.agua.some((a) => noPoligono(x, z, a));
 
 // relevo: plano perto da rua, morros suaves longe
 function ruido(x, z) {
   return Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.017) + 0.6 * Math.sin(x * 0.047 + z * 0.031) + 0.3 * Math.cos(x * 0.09 - z * 0.071);
 }
+// o parque é plano (como no jogo); morros só bem longe, depois da represa
 const alturaChao = (x, z, d = distRua(x, z)) => {
-  const k = THREE.MathUtils.smoothstep(d, 14, 120);
-  return k * (6 + 5 * ruido(x, z)) + (1 - k) * 0.0;
+  const k = THREE.MathUtils.smoothstep(d, 140, 420);
+  return k * (10 + 8 * ruido(x, z));
 };
 
 // ─── renderizador, cena, céu e luz ───
@@ -64,8 +73,8 @@ const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.2, 15
 const NEVOA = new THREE.Color(0xbfd0de);
 scene.fog = new THREE.Fog(NEVOA, 60, 520);
 
-// sol de fim de tarde, de lado, para as sombras das copas atravessarem a rua
-const sol = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 30), THREE.MathUtils.degToRad(-120));
+// sol da manhã (hora da prova), a leste-sudeste: atrás de quem corre para oeste, ilumina a torre de frente
+const sol = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(90 - 32), THREE.MathUtils.degToRad(115));
 const ceu = new Sky(); ceu.scale.setScalar(4000);
 Object.assign(ceu.material.uniforms, {});
 ceu.material.uniforms.turbidity.value = 3.2;
@@ -104,10 +113,10 @@ scene.add(luzSol, luzSol.target);
 scene.add(new THREE.HemisphereLight(0xbfd4ef, 0x46512a, 0.35));
 
 // ─── materiais ───
-const tA = TX.asfalto(nomeNivel === 'baixo' ? 512 : 1024), tC = TX.calcada(), tG = TX.gramado(), tB = TX.casca();
+const tA = TX.asfalto(nomeNivel === 'baixo' ? 512 : 1024, true), tC = TX.calcada(), tG = TX.gramado(), tB = TX.casca();
 const matAsfalto = new THREE.MeshStandardMaterial({ color: 0xffffff, envMapIntensity: 0.9, map: tA.cor, normalMap: tA.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.86, metalness: 0 });
 const matCalcada = new THREE.MeshStandardMaterial({ map: tC.cor, normalMap: tC.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9 });
-const matGuia = new THREE.MeshStandardMaterial({ color: 0xcfcbc2, roughness: 0.85 });
+const matGuia = new THREE.MeshStandardMaterial({ color: 0x2f9e57, roughness: 0.8 }); // meio-fio verde do parque
 const matChao = new THREE.MeshStandardMaterial({ map: tG.cor, normalMap: tG.normal, normalScale: new THREE.Vector2(0.8, 0.8), roughness: 0.95, vertexColors: true });
 const matCasca = new THREE.MeshStandardMaterial({ map: tB.cor, normalMap: tB.normal, roughness: 0.95 });
 const tempo = { value: 0 };
@@ -161,21 +170,18 @@ rua.receiveShadow = true; scene.add(rua);
 for (const lado of [-1, 1]) {
   const o = (x) => x * lado, inv = lado < 0;
   const perf = (lista) => (inv ? lista.slice().reverse() : lista);
-  const guia = new THREE.Mesh(faixa(perf([[o(MEIA), 0.03, 0], [o(MEIA), GUIA + 0.03, 0.1], [o(MEIA + 0.16), GUIA + 0.03, 0.2]])), matGuia);
-  const calc = new THREE.Mesh(faixa(perf([[o(MEIA + 0.16), GUIA + 0.03, 0], [o(MEIA + 0.16 + CALC), GUIA + 0.03, 1]]), 1, 1 / CALC), matCalcada);
-  const borda = new THREE.Mesh(faixa(perf([[o(MEIA + 0.16 + CALC), GUIA + 0.03, 0], [o(MEIA + 0.2 + CALC), -0.05, 0.1]])), matGuia);
-  for (const m of [guia, calc, borda]) { m.receiveShadow = true; scene.add(m); }
+  const guia = new THREE.Mesh(faixa(perf([[o(MEIA - 0.02), 0.03, 0], [o(MEIA), GUIA + 0.03, 0.1], [o(MEIA + 0.22), GUIA + 0.03, 0.2], [o(MEIA + 0.25), 0.0, 0.3]])), matGuia);
+  guia.receiveShadow = true; scene.add(guia);
 }
 
 // ─── chão com morros ao longe ───
 {
-  const g = new THREE.PlaneGeometry(1400, 1400, 160, 160).rotateX(-Math.PI / 2);
-  g.translate(0, 0, -120);
+  const g = new THREE.PlaneGeometry(1600, 1600, 200, 200).rotateX(-Math.PI / 2);
   const P = g.attributes.position, uv = g.attributes.uv, cor = [];
   const c = new THREE.Color();
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i), z = P.getZ(i), d = distRua(x, z);
-    P.setY(i, alturaChao(x, z, d) - 0.4 * (1 - THREE.MathUtils.smoothstep(d, 7, 12))); // chão afunda sob a rua
+    P.setY(i, naAgua(x, z) && d > MEIA + 1.5 ? -1.2 : alturaChao(x, z, d) - 0.3 * (1 - THREE.MathUtils.smoothstep(d, 5, 9))); // afunda na água e sob o caminho
     uv.setXY(i, x / 3, z / 3);
     const v = 0.5 + 0.5 * Math.sin(x * 0.05 + Math.cos(z * 0.04) * 2);
     c.setRGB(0.82 + v * 0.22, 0.86 + v * 0.16, 0.74 + v * 0.1); cor.push(c.r, c.g, c.b);
@@ -183,6 +189,84 @@ for (const lado of [-1, 1]) {
   g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
   g.computeVertexNormals();
   const chao = new THREE.Mesh(g, matChao); chao.receiveShadow = true; scene.add(chao);
+}
+
+// ─── represa: a água reflete o céu e as ondinhas andam devagar ───
+const texAgua = TX.agua(256); texAgua.repeat.set(1 / 9, 1 / 9); texAgua.anisotropy = 8;
+const matAgua = new THREE.MeshStandardMaterial({ color: 0x2b5a62, roughness: 0.28, metalness: 0.1, normalMap: texAgua, normalScale: new THREE.Vector2(0.08, 0.08), envMapIntensity: 1.1 });
+for (const a of MIRIM.agua) {
+  const sh = new THREE.Shape(a.map(([x, z]) => new THREE.Vector2(x, -z)));
+  const g = new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2);
+  const uv = g.attributes.uv, P = g.attributes.position;
+  for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i), P.getZ(i));
+  const m = new THREE.Mesh(g, matAgua); m.position.y = -0.35; m.receiveShadow = true; scene.add(m);
+}
+
+// ─── mirante: torre de madeira de oito lados, cinco andares com guarda-corpo, escada por dentro e telhado de telha ───
+// (como no jogo, fica a 14 m do meio do caminho, do lado de lá da grama, para ninguém correr de cara nela)
+const posTorre = (() => {
+  const { p } = emS(sMir), v = new THREE.Vector3(-p.x, 0, -p.z).normalize();
+  return p.clone().addScaledVector(v, 14);
+})();
+{
+  const g = new THREE.Group(); g.position.copy(posTorre);
+  const tM = TX.casca(256);
+  const madeira = new THREE.MeshStandardMaterial({ color: 0xffc98a, map: tM.cor, normalMap: tM.normal, roughness: 0.8 });
+  const escura = new THREE.MeshStandardMaterial({ color: 0xa8743f, roughness: 0.85 });
+  const telha = new THREE.MeshStandardMaterial({ color: 0xb4532e, roughness: 0.7 });
+  const R0 = 3.2, ANDAR = 3.4, N = 5, H = N * ANDAR;
+  const partes = { madeira: [], escura: [], telha: [] };
+  const viga = (a, b, r = 0.09, lista = partes.madeira) => {
+    const d = b.clone().sub(a), c = new THREE.CylinderGeometry(r, r, d.length(), 6);
+    c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize()));
+    c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2); lista.push(c);
+  };
+  const canto = (k, y, r = R0) => { const a = (k / 8) * Math.PI * 2 + Math.PI / 8; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); };
+  for (let k = 0; k < 8; k++) viga(canto(k, 0), canto(k, H + 1.4), 0.17); // pilares
+  for (let i = 0; i <= N; i++) {
+    const y = i * ANDAR;
+    if (i > 0) {
+      partes.escura.push(new THREE.CylinderGeometry(R0 + 0.55, R0 + 0.55, 0.22, 8).rotateY(Math.PI / 8).translate(0, y, 0)); // piso
+      for (let k = 0; k < 8; k++) {
+        viga(canto(k, y + 1.05, R0 + 0.5), canto(k + 1, y + 1.05, R0 + 0.5), 0.06); // corrimão
+        viga(canto(k, y + 0.5, R0 + 0.5), canto(k + 1, y + 0.5, R0 + 0.5), 0.04);
+        for (let t = 1; t < 4; t++) { const a = canto(k, y, R0 + 0.5).lerp(canto(k + 1, y, R0 + 0.5), t / 4); viga(a, a.clone().setY(y + 1.05), 0.035); }
+      }
+    }
+    if (i < N) for (let k = 0; k < 8; k += 2) { viga(canto(k, y + 0.2), canto(k + 1, y + ANDAR - 0.2), 0.07); viga(canto(k + 1, y + 0.2), canto(k, y + ANDAR - 0.2), 0.07); } // mãos-francesas em X
+    if (i < N) { const a = canto(i * 2, y, 1.2), b = canto(i * 2 + 3, y + ANDAR, 1.2); viga(a, b, 0.25, partes.escura); } // lance de escada
+  }
+  partes.telha.push(new THREE.ConeGeometry(R0 + 1.6, 2.4, 8).rotateY(Math.PI / 8).translate(0, H + 2.6, 0));
+  partes.telha.push(new THREE.ConeGeometry(0.4, 1.2, 8).translate(0, H + 4.2, 0));
+  partes.escura.push(new THREE.CylinderGeometry(R0 + 0.9, R0 + 1.1, 0.4, 8).rotateY(Math.PI / 8).translate(0, 0.2, 0)); // base
+  for (const [k, m] of [['madeira', madeira], ['escura', escura], ['telha', telha]]) {
+    const malha = new THREE.Mesh(mergeGeometries(partes[k]), m); malha.castShadow = true; malha.receiveShadow = true; g.add(malha);
+  }
+  scene.add(g);
+}
+
+// ─── cerca de madeira entre o caminho e a represa (do lado da água) e a mureta da barragem ───
+{
+  const tM = TX.casca(256);
+  const matCerca = new THREE.MeshStandardMaterial({ color: 0xb98a5a, map: tM.cor, roughness: 0.85 });
+  const matMureta = new THREE.MeshStandardMaterial({ color: 0xc8c4ba, roughness: 0.9 });
+  const cerca = [], mureta = [];
+  for (let s = 6; s < TOTAL - 6; s += 2.5) {
+    for (const lado of [-1, 1]) {
+      const { p, d, f } = emS(s), off = MEIA + BEIRA + 0.3;
+      const q = p.clone().addScaledVector(d, off * lado), alem = p.clone().addScaledVector(d, (off + 6) * lado);
+      const ponte = naAgua(alem.x, alem.z) && naAgua(p.x - d.x * (off + 6) * lado, p.z - d.z * (off + 6) * lado); // água dos dois lados: barragem
+      if (ponte) { // mureta de concreto
+        const b = new THREE.BoxGeometry(0.35, 1.0, 2.55); b.rotateY(Math.atan2(f.x, f.z)).translate(q.x, 0.5, q.z); mureta.push(b);
+      } else if (naAgua(alem.x, alem.z)) { // cerca: poste e duas travessas
+        cerca.push(new THREE.BoxGeometry(0.14, 1.15, 0.14).translate(q.x, 0.57, q.z));
+        for (const y of [0.45, 0.95]) { const t = new THREE.BoxGeometry(0.07, 0.11, 2.5); t.rotateY(Math.atan2(f.x, f.z)).translate(q.x, y, q.z); cerca.push(t); }
+      }
+    }
+  }
+  for (const [lista, m] of [[cerca, matCerca], [mureta, matMureta]]) if (lista.length) {
+    const malha = new THREE.Mesh(mergeGeometries(lista), m); malha.castShadow = true; malha.receiveShadow = true; scene.add(malha);
+  }
 }
 
 // ─── árvores ───
@@ -250,9 +334,9 @@ function plantar(modelos, lista, { sombra = true } = {}) {
   const lista = [];
   let tent = 0;
   while (lista.length < Q.arvores && tent++ < 5000) {
-    const s = aleat(-60, 230), lado = sorteio() < 0.5 ? -1 : 1, off = aleat(9.5, 34);
+    const s = aleat(VOLTA0 - 60, VOLTA1 + 140), lado = sorteio() < 0.5 ? -1 : 1, off = aleat(9.5, 45);
     const { p, d } = emS(s), x = p.x + d.x * off * lado, z = p.z + d.z * off * lado;
-    if (distRua(x, z) < 9.5 || lista.some((a) => Math.hypot(a[0] - x, a[1] - z) < 6.5)) continue;
+    if (distRua(x, z) < 9.5 || naAgua(x, z) || Math.hypot(x - posTorre.x, z - posTorre.z) < 9 || lista.some((a) => Math.hypot(a[0] - x, a[1] - z) < 6.5)) continue;
     lista.push([x, z, aleat(0.85, 1.2), aleat(0, 7), Math.floor(sorteio() * 3)]);
   }
   plantar(VARIANTES, lista);
@@ -262,8 +346,8 @@ function plantar(modelos, lista, { sombra = true } = {}) {
   const lista = [];
   let tent = 0;
   while (lista.length < Q.mata && tent++ < 20000) {
-    const x = aleat(-380, 380), z = aleat(-560, 260), d = distRua(x, z);
-    if (d < 38 || d > 420) continue;
+    const x = aleat(-650, 650), z = aleat(-650, 650), d = distRua(x, z);
+    if (d < 45 || naAgua(x, z) || Math.hypot(x - posTorre.x, z - posTorre.z) < 25) continue;
     lista.push([x, z, aleat(0.9, 1.5), aleat(0, 7), Math.floor(sorteio() * 3)]);
   }
   plantar(LONGE, lista, { sombra: false });
@@ -291,9 +375,9 @@ function plantar(modelos, lista, { sombra = true } = {}) {
   const im = new THREE.InstancedMesh(geo, m, Q.grama), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
   let k = 0, tent = 0;
   while (k < Q.grama && tent++ < Q.grama * 6) {
-    const s = aleat(-30, 200), lado = sorteio() < 0.5 ? -1 : 1, off = MEIA + 0.16 + CALC + 0.25 + Math.pow(sorteio(), 1.6) * 30;
+    const s = aleat(VOLTA0 - 20, VOLTA1 + 80), lado = sorteio() < 0.5 ? -1 : 1, off = MEIA + 0.6 + Math.pow(sorteio(), 1.6) * 30;
     const { p, d } = emS(s), x = p.x + d.x * off * lado + aleat(-1, 1), z = p.z + d.z * off * lado + aleat(-1, 1);
-    if (distRua(x, z) < MEIA + CALC + 0.5) continue;
+    if (distRua(x, z) < MEIA + 0.6 || naAgua(x, z)) continue;
     const e = aleat(0.6, 1.4);
     m4.compose(new THREE.Vector3(x, alturaChao(x, z) - 0.03, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), aleat(0, 7)), new THREE.Vector3(e, e * aleat(0.7, 1.3), e));
     im.setMatrixAt(k, m4); c.setHSL(0.2 + sorteio() * 0.07, 0.35, 0.55 + sorteio() * 0.2); im.setColorAt(k, c.multiplyScalar(1.5)); k++;
@@ -308,9 +392,9 @@ function plantar(modelos, lista, { sombra = true } = {}) {
   const poste = mergeGeometries([new THREE.CylinderGeometry(0.06, 0.09, 4.2, 10).translate(0, 2.1, 0), new THREE.CylinderGeometry(0.16, 0.2, 0.35, 10).translate(0, 0.17, 0), new THREE.CylinderGeometry(0.2, 0.07, 0.18, 10).translate(0, 4.75, 0)]);
   const globo = new THREE.SphereGeometry(0.2, 14, 10).translate(0, 4.5, 0);
   const lista = [];
-  for (let s = -50; s < 260; s += 25) for (const lado of [-1, 1]) { const { p, d } = emS(s + (lado > 0 ? 12 : 0)); lista.push(p.clone().addScaledVector(d, (MEIA + 0.16 + CALC - 0.4) * lado)); }
+  for (let s = VOLTA0 - 80; s < VOLTA1 + 150; s += 30) { const { p, d } = emS(s), q = p.clone().addScaledVector(d, MEIA + BEIRA + 0.6); if (!naAgua(q.x, q.z) && Math.hypot(q.x - posTorre.x, q.z - posTorre.z) > 6) lista.push(q); }
   const a = new THREE.InstancedMesh(poste, matPoste, lista.length), b = new THREE.InstancedMesh(globo, matLuz, lista.length), m4 = new THREE.Matrix4();
-  lista.forEach((p, i) => { m4.makeTranslation(p.x, GUIA, p.z); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); });
+  lista.forEach((p, i) => { m4.makeTranslation(p.x, 0, p.z); a.setMatrixAt(i, m4); b.setMatrixAt(i, m4); });
   a.castShadow = true; scene.add(a, b);
 }
 
@@ -365,7 +449,7 @@ addEventListener('resize', tamanho); tamanho();
 // ─── corrida em volta: 100 m e recomeça; câmera do jogo ou de lado ───
 let modoCam = 'jogo';
 const VEL = 5.2; // m/s
-let sCorr = 0, camAng = null;
+let sCorr = VOLTA0, camAng = null;
 const relogio = new THREE.Clock();
 const fps = { n: 0, t: 0, valor: 0, hist: [] };
 const elFps = document.getElementById('fps');
@@ -373,22 +457,28 @@ const elFps = document.getElementById('fps');
 function quadro() {
   const dt = Math.min(relogio.getDelta(), 0.05);
   tempo.value += dt;
-  sCorr += dt * VEL; if (sCorr > 100) sCorr = 0;
-  const { p, f } = emS(sCorr);
-  corredor.holder.position.set(p.x, 0.03, p.z);
+  texAgua.offset.set(tempo.value * 0.004, tempo.value * 0.0025);
+  sCorr += dt * VEL; if (sCorr > VOLTA1 || sCorr < VOLTA0) sCorr = VOLTA0;
+  const { p, f, d } = emS(sCorr);
+  const LADO = -1.9; // na metade de quem corre, à esquerda da faixa vermelha
+  corredor.holder.position.set(p.x + d.x * LADO, 0.03, p.z + d.z * LADO);
   corredor.holder.rotation.y = Math.atan2(f.x, f.z) + Math.PI;
   corredor.mixer?.update(dt * 1.1);
   const ang = Math.atan2(f.x, f.z);
   if (camAng === null) camAng = ang;
   camAng += Math.atan2(Math.sin(ang - camAng), Math.cos(ang - camAng)) * Math.min(1, dt * 4);
   const fx = Math.sin(camAng), fz = Math.cos(camAng);
+  const c = corredor.holder.position; // a câmera segue o corredor, como no jogo
+  const fov = modoCam === 'jogo' ? 60 : 72;
+  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
   if (modoCam === 'jogo') {
-    camera.position.set(p.x - fx * 7.6, 4.3, p.z - fz * 7.6);
-    camera.lookAt(p.x + fx * 9, 1.4, p.z + fz * 9);
+    camera.position.set(c.x - fx * 7.6, 4.3, c.z - fz * 7.6);
+    camera.lookAt(c.x + fx * 9, 1.4, c.z + fz * 9);
   } else {
     const dx = -fz, dz = fx; // direita
-    camera.position.set(p.x + fx * 7 + dx * 3.2, 1.3, p.z + fz * 7 + dz * 3.2);
-    camera.lookAt(p.x - fx * 2, 1.2, p.z - fz * 2);
+    // atrás e à esquerda (do lado da represa), um pouco mais alto: o corredor indo na direção da torre do mirante
+    camera.position.set(c.x - fx * 8 - dx * 5, 2.6, c.z - fz * 8 - dz * 5);
+    camera.lookAt(c.x + (posTorre.x - c.x) * 0.45, 3.5, c.z + (posTorre.z - c.z) * 0.45);
   }
   // sombra acompanha o corredor (encaixada nos pixels do mapa para não tremer)
   const alvo = new THREE.Vector3(p.x + fx * 14, 0, p.z + fz * 14), passo = 76 / Q.sombra;
@@ -407,7 +497,7 @@ document.querySelectorAll('[data-q]').forEach((b) => {
   b.onclick = () => { location.search = '?q=' + b.dataset.q; };
 });
 const btnCam = document.getElementById('btnCamera');
-btnCam.onclick = () => { modoCam = modoCam === 'jogo' ? 'lado' : 'jogo'; btnCam.textContent = 'Câmera: ' + (modoCam === 'jogo' ? 'jogo' : 'de lado'); };
+btnCam.onclick = () => { modoCam = modoCam === 'jogo' ? 'lado' : 'jogo'; btnCam.textContent = 'Câmera: ' + (modoCam === 'jogo' ? 'jogo' : 'cinema'); };
 
 // começa depois do corredor carregar (no máximo 6 s); no automático, ajusta o nível pelos primeiros 4 s
 Promise.race([carregouCorredor, new Promise((r) => setTimeout(r, 6000))]).then(() => {
@@ -421,7 +511,7 @@ Promise.race([carregouCorredor, new Promise((r) => setTimeout(r, 6000))]).then((
 
 // para os testes automáticos
 window.__teste = {
-  nivel: nomeNivel, fps, renderer, camera, luzSol, scene,
+  nivel: nomeNivel, fps, renderer, camera, luzSol, scene, posTorre, sMir, TOTAL, emS,
   info: () => ({ desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles }),
-  ir: (s, cam = 'jogo') => { sCorr = s; modoCam = cam; camAng = null; }
+  ir: (s, cam = 'jogo') => { sCorr = VOLTA0 + s; modoCam = cam; camAng = null; }
 };

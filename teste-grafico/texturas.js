@@ -67,23 +67,26 @@ function textura(c, { cor = true, repetir = true } = {}) {
 }
 
 // asfalto: a textura cobre a largura da rua (u) e 8 m ao longo dela (v); faixas brancas nas bordas e tracejada no meio
-export function asfalto(tam = 1024) {
+// parque = caminho do Parque do Mirim: metade para quem corre (mais clara, à esquerda) e ciclovia à direita, com a
+// faixa vermelha e branca no meio e o tracejado amarelo no meio da ciclovia (como no jogo)
+export function asfalto(tam = 1024, parque = false) {
   const r = sorteador(7), [c, g] = tela(tam), W = tam, H = tam;
-  g.fillStyle = '#58595a'; g.fillRect(0, 0, W, H);
+  g.fillStyle = parque ? '#5d5856' : '#58595a'; g.fillRect(0, 0, W, H);
+  if (parque) { g.fillStyle = 'rgba(160,156,150,0.28)'; g.fillRect(0, 0, W * 0.5, H); }
   manchas(g, W, H, r, 70, ['rgba(20,22,24,0.16)', 'rgba(110,108,104,0.10)', 'rgba(60,58,54,0.14)', 'rgba(15,16,18,0.12)']);
   // trilhas dos pneus (mais escuras e lisas) nas duas mãos
-  for (const u of [0.17, 0.36, 0.64, 0.83]) {
+  for (const u of parque ? [] : [0.17, 0.36, 0.64, 0.83]) {
     const x = u * W, gr = g.createLinearGradient(x - W * 0.06, 0, x + W * 0.06, 0);
     gr.addColorStop(0, 'rgba(25,26,28,0)'); gr.addColorStop(0.5, 'rgba(25,26,28,0.16)'); gr.addColorStop(1, 'rgba(25,26,28,0)');
     g.fillStyle = gr; g.fillRect(x - W * 0.06, 0, W * 0.12, H);
   }
   // remendos de asfalto novo
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < (parque ? 0 : 3); i++) {
     const w = W * (0.08 + r() * 0.14), h = H * (0.05 + r() * 0.12), x = r() * (W - w), y = r() * H;
     emenda(W, H, x, y, (px, py) => { g.fillStyle = 'rgba(30,31,33,0.28)'; g.fillRect(px, py, w, h); g.strokeStyle = 'rgba(15,15,15,0.22)'; g.lineWidth = 2; g.strokeRect(px, py, w, h); }, false);
   }
   // manchas de óleo no meio de cada mão
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < (parque ? 0 : 5); i++) {
     const x = W * (r() < 0.5 ? 0.25 : 0.75) + (r() - 0.5) * W * 0.12, y = r() * H, rx = 20 + r() * 40, ry = 30 + r() * 70;
     emenda(W, H, x, y, (px, py) => { g.fillStyle = 'rgba(12,12,14,0.18)'; g.beginPath(); g.ellipse(px, py, rx, ry, r(), 0, 7); g.fill(); }, false);
   }
@@ -101,9 +104,15 @@ export function asfalto(tam = 1024) {
     g.stroke();
   }
   // faixas: bordas contínuas e o tracejado do meio (3 m pintados, 5 m vazios), com a tinta gasta
-  g.fillStyle = 'rgba(236,236,228,0.92)';
-  for (const u of [0.04, 0.96]) g.fillRect(u * W - W * 0.008, 0, W * 0.016, H);
-  g.fillRect(W * 0.5 - W * 0.007, H * 0.1, W * 0.014, H * 0.375);
+  if (parque) {
+    g.fillStyle = 'rgba(236,236,228,0.92)'; g.fillRect(W * 0.47, 0, W * 0.03, H);
+    g.fillStyle = 'rgba(196,64,54,0.92)'; g.fillRect(W * 0.5, 0, W * 0.03, H);
+    g.fillStyle = 'rgba(240,194,42,0.92)'; for (const y0 of [0.05, 0.55]) g.fillRect(W * 0.76 - W * 0.008, H * y0, W * 0.016, H * 0.22);
+  } else {
+    g.fillStyle = 'rgba(236,236,228,0.92)';
+    for (const u of [0.04, 0.96]) g.fillRect(u * W - W * 0.008, 0, W * 0.016, H);
+    g.fillRect(W * 0.5 - W * 0.007, H * 0.1, W * 0.014, H * 0.375);
+  }
   for (let i = 0; i < W * H * 0.004; i++) { g.fillStyle = `rgba(70,72,74,${0.3 + r() * 0.5})`; g.fillRect(r() * W, r() * H, 2, 2); }
   const cor = textura(c), normal = textura(normalDe(c, 2.2), { cor: false });
   cor.wrapS = normal.wrapS = THREE.ClampToEdgeWrapping;
@@ -182,4 +191,19 @@ export function tufo(tam = 256) {
     g.quadraticCurveTo(x0 + curva * 0.3 + larg * 0.5, W - h * 0.5, x0 + larg, W); g.fill();
   }
   });
+}
+
+// ondinhas da represa (mapa de relevo que emenda dos quatro lados; anda devagar na cena)
+export function agua(tam = 256) {
+  const r = sorteador(31), W = tam, ondas = [];
+  for (let i = 0; i < 14; i++) ondas.push([1 + Math.floor(r() * 6), Math.floor(r() * 7) - 3, r() * 7, 0.4 + r() * 0.6]);
+  const [c, g] = tela(W), img = g.createImageData(W, W);
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    let dx = 0, dy = 0;
+    for (const [a, b, f, amp] of ondas) { const k = (2 * Math.PI) / W, ph = k * (a * x + b * y) + f, d = Math.cos(ph) * amp / (a + Math.abs(b)); dx += d * a; dy += d * b; }
+    const n = new THREE.Vector3(-dx * 0.35, -dy * 0.35, 1).normalize(), i = (y * W + x) * 4;
+    img.data[i] = (n.x * 0.5 + 0.5) * 255; img.data[i + 1] = (n.y * 0.5 + 0.5) * 255; img.data[i + 2] = (n.z * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  return textura(c, { cor: false });
 }
