@@ -290,6 +290,39 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     }
   }
 
+  // ─── estrada de terra da prévia (no lugar da faixa do jogo): 10 m de largura, trilhas de pneu, pedrinhas e beiradas
+  // que somem no capim. O miolo (±4,3 m) fica plano na altura do percurso (o corredor pisa ali; poças, ponte e asfalto
+  // da rodovia ficam por cima); as beiradas descem até o chão ───
+  {
+    const tEst = TF.estrada(Q.tamEstr);
+    const matEstrada = new THREE.MeshStandardMaterial({ map: tEst.cor, normalMap: tEst.normal, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.97, metalness: 0, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+    descartaveis.push(tEst.cor, tEst.normal, matEstrada);
+    const PERF = [[-5, 0], [-4.3, 1], [-3, 1], [-1.5, 1], [0, 1], [1.5, 1], [3, 1], [4.3, 1], [5, 0]], K = PERF.length, TRECHO = 150;
+    const total = pista.total, ini = -40, fim = total + 40;
+    for (let s0 = ini; s0 < fim; s0 += TRECHO) {
+      const pos = [], uv = [], cor = [], idx = []; let n = 0;
+      for (let s = s0; s <= Math.min(fim, s0 + TRECHO) + 0.01; s += 1, n++) {
+        const sc = Math.max(0, Math.min(total, s)), p = pista.em(sc), f = [Math.sin(p.ang), -Math.cos(p.ang)];
+        // altura do leito novo (pista.y só recebe alturasPista depois que o mundo fica pronto)
+        { const i = Math.max(0, Math.min(N - 1, pista.indice(sc))), j = Math.min(N - 1, i + 1), ds = pista.s[j] - pista.s[i] || 1;
+          p.y = alturasPista[i] + (alturasPista[j] - alturasPista[i]) * Math.max(0, Math.min(1, (sc - pista.s[i]) / ds)); }
+        // fora das pontas do percurso segue reto (como a faixa do jogo)
+        const ex = s < 0 ? s : s > total ? s - total : 0, cx = p.x + f[0] * ex, cz = p.z + f[1] * ex;
+        for (const [off, a] of PERF) {
+          const x = cx + Math.cos(p.ang) * off, z = cz + Math.sin(p.ang) * off;
+          pos.push(x, Math.abs(off) <= 4.3 ? p.y : Math.min(p.y, altura(x, z) + 0.03), z); uv.push((off + 5) / 10, s / 10); cor.push(1, 1, 1, a);
+        }
+      }
+      for (let i = 0; i < n - 1; i++) for (let j = 0; j < K - 1; j++) { const a = i * K + j, b = a + 1, c = a + K, e = c + 1; idx.push(a, b, c, b, e, c); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 4)); g.setIndex(idx); g.computeVertexNormals();
+      // a ordem dos vértices define o lado de cima: a normal tem que apontar para o céu
+      if (g.attributes.normal.getY(0) < 0) { const I = g.index.array; for (let k = 0; k < I.length; k += 3) { const t = I[k + 1]; I[k + 1] = I[k + 2]; I[k + 2] = t; } g.computeVertexNormals(); }
+      const m = new THREE.Mesh(g, matEstrada); m.receiveShadow = true; m.renderOrder = 1; grupo.add(m);
+    }
+  }
+
   // ─── árvores: mata nativa (dois formatos) e eucalipto ───
   const tempo = { value: 0 };
   // as faixas de troca (começa a sumir, some de vez, em m do corredor) são uniforms: a qualidade muda sem recompilar

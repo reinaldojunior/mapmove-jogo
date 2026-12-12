@@ -124,16 +124,18 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 700);
 let mundo = null; // relevo real da prova (montarMundo)
 
 // luz de ambiente gerada na hora (sem arquivo): dá brilho e reflexo aos materiais
+const LUZ = { env: null, envMundo: null };
 {
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = LUZ.env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.3;
   pmrem.dispose();
 }
-scene.add(new THREE.HemisphereLight(0xcfe8ff, 0x55703f, 0.95));
+const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x55703f, 0.95);
+scene.add(hemi);
 // sol de manhã, com sombra só perto do corredor (a caixa da sombra acompanha ele)
 const sol = new THREE.DirectionalLight(0xfff1d6, 3.1);
-const SOL_OFFSET = new THREE.Vector3(-14, 26, 9);
+const SOL_OFFSET = new THREE.Vector3(-14, 26, 9), SOL_PADRAO = SOL_OFFSET.clone();
 sol.castShadow = true;
 sol.shadow.mapSize.set(1024, 1024);
 Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 80 });
@@ -1358,8 +1360,8 @@ function construirVisual() {
   const desenharFita = (amo, acimaRua = 0) => {
     const amoRua = acimaRua ? amo.map((q) => ({ ...q, y: q.y + acimaRua })) : amo;
     for (const [d0, d1, tipo, opts] of faixasComuns(false)) {
-      if (tipo === 'rua') { ruaComBorda(amoRua, visual, opts); continue; }
-      if (mundo) continue; // relevo real: a beira e o pasto são o chão do mundo
+      if (mundo) continue; // relevo real: estrada, beira e pasto são do mundo (src/mundoReal.js)
+      if (tipo === 'rua') { ruaComBorda(amoRua, visual, opts); continue; } // relevo real: a beira e o pasto são o chão do mundo
       const f = fita(amo, d0, d1, MATS[tipo], opts);
       if (tipo === 'grama') { f.renderOrder = -1; visual.userData.grama.push(f); }
       visual.add(f);
@@ -1374,7 +1376,7 @@ function construirVisual() {
     // batem, cruzamento torto do mapa); a ponte (4d) usa o desenho novo, com a estrutura de src/viaduto.js
     for (const [a, b] of prova.ruasOSM.zonasFita) fitaNaZona(a, b); // (*)
     visual.add(malhasRuasOSM(prova.ruasOSM));
-  } else { desenharFita(amostras); if (Number.isFinite(pista.total)) remendosDaRua(amostras, visual); } // (pista reta: sem fim)
+  } else { desenharFita(amostras); if (Number.isFinite(pista.total) && !mundo) remendosDaRua(amostras, visual); } // (pista reta: sem fim)
   construirViadutos(amostras);
   let minY = 0, cx = 0, cz = 0;
   for (const a of amostras) { minY = Math.min(minY, a.y); cx += a.x; cz += a.z; }
@@ -5291,6 +5293,43 @@ function ajustarVista(clima) {
   const far = mundo ? 5000 : 700;
   if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
   if (mundo) { const chuva = !!clima?.chuva; scene.fog.near = chuva ? 90 : 220; scene.fog.far = chuva ? 700 : 2400; }
+  luzDoMundo(clima);
+}
+// relevo real: a mesma luz da prévia /rustica-nova/ (sol de janeiro às 7h20, baixo, a leste-sudeste; luz ambiente de
+// céu sem o disco do sol; pouca luz de hemisfério). Com a luz do jogo o capim perto ficava verde-claro e não
+// combinava com o verde do satélite atrás. Nas outras provas volta a luz de sempre
+function luzDoMundo(clima) {
+  const fechado = clima ? Math.max(0, (clima.nuvens - 0.5) / 0.5) : 0;
+  if (mundo) {
+    if (!LUZ.envMundo) {
+      const pm = new THREE.PMREMGenerator(renderer), cena = new THREE.Scene(), dirSol = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(62), THREE.MathUtils.degToRad(112));
+      const esf = new THREE.SphereGeometry(500, 32, 16), cores = [], cc = new THREE.Color(), v = new THREE.Vector3();
+      const zen = new THREE.Color(0x5d8fd0), hor = new THREE.Color(0xd8e2ea), lado = new THREE.Color(0xf2dcc0);
+      for (let i = 0; i < esf.attributes.position.count; i++) {
+        v.fromBufferAttribute(esf.attributes.position, i).normalize();
+        cc.copy(hor).lerp(zen, Math.pow(Math.max(v.y, 0), 0.6)).lerp(lado, Math.max(0, v.dot(dirSol)) ** 4 * 0.6);
+        cores.push(cc.r, cc.g, cc.b);
+      }
+      esf.setAttribute('color', new THREE.Float32BufferAttribute(cores, 3));
+      const mb = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide }), mc = new THREE.MeshBasicMaterial({ color: 0x3a3a1e });
+      cena.add(new THREE.Mesh(esf, mb));
+      const chaoAmb = new THREE.Mesh(new THREE.CircleGeometry(300, 16).rotateX(-Math.PI / 2), mc); chaoAmb.position.y = -2; cena.add(chaoAmb);
+      LUZ.envMundo = pm.fromScene(cena, 0.04, 0.1, 1000).texture; LUZ.dirSol = dirSol;
+      pm.dispose(); esf.dispose(); chaoAmb.geometry.dispose(); mb.dispose(); mc.dispose();
+    }
+    scene.environment = LUZ.envMundo; scene.environmentIntensity = 1.1;
+    hemi.color.set(0xbfd4ef); hemi.groundColor.set(0x4a4a2a); hemi.intensity = 0.3;
+    sol.color.set(0xffe2c0); sol.intensity = 3.2 * (1 - 0.6 * fechado);
+    SOL_OFFSET.copy(LUZ.dirSol).multiplyScalar(SOL_PADRAO.length());
+    renderer.toneMappingExposure = 1.0;
+  } else {
+    scene.environment = LUZ.env; scene.environmentIntensity = 0.3;
+    hemi.color.set(0xcfe8ff); hemi.groundColor.set(0x55703f); hemi.intensity = 0.95;
+    sol.color.set(0xfff1d6); sol.intensity = 3.1 * (1 - 0.6 * fechado);
+    SOL_OFFSET.copy(SOL_PADRAO);
+    renderer.toneMappingExposure = 0.92;
+  }
+  ceu.material.uniforms.uSol.value.copy(SOL_OFFSET).normalize();
 }
 function prepararPercurso(escolha) { for (const _ of passosDoPercurso(escolha)) { /* tudo de uma vez */ } }
 
@@ -8161,6 +8200,20 @@ $('#btnPrestigioOk')?.addEventListener('click', () => {
 $('#btnPrestigioCancelar')?.addEventListener('click', () => { $('#prestigioConfirmar').hidden = true; $('#btnPrestigio').hidden = false; });
 
 // ganchos para testes automatizados
+// versão nova do jogo: o service worker (vite-plugin-pwa, autoUpdate) baixa a versão nova em segundo plano e assume,
+// mas a página aberta continuava com o código antigo até ser aberta de novo (quem entrava logo depois de uma
+// publicação via a versão anterior). Ao voltar para o app ele procura atualização; quando a nova assume, recarrega
+// na tela inicial (nunca no meio de uma corrida nem durante o carregamento da largada)
+if ('serviceWorker' in navigator && !import.meta.env.DEV) {
+  const tinhaVersao = !!navigator.serviceWorker.controller;
+  let novaVersao = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinhaVersao) novaVersao = true; });
+  const procurar = () => navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') procurar(); });
+  setTimeout(procurar, 3000);
+  setInterval(() => { if (novaVersao && estado.modo === 'inicio' && !largando) location.reload(); }, 1500);
+}
+
 window.__jogo = { L, mundo: () => mundo, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };
 
 // voltou para o jogo (ex.: depois de abrir o Strava): busca corridas novas

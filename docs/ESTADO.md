@@ -421,6 +421,14 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   esqueleto de `rustica-nova/vaqueiro.js`) no lugar do cavaleiro de blocos; galopa e pula as poças em vez de desviar.
 - Vista: neblina de 220 m a 2,4 km (chuva: 90–700 m) e câmera até 5 km (`ajustarVista`). Qualidade: alta → nível médio
   da prévia, média → baixo, baixa → menos que o baixo.
+- Fase 2 (branch `claude/rustica-nova`, não publicada):
+  - Qualidade automática: o mundo segue o nível do jogo (`definirNivel`) e refaz aos poucos, sem travar. Cai um nível
+    abaixo de 40 fps; sobe um nível depois de 4 janelas seguidas acima de 57 fps (só se não caiu nesta sessão).
+  - A faixa vermelha do jogo saiu: a estrada é a faixa de terra da prévia (10 m, beiradas que somem no capim), na
+    altura do leito novo (`alturasPista`).
+  - Luz da prévia no modo mundo (`luzDoMundo`): céu em degradê como ambiente, hemisfério fraco, sol mais forte.
+  - PWA: na tela inicial o jogo recarrega sozinho quando o service worker troca de versão (antes, o primeiro acesso
+    depois de publicar ainda abria a versão antiga).
 
 ## Corrida de Americana (em construção, não publicada)
 
