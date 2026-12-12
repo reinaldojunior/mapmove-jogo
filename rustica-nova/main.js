@@ -381,13 +381,13 @@ async function iniciar() {
     return m;
   }
   const tCasca = TX.casca();
-  const FADE_LONGE = [Q.raio - 110, Q.raio - 40];
+  const FADE_LONGE = [Q.perto + 70, Q.perto + 120]; // depois disso a mata distante (bolas) assume
   const casca = (fade) => { const m = new THREE.MeshStandardMaterial({ map: tCasca.cor, normalMap: tCasca.normal, roughness: 0.95 }); if (fade) m.onBeforeCompile = (sh) => comFade(sh, fade); return m; };
   const cascaEuc = (fade) => { const m = new THREE.MeshStandardMaterial({ color: 0xa8987e, roughness: 0.8 }); if (fade) m.onBeforeCompile = (sh) => comFade(sh, fade); return m; }; // eucalipto: tronco liso e claro
-  function modeloArvore(semente, { altura: H = 10, raioCopa = 4.2, cachos = 30, euc = false } = {}) {
+  function modeloArvore(semente, { altura: H = 10, raioCopa = 4.2, cachos = 30, euc = false, simples = false } = {}) { // simples: tronco e galhos com menos lados (longe)
     const r = TX.sorteador(semente), tronco = [], copa = [];
     const alt = H * (0.9 + r() * 0.2), base = euc ? 0.2 : 0.22 + r() * 0.12;
-    const t = new THREE.CylinderGeometry(base * (euc ? 0.35 : 0.55), base, alt * (euc ? 0.95 : 0.62), 7, 4, true).translate(0, alt * (euc ? 0.475 : 0.31), 0);
+    const t = new THREE.CylinderGeometry(base * (euc ? 0.35 : 0.55), base, alt * (euc ? 0.95 : 0.62), simples ? 5 : 7, simples ? 1 : 4, true).translate(0, alt * (euc ? 0.475 : 0.31), 0);
     const tp = t.attributes.position; for (let i = 0; i < tp.count; i++) { const y = tp.getY(i); tp.setX(i, tp.getX(i) + Math.sin(y * 0.5 + semente) * (euc ? 0.04 : 0.12) * y / alt); }
     tronco.push(t);
     const centro = new THREE.Vector3(0, alt * (euc ? 0.7 : 0.68), 0), pontas = [];
@@ -395,7 +395,7 @@ async function iniciar() {
     for (let k = 0; k < nGalhos; k++) {
       const ang = (k / nGalhos) * Math.PI * 2 + r(), y0 = alt * (euc ? 0.55 + r() * 0.3 : 0.42 + r() * 0.2), comp = raioCopa * (0.6 + r() * 0.35);
       const dir = new THREE.Vector3(Math.cos(ang), euc ? 1.4 : 0.75 + r() * 0.5, Math.sin(ang)).normalize();
-      const gb = new THREE.CylinderGeometry(base * 0.15, base * 0.32, comp, 5, 1, true).translate(0, comp / 2, 0);
+      const gb = new THREE.CylinderGeometry(base * 0.15, base * 0.32, comp, simples ? 3 : 5, 1, true).translate(0, comp / 2, 0);
       gb.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)).translate(0, y0, 0);
       tronco.push(gb); pontas.push(dir.clone().multiplyScalar(comp).add(new THREE.Vector3(0, y0, 0)));
     }
@@ -416,9 +416,9 @@ async function iniciar() {
   }
   const texCopa = [TX.folhas(512, 9, 0), TX.folhas(512, 15, -10), TF.folhasEucalipto(512)];
   const TIPOS = [
-    { perto: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: Q.folhas }), longe: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: 8 }), casca, copa: (f) => matFolhas(texCopa[0], 0.05, f) },
-    { perto: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: Q.folhas }), longe: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: 8 }), casca, copa: (f) => matFolhas(texCopa[1], 0.05, f) },
-    { perto: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: Math.round(Q.folhas * 1.4), euc: true }), longe: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: 10, euc: true }), casca: cascaEuc, copa: (f) => matFolhas(texCopa[2], 0.035, f) }
+    { perto: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: Q.folhas }), longe: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: 8, simples: true }), casca, copa: (f) => matFolhas(texCopa[0], 0.05, f) },
+    { perto: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: Q.folhas }), longe: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: 8, simples: true }), casca, copa: (f) => matFolhas(texCopa[1], 0.05, f) },
+    { perto: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: Math.round(Q.folhas * 1.4), euc: true }), longe: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: 10, euc: true, simples: true }), casca: cascaEuc, copa: (f) => matFolhas(texCopa[2], 0.035, f) }
   ];
   // cor de cada árvore (sRGB, a média da copa): a mata não é de um verde só. Nativas: verdes escuros, oliva, claros,
   // azulados, umas secas e, de vez em quando, um ipê amarelo ou roxo florido; eucalipto: verde-acinzentado
@@ -438,9 +438,11 @@ async function iniciar() {
       this.im.setColorAt(0, new THREE.Color(1, 1, 1)); scene.add(this.im);
     }
     encher(listas) { // listas: [{m: Float32Array(16n), c: Float32Array(3n)}]
-      let n = 0; const M = this.im.instanceMatrix.array, C = this.im.instanceColor.array;
+      let n = 0, pedido = 0; for (const l of listas) pedido += l.m.length / 16; this.pedido = pedido;
+      const M = this.im.instanceMatrix.array, C = this.im.instanceColor.array;
       for (const l of listas) {
-        const k = Math.min(l.m.length / 16, this.cap - n); if (k <= 0) break;
+        if (n >= this.cap) break;
+        const k = Math.min(l.m.length / 16, this.cap - n); if (k <= 0) continue; // pedaço vazio não para o resto
         M.set(l.m.subarray(0, k * 16), n * 16); C.set(l.c.subarray(0, k * 3), n * 3); n += k;
       }
       this.im.count = n; this.im.instanceMatrix.needsUpdate = true; this.im.instanceColor.needsUpdate = true;
@@ -510,12 +512,10 @@ async function iniciar() {
     g.setIndex(idx); g.computeBoundingSphere();
     return g;
   }
-  function montarPedaco(pi, pj, ps) {
-    const x0 = OX + pi * PED, z0 = OZ + pj * PED, r = TX.sorteador(pi * 7919 + pj * 104729 + 1);
-    const malha = new THREE.Mesh(geoPedaco(x0, z0, ps), matPerto); malha.receiveShadow = true; scene.add(malha);
-
-    // árvores: em cada célula de 10 m do WorldCover
-    const arvs = TIPOS.map(lista);
+  // as árvores de um pedaço (a mesma sequência de sorteio serve aos pedaços e à mata distante: a copa simples de
+  // longe fica no lugar exato da árvore que a substitui); devolve [tipo, x, y, z, esc, giro, r, g, b]
+  function arvoresDoPedaco(x0, z0, r) {
+    const out = [];
     for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
       const cx = x0 + b * 10, cz = z0 + a * 10, c = cob(cx + 5, cz + 5);
       let nArv = c === 10 ? 1.3 * Q.dens : c === 20 ? 0.35 * Q.dens : c === 30 ? 0.012 : 0;
@@ -528,12 +528,21 @@ async function iniciar() {
           if (pp.d >= (tipo === 2 ? 9.5 : 11.5) && agua(x, z) < 0.15 && livre(x, z, tipo === 2 ? 1.5 : 3)) {
             const esc = c === 20 ? 0.45 + r() * 0.2 : tipo === 2 ? 0.85 + r() * 0.3 : 0.8 + r() * 0.45;
             corArvore(tipo === 2, r(), cc).multiplyScalar(0.95 + r() * 0.3); // cada árvore com seu tom e brilho
-            poe(arvs[tipo], x, altura(x, z) - 0.15, z, esc, r() * 7, cc.r, cc.g, cc.b);
+            out.push([tipo, x, altura(x, z) - 0.15, z, esc, r() * 7, cc.r, cc.g, cc.b]);
           }
         }
         nArv -= 1;
       }
     }
+    return out;
+  }
+  function montarPedaco(pi, pj, ps) {
+    const x0 = OX + pi * PED, z0 = OZ + pj * PED, r = TX.sorteador(pi * 7919 + pj * 104729 + 1);
+    const malha = new THREE.Mesh(geoPedaco(x0, z0, ps), matPerto); malha.receiveShadow = true; scene.add(malha);
+
+    // árvores: em cada célula de 10 m do WorldCover
+    const arvs = TIPOS.map(lista);
+    for (const [tipo, x, y, z, esc, giro, cr, cg, cb] of arvoresDoPedaco(x0, z0, r)) poe(arvs[tipo], x, y, z, esc, giro, cr, cg, cb);
     // capim na beira da estrada (4,6 a 16 m do eixo) e cana em fileiras na roça verde (9 a 26 m)
     const grama = lista(), cana = lista();
     for (let i = 0; i < N; i++) {
@@ -562,12 +571,84 @@ async function iniciar() {
     return { malha, ps, x0, z0, arv: arvs.map(fecha), grama: fecha(grama), cana: fecha(cana), cx: x0 + PED / 2, cz: z0 + PED / 2 };
   }
 
+  // ─── mata distante: copas simples (~46 triângulos) do fim das árvores de verdade até a copa
+  // do relevo subir; sem isso, entre ~260 m e ~450 m a mata era chão liso e as árvores brotavam do nada ───
+  const BOLA_IN = FADE_LONGE, BOLA_OUT = [Q.raio + 180, Q.raio + 300];
+  const geoBola = (() => {
+    // copa = dois caroços (um maior e um menor ao lado) + tronco fino de 3 lados; ~46 triângulos
+    const rb = TX.sorteador(77), partes = [];
+    for (const [esc, ox, oy, oz] of [[1, 0, 0, 0], [0.66, 0.5, 0.28, 0.22]]) {
+      const g = new THREE.IcosahedronGeometry(esc, 0), P = g.attributes.position, mexe = new Map(), n = new THREE.Vector3();
+      for (let v = 0; v < P.count; v++) {
+        const k = `${P.getX(v).toFixed(3)},${P.getY(v).toFixed(3)},${P.getZ(v).toFixed(3)}`;
+        if (!mexe.has(k)) mexe.set(k, 0.85 + rb() * 0.25);
+        const f = mexe.get(k); P.setXYZ(v, P.getX(v) * f, P.getY(v) * f, P.getZ(v) * f);
+      }
+      g.computeVertexNormals();
+      // normal de esfera puxada para cima (como as folhas das copas): luz redonda, sem facetas escuras
+      const N_ = g.attributes.normal;
+      for (let v = 0; v < P.count; v++) { n.set(P.getX(v), P.getY(v), P.getZ(v)).normalize(); n.y += 0.35; n.normalize(); N_.setXYZ(v, n.x, n.y, n.z); }
+      g.translate(ox, oy, oz); g.setAttribute('color', new THREE.Float32BufferAttribute(new Array(P.count * 3).fill(1), 3));
+      partes.push(g);
+    }
+    const t = new THREE.CylinderGeometry(0.035, 0.05, 2, 3, 1, true).translate(0, -1.6, 0).toNonIndexed();
+    t.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: t.attributes.position.count }, () => [0.32, 0.22, 0.16]).flat(), 3));
+    partes.push(t);
+    return mergeGeometries(partes);
+  })();
+  const matBola = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, vertexColors: true }); // tronco escuro pela cor do vértice
+  matBola.onBeforeCompile = (sh) => {
+    sh.uniforms.uCentro = uChao.uCentro;
+    sh.vertexShader = 'uniform vec2 uCentro; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float d = length(instanceMatrix[3].xz - uCentro);
+        vFade = smoothstep(${BOLA_IN[0].toFixed(1)}, ${BOLA_IN[1].toFixed(1)}, d) * (1.0 - smoothstep(${BOLA_OUT[0].toFixed(1)}, ${BOLA_OUT[1].toFixed(1)}, d)); }`);
+    sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n' + FADE_F);
+  };
+  const baldeBola = new Balde(geoBola, matBola, 16000, false);
+  const bolas = new Map();
+  // cada tile guarda todas as copas (faixa da troca com as árvores, encaixe exato) e um terço delas, maiores (mais longe)
+  function montarBolas(pi, pj) {
+    const x0 = OX + pi * PED, z0 = OZ + pj * PED, todas = lista(), poucas = lista();
+    for (const [tipo, x, y, z, esc, giro, cr, cg, cb] of arvoresDoPedaco(x0, z0, TX.sorteador(pi * 7919 + pj * 104729 + 1))) {
+      const fica = TX.sorteador(Math.round(x * 7.3) * 92821 + Math.round(z * 3.1))() < 0.36, k = 1.4;
+      const [cy, rh, rv] = tipo === 2 ? [15.5, 3.3, 6] : [7.6, 4.6, 3.4]; // altura do centro da copa, raio de lado e de cima
+      poe(todas, x, y + cy * esc, z, rh * esc, giro, cr, cg, cb, rv * esc);
+      if (fica) poe(poucas, x, y + cy * esc, z, rh * esc * k, giro, cr, cg, cb, rv * esc * k);
+    }
+    return { todas: fecha(todas), poucas: fecha(poucas) };
+  }
+  function atualizarBolas(px, pz, t0, tudo) {
+    const R0 = BOLA_IN[0] - 70, R1 = BOLA_OUT[1] + 70;
+    const i0 = Math.max(0, Math.floor((px - R1 - OX) / PED)), i1 = Math.min(NPX - 1, Math.floor((px + R1 - OX) / PED));
+    const j0 = Math.max(0, Math.floor((pz - R1 - OZ) / PED)), j1 = Math.min(NPZ - 1, Math.floor((pz + R1 - OZ) / PED));
+    let novo = false;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      if (!tudo && performance.now() - t0 > 11) return novo;
+      const d = Math.hypot(OX + (i + 0.5) * PED - px, OZ + (j + 0.5) * PED - pz);
+      if (d > R0 && d < R1 && !bolas.has(j * NPX + i)) { bolas.set(j * NPX + i, montarBolas(i, j)); novo = true; }
+    }
+    for (const [k] of bolas) {
+      const i = k % NPX, j = (k - i) / NPX;
+      if (Math.hypot(OX + (i + 0.5) * PED - px, OZ + (j + 0.5) * PED - pz) > R1 + 200) bolas.delete(k);
+    }
+    return novo;
+  }
+  function encherBolas(px, pz) {
+    const R0 = BOLA_IN[0] - 70, R1 = BOLA_OUT[1] + 70;
+    const lst = [];
+    for (const [k, v] of bolas) {
+      const i = k % NPX, j = (k - i) / NPX, d = Math.hypot(OX + (i + 0.5) * PED - px, OZ + (j + 0.5) * PED - pz);
+      if (d > R0 && d < R1) lst.push([d, d < BOLA_IN[1] + 110 ? v.todas : v.poucas]);
+    }
+    baldeBola.encher(lst.sort((a, b) => a[0] - b[0]).map((e) => e[1]));
+  }
+
   let mudou = false;
   function encherBaldes(px, pz) {
     const dist = (p) => Math.hypot(p.cx - px, p.cz - pz);
     const lst = [...pedacos.values()].sort((a, b) => dist(a) - dist(b));
     TIPOS.forEach((_, t) => {
-      const perto_ = lst.filter((p) => dist(p) < Q.perto).map((p) => p.arv[t]), longe_ = lst.filter((p) => dist(p) >= Q.perto).map((p) => p.arv[t]);
+      const perto_ = lst.filter((p) => dist(p) < Q.perto).map((p) => p.arv[t]), longe_ = lst.filter((p) => dist(p) >= Q.perto && dist(p) < FADE_LONGE[1] + 75).map((p) => p.arv[t]);
       baldesArv[t].pertoT.encher(perto_); baldesArv[t].pertoC.encher(perto_); baldesArv[t].longeT.encher(longe_); baldesArv[t].longeC.encher(longe_);
     });
     baldeGrama.encher(lst.filter((p) => dist(p) < Q.perto + 40).map((p) => p.grama));
@@ -597,8 +678,9 @@ async function iniciar() {
     for (const [k, p] of pedacos) if (Math.hypot(p.cx - px, p.cz - pz) > R + 90) {
       scene.remove(p.malha); p.malha.geometry.dispose(); pedacos.delete(k); mascara.image.data[k] = 0; mudou = true;
     }
+    if (atualizarBolas(px, pz, t0, tudo)) mudou = true;
     if (mudou || Math.hypot(px - ultimoEncher.x, pz - ultimoEncher.z) > 35) {
-      mascara.needsUpdate = mudou || mascara.needsUpdate; encherBaldes(px, pz); ultimoEncher = { x: px, z: pz }; mudou = false;
+      mascara.needsUpdate = mudou || mascara.needsUpdate; encherBaldes(px, pz); encherBolas(px, pz); ultimoEncher = { x: px, z: pz }; mudou = false;
     }
   }
 
@@ -743,12 +825,15 @@ async function iniciar() {
   window.__teste = {
     nivel: nomeNivel, fps, renderer, camera, scene, TOTAL, emS, altura, pedacos, mascara, acudes,
     fazenda: LUG.els.map((e) => [e.tipo, Math.round(e.s), e.lado]), sPlaca: LUG.sPlaca, FAZ,
-    info: () => ({ desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles, pedacos: pedacos.size, arvPerto: baldesArv.map((b) => b.pertoT.im.count), arvLonge: baldesArv.map((b) => b.longeT.im.count), grama: baldeGrama.im.count, cana: baldeCana.im.count }),
+    info: () => ({ desenhos: renderer.info.render.calls, triangulos: renderer.info.render.triangles, pedacos: pedacos.size, arvPerto: baldesArv.map((b) => b.pertoT.im.count), arvLonge: baldesArv.map((b) => b.longeT.im.count), grama: baldeGrama.im.count, cana: baldeCana.im.count, bolas: baldeBola.im.count,
+      cortados: [...baldesArv.flatMap((b) => [b.pertoT, b.longeT]), baldeGrama, baldeCana, baldeBola].map((b) => Math.max(0, (b.pedido || 0) - b.cap)) }),
     ir: (s, cam = 'jogo') => { modoCam = cam; btnCam.textContent = 'Câmera: ' + NOMES[cam]; pular(s); },
     pausar: () => { relogio.stop(); },
     congelar: (v = true) => { congelado = v; },
     // testes: anda a simulação `seg` segundos de uma vez (passos de 1/30 s), sem esperar o desenho
-    avancar: (seg) => { let c; for (let k = 0; k < Math.round(seg * 30); k++) c = simular(1 / 30); atualizarPedacos(c.x, c.z, true); uChao.uCentro.value.set(c.x, c.z); }
+    avancar: (seg) => { let c; for (let k = 0; k < Math.round(seg * 30); k++) c = simular(1 / 30); atualizarPedacos(c.x, c.z, true); uChao.uCentro.value.set(c.x, c.z); },
+    bolasDbg: () => ({ n: bolas.size, tam: [...bolas.values()].reduce((a, v) => a + v.todas.m.length / 16, 0), raio: Q.raio }),
+    passoReal: (dt) => { const c = simular(dt); atualizarPedacos(c.x, c.z); uChao.uCentro.value.set(c.x, c.z); },
   };
 }
 

@@ -397,6 +397,12 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   rabo e coxa+canela das dianteiras e das traseiras (cada par anda junto). Galope com patas alternando, corpo subindo,
   cabeça e rabo; salto de 1 m em 0,75 s sobre as poças de lama (empina, encolhe as dianteiras, desce de frente). Tons variados nas árvores (paleta por árvore, ipês) e entrada pontilhada
   de árvores, capim e cana na borda do que foi montado.
+- Árvores surgindo do nada (corrigido): o enchimento das instâncias parava no primeiro pedaço sem árvores, e tudo
+  que vinha atrás dele ficava sem árvore (e sem cana) até esse pedaço sair do raio. Agora são três níveis: árvore
+  completa perto, árvore simples (tronco com menos lados) até `Q.perto+120` e copas simples (~46 triângulos,
+  `arvoresDoPedaco` com o mesmo sorteio, no lugar exato da árvore) até a copa do relevo subir; trocas pontilhadas.
+  Triângulos com tudo à vista: baixo 210–350 mil, médio 355–600 mil, alto 0,6–1,1 milhão.
+  Ganchos: `__teste.info().cortados`, `__teste.passoReal(dt)` (anda como no celular, montando aos poucos).
 - Próximas fases: relevo real na corrida, qualidade automática no jogo, levar para dentro do jogo.
 
 ## Corrida de Americana (em construção, não publicada)
