@@ -22,7 +22,7 @@ import { lugaresDaFazenda, montarFazenda } from './fazenda.js';
 const NIVEIS = {
   alto: { dpr: 2, sombra: 2048, passo: 2, passoLonge: 10, raio: 520, perto: 170, grama: 16, cana: 9000, dens: 1, folhas: 26, pos: true, msaa: 4, longe: 1 },
   medio: { dpr: 1.5, sombra: 1024, passo: 2.5, passoLonge: 12.5, raio: 420, perto: 140, grama: 10, cana: 5000, dens: 0.7, folhas: 20, pos: true, msaa: 2, longe: 2 },
-  baixo: { dpr: 1, sombra: 1024, passo: 4, passoLonge: 20, raio: 300, perto: 110, grama: 4, cana: 1800, dens: 0.4, folhas: 14, pos: false, msaa: 0, longe: 2 }
+  baixo: { dpr: 1, sombra: 1024, passo: 4, passoLonge: 20, raio: 300, perto: 110, grama: 4, cana: 4500, dens: 0.4, folhas: 14, pos: false, msaa: 0, longe: 2 }
 };
 const qs = new URLSearchParams(location.search);
 const nomeNivel = NIVEIS[qs.get('q')] ? qs.get('q') : 'medio';
@@ -346,9 +346,29 @@ async function iniciar() {
 
   // ─── árvores: mata nativa (dois formatos) e eucalipto ───
   const tempo = { value: 0 };
-  function matFolhas(tex, vento = 0.05) {
+  // entrada aos poucos: o que está na borda do que foi montado aparece pontilhado (sem surgir de uma vez);
+  // fade = [começa a sumir, some de vez] em metros do corredor (null: sem esmaecer)
+  const FADE_V = (fade) => fade ? `vFade = 1.0 - smoothstep(${fade[0].toFixed(1)}, ${fade[1].toFixed(1)}, length(instanceMatrix[3].xz - uCentro));` : 'vFade = 1.0;';
+  const FADE_F = 'if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vFade) discard;';
+  function comFade(sh, fade) {
+    sh.uniforms.uCentro = uChao.uCentro;
+    sh.vertexShader = 'uniform vec2 uCentro; varying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + FADE_V(fade));
+    sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('void main() {', 'void main() {\n' + FADE_F);
+  }
+  // brilho médio (linear) das folhas da textura: a copa vira tons de cinza da textura × a cor de cada árvore
+  function lumMedia(tex) {
+    const d = tex.image.data, lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+    let soma = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4 * 7) if (d[i + 3] > 110) { soma += 0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]); n++; }
+    return soma / Math.max(1, n);
+  }
+  function matFolhas(tex, vento = 0.05, fade = null) {
     const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.42, side: THREE.DoubleSide, roughness: 0.8, metalness: 0 });
+    const L = lumMedia(tex);
     m.onBeforeCompile = (sh) => {
+      comFade(sh, fade);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+        diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / ${L.toFixed(5)});`);
       sh.uniforms.uTempo = tempo;
       sh.vertexShader = 'uniform float uTempo;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 ip = instanceMatrix[3].xyz;
@@ -361,8 +381,9 @@ async function iniciar() {
     return m;
   }
   const tCasca = TX.casca();
-  const matCasca = new THREE.MeshStandardMaterial({ map: tCasca.cor, normalMap: tCasca.normal, roughness: 0.95 });
-  const matCascaEuc = new THREE.MeshStandardMaterial({ color: 0xa8987e, roughness: 0.8 }); // eucalipto: tronco liso e claro
+  const FADE_LONGE = [Q.raio - 110, Q.raio - 40];
+  const casca = (fade) => { const m = new THREE.MeshStandardMaterial({ map: tCasca.cor, normalMap: tCasca.normal, roughness: 0.95 }); if (fade) m.onBeforeCompile = (sh) => comFade(sh, fade); return m; };
+  const cascaEuc = (fade) => { const m = new THREE.MeshStandardMaterial({ color: 0xa8987e, roughness: 0.8 }); if (fade) m.onBeforeCompile = (sh) => comFade(sh, fade); return m; }; // eucalipto: tronco liso e claro
   function modeloArvore(semente, { altura: H = 10, raioCopa = 4.2, cachos = 30, euc = false } = {}) {
     const r = TX.sorteador(semente), tronco = [], copa = [];
     const alt = H * (0.9 + r() * 0.2), base = euc ? 0.2 : 0.22 + r() * 0.12;
@@ -393,12 +414,22 @@ async function iniciar() {
     }
     return { tronco: mergeGeometries(tronco), copa: mergeGeometries(copa) };
   }
-  const matsCopa = [matFolhas(TX.folhas(512, 9, 0)), matFolhas(TX.folhas(512, 15, -10)), matFolhas(TF.folhasEucalipto(512), 0.035)];
+  const texCopa = [TX.folhas(512, 9, 0), TX.folhas(512, 15, -10), TF.folhasEucalipto(512)];
   const TIPOS = [
-    { perto: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: Q.folhas }), longe: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: 8 }), casca: matCasca, copa: matsCopa[0] },
-    { perto: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: Q.folhas }), longe: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: 8 }), casca: matCasca, copa: matsCopa[1] },
-    { perto: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: Math.round(Q.folhas * 1.4), euc: true }), longe: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: 10, euc: true }), casca: matCascaEuc, copa: matsCopa[2] }
+    { perto: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: Q.folhas }), longe: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: 8 }), casca, copa: (f) => matFolhas(texCopa[0], 0.05, f) },
+    { perto: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: Q.folhas }), longe: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: 8 }), casca, copa: (f) => matFolhas(texCopa[1], 0.05, f) },
+    { perto: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: Math.round(Q.folhas * 1.4), euc: true }), longe: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: 10, euc: true }), casca: cascaEuc, copa: (f) => matFolhas(texCopa[2], 0.035, f) }
   ];
+  // cor de cada árvore (sRGB, a média da copa): a mata não é de um verde só. Nativas: verdes escuros, oliva, claros,
+  // azulados, umas secas e, de vez em quando, um ipê amarelo ou roxo florido; eucalipto: verde-acinzentado
+  const PALETA_NATIVA = [[0x336612, 32], [0x264f14, 20], [0x4a5c1a, 14], [0x5a7a1f, 9], [0x2c5634, 9], [0x3f6a10, 8], [0x6e5422, 2.2], [0x8a7a2a, 1.6], [0xd9ad16, 1.6], [0x9a5a8e, 0.8]].map(([h, w]) => [new THREE.Color(h), w]);
+  const PALETA_EUC = [[0x3f6a3c, 40], [0x4c6e4a, 30], [0x557352, 20], [0x36603a, 10]].map(([h, w]) => [new THREE.Color(h), w]);
+  const somaPeso = (p) => p.reduce((a, [, w]) => a + w, 0), SN = somaPeso(PALETA_NATIVA), SE = somaPeso(PALETA_EUC);
+  function corArvore(euc, sorte, alvo) {
+    const pal = euc ? PALETA_EUC : PALETA_NATIVA; let x = sorte * (euc ? SE : SN), k = 0;
+    while (k < pal.length - 1 && x > pal[k][1]) { x -= pal[k][1]; k++; }
+    return alvo.copy(pal[k][0]);
+  }
   // um "balde" de instâncias que junta o que todos os pedaços montados têm (redesenhado quando muda)
   class Balde {
     constructor(geo, mat, cap, sombra) {
@@ -416,14 +447,15 @@ async function iniciar() {
     }
   }
   const baldesArv = TIPOS.map((t) => ({
-    pertoT: new Balde(t.perto.tronco, t.casca, 1500, true), pertoC: new Balde(t.perto.copa, t.copa, 1500, true),
-    longeT: new Balde(t.longe.tronco, t.casca, 6000, false), longeC: new Balde(t.longe.copa, t.copa, 6000, false)
+    pertoT: new Balde(t.perto.tronco, t.casca(null), 1500, true), pertoC: new Balde(t.perto.copa, t.copa(null), 1500, true),
+    longeT: new Balde(t.longe.tronco, t.casca(FADE_LONGE), 6000, false), longeC: new Balde(t.longe.copa, t.copa(FADE_LONGE), 6000, false)
   }));
 
   // capim alto em tufos (beira da estrada) e cana (roça verde perto da estrada), balançando com o vento
-  function matTufo(tex) {
+  function matTufo(tex, fade) {
     const m = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
     m.onBeforeCompile = (sh) => {
+      comFade(sh, fade);
       sh.uniforms.uTempo = tempo;
       sh.vertexShader = 'uniform float uTempo;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 ip = instanceMatrix[3].xyz; float h = max(position.y, 0.0);
@@ -438,8 +470,8 @@ async function iniciar() {
     const partes = []; for (let k = 0; k < n; k++) partes.push(new THREE.PlaneGeometry(larg, alt).translate(0, alt / 2, 0).rotateY((k / n) * Math.PI));
     const g = mergeGeometries(partes), nn = g.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, 0, 1, 0); return g;
   };
-  const baldeGrama = new Balde(cartoes(1.0, 0.7, 3), matTufo(TX.tufo()), 26000, false);
-  const baldeCana = new Balde(cartoes(1.7, 2.9, 3), matTufo(TF.cana()), Q.cana, false);
+  const baldeGrama = new Balde(cartoes(1.0, 0.7, 3), matTufo(TX.tufo(), [Q.perto - 10, Q.perto + 30]), 26000, false);
+  const baldeCana = new Balde(cartoes(1.7, 2.9, 3), matTufo(TF.cana(), [Q.perto + 10, Q.perto + 70]), Q.cana, false);
 
   // ─── pedaços de 100 m perto do corredor ───
   const pedacos = new Map(); // chave → {malha, arv: [[m,c] por tipo], grama, cana, cx, cz}
@@ -495,7 +527,7 @@ async function iniciar() {
           // tronco longe da estrada e a copa sem passar por cima dela (eucalipto tem copa estreita)
           if (pp.d >= (tipo === 2 ? 9.5 : 11.5) && agua(x, z) < 0.15 && livre(x, z, tipo === 2 ? 1.5 : 3)) {
             const esc = c === 20 ? 0.45 + r() * 0.2 : tipo === 2 ? 0.85 + r() * 0.3 : 0.8 + r() * 0.45;
-            cc.setHSL(tipo === 2 ? 0.36 + r() * 0.04 : 0.22 + r() * 0.07, 0.25 + r() * 0.2, 0.42 + r() * 0.14).multiplyScalar(1.8);
+            corArvore(tipo === 2, r(), cc).multiplyScalar(0.95 + r() * 0.3); // cada árvore com seu tom e brilho
             poe(arvs[tipo], x, altura(x, z) - 0.15, z, esc, r() * 7, cc.r, cc.g, cc.b);
           }
         }
@@ -521,7 +553,8 @@ async function iniciar() {
         for (let off = 9.5; off < 26; off += 1.5) {
           const x = PX[i] - FZ[i] * off * lado + (r() - 0.5) * 0.3, z = PZ[i] + FX[i] * off * lado + (r() - 0.5) * 0.3;
           if (perto(x, z).d < 9 || cob(x, z) !== 40 || !livre(x, z)) continue;
-          cc.setHSL(0.24 + r() * 0.04, 0.45, 0.5 + r() * 0.12);
+          const talhao = TX.sorteador(Math.floor(x / 70) * 131 + Math.floor(z / 70) * 7177)(); // talhão mais novo (verde) ou mais maduro (amarelado)
+          cc.setHSL(0.2 + talhao * 0.08 + r() * 0.02, 0.4 + talhao * 0.1, 0.42 + (1 - talhao) * 0.08 + r() * 0.07);
           poe(cana, x, altura(x, z) - 0.1, z, 0.9 + r() * 0.25, r() * 7, cc.r, cc.g, cc.b, 0.85 + r() * 0.35);
         }
       }
