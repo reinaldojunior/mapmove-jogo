@@ -1,0 +1,107 @@
+# Gera os dados do cenário novo da Rústica (prévia em /rustica-nova/), só com dados abertos e sem chave:
+#   relevo.bin     altura do terreno (Copernicus DEM 30 m), Int16 em decímetros, grade de PASSO m
+#   satelite.jpg   cor do chão vista do satélite (Sentinel-2 L2A, cor natural, 10 m)
+#   cobertura.png  o que tem em cada pedaço de 10 m (ESA WorldCover 2021: árvore, pasto, plantação, água...)
+#   dados.json     percursos (6K e 10K) em metros, prédios e córregos do OSM, tamanho das grades e créditos
+# Origem (0,0) = centro do percurso; x para leste, z para o sul, em metros (projeção transversa de Mercator local).
+# Uso: python3 scripts/gerar-rustica-nova.py <rustica.json do Supabase> <pasta de saída> [cena Sentinel]
+# rustica.json = /rest/v1/corridas?slug=eq.10-corrida-rustica-de-indaiatuba-2027-01-10&select=nome,corrida_distancias(km,rotulo,percurso)
+# Fontes: "Contains modified Copernicus Sentinel data 2026", "Copernicus DEM GLO-30 © DLR/Airbus",
+#         "ESA WorldCover 2021 (CC BY 4.0)".
+import sys, os, json, math
+import numpy as np
+import rasterio
+from rasterio.warp import reproject, Resampling
+from rasterio.transform import from_origin
+from rasterio.crs import CRS
+from PIL import Image
+
+os.environ.setdefault('CURL_CA_BUNDLE', '/root/.ccr/ca-bundle.crt')
+os.environ.setdefault('GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR')
+os.environ.setdefault('GDAL_HTTP_MAX_RETRY', '4')
+
+src, out = sys.argv[1], sys.argv[2]
+CENA = sys.argv[3] if len(sys.argv) > 3 else 'S2B_23KKQ_20261020_0_L2A'  # 20/10/2026, 2% de nuvem
+os.makedirs(out, exist_ok=True)
+
+corrida = json.load(open(src))[0]
+dists = [d for d in corrida['corrida_distancias'] if d.get('percurso')]
+pts = [p for d in dists for p in d['percurso']]
+lat0 = (min(p[0] for p in pts) + max(p[0] for p in pts)) / 2
+lon0 = (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2
+LOCAL = CRS.from_proj4(f'+proj=tmerc +lat_0={lat0} +lon_0={lon0} +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs')
+
+from pyproj import Transformer
+para_local = Transformer.from_crs('EPSG:4326', LOCAL, always_xy=True)
+def local(lat, lon):
+    x, y = para_local.transform(lon, lat)
+    return round(x, 2), round(-y, 2)  # z para o sul
+
+percursos = {}
+for d in dists:
+    if d['rotulo'] in percursos: continue
+    percursos[d['rotulo']] = [[*local(la, lo), round(al, 1)] for la, lo, al in d['percurso']]
+
+# área: percurso + margem (o horizonte chega a ~2 km)
+MARGEM = 1800
+xs = [p[0] for v in percursos.values() for p in v]; zs = [p[1] for v in percursos.values() for p in v]
+x0, x1 = math.floor((min(xs) - MARGEM) / 40) * 40, math.ceil((max(xs) + MARGEM) / 40) * 40
+z0, z1 = math.floor((min(zs) - MARGEM) / 40) * 40, math.ceil((max(zs) + MARGEM) / 40) * 40
+print('área', x1 - x0, 'x', z1 - z0, 'm')
+
+def recorta(url, passo, metodo, tipo, bandas=None):
+    W, H = int((x1 - x0) / passo), int((z1 - z0) / passo)
+    dst_t = from_origin(x0, -z0, passo, passo)  # canto noroeste (y = -z)
+    with rasterio.open(url) as r:
+        bs = bandas or list(range(1, r.count + 1))
+        arr = np.zeros((len(bs), H, W), dtype=tipo)
+        for i, b in enumerate(bs):
+            reproject(rasterio.band(r, b), arr[i], dst_transform=dst_t, dst_crs=LOCAL, resampling=metodo)
+    return arr
+
+# 1) relevo
+DEM = 'https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S24_00_W048_00_DEM/Copernicus_DSM_COG_10_S24_00_W048_00_DEM.tif'
+PASSO = 20
+alt = recorta('/vsicurl/' + DEM, PASSO, Resampling.cubic, np.float32, [1])[0]
+print('relevo', alt.shape, 'de', alt.min(), 'a', alt.max())
+np.round(alt * 10).astype('<i2').tofile(f'{out}/relevo.bin')
+
+# 2) satélite (cor natural já pronta, TCI)
+TCI = f'https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/23/K/KQ/2026/{int(CENA[14:16])}/{CENA}/TCI.tif'
+img = recorta('/vsicurl/' + TCI, 10, Resampling.bilinear, np.uint8)
+Image.fromarray(np.transpose(img, (1, 2, 0))).save(f'{out}/satelite.jpg', quality=88)
+print('satélite', img.shape)
+
+# 3) cobertura do solo
+WC = 'https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S24W048_Map.tif'
+cob = recorta('/vsicurl/' + WC, 10, Resampling.nearest, np.uint8, [1])[0]
+Image.fromarray(cob, mode='L').save(f'{out}/cobertura.png', optimize=True)
+u, n = np.unique(cob, return_counts=True)
+print('cobertura', dict(zip(u.tolist(), (n / n.sum()).round(3).tolist())))
+
+# alturas do GPS x relevo (o GPS do relógio costuma errar uns metros)
+def alt_em(x, z):
+    i, j = (z - z0) / PASSO - 0.5, (x - x0) / PASSO - 0.5
+    i0, j0 = int(i), int(j); fi, fj = i - i0, j - j0
+    a = alt[i0:i0 + 2, j0:j0 + 2]
+    return float(a[0, 0] * (1 - fi) * (1 - fj) + a[0, 1] * (1 - fi) * fj + a[1, 0] * fi * (1 - fj) + a[1, 1] * fi * fj)
+for k, v in percursos.items():
+    dif = [p[2] - alt_em(p[0], p[1]) for p in v]
+    print(k, 'GPS - relevo: média %.1f m, de %.1f a %.1f' % (np.mean(dif), min(dif), max(dif)))
+
+# prédios e córregos do mapa do jogo (public/osm/<slug>.json, OpenStreetMap)
+osm = {}
+try:
+    o = json.load(open('public/osm/10-corrida-rustica-de-indaiatuba-2027-01-10.json'))
+    osm = {k: [[list(local(la, lo)) for la, lo in it['p']] for it in o.get(k, [])] for k in ('predio', 'rio')}
+except FileNotFoundError: pass
+
+json.dump({
+    'nome': corrida['nome'], 'lat0': lat0, 'lon0': lon0, 'cena': CENA,
+    'area': {'x0': x0, 'z0': z0, 'x1': x1, 'z1': z1},
+    'relevo': {'passo': PASSO, 'w': alt.shape[1], 'h': alt.shape[0]},
+    'imagem': {'passo': 10, 'w': img.shape[2], 'h': img.shape[1]},
+    'percursos': percursos, 'osm': osm,
+    'creditos': 'Contém dados Copernicus Sentinel modificados (2026) · Copernicus DEM GLO-30 © DLR/Airbus · ESA WorldCover 2021 (CC BY 4.0)'
+}, open(f'{out}/dados.json', 'w'), separators=(',', ':'))
+print('ok')

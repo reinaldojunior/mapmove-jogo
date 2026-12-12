@@ -7,8 +7,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 const DIA = 24 * 60 * 60;
 
 export default defineConfig({
-  // segunda página: o teste gráfico (separado do jogo), em /teste-grafico/
-  build: { rollupOptions: { input: { main: 'index.html', testeGrafico: 'teste-grafico/index.html' } } },
+  // outras páginas: o teste gráfico (/teste-grafico/) e a prévia da Rústica nova (/rustica-nova/), separadas do jogo
+  build: { rollupOptions: { input: { main: 'index.html', testeGrafico: 'teste-grafico/index.html', rusticaNova: 'rustica-nova/index.html' } } },
   define: {
     __MAPMOVE_PREVIA__: JSON.stringify(process.env.VERCEL_ENV === 'preview' || process.env.MAPMOVE_PREVIA === '1')
   },
@@ -19,7 +19,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,wasm,webmanifest,woff2}'],
         navigateFallback: 'index.html',
-        navigateFallbackDenylist: [/^\/teste-grafico/],
+        navigateFallbackDenylist: [/^\/teste-grafico/, /^\/rustica-nova/],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {

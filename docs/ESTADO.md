@@ -368,6 +368,24 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   (pior trecho +14) e descarte dos objetos da fazenda ao sair. `npm test` 343. Detalhes em CONSTRUCAO.md, seção Revisão.
 - O dono aprovou manter a curva automática na Rústica.
 
+### Rústica nova, fase 1 (12/12/2026, prévia separada, branch `claude/rustica-nova`)
+
+- Página `/rustica-nova/` (fora do jogo, como `/teste-grafico/`): o percurso inteiro (10K; `?d=6K` para o 6K) com
+  dados reais e abertos, sem chave: relevo Copernicus DEM 30 m, cor do chão do Sentinel-2 (cena
+  `S2B_23KKQ_20261020`, 2% de nuvem) e o que nasce em cada lugar do ESA WorldCover (mata, pasto, roça, água).
+  Os arquivos ficam em `public/rustica-nova/` e saem de `python3 scripts/gerar-rustica-nova.py <rustica.json> public/rustica-nova`.
+- O relevo é de superfície (mede a copa): o chão perto é o relevo menos ~9 m onde tem mata; longe, a copa volta e
+  vira o volume da mata. A estrada segue o chão alisado (±50 m) com abaulado e valeta; o GPS do Portal fica ~6 m
+  acima do relevo em campo aberto, por isso a altura da estrada não usa o GPS.
+- Perto do corredor: pedaços de 100 m (grade fina até ~200 m, grossa depois), árvores pelo WorldCover (nativas e
+  talhões de eucalipto), capim alto na beira, cana em fileiras na roça verde, cerca de arame onde é pasto ou roça,
+  açudes do WorldCover, casas do OSM. Longe: uma malha só da área toda (6,4 × 4,7 km) com a foto do satélite.
+- Níveis alto, médio, baixo e automático (pelos primeiros 4 s), câmeras jogo, cinema e drone, botão +500 m.
+  Triângulos por quadro (com a sombra), pior trecho na mata: alto ~480 mil, médio ~245 mil, baixo ~155 mil.
+- Créditos na tela: "Contém dados Copernicus Sentinel modificados (2026) · Copernicus DEM GLO-30 © DLR/Airbus ·
+  ESA WorldCover 2021 (CC BY 4.0)".
+- Próximas fases: relevo real na corrida, qualidade automática no jogo, levar para dentro do jogo.
+
 ## Corrida de Americana (em construção, não publicada)
 
 - Prova `circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14` (5K, 10K e 21K, 14/03/2027), circuito de

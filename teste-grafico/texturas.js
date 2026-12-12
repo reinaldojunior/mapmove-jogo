@@ -207,3 +207,6 @@ export function agua(tam = 256) {
   g.putImageData(img, 0, 0);
   return textura(c, { cor: false });
 }
+
+// ajudantes para outras cenas de teste (rustica-nova)
+export { tela, emenda, manchas, normalDe, recorte, textura };
