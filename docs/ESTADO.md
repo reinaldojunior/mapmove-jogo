@@ -451,6 +451,7 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   meio-fio da prova ali). A linha do mapa que corre ao lado da prova por causa do GPS não vira segunda rua.
   Só cenário: o corredor não entra nela; nenhuma árvore nasce em cima.
 - No Mirim, só o trecho do km 4 (cerca de 110 m) se afasta da prova; o resto da pista do mapa coincide com o percurso.
+  Antes e depois: `docs/percursos/mirim/km4-pista-represa.jpg`.
 
 ## Próximos passos sugeridos
 
