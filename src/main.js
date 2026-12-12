@@ -61,7 +61,7 @@ const SUPABASE_KEY = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
 // dificuldade: selo na escolha da prova (só informação; não muda nada na corrida)
 const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média', n: 2 }, dificil: { nome: 'Difícil', n: 3 } };
 const PROVAS = [
-  { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media' }, // retornos e subidas
+  { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media' }, // retornos e subidas
   { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
     dificuldade: 'facil', // plano, sem carros e sem retorno
     // prova dentro do parque (caminhos do parque, represa de captação): sem carros e sem pintura de rua
@@ -1360,7 +1360,7 @@ function construirVisual() {
   const desenharFita = (amo, acimaRua = 0) => {
     const amoRua = acimaRua ? amo.map((q) => ({ ...q, y: q.y + acimaRua })) : amo;
     for (const [d0, d1, tipo, opts] of faixasComuns(false)) {
-      if (mundo) continue; // relevo real: estrada, beira e pasto são do mundo (src/mundoReal.js)
+      if (mundo && (prova?.terra || tipo === 'grama')) continue; // Mundo Real: estrada de terra, beira e pasto são do mundo (src/mundoReal.js); na cidade ficam rua e calçada
       if (tipo === 'rua') { ruaComBorda(amoRua, visual, opts); continue; } // relevo real: a beira e o pasto são o chão do mundo
       const f = fita(amo, d0, d1, MATS[tipo], opts);
       if (tipo === 'grama') { f.renderOrder = -1; visual.userData.grama.push(f); }
@@ -1376,7 +1376,7 @@ function construirVisual() {
     // batem, cruzamento torto do mapa); a ponte (4d) usa o desenho novo, com a estrutura de src/viaduto.js
     for (const [a, b] of prova.ruasOSM.zonasFita) fitaNaZona(a, b); // (*)
     visual.add(malhasRuasOSM(prova.ruasOSM));
-  } else { desenharFita(amostras); if (Number.isFinite(pista.total) && !mundo) remendosDaRua(amostras, visual); } // (pista reta: sem fim)
+  } else { desenharFita(amostras); if (Number.isFinite(pista.total) && !(mundo && prova?.terra)) remendosDaRua(amostras, visual); } // (pista reta: sem fim)
   construirViadutos(amostras);
   let minY = 0, cx = 0, cz = 0;
   for (const a of amostras) { minY = Math.min(minY, a.y); cx += a.x; cz += a.z; }
@@ -3939,7 +3939,9 @@ function malhaDePredios(predios) {
     cx /= pts.length; cz /= pts.length;
     const perto = pista.pertoDe(cx, cz);
     if (perto.dist < 12 || pts.some(([x, z]) => pista.pertoDe(x, z).dist < 9)) continue; // nada em cima da rua
-    const H = alturaPredio(b), y0 = perto.y - 0.6, y1 = perto.y + H;
+    // Mundo Real: o prédio assenta no ponto mais baixo do chão debaixo dele (perto da rua o chão é o da rua)
+    const yb = mundo ? Math.min(...pts.map(([x, z]) => mundo.altura(x, z))) : perto.y;
+    const H = alturaPredio(b), y0 = yb - 0.6, y1 = yb + H;
     c.setHex(CORES_PAREDE[Math.abs(Math.round(cx * 7 + cz * 13)) % CORES_PAREDE.length]);
     cTelhado.setHex(H < 7 ? 0xc9744e : 0xb9b4ac);
     let area2 = 0;
@@ -5282,11 +5284,37 @@ function montarMundo(escolha) {
   const base = escolha && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo, dados = base && dadosProntos(base);
   if (dados) {
     try {
-      mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore });
+      const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG);
+      mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
+        cidade: !cfg?.terra, bloqueado: cfg?.terra ? null : semArvoreNaCidade });
       pista.y = mundo.alturasPista; pista.yChao = pista.y;
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
   ajustarVista(estado.clima);
+}
+// Mundo Real na cidade: nenhuma árvore dentro de prédio do mapa nem na boca das ruas que cruzam a prova
+let idxPredios = null;
+function semArvoreNaCidade(x, z, folga = 0) {
+  if (!osm) return false;
+  if (idxPredios?.osm !== osm) {
+    const g = new Map();
+    for (const b of osm.predios) {
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (const [px, pz] of b.pts) { x0 = Math.min(x0, px); z0 = Math.min(z0, pz); x1 = Math.max(x1, px); z1 = Math.max(z1, pz); }
+      const it = { b, x0: x0 - 2, z0: z0 - 2, x1: x1 + 2, z1: z1 + 2 };
+      for (let a = Math.floor(it.x0 / 25); a <= Math.floor(it.x1 / 25); a++) for (let c = Math.floor(it.z0 / 25); c <= Math.floor(it.z1 / 25); c++) {
+        const k = a * 100003 + c; if (!g.has(k)) g.set(k, []); g.get(k).push(it);
+      }
+    }
+    idxPredios = { osm, g };
+  }
+  for (const it of idxPredios.g.get(Math.floor(x / 25) * 100003 + Math.floor(z / 25)) || []) {
+    if (x < it.x0 - folga || x > it.x1 + folga || z < it.z0 - folga || z > it.z1 + folga) continue;
+    const r = 2 + folga; // dentro ou a menos de 2 m (+ folga) da parede: o ponto e quatro vizinhos
+    if ([[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([dx, dz]) => pontoNoPoligono(x + dx, z + dz, it.b.pts))) return true;
+  }
+  const pp = pista.pertoDe(x, z, 45);
+  return !!pp && pp.dist < 42 && travessas.some((t) => Math.abs(t.s - pp.s) < 6 + (t.vao || 0) / 2);
 }
 // com o relevo real a vista vai longe (neblina de 220 m a 2,4 km); nas outras provas fica a de sempre (80–230 m)
 function ajustarVista(clima) {

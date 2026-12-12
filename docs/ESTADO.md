@@ -430,6 +430,19 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   - PWA: na tela inicial o jogo recarrega sozinho quando o service worker troca de versão (antes, o primeiro acesso
     depois de publicar ainda abria a versão antiga).
 
+### Mundo Real na Meia de Indaiatuba (branch `claude/mundo-real-meia`, não publicada)
+
+- **Mundo Real** = o nome do pacote da Rústica nova (relevo real, chão do satélite, mata, açudes, luz da prévia).
+  "Aplicar o Mundo Real na prova X": gerar os dados com `scripts/gerar-mundo-real.py <corrida.json> public/mundo/<slug>
+  <slug>` (corrida.json = `/rest/v1/corridas?slug=eq.<slug>&select=nome,corrida_distancias(km,rotulo,percurso)`) e pôr
+  `mundo: '/mundo/<slug>/'` na prova em `PROVAS`. Precisa de `pip install rasterio pyproj scipy pillow`.
+- Na cidade (prova sem `terra`): o relevo é o chão por baixo dos telhados (abertura morfológica onde o WorldCover diz
+  "área construída"); o satélite da cidade vira gramado (cor mediana do pasto longe da cidade, com manchas suaves),
+  porque o telhado de telha virava terra vermelha no jogo. Rua, calçada, remendos, travessas e prédios do jogo ficam;
+  sem estrada de terra, capim da beira e casas dos dados. Chão plano até 38 m do eixo (calçada, travessa, avenida),
+  emendando no relevo até 90 m. Prédios assentam no ponto mais baixo do chão debaixo deles. Nenhuma árvore nasce em
+  prédio do mapa (2 m de folga) nem na boca das travessas.
+
 ## Corrida de Americana (em construção, não publicada)
 
 - Prova `circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14` (5K, 10K e 21K, 14/03/2027), circuito de

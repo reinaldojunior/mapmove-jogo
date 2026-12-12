@@ -61,7 +61,10 @@ function ajusteAfim(de, para) {
   };
 }
 
-export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [] }) {
+// cidade: a rua do jogo (asfalto, calçada, travessas, prédios) fica; o chão é plano até 38 m do eixo (onde ficam
+// calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
+// dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo)
+export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null }) {
   const { D, REL, imgSat, SAT, COB } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -163,12 +166,14 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   const alturaAbs = (x, z, comCanal = true) => {
     const c = chao(x, z) - 2.4 * agua(x, z), { d, i, ra } = perto(x, z), k = comCanal ? canal(x, z) : 0;
     if (i < 0) return c - k;
+    if (cidade) return ra + (c - ra) * sstep(d, 38, 90) - k;
     const leito = ra + 0.1 * (1 - Math.min(1, (d / MEIA) ** 2)) - 0.35 * Math.exp(-(((d - 5.6) / 0.8) ** 2));
     return leito + (c - leito) * sstep(d, MEIA + 0.6, 22) - k;
   };
   const altura = (x, z) => alturaAbs(x, z) - Y0;
   // o chão debaixo da estrada fica 30 cm mais baixo (a estrada do jogo passa por cima sem o capim furar)
-  const alturaMalha = (x, z) => { const { d } = perto(x, z); return altura(x, z) - 0.3 * (1 - sstep(d, 4.5, 5.4)); };
+  // (cidade: mais 15 cm em toda a faixa plana, para calçada, travessa e avenida não brigarem com o chão)
+  const alturaMalha = (x, z) => { const { d } = perto(x, z); return altura(x, z) - 0.3 * (1 - sstep(d, 4.5, 5.4)) - (cidade ? 0.15 * (1 - sstep(d, 38, 45)) : 0); };
   const alturasPista = Array.from(RA, (v) => v - Y0);
 
   // ─── chão: foto do satélite (cor) × grão de capim ou de terra ───
@@ -277,7 +282,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   {
     const parede = new THREE.MeshStandardMaterial({ color: 0xece6da, roughness: 0.9 }), telha = new THREE.MeshStandardMaterial({ color: 0xa9503a, roughness: 0.75 });
     descartaveis.push(parede, telha);
-    for (const polD of D.osm?.predio || []) {
+    for (const polD of cidade ? [] : D.osm?.predio || []) {
       if (polD.length < 4) continue;
       const pol = polD.map(([X, Z]) => T.de(X, Z));
       if (pol.some(([x, z]) => perto(x, z).d < 7)) continue; // nada em cima da estrada
@@ -293,7 +298,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   // ─── estrada de terra da prévia (no lugar da faixa do jogo): 10 m de largura, trilhas de pneu, pedrinhas e beiradas
   // que somem no capim. O miolo (±4,3 m) fica plano na altura do percurso (o corredor pisa ali; poças, ponte e asfalto
   // da rodovia ficam por cima); as beiradas descem até o chão ───
-  {
+  if (!cidade) {
     const tEst = TF.estrada(Q.tamEstr);
     const matEstrada = new THREE.MeshStandardMaterial({ map: tEst.cor, normalMap: tEst.normal, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.97, metalness: 0, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     descartaveis.push(tEst.cor, tEst.normal, matEstrada);
@@ -463,7 +468,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     m4.compose(vv.set(x, y, z), qq.setFromAxisAngle(EIXO, giro), ee.set(esc, escY, esc)); l.m.push(...m4.elements); l.c.push(r, g, b);
   };
   const fecha = (l) => ({ m: new Float32Array(l.m), c: new Float32Array(l.c) });
-  const livre = (x, z, folga = 0) => !semArvore().some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + folga) ** 2);
+  const livre = (x, z, folga = 0) => !semArvore().some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + folga) ** 2) && !bloqueado?.(x, z, folga);
   function geoPedaco(x0, z0, ps) {
     const n = Math.round(PED / ps) + 1;
     const G = new Float32Array((n + 2) * (n + 2));
@@ -521,7 +526,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     const grama = lista(), cana = lista();
     for (let i = 0; i < N; i++) {
       if (PX[i] < x0 || PX[i] >= x0 + PED || PZ[i] < z0 || PZ[i] >= z0 + PED) continue;
-      for (let k = 0; k < Q.grama * PS / 2; k++) { // (a prévia tinha amostras a cada 2 m)
+      for (let k = 0; k < (cidade ? 0 : Q.grama * PS / 2); k++) { // (a prévia tinha amostras a cada 2 m)
         const lado = r() < 0.5 ? -1 : 1, off = 4.7 + Math.pow(r(), 1.5) * 11.5, ao = (r() - 0.5) * PS;
         const x = PX[i] + FX[i] * ao - FZ[i] * off * lado, z = PZ[i] + FZ[i] * ao + FX[i] * off * lado, pp = perto(x, z);
         if (pp.d < 4.6 || agua(x, z) > 0.2 || !livre(x, z)) continue;

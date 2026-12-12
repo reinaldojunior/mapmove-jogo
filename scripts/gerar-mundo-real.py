@@ -4,8 +4,10 @@
 #   cobertura.png  o que tem em cada pedaço de 10 m (ESA WorldCover 2021: árvore, pasto, plantação, água...)
 #   dados.json     percursos (6K e 10K) em metros, prédios e córregos do OSM, tamanho das grades e créditos
 # Origem (0,0) = centro do percurso; x para leste, z para o sul, em metros (projeção transversa de Mercator local).
-# Uso: python3 scripts/gerar-rustica-nova.py <rustica.json do Supabase> <pasta de saída> [cena Sentinel]
-# rustica.json = /rest/v1/corridas?slug=eq.10-corrida-rustica-de-indaiatuba-2027-01-10&select=nome,corrida_distancias(km,rotulo,percurso)
+# Uso: python3 scripts/gerar-mundo-real.py <corrida.json do Supabase> <pasta de saída> <slug> [cena Sentinel]
+# corrida.json = /rest/v1/corridas?slug=eq.<slug>&select=nome,corrida_distancias(km,rotulo,percurso)
+# Na cidade (WorldCover 50, área construída) o modelo de superfície tem o telhado das casas: ali o relevo vira o chão
+# por baixo (abertura morfológica de ~90 m), para a rua e as casas não subirem e descerem a cada quarteirão.
 # Fontes: "Contains modified Copernicus Sentinel data 2026", "Copernicus DEM GLO-30 © DLR/Airbus",
 #         "ESA WorldCover 2021 (CC BY 4.0)".
 import sys, os, json, math
@@ -20,8 +22,8 @@ os.environ.setdefault('CURL_CA_BUNDLE', '/root/.ccr/ca-bundle.crt')
 os.environ.setdefault('GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR')
 os.environ.setdefault('GDAL_HTTP_MAX_RETRY', '4')
 
-src, out = sys.argv[1], sys.argv[2]
-CENA = sys.argv[3] if len(sys.argv) > 3 else 'S2B_23KKQ_20261020_0_L2A'  # 20/10/2026, 2% de nuvem
+src, out, SLUG = sys.argv[1], sys.argv[2], sys.argv[3]
+CENA = sys.argv[4] if len(sys.argv) > 4 else 'S2B_23KKQ_20261020_0_L2A'  # 20/10/2026, 2% de nuvem
 os.makedirs(out, exist_ok=True)
 
 corrida = json.load(open(src))[0]
@@ -64,12 +66,10 @@ DEM = 'https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S24_00_
 PASSO = 20
 alt = recorta('/vsicurl/' + DEM, PASSO, Resampling.cubic, np.float32, [1])[0]
 print('relevo', alt.shape, 'de', alt.min(), 'a', alt.max())
-np.round(alt * 10).astype('<i2').tofile(f'{out}/relevo.bin')
 
 # 2) satélite (cor natural já pronta, TCI)
 TCI = f'https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/23/K/KQ/2026/{int(CENA[14:16])}/{CENA}/TCI.tif'
 img = recorta('/vsicurl/' + TCI, 10, Resampling.bilinear, np.uint8)
-Image.fromarray(np.transpose(img, (1, 2, 0))).save(f'{out}/satelite.jpg', quality=88)
 print('satélite', img.shape)
 
 # 3) cobertura do solo
@@ -78,6 +78,40 @@ cob = recorta('/vsicurl/' + WC, 10, Resampling.nearest, np.uint8, [1])[0]
 Image.fromarray(cob, mode='L').save(f'{out}/cobertura.png', optimize=True)
 u, n = np.unique(cob, return_counts=True)
 print('cobertura', dict(zip(u.tolist(), (n / n.sum()).round(3).tolist())))
+
+# cidade: o satélite mostra os telhados (vermelho de telha, que no jogo virava terra). Onde a área em volta (~50 m) é
+# cidade, a cor do chão vira gramado: a cor mediana do pasto e da mata longe da cidade, com manchas suaves de claro e
+# escuro (sem pixel de telhado sobrando)
+from scipy import ndimage
+cidade = ndimage.uniform_filter((cob == 50).astype(np.float32), 5)
+if cidade.max() > 0.05:
+    longe = (ndimage.distance_transform_edt(cob != 50) > 8) & np.isin(cob, (10, 30))
+    base = np.array([np.median(img[c][longe]) for c in range(3)], dtype=np.float32)
+    rng = np.random.default_rng(7)
+    mancha = ndimage.gaussian_filter(rng.standard_normal(cob.shape).astype(np.float32), 6)
+    mancha = mancha / (np.abs(mancha).max() + 1e-6)
+    k = np.clip((cidade - 0.15) / 0.25, 0, 1)
+    # condomínios novos e galpões que o WorldCover ainda não conta como cidade: telhado claro e acinzentado
+    f = img.astype(np.float32); lum = f.mean(0); sat = (f.max(0) - f.min(0)) / np.maximum(f.max(0), 1)
+    claro = ((lum > 105) & (sat < 0.3) & (cob != 10) & (cob != 80)).astype(np.float32)
+    k = np.maximum(k, np.clip(ndimage.uniform_filter(claro, 5) * 2.5, 0, 1) * np.clip(ndimage.uniform_filter(claro, 3) * 3, 0, 1))
+    for c in range(3):
+        grama = base[c] * (1 + 0.18 * mancha)
+        img[c] = np.clip(img[c] * (1 - k) + grama * k, 0, 255).astype(np.uint8)
+    print('gramado da cidade', base.round(), '%.0f%% da imagem' % (100 * (k > 0.5).mean()))
+Image.fromarray(np.transpose(img, (1, 2, 0))).save(f'{out}/satelite.jpg', quality=88)
+
+# cidade: chão por baixo dos telhados (abertura = mínimo e depois máximo numa janela de ~90 m), misturado pela fração
+# de área construída em volta (suave na borda da cidade)
+urb = ndimage.zoom((cob == 50).astype(np.float32), 10 / PASSO, order=1)[:alt.shape[0], :alt.shape[1]]
+urb = ndimage.uniform_filter(urb, 5)
+if urb.max() > 0.05:
+    chao = ndimage.grey_opening(alt, size=(5, 5))
+    chao = ndimage.gaussian_filter(chao, 1.2)
+    k = np.clip(urb * 1.6, 0, 1)
+    alt = alt * (1 - k) + np.minimum(alt, chao) * k
+    print('cidade: %.0f%% da área; relevo de %.1f a %.1f' % (100 * (cob == 50).mean(), alt.min(), alt.max()))
+np.round(alt * 10).astype('<i2').tofile(f'{out}/relevo.bin')
 
 # alturas do GPS x relevo (o GPS do relógio costuma errar uns metros)
 def alt_em(x, z):
@@ -92,7 +126,7 @@ for k, v in percursos.items():
 # prédios e córregos do mapa do jogo (public/osm/<slug>.json, OpenStreetMap)
 osm = {}
 try:
-    o = json.load(open('public/osm/10-corrida-rustica-de-indaiatuba-2027-01-10.json'))
+    o = json.load(open(f'public/osm/{SLUG}.json'))
     osm = {k: [[list(local(la, lo)) for la, lo in it['p']] for it in o.get(k, [])] for k in ('predio', 'rio')}
 except FileNotFoundError: pass
 
