@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
-import { PistaReal, PistaReta, frente, direita, difAngulo, avancoMax } from './pista.js';
+import { PistaReal, PistaReta, frente, direita, difAngulo, avancoMax, anguloDe } from './pista.js';
 import * as R from './regras.js';
 import { criarControles } from './controles.js';
 import { encontrarTravessas, travessasGenericas, buscarVias } from './travessas.js';
@@ -4065,8 +4065,112 @@ function construirOSM() {
 // contorna o laguinho): o pedaço fora do percurso é desenhado igual ao caminho da prova, com a mesma largura, a mesma
 // pintura e o meio-fio verde, e começa de dentro da rua da prova para emendar. Só cenário: o corredor não entra nele.
 // Fica por cima da grama e do meio-fio da prova e por baixo do asfalto da prova (polygonOffset entre os dois).
-const matPistaParque = matTrilha.clone(); matPistaParque.polygonOffsetUnits = -3.5;
+// caminhos do parque que não são da prova: asfalto liso, sem as faixas (a pintura deles batia na do percurso na boca)
+const texTrilhaLisa = textura(512, 512, (g, w, h) => {
+  g.fillStyle = '#55595f'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6; i++) manchaAsfalto(g, w, h);
+  for (let i = 0; i < 5000; i++) { const c = 60 + Math.random() * 50; g.fillStyle = `rgba(${c},${c},${c + 6},0.35)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+});
+const matPistaParque = new THREE.MeshStandardMaterial({ map: texTrilhaLisa, roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3.5 });
+// canto arredondado na boca do caminho (por cima do meio-fio e da beira da prova) e o meio-fio curvo dele
+const matCantoParque = new THREE.MeshStandardMaterial({ map: texTrilhaLisa, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4.1 });
+const matFioCantoParque = matMeioFio.clone(); matFioCantoParque.polygonOffsetUnits = -4.3;
 const matMeioFioParque = matMeioFio.clone(); matMeioFioParque.polygonOffsetUnits = -3.6;
+// canto da boca de um caminho que encosta na prova. Anda pela beira do caminho (lado sg, a `e` m do meio) a partir da
+// ponta que está na prova (sentido 1 = do começo, -1 = do fim) até a beira sair da prova: ali é a quina C entre a beira
+// da prova e a do caminho. O canto é um arco tangente às duas beiras (raio até 4 m; em bifurcação fechada, menor, para
+// a curva não passar de ~12 m).
+// cones fechando o caminho que sai da prova (3 m depois da beira) e um staff atrás deles apontando para onde a prova segue
+let bocasParque = [];
+function bocaFechada(trecho, sentido) {
+  const n = trecho.length;
+  for (let k = 0; k < Math.min(n, 200); k++) {
+    const i = sentido > 0 ? k : n - 1 - k, [x, z] = trecho[i], q = pista.pertoDe(x, z, 60);
+    if ((q?.dist ?? 99) < R.MEIA_RUA + 3) continue;
+    const [px, pz] = trecho[Math.max(0, i - 2)], [nx, nz] = trecho[Math.min(n - 1, i + 2)], L = Math.hypot(nx - px, nz - pz) || 1;
+    const ux = ((nx - px) / L) * sentido, uz = ((nz - pz) / L) * sentido, rx = -uz, rz = ux; // u: saindo da prova
+    const cones = [];
+    for (let j = -3.4; j <= 3.45; j += 1.36) { const cx = x + rx * j, cz = z + rz * j; if ((pista.pertoDe(cx, cz, 30)?.dist ?? 99) > R.MEIA_RUA + 0.6) cones.push([cx, q.y, cz]); }
+    if (cones.length < 3) return null;
+    return { x, z, y: q.y, ux, uz, cones, staff: { x: x + ux * 1.6 + rx * 1.2, y: q.y, z: z + uz * 1.6 + rz * 1.2, ang: anguloDe(-ux, -uz), lado: 1 }, sCalc: -1e9 };
+  }
+  return null;
+}
+// bocas por perto do corredor; o braço do staff aponta para o lado em que a prova segue nesta passagem
+function bocasPerto() {
+  const e = estado, out = [];
+  for (const b of bocasParque) {
+    if (Math.hypot(b.x - e.x, b.z - e.z) > 110) continue;
+    if (Math.abs(e.s - b.sCalc) > 20) {
+      let melhor = 1e9, sm = e.s;
+      for (let s = e.s - 30; s <= e.s + 160; s += 4) { const q = emEst(s), d = Math.hypot(q.x - b.x, q.z - b.z); if (d < melhor) { melhor = d; sm = s; } }
+      const [tx, tz] = frente(emEst(sm).ang), [rx, rz] = direita(b.staff.ang);
+      b.staff.lado = rx * tx + rz * tz > 0 ? 1 : -1; b.sCalc = e.s;
+    }
+    out.push(b); if (out.length >= 3) break;
+  }
+  return out;
+}
+function cantoDaBoca(trecho, sentido, sg, e) {
+  const n = trecho.length, idx = (k) => (sentido > 0 ? k : n - 1 - k);
+  const beira = (k) => {
+    const i = idx(k), [x, z] = trecho[i], [px, pz] = trecho[Math.max(0, i - 2)], [nx, nz] = trecho[Math.min(n - 1, i + 2)];
+    const dx = nx - px, dz = nz - pz, L = Math.hypot(dx, dz) || 1, rx = -dz / L, rz = dx / L;
+    return { x: x + rx * sg * e, z: z + rz * sg * e, nx: rx * sg, nz: rz * sg, ux: (dx / L) * sentido, uz: (dz / L) * sentido };
+  };
+  let ant = null;
+  for (let k = 0; k < Math.min(n, 160); k++) {
+    const b = beira(k), p = pista.pertoDe(b.x, b.z, 60), d = p?.dist ?? 99;
+    if (d > e) {
+      if (!ant || k > 140) return null;
+      const f = (e - ant.d) / (d - ant.d || 1), cx = ant.x + (b.x - ant.x) * f, cz = ant.z + (b.z - ant.z) * f;
+      const q = pista.pertoDe(cx, cz, 60), [tx, tz] = frente(emEst(q.s).ang);
+      let u1x = tx, u1z = tz; if (u1x * b.nx + u1z * b.nz < 0) { u1x = -tx; u1z = -tz; } // a beira da prova, para o lado da grama
+      const phi = Math.acos(Math.max(-1, Math.min(1, u1x * b.ux + u1z * b.uz)));
+      if (phi < 0.2 || phi > 2.75) return null; // quase paralelo ou quase reto: sem canto
+      const tg = Math.tan(phi / 2), r = Math.min(4, 12 * tg), t = r / tg;
+      return { cx, cz, y: q.y + 0.07, u1x, u1z, u2x: b.ux, u2z: b.uz, r, t };
+    }
+    ant = { x: b.x, z: b.z, d };
+  }
+  return null;
+}
+function desenharCantos(cantos, largFio) {
+  if (!cantos.length) return;
+  const pos = [], uv = [], idx = [], pf = [], idf = [];
+  for (const c of cantos) {
+    const t1x = c.cx + c.u1x * c.t, t1z = c.cz + c.u1z * c.t, t2x = c.cx + c.u2x * c.t, t2z = c.cz + c.u2z * c.t;
+    // centro do arco: na bissetriz, a r de cada beira
+    let bx = c.u1x + c.u2x, bz = c.u1z + c.u2z; const bl = Math.hypot(bx, bz) || 1; bx /= bl; bz /= bl;
+    const h = Math.hypot(t1x - c.cx, t1z - c.cz), dO = Math.sqrt(h * h + c.r * c.r), ox = c.cx + bx * dO, oz = c.cz + bz * dO;
+    const a1 = Math.atan2(t1z - oz, t1x - ox); let a2 = Math.atan2(t2z - oz, t2x - ox), da = a2 - a1;
+    while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+    const N = Math.max(4, Math.ceil(Math.abs(da) * c.r / 0.5)), base = pos.length / 3;
+    pos.push(c.cx, c.y, c.cz); uv.push(c.cx / 8, c.cz / 8);
+    const bf = pf.length / 3;
+    for (let k = 0; k <= N; k++) {
+      const a = a1 + (da * k) / N, cs = Math.cos(a), sn = Math.sin(a);
+      const x = ox + cs * c.r, z = oz + sn * c.r;
+      pos.push(x, c.y, z); uv.push(x / 8, z / 8);
+      if (k > 0) idx.push(base, base + k, base + k + 1);
+      pf.push(x, c.y, z, ox + cs * (c.r - largFio), c.y, oz + sn * (c.r - largFio)); // meio-fio para o lado da grama
+      if (k > 0) { const a = bf + (k - 1) * 2; idf.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+    }
+  }
+  const malha = (p, u, ix, mat) => {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    if (u) g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2));
+    // todo triângulo virado para cima (o arco pode girar para um lado ou para o outro)
+    for (let t = 0; t < ix.length; t += 3) {
+      const [a, b, c] = [ix[t] * 3, ix[t + 1] * 3, ix[t + 2] * 3];
+      if ((p[b + 2] - p[a + 2]) * (p[c] - p[a]) - (p[b] - p[a]) * (p[c + 2] - p[a + 2]) < 0) { const k = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = k; }
+    }
+    g.setIndex(ix); g.computeVertexNormals();
+    const nm = g.attributes.normal; for (let v = 0; v < nm.count; v++) nm.setXYZ(v, 0, 1, 0); // chão plano: normal para cima
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; grupoOSM.add(m);
+  };
+  malha(pos, uv, idx, matCantoParque); malha(pf, null, idf, matFioCantoParque);
+}
 function pistasForaDoPercurso() {
   const M = R.MEIA_RUA, [b0, b1] = BORDA_AZUL, PASSO = 0.25;
   // 7 cm acima do chão (por cima da beira de grama, que é 6 cm mais alta que a rua); o pedaço que cai em cima da rua da
@@ -4075,6 +4179,7 @@ function pistasForaDoPercurso() {
   const COLS = Array.from({ length: 33 }, (_, k) => ((k - 16) / 16) * M); // a cada 25 cm: a boca recortada fica sem degraus
   const pos = { rua: [], fio: [] }, uv = [], idx = { rua: [], fio: [] };
   const distProva = (x, z) => pista.pertoDe(x, z, 60)?.dist ?? 99;
+  const cantos = []; bocasParque = [];
   for (const linha of osm.pistas || []) {
     // pontos a cada 25 cm ao longo da linha do mapa
     const pts = [];
@@ -4090,11 +4195,28 @@ function pistasForaDoPercurso() {
       if (!ehFora[i]) continue;
       let j = i; while (j + 1 < pts.length && ehFora[j + 1]) j++;
       let ini = i, fim = j;
-      while (ini > 0 && dist[ini] > M * 0.5 && i - ini < 14 / PASSO) ini--;
-      while (fim < pts.length - 1 && dist[fim] > M * 0.5 && fim - j < 14 / PASSO) fim++;
-      const trecho = pts.slice(ini, fim + 1), curto = (j - i) * PASSO < 4;
+      while (ini > 0 && dist[ini] > M * 0.5 && i - ini < 30 / PASSO) ini--;
+      while (fim < pts.length - 1 && dist[fim] > M * 0.5 && fim - j < 30 / PASSO) fim++;
+      const curto = (j - i) * PASSO < 4;
       i = j;
       if (curto) continue; // ponta solta de poucos metros: deixa como está
+      // o caminho do mapa que termina a poucos metros da prova sem encostar nela (imprecisão do mapa) ganha uma ligação
+      // em curva até o meio da prova: sem isso a ponta ficava reta e solta do lado da pista
+      const trecho = pts.slice(ini, fim + 1), dT = dist.slice(ini, fim + 1);
+      const ligacao = (P0, P4) => {
+        const q = pista.pertoDe(P0[0], P0[1], 60);
+        if (!q || q.dist <= M * 0.5 || q.dist > 16) return [];
+        const Q = emEst(q.s), ux0 = P0[0] - P4[0], uz0 = P0[1] - P4[1], L = Math.hypot(ux0, uz0) || 1, ux = ux0 / L, uz = uz0 / L;
+        const ir = Math.max(0, (Q.x - P0[0]) * ux + (Q.z - P0[1]) * uz) * 0.6, c1x = P0[0] + ux * ir, c1z = P0[1] + uz * ir;
+        const n = Math.max(2, Math.ceil(q.dist / PASSO)), out = [];
+        for (let k = 1; k <= n; k++) { const t = k / n, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t; out.push([a * P0[0] + b * c1x + c * Q.x, a * P0[1] + b * c1z + c * Q.z]); }
+        return out;
+      };
+      if (trecho.length > 5) {
+        const antes = ligacao(trecho[0], trecho[4]).reverse(), depois = ligacao(trecho[trecho.length - 1], trecho[trecho.length - 5]);
+        trecho.unshift(...antes); dT.unshift(...antes.map(([x, z]) => distProva(x, z)));
+        trecho.push(...depois); dT.push(...depois.map(([x, z]) => distProva(x, z)));
+      }
       const faixa = (cols, tipo, comUv) => {
         const base = pos[tipo].length / 3, nc = cols.length;
         dentro.length = 0;
@@ -4117,9 +4239,16 @@ function pistasForaDoPercurso() {
       };
       faixa(COLS, 'rua', true);
       faixa([b0, b1], 'fio', false); faixa([-b1, -b0], 'fio', false);
-      for (let k = 0; k < trecho.length; k += 12) if (dist[ini + k] > M + 2) areasSemArvore.push([trecho[k][0], trecho[k][1], M + 1]);
+      // boca do caminho na prova: um canto arredondado em cada lado (no lugar da ponta de grama e do meio-fio reto)
+      for (const [ponta, sentido] of [[0, 1], [dT.length - 1, -1]]) {
+        if (dT[ponta] > M * 0.5) continue;
+        for (const sg of [-1, 1]) { const c = cantoDaBoca(trecho, sentido, sg, b0); if (c) cantos.push(c); }
+        const b = bocaFechada(trecho, sentido); if (b) bocasParque.push(b);
+      }
+      for (let k = 0; k < trecho.length; k += 12) if (dT[k] > M + 2) areasSemArvore.push([trecho[k][0], trecho[k][1], M + 1]);
     }
   }
+  desenharCantos(cantos, b1 - b0);
   for (const [tipo, mat] of [['rua', matPistaParque], ['fio', matMeioFioParque]]) {
     if (!idx[tipo].length) continue;
     const geo = new THREE.BufferGeometry();
@@ -5216,16 +5345,18 @@ const staffs = [];
 const CONES_MAX = 60;
 let conesCurva = null, conesChave = '';
 function desenharStaffs(dt) {
-  if (!staffs.length && !curvasGuiadas()) return;
-  const s = estado.s, curvas = curvasGuiadas() ? curvasDaPista().filter((c) => c.s > s - 25 && c.s < s + 230).slice(0, 2) : [];
-  const perto = curvas.flatMap((c) => c.staffs);
+  if (!prova) return;
+  // cones e staffs nas curvas fortes de todas as provas (antes só nas de curva guiada) e nas bocas dos caminhos do parque
+  const s = estado.s, curvas = curvasDaPista().filter((c) => c.s > s - 25 && c.s < s + 230).slice(0, 2);
+  const bocas = prova.parque ? bocasPerto() : [];
+  const perto = curvas.flatMap((c) => c.staffs).concat(bocas.map((b) => b.staff));
   while (staffs.length < perto.length) staffs.push(criarStaff());
   const t = relogio.elapsedTime, y0 = prova?.ruasOSM ? ACIMA_RUA : 0;
   if (!conesCurva) { conesCurva = new THREE.InstancedMesh(G.cone, mat(0xff6a00), CONES_MAX); conesCurva.frustumCulled = false; scene.add(conesCurva); }
-  const chave = curvas.map((c) => c.s).join(',') + '|' + y0 + '|' + pista.total;
+  const chave = curvas.map((c) => c.s).join(',') + '|' + bocas.map((b) => bocasParque.indexOf(b)).join(',') + '|' + y0 + '|' + pista.total;
   if (chave !== conesChave) {
     conesChave = chave;
-    const lista = curvas.flatMap((c) => c.cones).slice(0, CONES_MAX), o = new THREE.Object3D();
+    const lista = curvas.flatMap((c) => c.cones).concat(bocas.flatMap((b) => b.cones)).slice(0, CONES_MAX), o = new THREE.Object3D();
     lista.forEach(([x, y, z], k) => { o.position.set(x, y + y0 + 0.36, z); o.scale.set(0.24, 0.72, 0.24); o.updateMatrix(); conesCurva.setMatrixAt(k, o.matrix); });
     conesCurva.count = lista.length; conesCurva.instanceMatrix.needsUpdate = true;
   }

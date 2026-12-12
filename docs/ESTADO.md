@@ -452,6 +452,15 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   Só cenário: o corredor não entra nela; nenhuma árvore nasce em cima.
 - No Mirim, só o trecho do km 4 (cerca de 110 m) se afasta da prova; o resto da pista do mapa coincide com o percurso.
   Antes e depois: `docs/percursos/mirim/km4-pista-represa.jpg`.
+- **Encaixe dos caminhos e sinalização (pedido do dono: vale para todas as provas)**:
+  - Caminhos do mapa que terminavam a 4–9 m da prova sem encostar (imprecisão do mapa) ganham uma ligação em curva até
+    a prova; antes a ponta ficava reta e solta do lado da pista.
+  - Boca de cada caminho: canto arredondado (raio até 4 m) com meio-fio curvo (`cantoDaBoca`, `desenharCantos`).
+  - Caminhos que não são da prova: asfalto liso, sem as faixas (a pintura deles batia na do percurso).
+  - Cones fechando cada caminho que sai da prova e um staff atrás apontando para onde a prova segue (`bocasParque`).
+  - Cones e staffs nas curvas fortes (> ~52°) em **todas** as provas; antes só nas de curva guiada (percurso ajustado,
+    autódromo, fazenda, Americana). A curva automática continua só nessas.
+  - Robô no 5K do Mirim: 0 penalidades (igual a antes).
 
 ## Próximos passos sugeridos
 
