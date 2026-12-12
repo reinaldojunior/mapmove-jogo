@@ -405,7 +405,7 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   Ganchos: `__teste.info().cortados`, `__teste.passoReal(dt)` (anda como no celular, montando aos poucos).
 - Próximas fases: relevo real na corrida, qualidade automática no jogo, levar para dentro do jogo.
 
-### Rústica no jogo com relevo real (12/12/2026, branch `claude/rustica-nova`, não publicada)
+### Rústica no jogo com relevo real (publicada em 12/12/2026)
 
 - A Corrida Rústica do jogo usa o chão da prévia: `src/mundoReal.js` (porte de `rustica-nova/main.js`), ligado pela chave
   `mundo: '/rustica-nova/'` da prova em `PROVAS`. Os dados são baixados antes de montar o percurso (`prepararDadosMundo`).
