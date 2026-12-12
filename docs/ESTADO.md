@@ -442,6 +442,14 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   sem estrada de terra, capim da beira e casas dos dados. Chão plano até 38 m do eixo (calçada, travessa, avenida),
   emendando no relevo até 90 m. Prédios assentam no ponto mais baixo do chão debaixo deles. Nenhuma árvore nasce em
   prédio do mapa (2 m de folga) nem na boca das travessas.
+- **Casinhas** (`casas.png`, grade de 10 m): onde o satélite original mostra telhado na área construída (telha ou
+  telhado claro, com textura de quarteirão; terra lisa de loteamento fica de fora), uma casa de 7–9,5 × 9–12 m (15%
+  sobrado), parede com janela a cada 4 m e telhado de telha (duas águas) ou laje cinza. Viradas para a rua mais perto
+  (todas as ruas da área baixadas do Overpass; G = direção, B = distância), fachada a 2,5 m da beira; nada no meio da
+  rua, a menos de 32 m do eixo da prova (prédios do jogo), em prédio do mapa ou na boca das travessas. Raio por
+  qualidade 900/650/450 m (16 mil/9 mil/5 mil casas, instanciadas).
+- **Rua realista**: na cidade com Mundo Real, rua e calçada usam o asfalto gasto e a calçada de placas da rua de teste
+  (`teste-grafico/texturas.js`, com normal map); nas outras provas voltam as texturas de sempre (`ruaReal`).
 
 ## Corrida de Americana (em construção, não publicada)
 

@@ -95,6 +95,55 @@ if cidade.max() > 0.05:
     f = img.astype(np.float32); lum = f.mean(0); sat = (f.max(0) - f.min(0)) / np.maximum(f.max(0), 1)
     claro = ((lum > 105) & (sat < 0.3) & (cob != 10) & (cob != 80)).astype(np.float32)
     k = np.maximum(k, np.clip(ndimage.uniform_filter(claro, 5) * 2.5, 0, 1) * np.clip(ndimage.uniform_filter(claro, 3) * 3, 0, 1))
+    # casas.png: onde o satélite mostra telhado na cidade (1 = telha, 2 = telhado claro de laje, metal ou galpão);
+    # o jogo põe uma casinha em cada pedaço de 10 m com telhado (antes de virar gramado)
+    r_, g_, b_ = f
+    telha = (r_ > g_ * 1.12) & (r_ > 85) & (r_ - b_ > 25)
+    laje = (lum > 120) & (sat < 0.25)
+    # só onde o WorldCover diz área construída e o satélite tem textura de quarteirão (terra vermelha lisa de
+    # loteamento novo ou pasto tem a mesma cor da telha, mas não varia de um pixel para o outro)
+    desvio = np.sqrt(np.maximum(ndimage.uniform_filter(lum ** 2, 3) - ndimage.uniform_filter(lum, 3) ** 2, 0))
+    zona = ndimage.binary_dilation(cob == 50) & (cob != 10) & (cob != 80) & (desvio > 9)
+    casas = np.where(zona & telha, 1, np.where(zona & laje, 2, 0)).astype(np.uint8)
+    # ruas (OpenStreetMap, todas da área): G = direção da rua mais perto (0–255 = 0–2π, de x para z),
+    # B = distância até a beira dela (m); casa no meio da rua sai, as outras ficam de frente para a rua
+    from PIL import ImageDraw
+    para_geo = Transformer.from_crs(LOCAL, 'EPSG:4326', always_xy=True)
+    lo_a, la_a = para_geo.transform(x0, -z1); lo_b, la_b = para_geo.transform(x1, -z0)
+    cache = f'/tmp/mundo-real-ruas-{SLUG}.json'
+    if not os.path.exists(cache) or os.path.getsize(cache) < 100:
+        q = ('[out:json][timeout:180];way[highway~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$"]'
+             f'({min(la_a, la_b)},{min(lo_a, lo_b)},{max(la_a, la_b)},{max(lo_a, lo_b)});out geom;')
+        import subprocess
+        for url in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'):
+            for _ in range(3):
+                ok = subprocess.run(['curl', '-sf', '--max-time', '240', '-A', 'mapmove-mundo-real', '--data-urlencode', 'data=' + q, '-o', cache, url]).returncode == 0
+                if ok and open(cache, 'rb').read(1) == b'{': break
+                if os.path.exists(cache): os.remove(cache)
+            if os.path.exists(cache): break
+    vias = json.load(open(cache))['elements']
+    LARG = {'motorway': 22, 'trunk': 18, 'primary': 15, 'secondary': 13, 'tertiary': 11}
+    F = 2  # grade fina de 2 m
+    tela = Image.new('L', ((x1 - x0) // F, (z1 - z0) // F), 0); dz = ImageDraw.Draw(tela)
+    for v in vias:
+        g = v.get('geometry') or []
+        if len(g) < 2: continue
+        tipo = v['tags']['highway'].replace('_link', '')
+        xy = [((lambda p: ((p[0] - x0) / F, (p[1] - z0) / F))(local(n['lat'], n['lon']))) for n in g]
+        dz.line(xy, fill=255, width=max(1, round(LARG.get(tipo, 9) / F)))
+    rua = np.array(tela) > 0
+    dist, (ii, jj) = ndimage.distance_transform_edt(~rua, return_indices=True)
+    H10, W10 = casas.shape
+    ci = (np.arange(H10) * 10 + 5) // F; cj = (np.arange(W10) * 10 + 5) // F
+    ci = np.minimum(ci, rua.shape[0] - 1); cj = np.minimum(cj, rua.shape[1] - 1)
+    I, J = np.meshgrid(ci, cj, indexing='ij')
+    dd = dist[I, J] * F
+    ang = np.arctan2((ii[I, J] - I) * 1.0, (jj[I, J] - J) * 1.0) % (2 * np.pi)
+    casas[dd < 2.5] = 0
+    print('ruas: %d vias do OpenStreetMap' % len(vias))
+    rgb = np.stack([casas, np.round(ang / (2 * np.pi) * 256).astype(np.int32) % 256, np.clip(np.round(dd), 0, 255)], -1).astype(np.uint8)
+    Image.fromarray(rgb, mode='RGB').save(f'{out}/casas.png', optimize=True)
+    print('casas: %d com telha, %d claras' % ((casas == 1).sum(), (casas == 2).sum()))
     for c in range(3):
         grama = base[c] * (1 + 0.18 * mancha)
         img[c] = np.clip(img[c] * (1 - k) + grama * k, 0, 255).astype(np.uint8)
@@ -135,7 +184,7 @@ json.dump({
     'area': {'x0': x0, 'z0': z0, 'x1': x1, 'z1': z1},
     'relevo': {'passo': PASSO, 'w': alt.shape[1], 'h': alt.shape[0]},
     'imagem': {'passo': 10, 'w': img.shape[2], 'h': img.shape[1]},
-    'percursos': percursos, 'osm': osm,
+    'percursos': percursos, 'osm': osm, 'casas': os.path.exists(f'{out}/casas.png'),
     'creditos': 'Contém dados Copernicus Sentinel modificados (2026) · Copernicus DEM GLO-30 © DLR/Airbus · ESA WorldCover 2021 (CC BY 4.0)'
 }, open(f'{out}/dados.json', 'w'), separators=(',', ':'))
 print('ok')

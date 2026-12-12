@@ -29,10 +29,12 @@ export function carregarDadosMundo(base) {
     cache.set(base, Promise.all([
       fetch(base + 'dados.json').then((r) => r.json()), fetch(base + 'relevo.bin').then((r) => r.arrayBuffer()),
       imagem(base + 'satelite.jpg'), imagem(base + 'cobertura.png')
-    ]).then(([D, bufRelevo, imgSat, imgCob]) => {
+    ]).then(async ([D, bufRelevo, imgSat, imgCob]) => {
       const CW = D.imagem.w, CH = D.imagem.h, COBp = pixels(imgCob), COB = new Uint8Array(CW * CH);
       for (let i = 0; i < COB.length; i++) COB[i] = COBp[i * 4];
-      return { D, REL: new Int16Array(bufRelevo), imgSat, SAT: pixels(imgSat), COB };
+      // casas.png (cidade): R = telhado (1 telha, 2 claro), G = direção da rua mais perto, B = distância até ela (m)
+      const CASAS = D.casas ? pixels(await imagem(base + 'casas.png')) : null;
+      return { D, REL: new Int16Array(bufRelevo), imgSat, SAT: pixels(imgSat), COB, CASAS };
     }).catch((e) => { cache.delete(base); throw e; }));
   }
   return cache.get(base);
@@ -65,7 +67,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo)
 export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null }) {
-  const { D, REL, imgSat, SAT, COB } = dados;
+  const { D, REL, imgSat, SAT, COB, CASAS } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
   const RW = D.relevo.w, RH = D.relevo.h, RP = D.relevo.passo, CW = D.imagem.w, CHh = D.imagem.h;
@@ -619,6 +621,103 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     baldeBola.encher(lst.sort((a, b) => a[0] - b[0]).map((e) => e[1]));
   }
 
+  // ─── casas da cidade (casas.png): uma casinha em cada pedaço de 10 m onde o satélite mostra telhado, de frente para
+  // a rua mais perto (fachada a 2,5 m da beira dela). Longe da prova (32 m do eixo: ali ficam os prédios do jogo),
+  // fora dos prédios do mapa e da boca das travessas (bloqueado) ───
+  const NIVEIS_CASA = [{ raio: 900, cap: 16000 }, { raio: 650, cap: 9000 }, { raio: 450, cap: 5000 }];
+  const CASA_FADE = faixa(), casas = new Map(), comCasas = !!(cidade && CASAS);
+  let QC = NIVEIS_CASA[0], baldeParede = null, baldeTeto = null;
+  if (comCasas) {
+    // fachada: um módulo de 4 m × 3 m (um andar) com uma janela no meio e o barrado embaixo
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 96; const g = cv.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, 128, 96);
+    const rg = TX.sorteador(5); for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${0.02 + rg() * 0.04})`; g.fillRect(rg() * 128, rg() * 96, 2, 2); }
+    g.fillStyle = '#b9b4ab'; g.fillRect(0, 90, 128, 6);
+    g.fillStyle = '#f4f4f4'; g.fillRect(34, 22, 60, 45);
+    g.fillStyle = '#2f3a44'; g.fillRect(38, 26, 52, 37);
+    g.fillStyle = '#56636e'; g.fillRect(38, 26, 52, 8);
+    g.fillStyle = '#e6e6e6'; g.fillRect(62, 26, 3, 37); g.fillRect(30, 67, 68, 3);
+    const texFach = new THREE.CanvasTexture(cv); texFach.wrapS = texFach.wrapT = THREE.RepeatWrapping; texFach.colorSpace = THREE.SRGBColorSpace; texFach.anisotropy = 4;
+    const matParede = new THREE.MeshStandardMaterial({ map: texFach, roughness: 0.92, metalness: 0 });
+    matParede.onBeforeCompile = (sh) => {
+      comFade(sh, CASA_FADE);
+      // a janela repete a cada 4 m na largura e a cada 3 m na altura, qualquer que seja o tamanho da casa
+      sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+        { vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+          float hz = abs(normal.x) > 0.5 ? position.z * sc.z : position.x * sc.x;
+          vMapUv = vec2(hz / 4.0 + 0.5, position.y * sc.y / 3.0); }`);
+    };
+    const matTeto = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
+    matTeto.onBeforeCompile = (sh) => comFade(sh, CASA_FADE);
+    descartaveis.push(texFach, matParede, matTeto);
+    // parede: caixa de 1 × 1,4 × 1 com o chão em y = 0 e 0,4 enterrado (terreno inclinado)
+    const geoParede = new THREE.BoxGeometry(1, 1.4, 1).translate(0, 0.3, 0);
+    // telhado de duas águas com a cumeeira no comprimento (x), base em y = 0 e altura 1
+    const P = [[-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], [-0.5, 1, 0], [0.5, 1, 0]];
+    const tri = [[0, 4, 5], [0, 5, 1], [3, 2, 5], [3, 5, 4], [0, 3, 4], [1, 5, 2], [0, 1, 2], [0, 2, 3]];
+    const geoTeto = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(tri.flat().flatMap((i) => P[i]), 3));
+    geoTeto.computeVertexNormals();
+    baldeParede = new Balde(geoParede, matParede, NIVEIS_CASA[0].cap, true);
+    baldeTeto = new Balde(geoTeto, matTeto, NIVEIS_CASA[0].cap, true);
+  }
+  const CORES_PAREDE = [0xf3ede2, 0xeee0c8, 0xf2e6b8, 0xe9d3bd, 0xdedcd6, 0xf0d6c4, 0xd9e2e6, 0xe8e4d0, 0xf5f2ea, 0xe6cfa8].map((h) => new THREE.Color(h));
+  const poeCaixa = (l, x, y, z, sx, sy, sz, giro, cor) => {
+    m4.compose(vv.set(x, y, z), qq.setFromAxisAngle(EIXO, giro), ee.set(sx, sy, sz)); l.m.push(...m4.elements); l.c.push(cor.r, cor.g, cor.b);
+  };
+  function montarCasas(pi, pj) {
+    const x0 = OX + pi * PED, z0 = OZ + pj * PED, r = TX.sorteador(pi * 31337 + pj * 7331 + 5), paredes = lista(), tetos = lista();
+    const cs = [[x0, z0], [x0 + PED, z0], [x0, z0 + PED], [x0 + PED, z0 + PED]].map(([x, z]) => T.para(x, z));
+    const j0 = Math.max(0, Math.floor((Math.min(...cs.map((c) => c[0])) - A.x0) / 10)), j1 = Math.min(CW - 1, Math.floor((Math.max(...cs.map((c) => c[0])) - A.x0) / 10));
+    const i0 = Math.max(0, Math.floor((Math.min(...cs.map((c) => c[1])) - A.z0) / 10)), i1 = Math.min(CHh - 1, Math.floor((Math.max(...cs.map((c) => c[1])) - A.z0) / 10));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const k = (i * CW + j) * 4, tipo = CASAS[k]; if (tipo !== 1 && tipo !== 2) continue;
+      const X = A.x0 + j * 10 + 5, Z = A.z0 + i * 10 + 5, [x, z] = T.de(X, Z);
+      if (x < x0 || x >= x0 + PED || z < z0 || z >= z0 + PED) continue;
+      const ang = (CASAS[k + 1] / 256) * Math.PI * 2, dr = CASAS[k + 2], [xa, za] = T.de(X + Math.cos(ang), Z + Math.sin(ang));
+      const l = Math.hypot(xa - x, za - z) || 1, fx = (xa - x) / l, fz = (za - z) / l;
+      const larg = 7 + r() * 2.5, fundo = 9 + r() * 3, sobrado = r() < 0.15, alto = sobrado ? 5.6 + r() * 0.6 : 2.9 + r() * 0.5;
+      let cx = x, cz = z;
+      if (dr < 13) { const mover = dr - (2.5 + fundo / 2); cx += fx * mover; cz += fz * mover; } // fachada alinhada na rua
+      else { cx += (r() - 0.5) * 2; cz += (r() - 0.5) * 2; }
+      if (perto(cx, cz).d < 32 || agua(cx, cz) > 0.1 || bloqueado?.(cx, cz, 2)) continue;
+      const giro = Math.atan2(fx, fz), ux = Math.cos(giro), uz = -Math.sin(giro); // (ux, uz): ao longo da rua
+      let y = Infinity;
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) y = Math.min(y, altura(cx + ux * a * larg / 2 + fx * b * fundo / 2, cz + uz * a * larg / 2 + fz * b * fundo / 2));
+      cc.copy(CORES_PAREDE[Math.floor(r() * CORES_PAREDE.length)]).multiplyScalar(0.92 + r() * 0.1);
+      poeCaixa(paredes, cx, y, cz, larg, alto, fundo, giro, cc);
+      if (tipo === 1) { cc.setRGB(0.42 + r() * 0.12, 0.15 + r() * 0.06, 0.08 + r() * 0.04); poeCaixa(tetos, cx, y + alto, cz, larg + 0.8, 1.4 + r() * 0.5, fundo + 0.8, giro, cc); }
+      else { const v = 0.38 + r() * 0.15; cc.setRGB(v, v * 0.98, v * 0.95); poeCaixa(tetos, cx, y + alto, cz, larg + 0.3, 0.3, fundo + 0.3, giro, cc); }
+    }
+    return { paredes: fecha(paredes), tetos: fecha(tetos) };
+  }
+  function atualizarCasas(px, pz, t0, tudo) {
+    if (!comCasas) return false;
+    const R = QC.raio + 70;
+    const i0 = Math.max(0, Math.floor((px - R - OX) / PED)), i1 = Math.min(NPX - 1, Math.floor((px + R - OX) / PED));
+    const j0 = Math.max(0, Math.floor((pz - R - OZ) / PED)), j1 = Math.min(NPZ - 1, Math.floor((pz + R - OZ) / PED));
+    let novo = false;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      if (!tudo && performance.now() - t0 > 10) return novo;
+      const [cx, cz] = centroDe(i, j);
+      if (Math.hypot(cx - px, cz - pz) < R && !casas.has(j * NPX + i)) { casas.set(j * NPX + i, montarCasas(i, j)); novo = true; }
+    }
+    for (const [k] of casas) {
+      const i = k % NPX, j = (k - i) / NPX, [cx, cz] = centroDe(i, j);
+      if (Math.hypot(cx - px, cz - pz) > R + 200) casas.delete(k);
+    }
+    return novo;
+  }
+  function encherCasas(px, pz) {
+    if (!comCasas) return;
+    const lst = [];
+    for (const [k, v] of casas) {
+      const i = k % NPX, j = (k - i) / NPX, [cx, cz] = centroDe(i, j), d = Math.hypot(cx - px, cz - pz);
+      if (d < QC.raio + 70) lst.push([d, v]);
+    }
+    lst.sort((a, b) => a[0] - b[0]);
+    baldeParede.encher(lst.map((e) => e[1].paredes)); baldeTeto.encher(lst.map((e) => e[1].tetos));
+  }
+
   let mudou = false;
   function encherBaldes(px, pz) {
     const dist = (p) => Math.hypot(p.cx - px, p.cz - pz);
@@ -653,8 +752,9 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     }
     for (const [k, p] of pedacos) if (Math.hypot(p.cx - px, p.cz - pz) > R + 90) tirarPedaco(k, p);
     if (atualizarBolas(px, pz, t0, tudo)) mudou = true;
+    if (atualizarCasas(px, pz, t0, tudo)) mudou = true;
     if (mudou || Math.hypot(px - ultimoEncher.x, pz - ultimoEncher.z) > 35) {
-      mascara.needsUpdate = true; encherBaldes(px, pz); encherBolas(px, pz); ultimoEncher = { x: px, z: pz }; mudou = false;
+      mascara.needsUpdate = true; encherBaldes(px, pz); encherBolas(px, pz); encherCasas(px, pz); ultimoEncher = { x: px, z: pz }; mudou = false;
     }
   }
 
@@ -664,6 +764,8 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     FADE_LONGE.value.set(Q.perto + 70, Q.perto + 120); FADE_GRAMA.value.set(Q.perto - 10, Q.perto + 30);
     FADE_CANA.value.set(Q.perto + 10, Q.perto + 70); BOLA_OUT.value.set(Q.raio + 180, Q.raio + 300);
     uChao.uRaio.value = Q.raio; baldeCana.cap = Q.cana;
+    QC = NIVEIS_CASA[NIVEIS.indexOf(Q)]; CASA_FADE.value.set(QC.raio - 120, QC.raio);
+    if (baldeParede) baldeParede.cap = baldeTeto.cap = QC.cap;
   }
   usarNivel(nivel);
   const mundo = {
@@ -679,7 +781,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     },
     // desmonta os pedaços (a fazenda mudou: áreas sem árvore, ponte); são remontados no próximo atualizar
     // (o próximo atualizar monta tudo de uma vez: chamado na montagem do percurso, antes da largada)
-    refazer(tudo = true) { for (const [k, p] of pedacos) tirarPedaco(k, p); bolas.clear(); ultimoEncher = { x: 1e9, z: 1e9 }; tudoNoProximo ||= tudo; },
+    refazer(tudo = true) { for (const [k, p] of pedacos) tirarPedaco(k, p); bolas.clear(); casas.clear(); ultimoEncher = { x: 1e9, z: 1e9 }; tudoNoProximo ||= tudo; },
     // qualidade do jogo mudou (no meio da corrida): o chão e a mata são remontados aos poucos, do mais perto para o
     // mais longe (sem travar; enquanto isso a malha de longe cobre o que falta)
     definirNivel(n) { const antes = Q; usarNivel(n); if (Q !== antes) mundo.refazer(false); },
@@ -689,12 +791,12 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       uChao.uCentro.value.set(px, pz);
       atualizarPedacos(px, pz, tudo || tudoNoProximo); tudoNoProximo = false;
     },
-    info: () => ({ pedacos: pedacos.size, bolas: baldeBola.im.count, arvPerto: baldesArv.map((b) => b.pertoT.im.count), arvLonge: baldesArv.map((b) => b.longeT.im.count), grama: baldeGrama.im.count, cana: baldeCana.im.count, erroAjuste: +erroMax.toFixed(2) }),
+    info: () => ({ pedacos: pedacos.size, bolas: baldeBola.im.count, arvPerto: baldesArv.map((b) => b.pertoT.im.count), arvLonge: baldesArv.map((b) => b.longeT.im.count), grama: baldeGrama.im.count, cana: baldeCana.im.count, casas: baldeParede?.im.count || 0, erroAjuste: +erroMax.toFixed(2) }),
     descartar() {
       for (const [k, p] of pedacos) tirarPedaco(k, p);
       grupo.traverse((o) => { if (o.geometry && !geos.includes(o.geometry)) o.geometry.dispose(); });
       for (const g of geos) g.dispose();
-      for (const b of [...baldesArv.flatMap((b) => Object.values(b)), baldeGrama, baldeCana, baldeBola]) b.im.dispose();
+      for (const b of [...baldesArv.flatMap((b) => Object.values(b)), baldeGrama, baldeCana, baldeBola, baldeParede, baldeTeto].filter(Boolean)) b.im.dispose();
       for (const d of descartaveis) d.dispose?.();
       scene.remove(grupo);
     }

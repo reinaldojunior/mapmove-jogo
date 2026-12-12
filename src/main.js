@@ -20,6 +20,7 @@ import { preencherBordas } from './textura.js';
 import { criarVitrine } from './vitrine.js';
 import { criarBandana } from './bandana.js';
 import { criarCeu } from './ceu.js';
+import * as TX from '../teste-grafico/texturas.js';
 import * as CL from './clima.js';
 import { CEUS } from './ceus.js';
 import { refinarDistancias, repetirVolta, chegadaNaLargada } from './refino.js';
@@ -1312,6 +1313,21 @@ function remendosDaRua(amostras, grupo) {
 }
 const matCalcada = new THREE.MeshStandardMaterial({ map: texCalcada, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const matGrama = new THREE.MeshStandardMaterial({ map: texGrama, roughness: 1, depthWrite: false });
+// Mundo Real na cidade: o asfalto gasto (remendos, rachaduras, óleo, brita) e a calçada de placas de concreto da rua
+// de teste (teste-grafico/texturas.js), com relevo de luz (normal map). Nas outras provas voltam as texturas de sempre
+let texRuaReal = null;
+function ruaReal(ligar) {
+  if (ligar && !texRuaReal) {
+    const a = TX.asfalto(nivel >= 2 ? 512 : 1024, false), c = TX.calcada(nivel >= 2 ? 256 : 512);
+    for (const t of [c.cor, c.normal]) t.repeat.set((R.LIMITE_CALCADA - R.MEIA_RUA) / 2.25, 4 / 2.25); // placas de 1,1 m
+    texRuaReal = { a, c };
+  }
+  if (!!matRua.normalMap === ligar) return;
+  matRua.map = ligar ? texRuaReal.a.cor : texAsfalto; matRua.normalMap = ligar ? texRuaReal.a.normal : null; matRua.normalScale.set(0.6, 0.6);
+  matCalcada.map = ligar ? texRuaReal.c.cor : texCalcada; matCalcada.normalMap = ligar ? texRuaReal.c.normal : null; matCalcada.normalScale.set(0.5, 0.5);
+  matCalcada.roughness = ligar ? 0.9 : 1;
+  matRua.needsUpdate = matCalcada.needsUpdate = true;
+}
 // prova no parque: caminho sem pintura de rua e grama no lugar da calçada (mesma geometria, só muda o material)
 const matBeiraParque = new THREE.MeshStandardMaterial({ map: texGrama, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 // prova no autódromo: a pista de corrida é larga; no lugar da calçada, mais asfalto (um pouco mais escuro, sem pintura)
@@ -5290,6 +5306,7 @@ function montarMundo(escolha) {
       pista.y = mundo.alturasPista; pista.yChao = pista.y;
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
+  ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
   ajustarVista(estado.clima);
 }
 // Mundo Real na cidade: nenhuma árvore dentro de prédio do mapa nem na boca das ruas que cruzam a prova
