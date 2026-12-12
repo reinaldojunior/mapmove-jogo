@@ -391,6 +391,10 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   vaca e bezerro, quero-quero perseguindo, galinhas-d'angola atravessando, respingo de lama e avisos na tela. O corredor
   desvia sozinho e pula as galinhas (sem pontos nem penalidade). Cerca e árvores abrem espaço para as peças.
   Testes: `__teste.congelar()` e `__teste.avancar(seg)` andam a simulação no tempo certo para as fotos.
+- Batedor da prévia: vaqueiro de chapéu de couro enviado pelo dono (modelo parado em pose de galope, sem ossos),
+  reduzido de 1,16 milhão para 28 mil triângulos e texturas 1024 (`public/modelos/vaqueiro-batedor.glb`, 600 KB);
+  o galope é o conjunto subindo e balançando. Tons variados nas árvores (paleta por árvore, ipês) e entrada pontilhada
+  de árvores, capim e cana na borda do que foi montado.
 - Próximas fases: relevo real na corrida, qualidade automática no jogo, levar para dentro do jogo.
 
 ## Corrida de Americana (em construção, não publicada)

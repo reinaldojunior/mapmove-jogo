@@ -12,6 +12,8 @@ import * as FZ from '../src/fazenda.js';
 import * as FM from '../src/fazendaModelos.js';
 import { animarQuadrupede } from '../src/quadrupede.js';
 import { criarPoeira, MAX_POR_NIVEL } from '../src/poeira.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
 const PELES = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a1e];
 const PELAGENS_TRILHA = ['alazao', 'tordilho', 'baio', 'preto'];
@@ -277,6 +279,15 @@ export function montarFazenda(ctx) {
   // cavaleiro batedor: abre caminho uns 30 m na frente do corredor, desviando dos bichos, do trator e da lama
   const batedor = novoCavaleiro({ pelagem: 'alazao', manta: FM.MANTAS[0], tipo: 'batedor', pele: PELES[1] });
   quadro(batedor.obj); batedor.d = FZ.BATEDOR.base; batedor.tPo = 0;
+  // vaqueiro de chapéu de couro (public/modelos/vaqueiro-batedor.glb, 28 mil triângulos): pose de galope sem ossos,
+  // então o galope é o conjunto subindo, descendo e balançando. Enquanto carrega (ou se faltar), fica o de blocos
+  new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/')).loadAsync('/modelos/vaqueiro-batedor.glb').then((g) => {
+    const m = g.scene, caixa = new THREE.Box3().setFromObject(m), esc = 2.55 / (caixa.max.y - caixa.min.y);
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = sombra; o.receiveShadow = true; o.material.envMapIntensity = 0.8; } });
+    m.scale.setScalar(esc); m.position.y = -caixa.min.y * esc; m.rotation.y = Math.PI / 2; // o modelo olha para +z; aqui a frente é +x
+    const gal = new THREE.Group(); gal.add(m); // o balanço gira em volta do meio do cavalo
+    batedor.obj.remove(batedor.malha); batedor.obj.add(gal); batedor.galope = gal;
+  }).catch(() => {});
 
   // cavaleiros parados na trilha, virados para a estrada; o mais perto acena quando o corredor chega
   for (const e of L.els.filter((x) => x.tipo === 'cavaleiros')) {
@@ -464,8 +475,14 @@ export function montarFazenda(ctx) {
     batedor.d += Math.max(-1.5 * dt, Math.min(1.5 * dt, alvoB - batedor.d));
     const pb = em(sb, batedor.d); batedor.obj.position.set(pb.x, emS(sb).y, pb.z); batedor.obj.rotation.y = giroPara(pb.fx, pb.fz);
     const ritmo = Math.max(0.6, Math.min(1.5, S.v / 18));
-    animarQuadrupede(batedor.malha, t, true, { ritmo: ritmo * (9 / 13) });
-    if (batedor.tronco) batedor.tronco.rotation.z = -0.06 * Math.abs(Math.sin(t * 9 * ritmo));
+    if (batedor.galope) { // galope: 2 batidas por passada, cabeça desce quando a frente toca o chão
+      const fase = t * 2 * Math.PI * 1.9 * Math.max(0.8, ritmo);
+      batedor.galope.position.y = Math.abs(Math.sin(fase)) * 0.09;
+      batedor.galope.rotation.z = Math.sin(fase) * 0.045;
+    } else {
+      animarQuadrupede(batedor.malha, t, true, { ritmo: ritmo * (9 / 13) });
+      if (batedor.tronco) batedor.tronco.rotation.z = -0.06 * Math.abs(Math.sin(t * 9 * ritmo));
+    }
     batedor.tPo += dt;
     if (batedor.tPo > 0.12) { batedor.tPo = 0; poeira.emitir(pb.x - pb.fx * 1.1, pb.y, pb.z - pb.fz * 1.1, 'cavalo', [-pb.fx, -pb.fz]); }
     // corredor: mesmo desvio do batedor (base no meio da estrada), pulo sobre as galinhas e barro na poça
