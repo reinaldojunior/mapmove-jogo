@@ -4042,6 +4042,7 @@ function construirOSM() {
   // a torre do mirante fica na beira do caminho: nenhuma árvore nasce em cima dela
   const mir = prova?.parque && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mirante;
   if (mir) { const { x, z } = posMirante(mir); areasSemArvore.push([x, z, 14]); }
+  if (prova?.parque) pistasForaDoPercurso(); // antes das árvores: nenhuma nasce em cima da pista
   if (predios) grupoOSM.add(predios);
   barcoViking = prova?.autodromo ? montarBarcoViking() : null; // antes das árvores: abre a vista do barco
   plantarArvores();
@@ -4058,6 +4059,80 @@ function construirOSM() {
   aguasCenario = osm.areas.filter((a) => a.tipo === 'agua'); trechosAgua = [];
   if (prova?.parque) marcosDoParque();
   for (const it of cenario) posicionarCenario(it, it.s);
+}
+
+// pista principal do parque que sai do percurso (no Mirim, a volta da represa segue reto no km 4 enquanto a prova
+// contorna o laguinho): o pedaço fora do percurso é desenhado igual ao caminho da prova, com a mesma largura, a mesma
+// pintura e o meio-fio verde, e começa de dentro da rua da prova para emendar. Só cenário: o corredor não entra nele.
+// Fica por cima da grama e do meio-fio da prova e por baixo do asfalto da prova (polygonOffset entre os dois).
+const matPistaParque = matTrilha.clone(); matPistaParque.polygonOffsetUnits = -3.5;
+const matMeioFioParque = matMeioFio.clone(); matMeioFioParque.polygonOffsetUnits = -3.6;
+function pistasForaDoPercurso() {
+  const M = R.MEIA_RUA, [b0, b1] = BORDA_AZUL, PASSO = 0.25;
+  // 7 cm acima do chão (por cima da beira de grama, que é 6 cm mais alta que a rua); o pedaço que cai em cima da rua da
+  // prova não é desenhado (a boca cobre a borda da prova e esconde o meio-fio verde dela ali; o resto fica no asfalto cinza)
+  const dentro = [], altura = (x, z) => { const p = pista.pertoDe(x, z, 60); dentro.push(!!p && p.dist < b0 - 0.3); return (p?.y ?? 0) + 0.07; };
+  const COLS = Array.from({ length: 33 }, (_, k) => ((k - 16) / 16) * M); // a cada 25 cm: a boca recortada fica sem degraus
+  const pos = { rua: [], fio: [] }, uv = [], idx = { rua: [], fio: [] };
+  const distProva = (x, z) => pista.pertoDe(x, z, 60)?.dist ?? 99;
+  for (const linha of osm.pistas || []) {
+    // pontos a cada 25 cm ao longo da linha do mapa
+    const pts = [];
+    for (let i = 0; i < linha.length - 1; i++) {
+      const [ax, az] = linha[i], [bx, bz] = linha[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / PASSO));
+      for (let k = 0; k < n; k++) pts.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+    }
+    pts.push(linha[linha.length - 1]);
+    // trechos que se afastam de verdade da prova (mais de 12 m do eixo; a linha do mapa que corre ao lado da prova, a
+    // poucos metros por causa do GPS, não vira uma segunda rua). Nas pontas, o trecho continua até entrar na rua da prova.
+    const dist = pts.map(([x, z]) => distProva(x, z)), ehFora = dist.map((d) => d > 12);
+    for (let i = 0; i < pts.length; i++) {
+      if (!ehFora[i]) continue;
+      let j = i; while (j + 1 < pts.length && ehFora[j + 1]) j++;
+      let ini = i, fim = j;
+      while (ini > 0 && dist[ini] > M * 0.5 && i - ini < 14 / PASSO) ini--;
+      while (fim < pts.length - 1 && dist[fim] > M * 0.5 && fim - j < 14 / PASSO) fim++;
+      const trecho = pts.slice(ini, fim + 1), curto = (j - i) * PASSO < 4;
+      i = j;
+      if (curto) continue; // ponta solta de poucos metros: deixa como está
+      const faixa = (cols, tipo, comUv) => {
+        const base = pos[tipo].length / 3, nc = cols.length;
+        dentro.length = 0;
+        let v = 0;
+        for (let k = 0; k < trecho.length; k++) {
+          const [x, z] = trecho[k], [px, pz] = trecho[Math.max(0, k - 2)], [nx, nz] = trecho[Math.min(trecho.length - 1, k + 2)];
+          const dx = nx - px, dz = nz - pz, L = Math.hypot(dx, dz) || 1, rx = -dz / L, rz = dx / L;
+          if (k > 0) v += Math.hypot(x - trecho[k - 1][0], z - trecho[k - 1][1]);
+          for (const d of cols) {
+            const vx = x + rx * d, vz = z + rz * d;
+            pos[tipo].push(vx, altura(vx, vz), vz);
+            if (comUv) uv.push((d + M) / (2 * M), v / 8);
+          }
+          if (k > 0) for (let c = 0; c < nc - 1; c++) {
+            const a = base + (k - 1) * nc + c, b = a + nc, la = (k - 1) * nc + c, lb = la + nc; // virado para cima
+            if (dentro[la] && dentro[la + 1] && dentro[lb] && dentro[lb + 1]) continue; // em cima da rua da prova
+            idx[tipo].push(a, a + 1, b, a + 1, b + 1, b);
+          }
+        }
+      };
+      faixa(COLS, 'rua', true);
+      faixa([b0, b1], 'fio', false); faixa([-b1, -b0], 'fio', false);
+      for (let k = 0; k < trecho.length; k += 12) if (dist[ini + k] > M + 2) areasSemArvore.push([trecho[k][0], trecho[k][1], M + 1]);
+    }
+  }
+  for (const [tipo, mat] of [['rua', matPistaParque], ['fio', matMeioFioParque]]) {
+    if (!idx[tipo].length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos[tipo], 3));
+    if (tipo === 'rua') {
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(new Array(pos.rua.length).fill(1), 3));
+    }
+    geo.setIndex(idx[tipo]);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat); m.receiveShadow = true;
+    grupoOSM.add(m);
+  }
 }
 
 // torre do mirante: no mapa fica a ~55 m do caminho; o jogo a puxa para a beira, a 12 m do meio do caminho (a base,

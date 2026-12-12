@@ -440,6 +440,18 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   era 0,08 s, agora 0,61–0,77 s. Robô na Meia 21K tocando 0,25–0,75 s antes: 4:00/km antes 2 de 5, agora 5 de 5;
   7:30/km 8 de 8. O pelotão continua contornando os carros (mais altos que 1,15 m).
 
+## Parque do Mirim: a pista da represa que sai do percurso (12/12/2026, não publicado)
+
+- Ramo `claude/mirim-pista-represa`. No km 4 do 5K a prova contorna o laguinho, mas a pista de asfalto da volta da
+  represa segue reto. O jogo só desenhava os caminhos do mapa como faixinha clara de 2,2 m (quase invisível).
+- Causa: o `public/osm/*.json` não separava a pista principal do parque das trilhas. Agora tem a chave `pista`
+  (caminhos com `surface=asphalt`, `cycleway` ou ciclovia + caminhada oficiais; `scripts/gerar-osm.py` já gera).
+- `pistasForaDoPercurso()` (src/main.js, só provas `parque`): o pedaço que se afasta mais de 12 m do eixo da prova é
+  desenhado igual ao caminho da prova (8 m, mesma pintura, meio-fio verde) e emenda na rua da prova (a boca esconde o
+  meio-fio da prova ali). A linha do mapa que corre ao lado da prova por causa do GPS não vira segunda rua.
+  Só cenário: o corredor não entra nela; nenhuma árvore nasce em cima.
+- No Mirim, só o trecho do km 4 (cerca de 110 m) se afasta da prova; o resto da pista do mapa coincide com o percurso.
+
 ## Próximos passos sugeridos
 
 - **Mapa noturno (combinado para mais tarde, 10/12/2026)**: o jogo só tem dia. Candidatas com GPS no Portal: 1ª Night Run
