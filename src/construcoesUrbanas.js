@@ -285,6 +285,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(q[k][0][0], q[k][1], q[k][0][1]); uv.push(q[k][2], q[k][3]); }
   };
   const BEIRA = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
+  const A = 0.08, C = 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
   for (const [w, linha] of dados.ruas || []) {
     const pts = linha.map(([X, Z]) => deDados(X, Z)), amostras = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -317,7 +318,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
       }
       for (let i = 0; i < trecho.length - 1; i++) {
         pedaco(trecho[i][0], trecho[i][1]);
-        const j = i + 1, va = vs[i] / 8, vb = vs[j] / 8, ua = vs[i] / 2.25, ub = vs[j] / 2.25, C = 0.2, A = 0.08, S = 1.5;
+        const j = i + 1, va = vs[i] / 8, vb = vs[j] / 8, ua = vs[i] / 2.25, ub = vs[j] / 2.25;
         quad(ruaPos, ruaUv, L[i], R[i], L[j], R[j], yL[i] + A, yR[i] + A, yL[j] + A, yR[j] + A, 0, w / 8, va, vb);
         // calçada, guia (do asfalto até a calçada) e saia (da beira da calçada para baixo)
         quad(pasPos, pasUv, Lp[i], L[i], Lp[j], L[j], yLp[i] + C, yL[i] + C, yLp[j] + C, yL[j] + C, 0, 2.5 / 2.25, ua, ub);
