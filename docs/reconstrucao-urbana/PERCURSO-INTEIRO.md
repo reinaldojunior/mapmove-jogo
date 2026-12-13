@@ -106,3 +106,24 @@ Lojas no km 13,5 e no km 15,2:
 Vista aérea do km 17,3: bairro à direita da avenida e parque à esquerda.
 
 ![Vista aérea do km 17,3](imagens/percurso-aerea-km173.jpg)
+
+## Ruas que cruzam a prova, lagos e campos
+
+Teste no celular (10K, 602 m e 639 m) mostrou dois defeitos:
+
+| O que aparecia | Causa |
+|---|---|
+| Plano cinza atravessando a pista (602 m) | Já existe no jogo publicado: a boca de cada rua transversal é uma tira reta de 34 m que não segue a curva. Na curva fechada do 10K ela cruza a pista 1,3 m acima do asfalto. |
+| Rua do bairro "cortada" no morro (639 m) | Longe do corredor o chão é uma grade de 12,5 a 25 m; a rua seguia o relevo fino e ficava abaixo ou acima dessa grade. Além disso, ela parava a 14 m da prova, por isso ficava solta. |
+
+O que mudou (só com `?urbano=1`):
+1. **Ruas transversais**
+   - Vão até a beira da calçada da prova (7,4 m do eixo).
+   - O trecho do mapa que corre junto da prova (a própria rua do percurso) fica de fora.
+   - Com a reconstrução ligada, o jogo não desenha mais a tira cinza reta; cones e fiscal das ruas fechadas continuam.
+2. **Altura da rua**
+   - Perto do corredor segue o chão fino; longe sobe até a grade grossa (atributo `aDy`, aplicado no shader pela distância, na mesma faixa em que o chão troca de grade).
+   - Guia de 12 cm e saia de 1,5 m na beira da calçada, para não aparecer vão.
+   - `mundo.alturaVista` (novo, só leitura) dá a altura mais alta que o chão desenhado pode ter num ponto.
+3. **Água e campos do OSM no corredor:** 19 lagos e açudes (espelho no nível de 30% das margens), 20 córregos (somem a 9 m da prova, onde passam por galeria) e 31 campos de futebol (grama em faixas e linhas brancas, seguindo o chão).
+4. **Mais ruas:** alças e avenidas (trunk, *_link, pedestre) entram; 955 ruas no total.
