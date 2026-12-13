@@ -782,6 +782,8 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     deDados: (X, Z) => T.de(X, Z),
     // altura do chão sem o canal do córrego (para a água dele)
     alturaSemCanal: (x, z) => alturaAbs(x, z, false) - Y0,
+    // altura da malha do chão perto do corredor (o que aparece na tela); usado pelo inspetor (scripts/inspecao)
+    alturaMalha,
     // altura mais alta que o chão DESENHADO pode ter em (x, z): a malha dos pedaços longe é uma grade de 12,5 a 25 m
     // (conforme a qualidade), que corta as lombadas; a camada urbana usa isto para a rua não afundar no morro.
     // Só lê (não muda o chão); guarda os cantos da grade já calculados.
