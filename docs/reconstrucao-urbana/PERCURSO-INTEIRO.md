@@ -127,3 +127,11 @@ O que mudou (só com `?urbano=1`):
    - `mundo.alturaVista` (novo, só leitura) dá a altura mais alta que o chão desenhado pode ter num ponto.
 3. **Água e campos do OSM no corredor:** 19 lagos e açudes (espelho no nível de 30% das margens), 20 córregos (somem a 9 m da prova, onde passam por galeria) e 31 campos de futebol (grama em faixas e linhas brancas, seguindo o chão).
 4. **Mais ruas:** alças e avenidas (trunk, *_link, pedestre) entram; 955 ruas no total.
+
+10K, 590 m e 630 m: antes e depois (pares lado a lado):
+
+![10K 590 e 630 m, antes e depois](imagens/transversais-10k.jpg)
+
+Curva fechada do 10K vista de cima: sem a reconstrução (em cima, as tiras cinza retas do jogo) e com ela (embaixo, as ruas reais chegando à prova):
+
+![Curva do 10K de cima](imagens/transversais-aerea.jpg)
