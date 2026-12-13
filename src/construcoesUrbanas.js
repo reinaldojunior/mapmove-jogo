@@ -312,11 +312,13 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     amostras.push(pts.at(-1));
     // fora: dentro da rua da prova, ou correndo junto dela (a distância ao eixo quase não muda ao longo da rua)
     const ds = amostras.map(([x, z]) => mundo.perto(x, z).d);
+    // (rua chegando em ângulo fechado: a calçada dela cruzaria a da prova, então para antes; g = seno do ângulo)
     const fora = ds.map((d, i) => {
       if (d < BEIRA) return true;
       if (d > 24) return false;
       const j = Math.min(ds.length - 1, i + 2), k = Math.max(0, i - 2), l = Math.hypot(amostras[j][0] - amostras[k][0], amostras[j][1] - amostras[k][1]) || 1;
-      return Math.abs(ds[j] - ds[k]) / l < 0.45;
+      const g = Math.min(1, Math.abs(ds[j] - ds[k]) / l);
+      return g < 0.45 || d < BEIRA + (w / 2 + 2.5) * Math.sqrt(1 - g * g);
     });
     let trecho = [];
     const fecha = () => {
