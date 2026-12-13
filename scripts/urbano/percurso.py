@@ -98,7 +98,7 @@ print(len(OB), 'prédios do Open Buildings na área')
 # 4) cada quadrado
 casas, ruas, vistas, areas = [], [], set(), []
 CLASSES = ['casa_telha', 'casa_laje', 'casa_simples', 'comercio', 'galpao', 'predio_res']
-LARG = {'primary': 15, 'secondary': 13, 'tertiary': 11, 'residential': 8, 'unclassified': 8, 'living_street': 7, 'service': 5}
+LARG = {'trunk': 16, 'primary_link': 8, 'secondary_link': 7, 'tertiary_link': 7, 'pedestrian': 6, 'primary': 15, 'secondary': 13, 'tertiary': 11, 'residential': 8, 'unclassified': 8, 'living_street': 7, 'service': 5}
 for n, (i, j) in enumerate(quad):
     W = f'{TRAB}/q_{i}_{j}'; os.makedirs(W, exist_ok=True)
     qx0, qz0, qx1, qz1 = i * LADO, j * LADO, (i + 1) * LADO, (j + 1) * LADO
@@ -131,7 +131,29 @@ for n, (i, j) in enumerate(quad):
     areas.append([qx0, qz0, qx1, qz1])
     print(f'{n + 1}/{len(quad)} q_{i}_{j}: {nq} casas', flush=True)
 
+# 5) água e campos do OSM no corredor: lago/represa/açude (polígono), córrego/rio (linha) e campo de futebol (polígono)
+QS = set(quad)
+def noCorredor(e):
+    if not e['_cx']: return False
+    x0, z0, x1, z1 = e['_cx']
+    return any((a, b) in QS for a in range(int(x0 // LADO), int(x1 // LADO) + 1) for b in range(int(z0 // LADO), int(z1 // LADO) + 1))
+pts = lambda e: [[round(x, 2), round(z, 2)] for x, z in (local(p['lat'], p['lon']) for p in e['geometry'])]
+aguas, corregos, campos = [], [], []
+LARG_AGUA = {'river': 8, 'canal': 4, 'stream': 2.2, 'drain': 1.5, 'ditch': 1.2}
+for e in OSM:
+    t, g = e.get('tags', {}), e.get('geometry') or []
+    if len(g) < 2 or not noCorredor(e): continue
+    fechado = len(g) > 3 and g[0] == g[-1]
+    if fechado and (t.get('natural') == 'water' or t.get('landuse') in ('reservoir', 'basin')) and t.get('water') not in ('swimming_pool',):
+        aguas.append(pts(e)[:-1])
+    elif t.get('waterway') in LARG_AGUA and t.get('tunnel') not in ('yes', 'culvert') and t.get('layer', '0')[:1] != '-':
+        corregos.append([LARG_AGUA[t['waterway']], pts(e)])
+    elif fechado and t.get('leisure') == 'pitch' and t.get('sport', 'soccer') in ('soccer', 'multi'):
+        campos.append(pts(e)[:-1])
+print(len(aguas), 'lagos,', len(corregos), 'córregos,', len(campos), 'campos')
+
 out = {'versao': 2, 'classes': CLASSES, 'lado': LADO, 'areas': areas, 'casas': casas, 'predios': [], 'ruas': ruas,
+       'aguas': aguas, 'corregos': corregos, 'campos': campos,
        'creditos': 'Construções: © colaboradores do OpenStreetMap (ODbL) · CBERS-4A/INPE (CC BY 4.0), modificado · Google Open Buildings (CC BY 4.0)'}
 os.makedirs(os.path.dirname(SAIDA), exist_ok=True)
 json.dump(out, open(SAIDA, 'w'), ensure_ascii=False, separators=(',', ':'))

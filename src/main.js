@@ -2292,6 +2292,7 @@ function adicionarPistaTravessa(t, sPista) {
   const [rx, rz] = direita(p.ang);
   for (const lado of t.lados) {
     if (prova?.ruasOSM?.cruzamentos) continue; // ruas do mapa (4c): a rua que cruza de verdade já está desenhada
+    if (urbanoNaProva()) continue; // reconstrução urbana (?urbano=1): a rua do mapa vem até a beira da calçada
     const rua = planoChao(7, 34, matTravessa);
     rua.position.set(p.x + rx * lado * 21, p.y + 0.02, p.z + rz * lado * 21);
     rua.rotation.y = Math.PI / 2 - p.ang;
@@ -5318,6 +5319,11 @@ function montarMundo(escolha) {
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
   ajustarVista(estado.clima);
+}
+// reconstrução urbana ligada e com os dados desta prova já baixados (as ruas transversais vêm dela)
+function urbanoNaProva() {
+  const cfg = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG);
+  return !!(cfg?.urbano && urbanoPronto(cfg.urbano));
 }
 // Mundo Real na cidade: nenhuma árvore dentro de prédio do mapa nem na boca das ruas que cruzam a prova
 let idxPredios = null;

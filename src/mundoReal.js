@@ -782,6 +782,20 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     deDados: (X, Z) => T.de(X, Z),
     // altura do chão sem o canal do córrego (para a água dele)
     alturaSemCanal: (x, z) => alturaAbs(x, z, false) - Y0,
+    // altura mais alta que o chão DESENHADO pode ter em (x, z): a malha dos pedaços longe é uma grade de 12,5 a 25 m
+    // (conforme a qualidade), que corta as lombadas; a camada urbana usa isto para a rua não afundar no morro.
+    // Só lê (não muda o chão); guarda os cantos da grade já calculados.
+    alturaVista: (() => {
+      const memo = new Map();
+      const canto = (x, z) => { const k = x * 1e6 + z; let v = memo.get(k); if (v === undefined) { v = alturaMalha(x, z); memo.set(k, v); } return v; };
+      const naGrade = (x, z, ps) => {
+        const b = Math.floor((x - OX) / ps), a = Math.floor((z - OZ) / ps), fb = (x - OX) / ps - b, fa = (z - OZ) / ps - a;
+        const x0 = OX + b * ps, z0 = OZ + a * ps, h00 = canto(x0, z0), h01 = canto(x0 + ps, z0), h10 = canto(x0, z0 + ps), h11 = canto(x0 + ps, z0 + ps);
+        // mesma diagonal da malha: (a, b+1)–(a+1, b)
+        return fa + fb <= 1 ? h00 + (h01 - h00) * fb + (h10 - h00) * fa : h11 + (h10 - h11) * (1 - fb) + (h01 - h11) * (1 - fa);
+      };
+      return (x, z) => Math.max(alturaMalha(x, z), ...NIVEIS.map((n) => naGrade(x, z, n.passoLonge)));
+    })(),
     perto,
     // a ponte da fazenda (em s do percurso): abre o canal do córrego debaixo dela e refaz o chão
     definirPonte(s) {

@@ -69,6 +69,19 @@ function texComercio() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+function texCampo() {
+  // campo de futebol de várzea visto de cima: grama em faixas, linhas brancas (lateral, meio, círculo e as duas áreas)
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+  for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#5f8a3c' : '#6a9644'; g.fillRect(i * 25.6, 0, 25.6, 128); }
+  let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 1800; k++) { g.fillStyle = rnd() < 0.5 ? 'rgba(120,96,60,0.18)' : 'rgba(0,0,0,0.05)'; g.fillRect(rnd() * 256, rnd() * 128, 2, 2); }
+  g.strokeStyle = 'rgba(245,245,240,0.9)'; g.lineWidth = 2;
+  g.strokeRect(6, 6, 244, 116); g.beginPath(); g.moveTo(128, 6); g.lineTo(128, 122); g.stroke();
+  g.beginPath(); g.arc(128, 64, 18, 0, Math.PI * 2); g.stroke();
+  g.strokeRect(6, 34, 36, 60); g.strokeRect(214, 34, 36, 60);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
 function texMetal(listras, cor0, cor1) {
   const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d');
   for (let i = 0; i < 64; i++) { g.fillStyle = (i % (64 / listras)) < 2 ? cor1 : cor0; g.fillRect(i, 0, 1, 8); }
@@ -138,7 +151,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   const tA = TX.asfalto(nivel >= 2 ? 256 : 512, false), tC = TX.calcada(256);
   for (const t of [tA.cor, tA.normal, tC.cor, tC.normal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; descartaveis.push(t); }
   const matAsfalto = new THREE.MeshStandardMaterial({ map: tA.cor, normalMap: tA.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  const matPasseio = new THREE.MeshStandardMaterial({ map: tC.cor, normalMap: tC.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const matPasseio = new THREE.MeshStandardMaterial({ map: tC.cor, normalMap: tC.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const matPiso = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   descartaveis.push(matAsfalto, matPasseio, matPiso);
   descartaveis.push(matCorpo, matLiso, matTelha, matMetal, matGalpao, matLonge);
@@ -254,15 +267,24 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   }
 
   // ─── ruas do bairro (OSM): leito de asfalto e calçada de 2,5 m dos dois lados, seguindo o chão ───
-  // o trecho perto do percurso fica de fora (a rua da prova já é desenhada pelo jogo)
+  // A rua chega até a beira da calçada da prova (a rua da prova continua sendo a do jogo); o trecho que corre junto da
+  // prova (a própria rua do percurso no mapa) fica de fora. A altura é a mais alta que o chão desenhado pode ter ali
+  // (mundo.alturaVista: a malha longe é grossa e cortava a rua no morro), e a calçada tem uma saia de 1,5 m para baixo,
+  // para não aparecer vão onde a malha fica mais baixa que a rua.
   // (em pedaços de 250 m, cada um com o seu par de malhas: o pedaço longe do corredor some)
   const PED = 250, pedacos = new Map();
+  const alt = mundo.alturaVista || mundo.altura;
   let ruaPos, ruaUv, pasPos, pasUv;
   const pedaco = (x, z) => {
     const k = chave(Math.floor(x / PED), Math.floor(z / PED));
-    if (!pedacos.has(k)) pedacos.set(k, { cx: (Math.floor(x / PED) + 0.5) * PED, cz: (Math.floor(z / PED) + 0.5) * PED, rua: [[], []], pas: [[], []] });
-    const p = pedacos.get(k); [ruaPos, ruaUv] = p.rua; [pasPos, pasUv] = p.pas;
+    if (!pedacos.has(k)) pedacos.set(k, { cx: (Math.floor(x / PED) + 0.5) * PED, cz: (Math.floor(z / PED) + 0.5) * PED, rua: [[], []], pas: [[], []], agua: [], campo: [[], []] });
+    const p = pedacos.get(k); [ruaPos, ruaUv] = p.rua; [pasPos, pasUv] = p.pas; return p;
   };
+  const quad = (pos, uv, a0, b0, a1, b1, ya0, yb0, ya1, yb1, u0, u1, v0, v1) => {
+    const q = [[a0, ya0, u0, v0], [b0, yb0, u1, v0], [b1, yb1, u1, v1], [a1, ya1, u0, v1]];
+    for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(q[k][0][0], q[k][1], q[k][0][1]); uv.push(q[k][2], q[k][3]); }
+  };
+  const BEIRA = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
   for (const [w, linha] of dados.ruas || []) {
     const pts = linha.map(([X, Z]) => deDados(X, Z)), amostras = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -270,11 +292,18 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
       for (let k = 0; k < n; k++) amostras.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
     }
     amostras.push(pts.at(-1));
-    // quebra a linha onde ela chega perto do percurso
+    // fora: dentro da rua da prova, ou correndo junto dela (a distância ao eixo quase não muda ao longo da rua)
+    const ds = amostras.map(([x, z]) => mundo.perto(x, z).d);
+    const fora = ds.map((d, i) => {
+      if (d < BEIRA) return true;
+      if (d > 24) return false;
+      const j = Math.min(ds.length - 1, i + 2), k = Math.max(0, i - 2), l = Math.hypot(amostras[j][0] - amostras[k][0], amostras[j][1] - amostras[k][1]) || 1;
+      return Math.abs(ds[j] - ds[k]) / l < 0.45;
+    });
     let trecho = [];
     const fecha = () => {
       if (trecho.length < 2) { trecho = []; return; }
-      const L = [], R = [], Lp = [], Rp = [], ys = [], vs = []; let acc = 0;
+      const L = [], R = [], Lp = [], Rp = [], yL = [], yR = [], yLp = [], yRp = [], vs = []; let acc = 0;
       for (let i = 0; i < trecho.length; i++) {
         const [x, z] = trecho[i], [xa, za] = trecho[Math.max(0, i - 1)], [xb, zb] = trecho[Math.min(trecho.length - 1, i + 1)];
         let tx = xb - xa, tz = zb - za; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
@@ -282,32 +311,97 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
         if (i) acc += Math.hypot(x - trecho[i - 1][0], z - trecho[i - 1][1]);
         L.push([x + nx * h, z + nz * h]); R.push([x - nx * h, z - nz * h]);
         Lp.push([x + nx * (h + 2.5), z + nz * (h + 2.5)]); Rp.push([x - nx * (h + 2.5), z - nz * (h + 2.5)]);
-        ys.push(mundo.altura(x, z)); vs.push(acc);
+        // o leito fica reto de um lado ao outro (altura do meio e das beiradas, a maior); a calçada acompanha o chão
+        const ym = Math.max(alt(x, z), alt(...L[i]), alt(...R[i]));
+        yL.push(ym); yR.push(ym); yLp.push(Math.max(ym, alt(...Lp[i]))); yRp.push(Math.max(ym, alt(...Rp[i]))); vs.push(acc);
       }
       for (let i = 0; i < trecho.length - 1; i++) {
         pedaco(trecho[i][0], trecho[i][1]);
-        const y0 = ys[i] + 0.08, y1 = ys[i + 1] + 0.08, p0 = ys[i] + 0.2, p1 = ys[i + 1] + 0.2, va = vs[i] / 8, vb = vs[i + 1] / 8;
-        const quad = (pos, uv, a0, b0, a1, b1, ya, yb, u0, u1, v0, v1) => {
-          const q = [[a0, ya, u0, v0], [b0, ya, u1, v0], [b1, yb, u1, v1], [a1, yb, u0, v1]];
-          for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(q[k][0][0], q[k][1], q[k][0][1]); uv.push(q[k][2], q[k][3]); }
-        };
-        quad(ruaPos, ruaUv, L[i], R[i], L[i + 1], R[i + 1], y0, y1, 0, w / 8, va, vb);
-        quad(pasPos, pasUv, Lp[i], L[i], Lp[i + 1], L[i + 1], p0, p1, 0, 2.5 / 2.25, vs[i] / 2.25, vs[i + 1] / 2.25);
-        quad(pasPos, pasUv, R[i], Rp[i], R[i + 1], Rp[i + 1], p0, p1, 0, 2.5 / 2.25, vs[i] / 2.25, vs[i + 1] / 2.25);
+        const j = i + 1, va = vs[i] / 8, vb = vs[j] / 8, ua = vs[i] / 2.25, ub = vs[j] / 2.25, C = 0.2, A = 0.08, S = 1.5;
+        quad(ruaPos, ruaUv, L[i], R[i], L[j], R[j], yL[i] + A, yR[i] + A, yL[j] + A, yR[j] + A, 0, w / 8, va, vb);
+        // calçada, guia (do asfalto até a calçada) e saia (da beira da calçada para baixo)
+        quad(pasPos, pasUv, Lp[i], L[i], Lp[j], L[j], yLp[i] + C, yL[i] + C, yLp[j] + C, yL[j] + C, 0, 2.5 / 2.25, ua, ub);
+        quad(pasPos, pasUv, R[i], Rp[i], R[j], Rp[j], yR[i] + C, yRp[i] + C, yR[j] + C, yRp[j] + C, 0, 2.5 / 2.25, ua, ub);
+        quad(pasPos, pasUv, L[i], L[i], L[j], L[j], yL[i] + C, yL[i] + A, yL[j] + C, yL[j] + A, 0, 0.06, ua, ub);
+        quad(pasPos, pasUv, R[i], R[i], R[j], R[j], yR[i] + A, yR[i] + C, yR[j] + A, yR[j] + C, 0, 0.06, ua, ub);
+        quad(pasPos, pasUv, Lp[i], Lp[i], Lp[j], Lp[j], yLp[i] - S, yLp[i] + C, yLp[j] - S, yLp[j] + C, 0, 0.6, ua, ub);
+        quad(pasPos, pasUv, Rp[i], Rp[i], Rp[j], Rp[j], yRp[i] + C, yRp[i] - S, yRp[j] + C, yRp[j] - S, 0, 0.6, ua, ub);
+      }
+      // ponta da rua: saia atravessada (não fica vão debaixo do fim da rua)
+      for (const [i, sinal] of [[0, 1], [trecho.length - 1, -1]]) {
+        const y = Math.max(yLp[i], yRp[i]);
+        quad(pasPos, pasUv, sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], y + C, y + C, y - S, y - S, 0, (w + 5) / 2.25, 0, 0.6);
       }
       trecho = [];
     };
-    for (const a of amostras) { if (mundo.perto(a[0], a[1]).d < 14) fecha(); else trecho.push(a); }
+    for (let i = 0; i < amostras.length; i++) { if (fora[i]) fecha(); else trecho.push(amostras[i]); }
     fecha();
+  }
+
+  // ─── lagos e córregos (OSM): espelho d'água no nível das margens; campo de futebol: gramado com as linhas ───
+  const tOnda = TX.agua ? TX.agua(256) : null; if (tOnda) tOnda.repeat?.set(1 / 9, 1 / 9);
+  const matAguaU = new THREE.MeshStandardMaterial({ color: 0x3d5f52, roughness: 0.25, metalness: 0.1, normalMap: tOnda, normalScale: new THREE.Vector2(0.08, 0.08), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const matCampo = new THREE.MeshStandardMaterial({ map: texCampo(), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  descartaveis.push(matAguaU, matCampo, matCampo.map); if (tOnda) descartaveis.push(tOnda);
+  const nivelMargem = (pol) => {
+    const hs = [];
+    for (let i = 0; i < pol.length; i++) {
+      const [ax, az] = pol[i], [bx, bz] = pol[(i + 1) % pol.length], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 5));
+      for (let k = 0; k < n; k++) hs.push(mundo.altura(ax + (bx - ax) * k / n, az + (bz - az) * k / n));
+    }
+    hs.sort((a, b) => a - b); return hs[Math.floor(hs.length * 0.3)];
+  };
+  const poligono = (pol, y, alvo, uvDe) => {
+    if (pol.length < 3) return;
+    const v2 = pol.map(([x, z]) => new THREE.Vector2(x, z));
+    if (THREE.ShapeUtils.isClockWise(v2)) v2.reverse();
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(v2, [])) for (const k of [a, c, b]) { const [u, v] = uvDe(v2[k].x, v2[k].y); alvo[0].push(v2[k].x, typeof y === 'function' ? y(v2[k].x, v2[k].y) : y, v2[k].y); alvo[1].push(u, v); }
+  };
+  const aguaDe = (x, z) => { const p = pedaco(x, z); if (!p.aguaUv) p.aguaUv = []; return [p.agua, p.aguaUv]; };
+  for (const polD of dados.aguas || []) {
+    const pol = polD.map(([X, Z]) => deDados(X, Z));
+    if (pol.some(([x, z]) => mundo.perto(x, z).d < BEIRA + 1)) continue; // nada por cima da rua da prova
+    const cx = pol.reduce((s, p) => s + p[0], 0) / pol.length, cz = pol.reduce((s, p) => s + p[1], 0) / pol.length;
+    poligono(pol, nivelMargem(pol) - 0.25, aguaDe(cx, cz), (x, z) => [x / 9, z / 9]);
+  }
+  for (const [w, linha] of dados.corregos || []) {
+    const pts = linha.map(([X, Z]) => deDados(X, Z));
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 3));
+      for (let k = 0; k < n; k++) {
+        const x0 = ax + (bx - ax) * k / n, z0 = az + (bz - az) * k / n, x1 = ax + (bx - ax) * (k + 1) / n, z1 = az + (bz - az) * (k + 1) / n;
+        if (mundo.perto(x0, z0).d < BEIRA + 2 || mundo.perto(x1, z1).d < BEIRA + 2) continue; // debaixo da rua da prova passa por galeria
+        const nx = -(bz - az) / len * w / 2, nz = (bx - ax) / len * w / 2, [P, U] = aguaDe(x0, z0);
+        const y0 = mundo.altura(x0, z0) - 0.05, y1 = mundo.altura(x1, z1) - 0.05;
+        quad(P, U, [x0 + nx, z0 + nz], [x0 - nx, z0 - nz], [x1 + nx, z1 + nz], [x1 - nx, z1 - nz], y0, y0, y1, y1, x0 / 9, (x0 + 1) / 9, z0 / 9, z1 / 9);
+      }
+    }
+  }
+  for (const polD of dados.campos || []) {
+    const pol = polD.map(([X, Z]) => deDados(X, Z));
+    if (pol.length < 4 || pol.some(([x, z]) => mundo.perto(x, z).d < BEIRA + 1)) continue;
+    // retângulo do campo: lado maior = comprimento; a textura (linhas) vai de 0 a 1 nos dois sentidos
+    const [o, a, , b] = pol, ux = a[0] - o[0], uz = a[1] - o[1], vx = b[0] - o[0], vz = b[1] - o[1], lu = Math.hypot(ux, uz) || 1, lv = Math.hypot(vx, vz) || 1;
+    const cx = pol.reduce((s, p) => s + p[0], 0) / pol.length, cz = pol.reduce((s, p) => s + p[1], 0) / pol.length;
+    // grade de ~5 m que acompanha o chão; o lado maior do campo vai no u da textura
+    const longo = lu >= lv, n = Math.max(1, Math.ceil(lu / 5)), m = Math.max(1, Math.ceil(lv / 5)), [P, U] = pedaco(cx, cz).campo;
+    const pt = (i, j) => [o[0] + ux * i / n + vx * j / m, o[1] + uz * i / n + vz * j / m];
+    const ys = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) ys.push(alt(...pt(i, j)) + 0.07);
+    const uvq = (i, j) => (longo ? [i / n, j / m] : [j / m, i / n]);
+    for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+      const [u0, v0] = uvq(i, j), [u1, v1] = uvq(i + 1, j + 1), Y = (a, b) => ys[a * (m + 1) + b];
+      if (longo) quad(P, U, pt(i, j), pt(i + 1, j), pt(i, j + 1), pt(i + 1, j + 1), Y(i, j), Y(i + 1, j), Y(i, j + 1), Y(i + 1, j + 1), u0, u1, v0, v1);
+      else quad(P, U, pt(i, j), pt(i, j + 1), pt(i + 1, j), pt(i + 1, j + 1), Y(i, j), Y(i, j + 1), Y(i + 1, j), Y(i + 1, j + 1), u0, u1, v0, v1);
+    }
   }
   for (const p of pedacos.values()) {
     p.malhas = [];
-    for (const [[pos, uv], mat] of [[p.rua, matAsfalto], [p.pas, matPasseio]]) {
+    for (const [[pos, uv], mat] of [[p.rua, matAsfalto], [p.pas, matPasseio], [[p.agua, p.aguaUv || []], matAguaU], [p.campo, matCampo]]) {
       if (!pos.length) continue;
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.visible = false; grupo.add(m); descartaveis.push(geo); p.malhas.push(m);
     }
-    p.rua = p.pas = null;
+    p.rua = p.pas = p.agua = p.aguaUv = p.campo = null;
   }
 
   // área coberta (no jogo): casas, muros e prédios daqui não podem ter casinha, árvore ou prédio antigo em cima
