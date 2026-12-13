@@ -1,0 +1,23 @@
+# Reconstrução urbana, etapa 2: grava o quarteirão classificado no formato que o jogo lê.
+# Uso: python3 scripts/urbano/exportar.py <pasta de trabalho> public/urbano/<slug>/quarteirao.json
+# Formato: coordenadas no plano local do Mundo Real (X leste, Z sul, metros), as mesmas do dados.json.
+#   casas: [classe, X, Z, giro, largura, fundo, andares, semente]   (frente da casa para +giro)
+#   predios: {classe, contorno [[X, Z]…], altura}                    (prédios do OSM, contorno real)
+# Créditos: OSM (ODbL) e CBERS-4A/INPE (CC BY 4.0). Este arquivo é base de dados derivada do OSM → ODbL.
+import sys, json, os
+W, saida = sys.argv[1], sys.argv[2]
+C = json.load(open(f'{W}/construcoes.json'))
+CLASSES = ['casa_telha', 'casa_laje', 'casa_simples', 'comercio', 'galpao', 'predio_res']
+casas, predios = [], []
+for i, c in enumerate(C['construcoes']):
+    if c['fonte'] == 'osm':
+        alt = c.get('altura') or (c['andares'] * 3.0 if c.get('andares') else {'galpao': 11, 'predio_res': 15, 'comercio': 6}.get(c['classe'], 6))
+        predios.append({'classe': c['classe'], 'osm': c['osm_id'], 'contorno': [[round(x, 2), round(z, 2)] for x, z in c['contorno']], 'altura': alt, 'conf': c['conf']})
+    else:
+        casas.append([CLASSES.index(c['classe']), c['x'], c['z'], c['giro'], c['larg'], c['fundo'], c.get('andares') or 1, i * 7919 % 1000])
+cx, cz = C['centro']; L = C['lado']
+out = {'versao': 1, 'classes': CLASSES, 'area': [cx - L / 2, cz - L / 2, cx + L / 2, cz + L / 2], 'casas': casas, 'predios': predios,
+       'creditos': 'Construções: © colaboradores do OpenStreetMap (ODbL) · CBERS-4A/INPE (CC BY 4.0), modificado'}
+os.makedirs(os.path.dirname(saida), exist_ok=True)
+json.dump(out, open(saida, 'w'), ensure_ascii=False, separators=(',', ':'))
+print(len(casas), 'casas,', len(predios), 'prédios →', saida, os.path.getsize(saida), 'bytes')

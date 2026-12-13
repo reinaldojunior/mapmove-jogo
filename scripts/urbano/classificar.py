@@ -1,0 +1,145 @@
+# Reconstrução urbana, etapa 2b: cruza o OSM com o CBERS-4A e gera a lista de construções do quarteirão.
+# Uso: python3 scripts/urbano/classificar.py <pasta do extrair.py>   → construcoes.json (na mesma pasta)
+#
+# Método (sem IA, só numpy/scipy/PIL):
+#  1. prédios do OSM entram como estão (contorno, tipo, andares) e marcam a área deles como ocupada;
+#  2. no resto, "construído" = pixel do CBERS que não é vegetação, não é sombra forte e fica fora da rua e da calçada;
+#  3. cada pixel pertence à rua mais perto (divisão de Voronoi): é assim que a quadra se divide entre lotes de frente
+#     para ruas diferentes (fundo com fundo);
+#  4. ao longo de cada rua, a largura do lote sai da repetição das cores do telhado (autocorrelação, 4,5–12 m);
+#  5. cada lote vira uma construção retangular de frente para a rua, com o fundo medido pela ocupação;
+#  6. classe pela área, cor do telhado e etiquetas do OSM; confiança 2 (OSM confirmado pelo CBERS), 1 (só CBERS), 0 (só OSM).
+import sys, json, math
+import numpy as np
+from scipy import ndimage
+from PIL import Image, ImageDraw
+
+W = sys.argv[1]
+O = json.load(open(f'{W}/osm.json')); X0, Z0, X1, Z1 = O['caixa']; cx, cz = O['centro']; L = O['lado']
+A = np.load(f'{W}/cbers.npy').astype(np.float32)  # (3, H, Wd), 1 px = 1 m (amostrado de 2 m)
+H, Wd = A.shape[1:]
+r, g, b = A
+lum = (r + g + b) / 3
+P = 1.0
+def px(x, z): return ((x - X0) / P, (z - Z0) / P)
+dentro_q = np.zeros((H, Wd), bool)
+q0 = [int((cx - L / 2 - X0) / P), int((cz - L / 2 - Z0) / P)]; dentro_q[q0[1]:q0[1] + int(L / P), q0[0]:q0[0] + int(L / P)] = True
+
+# --- ruas do OSM: leito (largura pela categoria) + calçada de 2,5 m
+LARG = {'motorway': 22, 'trunk': 18, 'primary': 15, 'secondary': 13, 'tertiary': 11, 'residential': 8, 'unclassified': 8, 'service': 5, 'living_street': 7}
+RUAS = [w for w in O['ruas'] if w['tags'].get('highway') in LARG]
+tela_rua = Image.new('I', (Wd, H), 0); dr = ImageDraw.Draw(tela_rua)
+leito = Image.new('L', (Wd, H), 0); dl = ImageDraw.Draw(leito)
+for i, w in enumerate(RUAS):
+    pts = [px(*p) for p in w['p']]
+    dr.line(pts, fill=i + 1, width=1)
+    dl.line(pts, fill=255, width=int(LARG[w['tags']['highway']] / P))
+id_rua = np.array(tela_rua); leito = np.array(leito) > 0
+dist_eixo, (iy, ix) = ndimage.distance_transform_edt(id_rua == 0, return_indices=True)
+rua_de = id_rua[iy, ix]  # rua mais perto de cada pixel (Voronoi)
+calcada = ndimage.binary_dilation(leito, iterations=int(2.5 / P)) & ~leito
+
+# --- prédios do OSM
+predios_osm = []
+ocupado = Image.new('L', (Wd, H), 0); do = ImageDraw.Draw(ocupado)
+for bld in O['predios']:
+    do.polygon([px(*p) for p in bld['p']], fill=255)
+ocupado = np.array(ocupado) > 0
+
+# --- construído pelo CBERS
+exg = 2 * g - r - b                                   # excesso de verde
+veg = (exg > 18) & (g > 60)
+sombra = lum < 45
+construido = ~veg & ~sombra & ~leito & ~calcada & ~ocupado
+construido = ndimage.binary_opening(construido, iterations=1)
+
+# --- direção de cada rua no ponto mais perto
+def direcao(w, x, z):
+    best, d = None, 1e9
+    for (ax, az), (bx, bz) in zip(w['p'][:-1], w['p'][1:]):
+        vx, vz = bx - ax, bz - az; ll = vx * vx + vz * vz or 1
+        t = max(0, min(1, ((x - ax) * vx + (z - az) * vz) / ll)); qx, qz = ax + t * vx, az + t * vz
+        dd = math.hypot(x - qx, z - qz)
+        if dd < d: d, best = dd, (vx / math.sqrt(ll), vz / math.sqrt(ll), qx, qz)
+    return best
+
+construcoes = []
+# 1) OSM: entram como estão; confirmados pela ocupação do CBERS dentro do contorno (sem a máscara de ocupado)
+cons_cbers = ~veg & ~sombra
+for bld in O['predios']:
+    m = Image.new('L', (Wd, H), 0); ImageDraw.Draw(m).polygon([px(*p) for p in bld['p']], fill=255); m = np.array(m) > 0
+    if not (m & dentro_q).any(): continue
+    frac = float(cons_cbers[m].mean()) if m.any() else 0
+    t = bld['tags']; tipo = t.get('building', 'yes')
+    nv = t.get('building:levels'); h = t.get('height')
+    classe = 'galpao' if tipo in ('warehouse', 'industrial') else 'predio_res' if tipo == 'apartments' else 'comercio' if tipo in ('commercial', 'retail') else 'casa_telha'
+    construcoes.append({'fonte': 'osm', 'osm_id': bld['id'], 'classe': classe, 'contorno': [list(p) for p in bld['p']],
+                        'andares': int(float(nv)) if nv else None, 'altura': float(str(h).split()[0]) if h else None,
+                        'conf': 2 if frac > 0.5 else 0, 'ocupacao_cbers': round(frac, 2)})
+
+# 2) só CBERS: lotes de frente para cada rua
+lotes_img = np.zeros((H, Wd), np.int32)
+for i, w in enumerate(RUAS):
+    sel = construido & dentro_q & (rua_de == i + 1)
+    if sel.sum() < 30: continue
+    zz, xx = np.nonzero(sel); X = X0 + (xx + 0.5) * P; Z = Z0 + (zz + 0.5) * P
+    # eixo local da rua no centro dos pixels
+    ux, uz, qx, qz = direcao(w, X.mean(), Z.mean())
+    nx, nz = -uz, ux
+    s = (X - qx) * ux + (Z - qz) * uz; d = (X - qx) * nx + (Z - qz) * nz
+    for lado in (1, -1):
+        k = np.sign(d) == lado
+        if k.sum() < 30: continue
+        sk, dk = s[k], np.abs(d[k]); cor = A[:, zz[k], xx[k]].T
+        s0, s1 = sk.min(), sk.max()
+        # perfil de cor ao longo da rua (1 m) → largura do lote pela autocorrelação
+        n = int(s1 - s0) + 1; perf = np.zeros((n, 3)); cnt = np.zeros(n)
+        ib = np.clip((sk - s0).astype(int), 0, n - 1)
+        np.add.at(perf, ib, cor); np.add.at(cnt, ib, 1); perf = perf / np.maximum(cnt, 1)[:, None]
+        p1 = perf - perf.mean(0)
+        mod = 8.0
+        if n > 25:
+            ac = [np.mean(np.sum(p1[:-k_] * p1[k_:], 1)) for k_ in range(1, min(14, n // 2))]
+            cand = [(ac[k_ - 1], k_) for k_ in range(5, len(ac) + 1) if k_ - 1 < len(ac) and (k_ == len(ac) or ac[k_ - 1] >= ac[k_ - 2] and ac[k_ - 1] >= ac[min(k_, len(ac) - 1)])]
+            cand = [c for c in cand if 4.5 <= c[1] <= 12]
+            if cand: mod = float(max(cand)[1])
+        nl = max(1, round((s1 - s0) / mod)); mod = (s1 - s0) / nl
+        for j in range(nl):
+            a_, b_ = s0 + j * mod, s0 + (j + 1) * mod
+            kk = (sk >= a_) & (sk < b_)
+            if kk.sum() < 12: continue
+            dd = np.sort(dk[kk]); frente, fundo = np.percentile(dd, 5), np.percentile(dd, 92)
+            prof = fundo - frente
+            larg = b_ - a_
+            area = larg * prof
+            if prof < 4 or area < 25: continue
+            cr, cg, cb = cor[kk].mean(0)
+            # o CBERS PCA puxa para o magenta: a cor absoluta engana. Telha = vermelho bem acima do verde;
+            # laje/clara = mais claro que a maioria do quarteirão (limiar relativo, calculado no fim)
+            telha = cr / cg >= 1.25 and cr - cb >= 8
+            clara = None
+            sm = (a_ + b_) / 2; dm = lado * (frente + fundo) / 2
+            x = qx + ux * sm + nx * dm; z = qz + uz * sm + nz * dm
+            # frente para a rua: o vetor de fundo→rua é -lado*n
+            fx, fz = -lado * nx, -lado * nz
+            classe = 'galpao' if area > 600 else 'comercio' if (w['tags'].get('highway') in ('primary', 'secondary', 'trunk') and area > 80) else \
+                     'casa_telha' if telha else 'casa_?'
+            construcoes.append({'fonte': 'cbers', 'classe': classe, 'x': round(float(x), 2), 'z': round(float(z), 2),
+                                'giro': round(math.atan2(fx, fz), 4), 'larg': round(float(larg), 2), 'fundo': round(float(prof), 2),
+                                'telhado': [round(float(cr)), round(float(cg)), round(float(cb))], 'rua': w['tags'].get('name'),
+                                'modulo': round(mod, 2), 'conf': 1})
+# laje × simples: brilho do lote comparado com os lotes sem telha do mesmo quarteirão
+sem = [c for c in construcoes if c.get('classe') == 'casa_?']
+if sem:
+    corte = float(np.percentile([sum(c['telhado']) / 3 for c in sem], 55))
+    for c in sem: c['classe'] = 'casa_laje' if sum(c['telhado']) / 3 >= corte else 'casa_simples'
+# andares: o CBERS não mede altura. Lote estreito e colado no vizinho (geminado) costuma ser sobrado; o resto, térreo.
+# Sorteio fixo pela posição (a mesma casa sai igual sempre)
+for c in construcoes:
+    if c['fonte'] != 'cbers' or c.get('andares'): continue
+    sorte = (math.sin(c['x'] * 12.9898 + c['z'] * 78.233) * 43758.5453) % 1
+    c['andares'] = 2 if (c['larg'] < 9.5 and c['fundo'] > 12 and sorte < 0.7) or sorte < 0.15 else 1
+json.dump({'caixa': O['caixa'], 'centro': O['centro'], 'lado': L, 'construcoes': construcoes}, open(f'{W}/construcoes.json', 'w'), ensure_ascii=False, indent=1)
+Image.fromarray((construido * 255).astype(np.uint8)).save(f'{W}/mascara.png')
+from collections import Counter
+print(len(construcoes), 'construções', Counter(c['classe'] for c in construcoes), 'módulos', sorted({c.get('modulo') for c in construcoes if c.get('modulo')}))

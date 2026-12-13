@@ -1,0 +1,207 @@
+// Reconstrução urbana (experimental, só com ?urbano=1): casas, sobrados e galpões no lugar real, a partir do
+// quarteirão classificado (OSM + CBERS-4A) em public/urbano/<slug>/quarteirao.json.
+// Camada independente: só LÊ o Mundo Real (altura do chão e conversão dados → jogo) e não mexe em percurso, terreno,
+// obstáculos ou ranking. Os modelos são feitos aqui por código (nenhum arquivo 3D a baixar), com 3 níveis de detalhe:
+//   LOD0 (perto): corpo com fachada, telhado, muro, portão e caixa d'água, com sombra
+//   LOD1 (médio): corpo com fachada e telhado, sem sombra
+//   LOD2 (longe): só o volume, material barato
+// Cada parte é uma InstancedMesh (uma chamada de desenho); a variação vem de escala, cor e sorteio fixo por casa.
+import * as THREE from 'three';
+
+const cache = new Map();
+export function carregarUrbano(url) {
+  if (!cache.has(url)) cache.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); })
+    .then((d) => { cache.get(url).pronto = d; return d; }).catch((e) => { cache.delete(url); throw e; }));
+  return cache.get(url);
+}
+export const urbanoPronto = (url) => cache.get(url)?.pronto || null;
+
+// distâncias de troca de LOD por nível de qualidade do jogo (parâmetros de teste)
+const LODS = [[120, 350, 700], [90, 260, 520], [70, 200, 400]];
+const PAREDES = [0xf3ede2, 0xeee0c8, 0xf2e6b8, 0xe9d3bd, 0xdedcd6, 0xf0d6c4, 0xd9e2e6, 0xe8e4d0, 0xf5f2ea, 0xe6cfa8, 0xcfd8c4, 0xf1d9a8];
+const TELHAS = [0xa3502f, 0xb05a35, 0x9a4a2c, 0xb8643c, 0x8f4428];
+const LAJES = [0xb9b6ae, 0xc4c1b8, 0xa9a59c];
+const FIBRO = [0x9da3a6, 0x8d9396, 0xaab0b2];
+const PORTOES = [0x4a4f55, 0x6b4a33, 0xdfe2e4, 0x2f3a44, 0x7a8288];
+
+function texFachada() {
+  // atlas 256×256: metade esquerda = módulo de fachada de 4 m (em cima: andar de cima; embaixo: térreo com porta);
+  // metade direita = parede lisa (laterais e fundos colados no vizinho)
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 2500; k++) { g.fillStyle = `rgba(0,0,0,${0.015 + rnd() * 0.035})`; g.fillRect(rnd() * 256, rnd() * 256, 2, 2); }
+  const janela = (x, y, w, h) => {
+    g.fillStyle = '#f7f7f7'; g.fillRect(x - 3, y - 3, w + 6, h + 6);
+    g.fillStyle = '#2f3a44'; g.fillRect(x, y, w, h); g.fillStyle = '#56636e'; g.fillRect(x, y, w, h * 0.22);
+    g.fillStyle = '#e6e6e6'; g.fillRect(x + w / 2 - 1.5, y, 3, h); g.fillRect(x - 4, y + h + 3, w + 8, 3);
+  };
+  janela(30, 22, 68, 52);                             // andar de cima
+  janela(66, 150, 48, 40);                            // térreo: janela
+  g.fillStyle = '#6b4a33'; g.fillRect(14, 140, 34, 114); g.fillStyle = '#5a3d2a'; g.fillRect(17, 143, 28, 108); // porta
+  g.fillStyle = '#d8c27a'; g.fillRect(40, 196, 3, 6);
+  g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(0, 244, 128, 12); g.fillRect(128, 244, 128, 12); // barrado
+  g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(0, 124, 128, 4);                                   // laje entre andares
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
+function texMetal(listras, cor0, cor1) {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d');
+  for (let i = 0; i < 64; i++) { g.fillStyle = (i % (64 / listras)) < 2 ? cor1 : cor0; g.fillRect(i, 0, 1, 8); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// geometrias unitárias: chão em y = 0, frente para +z
+function geoCaixa() { return new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0); }
+function geoDuasAguas() { // cumeeira no sentido do fundo (z): o comum nos lotes estreitos
+  const P = [[-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], [0, 1, -0.5], [0, 1, 0.5]];
+  const tri = [[0, 5, 4], [0, 3, 5], [1, 4, 5], [1, 5, 2], [3, 2, 5], [0, 4, 1], [0, 1, 2], [0, 2, 3]];
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(tri.flat().flatMap((i) => P[i]), 3));
+  g.computeVertexNormals(); return g;
+}
+function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no fundo
+  const P = [[-0.5, 0, -0.5], [0.5, 0, -0.5], [0.5, 0, 0.5], [-0.5, 0, 0.5], [-0.5, 1, 0.5], [0.5, 1, 0.5], [-0.5, 0.15, -0.5], [0.5, 0.15, -0.5]];
+  const tri = [[6, 4, 5], [6, 5, 7], [3, 2, 5], [3, 5, 4], [0, 6, 7], [0, 7, 1], [0, 3, 4], [0, 4, 6], [1, 7, 5], [1, 5, 2], [0, 1, 2], [0, 2, 3]];
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(tri.flat().flatMap((i) => P[i]), 3));
+  g.computeVertexNormals(); return g;
+}
+
+export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
+  const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
+  const descartaveis = [];
+  const deDados = (X, Z) => mundo.deDados(X, Z);
+  // ─── materiais (compartilhados) ───
+  const tFach = texFachada(); descartaveis.push(tFach);
+  const matCorpo = new THREE.MeshStandardMaterial({ map: tFach, roughness: 0.92 });
+  matCorpo.onBeforeCompile = (sh) => {
+    // UV pela posição em metros: módulo de 4 m na largura e andar de 3 m; frente/fundo com janela, laterais lisas
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFach;')
+      .replace('#include <uv_vertex>', `#include <uv_vertex>
+        { vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+          bool frente = abs(normal.z) > 0.5;
+          vFach = vec3(frente ? position.x * sc.x : position.z * sc.z, position.y * sc.y - 0.4, frente ? 1.0 : (abs(normal.y) > 0.5 ? -1.0 : 0.0)); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFach;')
+      .replace('#include <map_fragment>', `
+        { float u = fract(vFach.x / 4.0 + 0.5) * 0.5 + (vFach.z > 0.5 ? 0.0 : 0.5);
+          float andar = floor(max(vFach.y, 0.0) / 3.0), f = fract(max(vFach.y, 0.0) / 3.0);
+          float v = andar < 0.5 ? f * 0.5 : 0.5 + f * 0.5;
+          vec4 sampledDiffuseColor = texture2D(map, vec2(u, v));
+          if (vFach.z < -0.5) sampledDiffuseColor = vec4(0.82, 0.8, 0.76, 1.0);
+          diffuseColor *= sampledDiffuseColor; }`);
+  };
+  const matLiso = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+  const matTelha = new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide });
+  const tMetal = texMetal(8, '#cfd3d6', '#a9aeb2'); descartaveis.push(tMetal);
+  const matMetal = new THREE.MeshStandardMaterial({ map: tMetal, roughness: 0.5, metalness: 0.3 });
+  const tPainel = texMetal(4, '#dfe1e3', '#c2c6ca'); descartaveis.push(tPainel);
+  const matGalpao = new THREE.MeshStandardMaterial({ map: tPainel, roughness: 0.8, side: THREE.DoubleSide });
+  const matLonge = new THREE.MeshLambertMaterial();
+  descartaveis.push(matCorpo, matLiso, matTelha, matMetal, matGalpao, matLonge);
+
+  // ─── casas: cada parte, cada LOD, uma InstancedMesh ───
+  const N = dados.casas.length;
+  const G = { caixa: geoCaixa(), duas: geoDuasAguas(), uma: geoAguaUnica() };
+  descartaveis.push(...Object.values(G));
+  const im = (geo, mat, sombra) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, N)); m.count = 0; m.castShadow = sombra; m.receiveShadow = true; m.frustumCulled = false; m.setColorAt(0, new THREE.Color()); grupo.add(m); return m; };
+  const P = {
+    corpo0: im(G.caixa, matCorpo, true), telha0: im(G.duas, matTelha, true), fibro0: im(G.uma, matTelha, true), laje0: im(G.caixa, matLiso, false),
+    muro0: im(G.caixa, matLiso, true), portao0: im(G.caixa, matLiso, false), caixa0: im(G.caixa, matLiso, true),
+    corpo1: im(G.caixa, matCorpo, false), telha1: im(G.duas, matTelha, false), fibro1: im(G.uma, matTelha, false), laje1: im(G.caixa, matLiso, false),
+    longe: im(G.caixa, matLonge, false)
+  };
+  // monta a lista de peças de cada casa uma vez (posição no jogo, giro, escalas e cores)
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
+  const sorte = (k, i) => { const x = Math.sin(k * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const casas = dados.casas.map(([cl, X, Z, giro, larg, fundo, andares, sem]) => {
+    const classe = dados.classes[cl];
+    // giro dos dados → giro no jogo (a conversão dados → jogo pode girar e espelhar)
+    const [x, z] = deDados(X, Z), [xf, zf] = deDados(X + Math.sin(giro), Z + Math.cos(giro));
+    const fx = xf - x, fz = zf - z, g = Math.atan2(fx, fz), ux = Math.cos(g), uz = -Math.sin(g);
+    const r = (i) => sorte(sem, i);
+    // recuo da garagem na frente quando o lote é fundo; a casa ocupa o resto
+    const recuo = fundo > 15 ? 3.5 + r(1) * 1.5 : 0, prof = Math.max(5, fundo - recuo);
+    const cz = (fundo / 2) - recuo - prof / 2; // centro do corpo, medido do centro do lote para a frente
+    const ox = x + fx * cz, oz = z + fz * cz;
+    let y = Infinity;
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) y = Math.min(y, mundo.altura(x + ux * a * larg / 2 + fx * b * fundo / 2, z + uz * a * larg / 2 + fz * b * fundo / 2));
+    const laje = classe === 'casa_laje', fibro = classe === 'casa_simples' || classe === 'comercio';
+    const hCorpo = andares * 3 + (laje ? 0.6 : 0.25) + 0.4; // + platibanda + 0,4 enterrado (terreno inclinado)
+    const larg0 = larg - 0.15; // fresta entre geminadas para não piscar
+    const pecas = { y0: y - 0.4, x, z, g, ux, uz, fx, fz };
+    pecas.corpo = { px: ox, pz: oz, py: y - 0.4, sx: larg0, sy: hCorpo, sz: prof, cor: c.setHex(PAREDES[Math.floor(r(2) * PAREDES.length)]).multiplyScalar(0.94 + r(3) * 0.08).getHex() };
+    const topo = y - 0.4 + hCorpo;
+    if (laje) pecas.laje = { px: ox, pz: oz, py: topo - 0.5, sx: larg0 - 0.3, sy: 0.08, sz: prof - 0.3, cor: LAJES[Math.floor(r(4) * LAJES.length)] };
+    else if (fibro) pecas.fibro = { px: ox, pz: oz, py: topo, sx: larg0 + 0.3, sy: 0.7, sz: prof + 0.5, cor: FIBRO[Math.floor(r(4) * FIBRO.length)] };
+    else pecas.telha = { px: ox, pz: oz, py: topo, sx: larg0 + 0.5, sy: larg * 0.17 + 0.3, sz: prof + 0.6, cor: TELHAS[Math.floor(r(4) * TELHAS.length)] };
+    if (laje && r(5) < 0.8) { const fz2 = -prof / 2 + 1.2; pecas.caixa = { px: ox + fx * fz2 + ux * (r(6) - 0.5) * (larg - 2), pz: oz + fz * fz2 + uz * (r(6) - 0.5) * (larg - 2), py: topo - 0.5, sx: 1.4, sy: 1.1, sz: 1.4, cor: r(7) < 0.5 ? 0x4c7fb3 : 0xe8e8e8 }; }
+    if (classe !== 'comercio' && classe !== 'galpao') {
+      // muro na frente do lote (1,8 m) e portão de garagem num dos lados
+      const fr = fundo / 2 - 0.1, mx = x + fx * fr, mz = z + fz * fr;
+      pecas.muro = { px: mx, pz: mz, py: y - 0.4, sx: larg0, sy: 2.2, sz: 0.16, cor: c.setHex(PAREDES[Math.floor(r(8) * PAREDES.length)]).multiplyScalar(0.9).getHex() };
+      const lado = r(9) < 0.5 ? -1 : 1, wp = Math.min(3, larg * 0.45), off = lado * (larg0 / 2 - wp / 2 - 0.3);
+      pecas.portao = { px: mx + ux * off + fx * 0.06, pz: mz + uz * off + fz * 0.06, py: y - 0.3, sx: wp, sy: 2.25, sz: 0.1, cor: PORTOES[Math.floor(r(10) * PORTOES.length)] };
+    }
+    // LOD2: um volume só, com o telhado embutido na altura
+    pecas.longe = { px: ox, pz: oz, py: y - 0.4, sx: larg0, sy: hCorpo + (pecas.telha ? pecas.telha.sy * 0.5 : 0.3), sz: prof, cor: pecas.corpo.cor };
+    return pecas;
+  });
+  const poe = (mesh, p, g) => {
+    if (!p) return; const i = mesh.count++;
+    m4.compose(v.set(p.px, p.py, p.pz), q.setFromAxisAngle(Y, g), e.set(p.sx, p.sy, p.sz)); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, c.setHex(p.cor));
+  };
+
+  // ─── prédios do OSM (galpão): contorno real levantado; parede de painel, telhado metálico ───
+  const predios = [];
+  for (const b of dados.predios) {
+    const pts = b.contorno.slice(0, b.contorno.length > 3 && b.contorno[0][0] === b.contorno.at(-1)[0] && b.contorno[0][1] === b.contorno.at(-1)[1] ? -1 : undefined).map(([X, Z]) => deDados(X, Z));
+    const y0 = Math.min(...pts.map(([x, z]) => mundo.altura(x, z))) - 0.4, y1 = y0 + 0.4 + b.altura;
+    let a2 = 0; for (let i = 0; i < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length]; a2 += x0 * z1 - x1 * z0; }
+    const pos = [], uv = []; let u = 0;
+    for (let i = 0; i < pts.length; i++) {
+      let [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length]; if (a2 < 0) [ax, az, bx, bz] = [bx, bz, ax, az];
+      const len = Math.hypot(bx - ax, bz - az), u0 = u / 3, u1 = (u + len) / 3; u += len;
+      const Q = [[ax, y0, az, u0, 0], [bx, y0, bz, u1, 0], [bx, y1, bz, u1, 1], [ax, y1, az, u0, 1]];
+      for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(Q[k][0], Q[k][1], Q[k][2]); uv.push(Q[k][3], Q[k][4]); }
+    }
+    const geoP = new THREE.BufferGeometry(); geoP.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geoP.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geoP.computeVertexNormals();
+    const faces = THREE.ShapeUtils.triangulateShape(pts.map(([x, z]) => new THREE.Vector2(x, z)), []), rp = [], ru = [];
+    for (const f of faces) for (const i of [f[0], f[2], f[1]]) { rp.push(pts[i][0], y1, pts[i][1]); ru.push(pts[i][0] / 2, pts[i][1] / 2); }
+    const geoT = new THREE.BufferGeometry(); geoT.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); geoT.setAttribute('uv', new THREE.Float32BufferAttribute(ru, 2)); geoT.computeVertexNormals();
+    const paredes = new THREE.Mesh(geoP, matGalpao), teto = new THREE.Mesh(geoT, matMetal);
+    for (const m of [paredes, teto]) { m.castShadow = true; m.receiveShadow = true; grupo.add(m); }
+    descartaveis.push(geoP, geoT);
+    predios.push({ pts });
+  }
+
+  // área coberta (no jogo): casas, muros e prédios daqui não podem ter casinha, árvore ou prédio antigo em cima
+  const [ax0, az0, ax1, az1] = dados.area, cantos = [[ax0, az0], [ax1, az0], [ax1, az1], [ax0, az1]].map(([X, Z]) => deDados(X, Z));
+  const dentroPol = (x, z, pts) => { let d = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) d = !d; } return d; };
+  const cobre = (x, z) => dentroPol(x, z, cantos) || predios.some((p) => dentroPol(x, z, p.pts));
+
+  // ─── LOD pela distância do corredor (refeito a cada ~0,4 s ou 15 m) ───
+  let lods = LODS[Math.max(0, Math.min(2, nivel))], ultimo = { x: 1e9, z: 1e9, t: 0 };
+  const contagem = { lod0: 0, lod1: 0, lod2: 0 };
+  function refazer(px, pz) {
+    for (const m of Object.values(P)) m.count = 0;
+    contagem.lod0 = contagem.lod1 = contagem.lod2 = 0;
+    for (const p of casas) {
+      const d = Math.hypot(p.x - px, p.z - pz);
+      if (d < lods[0]) { contagem.lod0++; poe(P.corpo0, p.corpo, p.g); poe(P.telha0, p.telha, p.g); poe(P.fibro0, p.fibro, p.g); poe(P.laje0, p.laje, p.g); poe(P.muro0, p.muro, p.g); poe(P.portao0, p.portao, p.g); poe(P.caixa0, p.caixa, p.g); }
+      else if (d < lods[1]) { contagem.lod1++; poe(P.corpo1, p.corpo, p.g); poe(P.telha1, p.telha, p.g); poe(P.fibro1, p.fibro, p.g); poe(P.laje1, p.laje, p.g); }
+      else if (d < lods[2]) { contagem.lod2++; poe(P.longe, p.longe, p.g); }
+    }
+    for (const m of Object.values(P)) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+  }
+  return {
+    cobre,
+    atualizar(px, pz, agora = performance.now()) {
+      if (Math.hypot(px - ultimo.x, pz - ultimo.z) < 15 && agora - ultimo.t < 400) return;
+      ultimo = { x: px, z: pz, t: agora }; refazer(px, pz);
+    },
+    definirNivel(n) { lods = LODS[Math.max(0, Math.min(2, n))]; ultimo.x = 1e9; },
+    info: () => ({ casas: casas.length, predios: predios.length, ...contagem,
+      chamadas: Object.values(P).filter((m) => m.count).length + predios.length * 2,
+      triangulos: Object.values(P).reduce((t, m) => t + m.count * (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0) }),
+    descartar() { scene.remove(grupo); for (const m of Object.values(P)) m.dispose(); for (const d of descartaveis) d.dispose?.(); }
+  };
+}

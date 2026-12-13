@@ -770,6 +770,8 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   usarNivel(nivel);
   const mundo = {
     Y0, erroAjuste: erroMax, alturasPista, altura,
+    // ponto dos dados (plano local do gerador, X leste, Z sul) → jogo; usado só para ler (camada urbana)
+    deDados: (X, Z) => T.de(X, Z),
     // altura do chão sem o canal do córrego (para a água dele)
     alturaSemCanal: (x, z) => alturaAbs(x, z, false) - Y0,
     perto,
