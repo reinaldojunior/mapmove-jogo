@@ -24,10 +24,11 @@ const NIVEIS = [
 const cache = new Map();
 const imagem = (url) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = url; });
 const pixels = (img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); return g.getImageData(0, 0, img.width, img.height).data; };
+const baixar = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r; });
 export function carregarDadosMundo(base) {
   if (!cache.has(base)) {
     cache.set(base, Promise.all([
-      fetch(base + 'dados.json').then((r) => r.json()), fetch(base + 'relevo.bin').then((r) => r.arrayBuffer()),
+      baixar(base + 'dados.json').then((r) => r.json()), baixar(base + 'relevo.bin').then((r) => r.arrayBuffer()),
       imagem(base + 'satelite.jpg'), imagem(base + 'cobertura.png')
     ]).then(([D, bufRelevo, imgSat, imgCob]) => {
       const CW = D.imagem.w, CH = D.imagem.h, COBp = pixels(imgCob), COB = new Uint8Array(CW * CH);
@@ -39,7 +40,13 @@ export function carregarDadosMundo(base) {
 }
 // já carregado (para a montagem síncrona do percurso)
 export function dadosProntos(base) { return cache.get(base)?.pronto || null; }
-export async function prepararDadosMundo(base) { const d = await carregarDadosMundo(base); cache.get(base).pronto = d; return d; }
+// internet ruim: tenta 3 vezes antes de desistir (sem os dados, a prova sai no cenário antigo)
+export async function prepararDadosMundo(base, tentativas = 3) {
+  for (let t = 1; ; t++) {
+    try { const d = await carregarDadosMundo(base); cache.get(base).pronto = d; return d; }
+    catch (e) { if (t >= tentativas) throw e; await new Promise((ok) => setTimeout(ok, 1500 * t)); }
+  }
+}
 
 // ajuste afim por mínimos quadrados: [X, Z] = [a x + b z + c, d x + e z + f]
 function ajusteAfim(de, para) {
