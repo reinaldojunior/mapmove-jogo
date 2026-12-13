@@ -44,3 +44,17 @@ Depois do 3D: remesh ~10.000 polígonos, textura 1024, rigging humanoide (~1,75 
 - **Nada de obstáculo na altura da cabeça**: sem árvores, galhos ou qualquer coisa que obrigue a abaixar.
   Obstáculos ficam no chão (cones, cavaletes, cachorro, bicicleta, carros nas travessas). Deslizar para baixo
   serve para reduzir o ritmo, não para abaixar. Árvores só como cenário, fora da pista.
+
+## Inspeção do cenário antes de publicar
+
+Toda mudança no cenário de uma prova com Mundo Real (chão, ruas, travessas, reconstrução urbana) passa pelo inspetor antes
+de publicar, com o servidor de dev rodando (`npx vite --port 5191 --strictPort`):
+
+```
+npm run inspecionar                 # todas as provas com Mundo Real, todas as distâncias
+node scripts/inspecao/inspetor.mjs --prova <slug> --urbano --fotos <pasta>
+```
+
+Ele percorre a prova inteira e acusa chão por cima da pista, boca de rua transversal solta e rua/lago/campo da
+reconstrução urbana por cima da prova. Defeito novo (que não estava na lista anterior) não vai para publicação; defeito
+achado vira item no inspetor se ainda não for coberto, para não voltar.

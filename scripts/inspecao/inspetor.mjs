@@ -20,7 +20,7 @@ const { chromium, devices } = require('playwright');
 
 const arg = (k, pad) => { const i = process.argv.indexOf(k); return i < 0 ? pad : process.argv[i + 1]; };
 const tem = (k) => process.argv.includes(k);
-const PORTA = process.env.PORTA || 5191, PASSO = +arg('--passo', 2), FOTOS = arg('--fotos', null), URBANO = tem('--urbano');
+const PORTA = process.env.PORTA || 5191, PASSO = +arg('--passo', 2), ATE = +arg('--ate', 1e9), FOTOS = arg('--fotos', null), URBANO = tem('--urbano');
 const src = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8');
 const comMundo = [...src.matchAll(/\{ slug: '([^']+)'[^\n]*?mundo: '/g)].map((m) => m[1]);
 const provas = arg('--prova', null) ? [arg('--prova')] : comMundo;
@@ -49,15 +49,17 @@ for (const slug of provas) {
     await p.waitForSelector('#btnLargar', { state: 'visible', timeout: 600000 });
     await p.click('#btnLargar');
     await p.waitForFunction(() => window.__jogo.estado.modo === 'jogando', null, { timeout: 600000 });
+    // o mapa (ruas transversais, placas) chega depois da largada: espera ele montar
+    await p.waitForFunction(() => window.__jogo.osm?.() && window.__jogo.travessas().length > 0, null, { timeout: 120000 }).catch(() => console.log('  (sem ruas transversais nesta prova)'));
     await p.waitForTimeout(2000);
-    const r = await p.evaluate(async ([PASSO]) => {
+    const r = await p.evaluate(async ([PASSO, ATE]) => {
       const J = window.__jogo, D = window.__dbg, m = J.mundo(), pista = J.pista(), T = D.THREE, cena = D.cena();
       if (!m) return { semMundo: true };
       const urb = cena.getObjectByName('construcoesUrbanas');
-      const bocas = J.travessas().flatMap((t) => (t.objs || []).filter((o) => o.isMesh));
+      const bocas = J.travessas().flatMap((t) => (t.objs || []).flatMap((o) => { const a = []; o.updateMatrixWorld(true); o.traverse((c) => { if (c.isMesh) a.push(c); }); return a; }));
       const ray = new T.Raycaster(), baixo = new T.Vector3(0, -1, 0), achados = [];
       const LIM = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
-      for (let s = 0; s < pista.total; s += PASSO) {
+      for (let s = 0; s < Math.min(ATE, pista.total); s += PASSO) {
         const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
         // urbano: monta o que fica em volta deste ponto (a camada só mostra os pedaços perto do corredor)
         if (urb && s % 100 < PASSO) { J.urbano()?.atualizar(q.x, q.z, 1e12); urb.updateMatrixWorld(true); }
@@ -78,8 +80,9 @@ for (const slug of provas) {
           }
         }
       }
-      return { total: pista.total, achados };
-    }, [PASSO]);
+      return { total: pista.total, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
+    }, [PASSO, ATE]);
+    if (process.env.DEPURAR) console.log('bocas', r.bocas, JSON.stringify(r.exemplo));
     if (r.semMundo) { console.log(`${slug} ${dist}: sem Mundo Real, pulado`); continue; }
     // junta em trechos: mesmo tipo, mesmo lado, pontos a até 6 m
     const trechos = [];
