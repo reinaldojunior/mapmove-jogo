@@ -545,6 +545,20 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
     autódromo, fazenda, Americana). A curva automática continua só nessas.
   - Robô no 5K do Mirim: 0 penalidades (igual a antes).
 
+## Jogo sempre na versão mais nova (publicado em 13/12/2026, deploy `dpl_2xY1HugCbECghVjn53xpHHV3unFe`)
+
+- Causa: a foto de uma jogadora mostrou a Rústica no cenário antigo (verde claro na beira, árvores de desenho).
+  A página vinha do cache do service worker, então o 1º acesso depois de publicar abria a versão anterior; e o
+  `dados.json`/`relevo.bin` do Mundo Real não ficavam guardados: se falhassem, a prova caía no cenário antigo sem aviso.
+- `vite.config.js`: a página (navegação) é `NetworkFirst` (4 s; cache `paginas` só sem rede) e sai do pré-cache;
+  `/assets/` (hash no nome) `CacheFirst`; dados de prova (`osm`, `percursos`, `ruas`, `mundo`, `rustica-nova`)
+  `NetworkFirst`; modelos, sons e imagens `StaleWhileRevalidate` (abre o guardado e já busca o novo).
+- `prepararDadosMundo` tenta 3 vezes (1,5 s e 3 s de pausa) e confere o status HTTP; se mesmo assim falhar, a corrida
+  mostra "Internet fraca: o relevo real não carregou nesta corrida" depois do aviso do clima.
+- Testado: publicação simulada aparece já no 1º acesso (antes: versão antiga); offline abre a página e o relevo;
+  relevo bloqueado → 3 tentativas + aviso. Quem ainda tem o service worker antigo recebe esta mudança pelo caminho
+  antigo (recarrega na tela inicial); a partir dela, sempre a mais nova.
+
 ## Próximos passos sugeridos
 
 - **Mapa noturno (combinado para mais tarde, 10/12/2026)**: o jogo só tem dia. Candidatas com GPS no Portal: 1ª Night Run

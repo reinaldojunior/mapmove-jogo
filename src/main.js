@@ -5784,6 +5784,7 @@ function atualizarGota(dt) {
 }
 
 let avisoTimer;
+let semRelevoReal = false; // o Mundo Real não baixou (3 tentativas): a prova sai no cenário antigo e o jogador é avisado
 function aviso(txt, classe = '', ms = 1500) {
   const el = $('#aviso');
   el.hidden = true; void el.offsetWidth;
@@ -5954,8 +5955,11 @@ async function largar(escolha, clima) {
     const ETAPAS = 4; let n = 0;
     mostrarProgresso(0.7, 'Traçando o percurso…'); await quadro(); await quadro();
     { const base = ultimaEscolha?.tipo === 'prova' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo; // relevo real (Rústica)
-      if (base) { mostrarProgresso(0.7, 'Baixando o relevo e o satélite…'); await prepararDadosMundo(base).catch((e) => console.warn('mundo real:', e));
-        const urb = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG)?.urbano; if (urb) await carregarUrbano(urb).catch((e) => console.warn('urbano:', e)); } }
+      if (base) {
+        mostrarProgresso(0.7, 'Baixando o relevo e o satélite…');
+        await prepararDadosMundo(base).catch((e) => { console.warn('mundo real:', e); semRelevoReal = true; });
+        const urb = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG)?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb).catch((e) => console.warn('urbano:', e)); }
+      } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
     if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch(() => {}); }
     iniciar(escolha, clima, { jaMontado: true });
@@ -6017,6 +6021,8 @@ function iniciar(escolha, clima, { jaMontado = false } = {}) {
   aviso(prova ? `${prova.rotulo} · ${prova.nome}` : 'Treino de reta', 'km', 2400);
   const bonus = CL.bonusClima(estado.clima);
   setTimeout(() => aviso(`${CL.resumoClima(estado.clima)}${bonus ? ` · +${Math.round(bonus * 100)}% XP` : ''}`, 'km', 2600), 2500);
+  // o relevo real não baixou (3 tentativas): avisa depois do nome da prova e do clima
+  if (semRelevoReal) { semRelevoReal = false; setTimeout(() => aviso('Internet fraca: o relevo real não carregou nesta corrida', 'km', 4000), 5300); }
 }
 
 // antes da largada: o corredor chega caminhando até a linha, aquece no 3-2-1 e sai correndo no VAI!
