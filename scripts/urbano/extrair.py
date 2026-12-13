@@ -67,6 +67,7 @@ Image.fromarray(arr.transpose(1, 2, 0)).save(f'{OUT}/cbers.png')
 print('CBERS:', arr.shape, 'média', arr.reshape(3, -1).mean(1).round(1))
 
 # 3) Esri World Imagery (zoom 18, ~0,5 m): SÓ referência visual para conferir a classificação; não entra no jogo
+if os.environ.get('SEM_ESRI'): sys.exit(0)  # geração do percurso todo: sem a referência visual
 Zm = 18; nn = 2 ** Zm * 256
 def merc(la, lo): return (lo + 180) / 360 * nn, (1 - math.log(math.tan(math.radians(la)) + 1 / math.cos(math.radians(la))) / math.pi) / 2 * nn
 (ax, ay), (bx, by) = merc(N, W), merc(S, E)

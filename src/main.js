@@ -63,7 +63,7 @@ const SUPABASE_KEY = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
 // dificuldade: selo na escolha da prova (só informação; não muda nada na corrida)
 const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média', n: 2 }, dificil: { nome: 'Difícil', n: 3 } };
 const PROVAS = [
-  { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/quarteirao.json', nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media' }, // retornos e subidas
+  { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/percurso.json', nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media' }, // retornos e subidas
   { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
     dificuldade: 'facil', // plano, sem carros e sem retorno
     // prova dentro do parque (caminhos do parque, represa de captação): sem carros e sem pintura de rua
@@ -1696,7 +1696,7 @@ function posicionarCenario(item, s) {
       || (!!item.molde.torcida && CP.semTorcida(campinas.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
-  const naUrbano = !!urbano && !fora && urbano.cobre(x, z); // quarteirão reconstruído: sem o prédio genérico
+  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z); // área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam)
   item.obj.visible = !fora && !invade && !naUrbano && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
     && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
@@ -4109,7 +4109,7 @@ function construirOSM() {
   const locais = fechado ? [] : colocarLocais();
   // Corrida de Americana: o prédio do mapa que cai em cima da fábrica, do lago ou do trilho não é desenhado
   const predios = fechado ? null : malhaDePredios(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
-    && !(urbano && urbano.cobre(b.pts.reduce((t, q) => t + q[0], 0) / b.pts.length, b.pts.reduce((t, q) => t + q[1], 0) / b.pts.length)) // já desenhado pela camada urbana
+    && !(urbano && urbano.cobrePredio(b.pts.reduce((t, q) => t + q[0], 0) / b.pts.length, b.pts.reduce((t, q) => t + q[1], 0) / b.pts.length)) // já desenhado pela camada urbana
     && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))
     && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))));
   colocarMarcos();
@@ -5310,7 +5310,7 @@ function montarMundo(escolha) {
     try {
       const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG);
       mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
-        cidade: !cfg?.terra, bloqueado: cfg?.terra ? null : semArvoreNaCidade });
+        cidade: !cfg?.terra, bloqueado: cfg?.terra ? null : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) });
       pista.y = mundo.alturasPista; pista.yChao = pista.y;
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano);
       if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel });
@@ -5322,7 +5322,7 @@ function montarMundo(escolha) {
 // Mundo Real na cidade: nenhuma árvore dentro de prédio do mapa nem na boca das ruas que cruzam a prova
 let idxPredios = null;
 function semArvoreNaCidade(x, z, folga = 0) {
-  if (urbano?.cobre(x, z)) return true; // quarteirão da reconstrução urbana: nada de casinha nem árvore em cima
+  if (urbano?.ocupa(x, z, folga)) return true; // lote da reconstrução urbana: nada de árvore em cima (as casinhas saem pela área toda, em semCasa)
   if (!osm) return false;
   if (idxPredios?.osm !== osm) {
     const g = new Map();
@@ -6977,7 +6977,7 @@ const mostradorFps = new URLSearchParams(location.search).get('fps') === '1' ? (
 function atualizarMostradorFps(dtReal) {
   const m = mostradorFps; m.n++; m.soma += dtReal; m.pior = Math.max(m.pior, dtReal);
   if (m.soma < 1) return;
-  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri · ${renderer.info.render.calls} dc${prova?.ruasOSM ? ' · ruas OSM' : ''}${urbano ? ' · urbano' : ''}`;
+  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri · ${renderer.info.render.calls} dc${prova?.ruasOSM ? ' · ruas OSM' : ''}${urbano ? ` · urbano ${urbano.info().montagem} ms` : ''}`;
   m.n = 0; m.soma = 0; m.pior = 0;
 }
 

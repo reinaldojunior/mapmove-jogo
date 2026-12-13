@@ -39,7 +39,7 @@ export default defineConfig({
           {
             // dados de prova: OSM, percursos, ruas e o relevo/satélite do Mundo Real (todos os arquivos, até o
             // dados.json e o relevo.bin, que antes não ficavam guardados): sempre a versão mais nova
-            urlPattern: /\/(osm|percursos|ruas|mundo|rustica-nova)\/.+\.(json|bin|png|jpg|webp)$/,
+            urlPattern: /\/(osm|percursos|ruas|mundo|rustica-nova|urbano)\/.+\.(json|bin|png|jpg|webp)$/,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'dados-prova', networkTimeoutSeconds: 4,

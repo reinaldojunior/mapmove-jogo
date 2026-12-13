@@ -72,8 +72,9 @@ function ajusteAfim(de, para) {
 
 // cidade: a rua do jogo (asfalto, calçada, travessas, prédios) fica; o chão é plano até 38 m do eixo (onde ficam
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
-// dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo)
-export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null }) {
+// dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
+// semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
+export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null }) {
   const { D, REL, imgSat, SAT, COB, CASAS } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -686,7 +687,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       let cx = x, cz = z;
       if (dr < 13) { const mover = dr - (2.5 + fundo / 2); cx += fx * mover; cz += fz * mover; } // fachada alinhada na rua
       else { cx += (r() - 0.5) * 2; cz += (r() - 0.5) * 2; }
-      if (perto(cx, cz).d < 32 || agua(cx, cz) > 0.1 || bloqueado?.(cx, cz, 2)) continue;
+      if (perto(cx, cz).d < 32 || agua(cx, cz) > 0.1 || bloqueado?.(cx, cz, 2) || semCasa?.(cx, cz)) continue;
       const giro = Math.atan2(fx, fz), ux = Math.cos(giro), uz = -Math.sin(giro); // (ux, uz): ao longo da rua
       let y = Infinity;
       for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) y = Math.min(y, altura(cx + ux * a * larg / 2 + fx * b * fundo / 2, cz + uz * a * larg / 2 + fz * b * fundo / 2));

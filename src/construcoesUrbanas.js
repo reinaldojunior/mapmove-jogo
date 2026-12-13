@@ -1,5 +1,6 @@
 // Reconstrução urbana (experimental, só com ?urbano=1): casas, sobrados e galpões no lugar real, a partir do
-// quarteirão classificado (OSM + CBERS-4A) em public/urbano/<slug>/quarteirao.json.
+// percurso classificado (OSM + CBERS-4A + Google Open Buildings) em public/urbano/<slug>/percurso.json
+// (ou o quarteirão de teste, quarteirao.json).
 // Camada independente: só LÊ o Mundo Real (altura do chão e conversão dados → jogo) e não mexe em percurso, terreno,
 // obstáculos ou ranking. Os modelos são feitos aqui por código (nenhum arquivo 3D a baixar), com 3 níveis de detalhe:
 //   LOD0 (perto): corpo com fachada, telhado, muro, portão e caixa d'água, com sombra
@@ -68,6 +69,7 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
 }
 
 export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
+  const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
   const deDados = (X, Z) => mundo.deDados(X, Z);
@@ -107,15 +109,18 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   descartaveis.push(matCorpo, matLiso, matTelha, matMetal, matGalpao, matLonge);
 
   // ─── casas: cada parte, cada LOD, uma InstancedMesh ───
+  // (o percurso inteiro tem milhares de casas: cada InstancedMesh tem um teto de instâncias por LOD, e só as casas
+  // dentro do alcance entram nela)
   const N = dados.casas.length;
   const G = { caixa: geoCaixa(), duas: geoDuasAguas(), uma: geoAguaUnica() };
   descartaveis.push(...Object.values(G));
-  const im = (geo, mat, sombra) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, N)); m.count = 0; m.castShadow = sombra; m.receiveShadow = true; m.frustumCulled = false; m.setColorAt(0, new THREE.Color()); grupo.add(m); return m; };
+  const im = (geo, mat, sombra, teto) => { const m = new THREE.InstancedMesh(geo, mat, Math.max(1, Math.min(N, teto))); m.count = 0; m.castShadow = sombra; m.receiveShadow = true; m.frustumCulled = false; m.setColorAt(0, new THREE.Color()); grupo.add(m); return m; };
+  const T0 = 2500, T1 = 9000, T2 = 16000;
   const P = {
-    corpo0: im(G.caixa, matCorpo, true), telha0: im(G.duas, matTelha, true), fibro0: im(G.uma, matTelha, true), laje0: im(G.caixa, matLiso, false),
-    muro0: im(G.caixa, matLiso, true), portao0: im(G.caixa, matLiso, false), caixa0: im(G.caixa, matLiso, true),
-    corpo1: im(G.caixa, matCorpo, false), telha1: im(G.duas, matTelha, false), fibro1: im(G.uma, matTelha, false), laje1: im(G.caixa, matLiso, false),
-    longe: im(G.caixa, matLonge, false), piso0: im(G.caixa, matPiso, false), piso1: im(G.caixa, matPiso, false)
+    corpo0: im(G.caixa, matCorpo, true, T0), telha0: im(G.duas, matTelha, true, T0), fibro0: im(G.uma, matTelha, true, T0), laje0: im(G.caixa, matLiso, false, T0),
+    muro0: im(G.caixa, matLiso, true, T0), portao0: im(G.caixa, matLiso, false, T0), caixa0: im(G.caixa, matLiso, true, T0),
+    corpo1: im(G.caixa, matCorpo, false, T1), telha1: im(G.duas, matTelha, false, T1), fibro1: im(G.uma, matTelha, false, T1), laje1: im(G.caixa, matLiso, false, T1),
+    longe: im(G.caixa, matLonge, false, T2), piso0: im(G.caixa, matPiso, false, T0), piso1: im(G.caixa, matPiso, false, T1)
   };
   // monta a lista de peças de cada casa uma vez (posição no jogo, giro, escalas e cores)
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
@@ -129,6 +134,8 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     const [xc, zc] = deDados(X, Z), [xf, zf] = deDados(X + Math.sin(giro), Z + Math.cos(giro));
     const fx = xf - xc, fz = zf - zc, x = xc + fx * (real ? livre / 2 : 0), z = zc + fz * (real ? livre / 2 : 0), g = Math.atan2(fx, fz), ux = Math.cos(g), uz = -Math.sin(g);
     const r = (i) => sorte(sem, i);
+    // segurança: nada de casa em cima da rua da prova (o jogo desenha a rua com a largura dele, não a do OSM)
+    for (const [a, b] of [[-1, 1], [1, 1], [0, 1], [0, 0]]) if (mundo.perto(x + ux * a * larg / 2 + fx * b * fundo / 2, z + uz * a * larg / 2 + fz * b * fundo / 2).d < 8) return null;
     // recuo da garagem na frente quando o lote é fundo; a casa ocupa o resto
     const recuo = real ? livre : fundo > 15 ? 3.5 + r(1) * 1.5 : 0, prof = real ? fundo0 : Math.max(5, fundo - recuo);
     const cz = (fundo / 2) - recuo - prof / 2; // centro do corpo, medido do centro do lote para a frente
@@ -156,10 +163,23 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     pecas.piso = { px: x, pz: z, py: y - 0.3, sx: larg0 + 0.1, sy: 0.38, sz: fundo, cor: c.setHex(0xb3aea4).multiplyScalar(0.9 + r(11) * 0.12).getHex() };
     // LOD2: um volume só, com o telhado embutido na altura
     pecas.longe = { px: ox, pz: oz, py: y - 0.4, sx: larg0, sy: hCorpo + (pecas.telha ? pecas.telha.sy * 0.5 : 0.3), sz: prof, cor: pecas.corpo.cor };
+    pecas.lote = { larg: larg / 2, fundo: fundo / 2 };
     return pecas;
-  });
+  }).filter(Boolean);
+  // grade de 100 m: o LOD só olha as casas das células em volta do corredor
+  const CEL = 100, grade = new Map(), chave = (i, j) => i * 100003 + j;
+  for (const p of casas) { const k = chave(Math.floor(p.x / CEL), Math.floor(p.z / CEL)); if (!grade.has(k)) grade.set(k, []); grade.get(k).push(p); }
+  // dentro de algum lote (casa, quintal da frente e muro): ali não nasce árvore
+  const ocupa = (x, z, folga = 0) => {
+    const i = Math.floor(x / CEL), j = Math.floor(z / CEL);
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const p of grade.get(chave(a, b)) || []) {
+      const dx = x - p.x, dz = z - p.z;
+      if (Math.abs(dx * p.ux + dz * p.uz) < p.lote.larg + folga && Math.abs(dx * p.fx + dz * p.fz) < p.lote.fundo + folga) return true;
+    }
+    return false;
+  };
   const poe = (mesh, p, g) => {
-    if (!p) return; const i = mesh.count++;
+    if (!p || mesh.count >= mesh.instanceMatrix.count) return; const i = mesh.count++;
     m4.compose(v.set(p.px, p.py, p.pz), q.setFromAxisAngle(Y, g), e.set(p.sx, p.sy, p.sz)); mesh.setMatrixAt(i, m4); mesh.setColorAt(i, c.setHex(p.cor));
   };
 
@@ -188,7 +208,14 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
 
   // ─── ruas do bairro (OSM): leito de asfalto e calçada de 2,5 m dos dois lados, seguindo o chão ───
   // o trecho perto do percurso fica de fora (a rua da prova já é desenhada pelo jogo)
-  const ruaPos = [], ruaUv = [], pasPos = [], pasUv = [];
+  // (em pedaços de 250 m, cada um com o seu par de malhas: o pedaço longe do corredor some)
+  const PED = 250, pedacos = new Map();
+  let ruaPos, ruaUv, pasPos, pasUv;
+  const pedaco = (x, z) => {
+    const k = chave(Math.floor(x / PED), Math.floor(z / PED));
+    if (!pedacos.has(k)) pedacos.set(k, { cx: (Math.floor(x / PED) + 0.5) * PED, cz: (Math.floor(z / PED) + 0.5) * PED, rua: [[], []], pas: [[], []] });
+    const p = pedacos.get(k); [ruaPos, ruaUv] = p.rua; [pasPos, pasUv] = p.pas;
+  };
   for (const [w, linha] of dados.ruas || []) {
     const pts = linha.map(([X, Z]) => deDados(X, Z)), amostras = [];
     for (let i = 0; i < pts.length - 1; i++) {
@@ -211,6 +238,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
         ys.push(mundo.altura(x, z)); vs.push(acc);
       }
       for (let i = 0; i < trecho.length - 1; i++) {
+        pedaco(trecho[i][0], trecho[i][1]);
         const y0 = ys[i] + 0.08, y1 = ys[i + 1] + 0.08, p0 = ys[i] + 0.2, p1 = ys[i + 1] + 0.2, va = vs[i] / 8, vb = vs[i + 1] / 8;
         const quad = (pos, uv, a0, b0, a1, b1, ya, yb, u0, u1, v0, v1) => {
           const q = [[a0, ya, u0, v0], [b0, ya, u1, v0], [b1, yb, u1, v1], [a1, yb, u0, v1]];
@@ -225,40 +253,53 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     for (const a of amostras) { if (mundo.perto(a[0], a[1]).d < 14) fecha(); else trecho.push(a); }
     fecha();
   }
-  for (const [pos, uv, mat] of [[ruaPos, ruaUv, matAsfalto], [pasPos, pasUv, matPasseio]]) {
-    if (!pos.length) continue;
-    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; grupo.add(m); descartaveis.push(geo);
+  for (const p of pedacos.values()) {
+    p.malhas = [];
+    for (const [[pos, uv], mat] of [[p.rua, matAsfalto], [p.pas, matPasseio]]) {
+      if (!pos.length) continue;
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+      const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.visible = false; grupo.add(m); descartaveis.push(geo); p.malhas.push(m);
+    }
+    p.rua = p.pas = null;
   }
 
   // área coberta (no jogo): casas, muros e prédios daqui não podem ter casinha, árvore ou prédio antigo em cima
-  const [ax0, az0, ax1, az1] = dados.area, cantos = [[ax0, az0], [ax1, az0], [ax1, az1], [ax0, az1]].map(([X, Z]) => deDados(X, Z));
+  // (o percurso inteiro é uma lista de quadrados; o quarteirão de teste, um só)
+  const areas = (dados.areas || [dados.area]).map(([ax0, az0, ax1, az1]) => {
+    const pts = [[ax0, az0], [ax1, az0], [ax1, az1], [ax0, az1]].map(([X, Z]) => deDados(X, Z));
+    return { pts, x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), z0: Math.min(...pts.map((p) => p[1])), z1: Math.max(...pts.map((p) => p[1])) };
+  });
   const dentroPol = (x, z, pts) => { let d = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) d = !d; } return d; };
-  const cobre = (x, z) => dentroPol(x, z, cantos) || predios.some((p) => dentroPol(x, z, p.pts));
+  const cobre = (x, z) => areas.some((a) => x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1 && dentroPol(x, z, a.pts)) || predios.some((p) => dentroPol(x, z, p.pts));
 
   // ─── LOD pela distância do corredor (refeito a cada ~0,4 s ou 15 m) ───
+  const montagem = Math.round(performance.now() - t0); // ms para montar tudo (aparece no info, para medir no celular)
   let lods = LODS[Math.max(0, Math.min(2, nivel))], ultimo = { x: 1e9, z: 1e9, t: 0 };
   const contagem = { lod0: 0, lod1: 0, lod2: 0 };
   function refazer(px, pz) {
     for (const m of Object.values(P)) m.count = 0;
     contagem.lod0 = contagem.lod1 = contagem.lod2 = 0;
-    for (const p of casas) {
+    const R = lods[2], i0 = Math.floor((px - R) / CEL), i1 = Math.floor((px + R) / CEL), j0 = Math.floor((pz - R) / CEL), j1 = Math.floor((pz + R) / CEL);
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const p of grade.get(chave(i, j)) || []) {
       const d = Math.hypot(p.x - px, p.z - pz);
       if (d < lods[0]) { contagem.lod0++; poe(P.corpo0, p.corpo, p.g); poe(P.telha0, p.telha, p.g); poe(P.fibro0, p.fibro, p.g); poe(P.laje0, p.laje, p.g); poe(P.muro0, p.muro, p.g); poe(P.portao0, p.portao, p.g); poe(P.caixa0, p.caixa, p.g); poe(P.piso0, p.piso, p.g); }
       else if (d < lods[1]) { contagem.lod1++; poe(P.corpo1, p.corpo, p.g); poe(P.telha1, p.telha, p.g); poe(P.fibro1, p.fibro, p.g); poe(P.laje1, p.laje, p.g); poe(P.piso1, p.piso, p.g); }
       else if (d < lods[2]) { contagem.lod2++; poe(P.longe, p.longe, p.g); }
     }
+    for (const p of pedacos.values()) { const vis = Math.hypot(p.cx - px, p.cz - pz) < lods[1] + PED; for (const m of p.malhas) m.visible = vis; }
     for (const m of Object.values(P)) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   return {
-    cobre,
+    cobre, ocupa,
+    // prédio do OSM que esta camada já desenha (o percurso inteiro deixa os prédios do OSM com o sistema de sempre)
+    cobrePredio: (x, z) => predios.some((p) => dentroPol(x, z, p.pts)),
     atualizar(px, pz, agora = performance.now()) {
       if (Math.hypot(px - ultimo.x, pz - ultimo.z) < 15 && agora - ultimo.t < 400) return;
       ultimo = { x: px, z: pz, t: agora }; refazer(px, pz);
     },
     definirNivel(n) { lods = LODS[Math.max(0, Math.min(2, n))]; ultimo.x = 1e9; },
-    info: () => ({ casas: casas.length, predios: predios.length, ...contagem,
-      chamadas: Object.values(P).filter((m) => m.count).length + predios.length * 2 + (ruaPos.length ? 1 : 0) + (pasPos.length ? 1 : 0),
+    info: () => ({ casas: casas.length, predios: predios.length, montagem, ...contagem,
+      chamadas: Object.values(P).filter((m) => m.count).length + predios.length * 2 + [...pedacos.values()].reduce((t, p) => t + p.malhas.filter((m) => m.visible).length, 0),
       triangulos: Object.values(P).reduce((t, m) => t + m.count * (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0) }),
     descartar() { scene.remove(grupo); for (const m of Object.values(P)) m.dispose(); for (const d of descartaveis) d.dispose?.(); }
   };
