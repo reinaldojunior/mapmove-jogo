@@ -120,14 +120,17 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   // monta a lista de peças de cada casa uma vez (posição no jogo, giro, escalas e cores)
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   const sorte = (k, i) => { const x = Math.sin(k * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
-  const casas = dados.casas.map(([cl, X, Z, giro, larg, fundo, andares, sem]) => {
+  const casas = dados.casas.map(([cl, X, Z, giro, larg, fundo0, andares, sem, livre]) => {
     const classe = dados.classes[cl];
     // giro dos dados → giro no jogo (a conversão dados → jogo pode girar e espelhar)
-    const [x, z] = deDados(X, Z), [xf, zf] = deDados(X + Math.sin(giro), Z + Math.cos(giro));
-    const fx = xf - x, fz = zf - z, g = Math.atan2(fx, fz), ux = Math.cos(g), uz = -Math.sin(g);
+    // casa do Open Buildings (9º campo): o tamanho é o contorno real e "livre" é o espaço até a calçada;
+    // o lote vai da casa até a calçada (lá fica o muro). Sem ele, o recuo da frente é estimado.
+    const real = livre !== undefined, fundo = real ? fundo0 + livre : fundo0;
+    const [xc, zc] = deDados(X, Z), [xf, zf] = deDados(X + Math.sin(giro), Z + Math.cos(giro));
+    const fx = xf - xc, fz = zf - zc, x = xc + fx * (real ? livre / 2 : 0), z = zc + fz * (real ? livre / 2 : 0), g = Math.atan2(fx, fz), ux = Math.cos(g), uz = -Math.sin(g);
     const r = (i) => sorte(sem, i);
     // recuo da garagem na frente quando o lote é fundo; a casa ocupa o resto
-    const recuo = fundo > 15 ? 3.5 + r(1) * 1.5 : 0, prof = Math.max(5, fundo - recuo);
+    const recuo = real ? livre : fundo > 15 ? 3.5 + r(1) * 1.5 : 0, prof = real ? fundo0 : Math.max(5, fundo - recuo);
     const cz = (fundo / 2) - recuo - prof / 2; // centro do corpo, medido do centro do lote para a frente
     const ox = x + fx * cz, oz = z + fz * cz;
     let y = Infinity;
@@ -142,7 +145,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     else if (fibro) pecas.fibro = { px: ox, pz: oz, py: topo, sx: larg0 + 0.3, sy: 0.7, sz: prof + 0.5, cor: FIBRO[Math.floor(r(4) * FIBRO.length)] };
     else pecas.telha = { px: ox, pz: oz, py: topo, sx: larg0 + 0.5, sy: larg * 0.17 + 0.3, sz: prof + 0.6, cor: TELHAS[Math.floor(r(4) * TELHAS.length)] };
     if (laje && r(5) < 0.8) { const fz2 = -prof / 2 + 1.2; pecas.caixa = { px: ox + fx * fz2 + ux * (r(6) - 0.5) * (larg - 2), pz: oz + fz * fz2 + uz * (r(6) - 0.5) * (larg - 2), py: topo - 0.5, sx: 1.4, sy: 1.1, sz: 1.4, cor: r(7) < 0.5 ? 0x4c7fb3 : 0xe8e8e8 }; }
-    if (classe !== 'comercio' && classe !== 'galpao') {
+    if (classe !== 'comercio' && classe !== 'galpao' && (!real || livre > 1.5)) {
       // muro na frente do lote (1,8 m) e portão de garagem num dos lados
       const fr = fundo / 2 - 0.1, mx = x + fx * fr, mz = z + fz * fr;
       pecas.muro = { px: mx, pz: mz, py: y - 0.4, sx: larg0, sy: 2.2, sz: 0.16, cor: c.setHex(PAREDES[Math.floor(r(8) * PAREDES.length)]).multiplyScalar(0.9).getHex() };

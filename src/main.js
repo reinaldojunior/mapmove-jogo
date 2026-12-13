@@ -126,6 +126,8 @@ const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 700);
 let mundo = null; // relevo real da prova (montarMundo)
 // reconstrução urbana (experimental): só com ?urbano=1 no endereço; sem ela o jogo fica igual
 const URBANO = (() => { try { return new URLSearchParams(location.search).has('urbano'); } catch { return false; } })();
+// créditos das fontes da reconstrução urbana (CC BY pede atribuição visível)
+if (URBANO) document.querySelectorAll('.creditos').forEach((el) => el.insertAdjacentHTML('beforeend', ' · Imagens CBERS-4A/INPE · Construções: Google Open Buildings (CC BY 4.0)'));
 let urbano = null;
 
 // luz de ambiente gerada na hora (sem arquivo): dá brilho e reflexo aos materiais

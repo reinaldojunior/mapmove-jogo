@@ -77,9 +77,52 @@ for bld in O['predios']:
                         'andares': int(float(nv)) if nv else None, 'altura': float(str(h).split()[0]) if h else None,
                         'conf': 2 if frac > 0.5 else 0, 'ocupacao_cbers': round(frac, 2)})
 
-# 2) só CBERS: lotes de frente para cada rua
+# 2a) Google Open Buildings (se o openbuildings.py rodou): contorno real de cada casa, tirado de imagem de alta resolução.
+#     Vira um retângulo alinhado com a rua mais perto (frente para ela); o CBERS só dá a cor do telhado.
+import os
+OB = json.load(open(f'{W}/ob.json'))['predios'] if os.path.exists(f'{W}/ob.json') else None
+if OB is not None:
+    for o in OB:
+        if o['conf'] < 0.7 or o['area'] < 12: continue
+        m = Image.new('L', (Wd, H), 0); ImageDraw.Draw(m).polygon([px(*p) for p in o['p']], fill=255); m = np.array(m) > 0
+        if not m.any(): continue
+        zz, xx = np.nonzero(m)
+        if not dentro_q[int(zz.mean()), int(xx.mean())]: continue      # centro fora do quarteirão
+        if ocupado[m].mean() > 0.5: continue                            # já é prédio do OSM
+        pts = np.array(o['p'][:-1] if o['p'][0] == o['p'][-1] else o['p'])
+        mx, mz = pts.mean(0)
+        dist_rua = [(math.hypot(mx - q[2], mz - q[3]), q, w) for w in RUAS for q in [direcao(w, mx, mz)]]
+        _, (ux, uz, qx, qz), w = min(dist_rua, key=lambda t: t[0])
+        nx, nz = -uz, ux
+        s_ = (pts[:, 0] - qx) * ux + (pts[:, 1] - qz) * uz; d_ = (pts[:, 0] - qx) * nx + (pts[:, 1] - qz) * nz
+        lado = 1 if d_.mean() > 0 else -1
+        a_, b_ = s_.min(), s_.max(); da = np.abs(d_); frente, fundo = da.min(), da.max()
+        larg, prof = b_ - a_, fundo - frente
+        if larg < 2.5 or prof < 2.5: continue
+        # contorno em L ou torto: o retângulo envolvente invade o vizinho. Encolhe até a área do contorno real
+        # (no máximo 25%), mantendo a frente no lugar
+        xs, zs = pts[:, 0], pts[:, 1]
+        area_real = 0.5 * abs(np.dot(xs, np.roll(zs, 1)) - np.dot(zs, np.roll(xs, 1)))
+        k = min(1.0, max(0.75, math.sqrt(area_real / (larg * prof))))
+        cs = (a_ + b_) / 2; a_, b_ = cs - larg * k / 2, cs + larg * k / 2; larg, prof = larg * k, prof * k; fundo = frente + prof
+        sm, dm = (a_ + b_) / 2, lado * (frente + fundo) / 2
+        x, z = qx + ux * sm + nx * dm, qz + uz * sm + nz * dm
+        fx, fz = -lado * nx, -lado * nz
+        cr, cg, cb = A[:, m].mean(1)
+        telha = cr / cg >= 1.25 and cr - cb >= 8
+        area = larg * prof
+        classe = 'galpao' if area > 600 else 'comercio' if (w['tags'].get('highway') in ('primary', 'secondary', 'trunk') and area > 80) else \
+                 'casa_telha' if telha else 'casa_?'
+        # espaço livre entre a frente da casa e a calçada (garagem/quintal da frente): ali vai o muro com portão
+        livre = max(0.0, frente - LARG[w['tags']['highway']] / 2 - 2.5)
+        construcoes.append({'fonte': 'ob', 'classe': classe, 'x': round(float(x), 2), 'z': round(float(z), 2),
+                            'giro': round(math.atan2(fx, fz), 4), 'larg': round(float(larg), 2), 'fundo': round(float(prof), 2),
+                            'livre': round(float(livre), 2), 'telhado': [round(float(cr)), round(float(cg)), round(float(cb))],
+                            'rua': w['tags'].get('name'), 'conf_ob': o['conf'], 'conf': 2 if construido[m].mean() > 0.3 else 1})
+
+# 2b) só CBERS (sem Open Buildings): lotes de frente para cada rua
 lotes_img = np.zeros((H, Wd), np.int32)
-for i, w in enumerate(RUAS):
+for i, w in enumerate(RUAS if OB is None else []):
     sel = construido & dentro_q & (rua_de == i + 1)
     if sel.sum() < 30: continue
     zz, xx = np.nonzero(sel); X = X0 + (xx + 0.5) * P; Z = Z0 + (zz + 0.5) * P
@@ -137,7 +180,7 @@ if sem:
 # andares: o CBERS não mede altura. Lote estreito e colado no vizinho (geminado) costuma ser sobrado; o resto, térreo.
 # Sorteio fixo pela posição (a mesma casa sai igual sempre)
 for c in construcoes:
-    if c['fonte'] != 'cbers' or c.get('andares'): continue
+    if c['fonte'] not in ('cbers', 'ob') or c.get('andares'): continue
     sorte = (math.sin(c['x'] * 12.9898 + c['z'] * 78.233) * 43758.5453) % 1
     c['andares'] = 2 if (c['larg'] < 9.5 and c['fundo'] > 12 and sorte < 0.7) or sorte < 0.15 else 1
 json.dump({'caixa': O['caixa'], 'centro': O['centro'], 'lado': L, 'construcoes': construcoes}, open(f'{W}/construcoes.json', 'w'), ensure_ascii=False, indent=1)
