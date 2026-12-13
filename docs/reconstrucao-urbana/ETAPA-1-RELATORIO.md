@@ -359,8 +359,9 @@ O mesmo `bloqueado` de hoje (`semArvoreNaCidade`) passa a consultar também a ca
 | Kenney | CC0 | Sim | Opcional | Sim |
 
 - **[EXISTE]** créditos de Sentinel, DEM e WorldCover em `dados.json`.
-- **[DÚVIDA]** onde o jogo mostra os créditos hoje: não achei uso de `creditos` no `src/`. Precisa de uma tela de créditos
-  com OSM e CBERS antes de publicar qualquer coisa com esses dados.
+- **[EXISTE]** crédito do OSM na tela inicial: `index.html:211` ("Mapa © colaboradores do OpenStreetMap", com link).
+- **[DESENVOLVER]** o campo `creditos` do `dados.json` (Sentinel, DEM, WorldCover) não é mostrado em lugar nenhum do jogo.
+  Antes de publicar qualquer coisa com Mundo Real ou CBERS, esse texto e o do CBERS precisam aparecer (tela inicial ou créditos).
 - Não é parecer jurídico. Para a ODbL e os termos das ferramentas de IA, vale uma leitura de advogado antes de escalar.
 
 ---
@@ -457,7 +458,7 @@ residencial denso do 10K (perto do km 1,5), onde as casinhas atuais já foram fo
 - Formato de pedaço binário.
 - Flag e regras anti-duplicação.
 - Regras de cache offline (`/urbano/` e `/mundo/`).
-- Tela de créditos com OSM e CBERS.
+- Mostrar no jogo os créditos de Sentinel, DEM, WorldCover e CBERS (o do OSM já aparece).
 
 **Testar**
 - Calibração de cor no CBERS.
@@ -470,7 +471,6 @@ residencial denso do 10K (perto do km 1,5), onde as casinhas atuais já foram fo
 
 **Dúvidas registradas**
 - Sobreposição atual entre o molde `predio()` e os prédios OSM.
-- Onde os créditos aparecem hoje.
 - Texto exato da atribuição do Copernicus DEM.
 - Leitura jurídica da ODbL para os `.bin`.
 - Termos comerciais atuais de Higgsfield/Meshy.
