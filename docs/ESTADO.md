@@ -524,7 +524,7 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
     autódromo, fazenda, Americana). A curva automática continua só nessas.
   - Robô no 5K do Mirim: 0 penalidades (igual a antes).
 
-## Jogo sempre na versão mais nova (13/12/2026, branch `claude/sempre-atual`, não publicado)
+## Jogo sempre na versão mais nova (publicado em 13/12/2026, deploy `dpl_2xY1HugCbECghVjn53xpHHV3unFe`)
 
 - Causa: a foto de uma jogadora mostrou a Rústica no cenário antigo (verde claro na beira, árvores de desenho).
   A página vinha do cache do service worker, então o 1º acesso depois de publicar abria a versão anterior; e o
