@@ -47,6 +47,28 @@ function texFachada() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+function texComercio() {
+  // mesmo arranjo do atlas da casa, com o térreo de loja: porta de aço de enrolar quase na largura toda, faixa de
+  // letreiro lisa em cima (sem nome nem marca) e janela no andar de cima; metade direita = parede lisa
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 256, 256);
+  let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 2500; k++) { g.fillStyle = `rgba(0,0,0,${0.015 + rnd() * 0.035})`; g.fillRect(rnd() * 256, rnd() * 256, 2, 2); }
+  // andar de cima: janela larga
+  g.fillStyle = '#f7f7f7'; g.fillRect(18, 22, 92, 58); g.fillStyle = '#2f3a44'; g.fillRect(21, 25, 86, 52);
+  g.fillStyle = '#56636e'; g.fillRect(21, 25, 86, 11); g.fillStyle = '#e6e6e6'; g.fillRect(63, 25, 3, 52);
+  // letreiro: faixa clara com borda (fica da cor da parede, um pouco mais escura)
+  g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, 132, 128, 26); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, 135, 128, 3);
+  // porta de aço de enrolar (gomos horizontais), meio aberta: em baixo, o vão escuro da loja
+  g.fillStyle = '#8d949a'; g.fillRect(8, 160, 112, 60);
+  for (let y = 162; y < 220; y += 5) { g.fillStyle = '#6f767c'; g.fillRect(8, y, 112, 1.5); }
+  g.fillStyle = '#1f262c'; g.fillRect(8, 220, 112, 34); g.fillStyle = '#3a444c'; g.fillRect(14, 226, 34, 28);
+  g.fillStyle = '#5b636a'; g.fillRect(4, 158, 4, 98); g.fillRect(120, 158, 4, 98);
+  g.fillStyle = 'rgba(0,0,0,0.12)'; g.fillRect(128, 244, 128, 12);
+  g.fillStyle = 'rgba(0,0,0,0.05)'; g.fillRect(0, 124, 128, 4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
 function texMetal(listras, cor0, cor1) {
   const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d');
   for (let i = 0; i < 64; i++) { g.fillStyle = (i % (64 / listras)) < 2 ? cor1 : cor0; g.fillRect(i, 0, 1, 8); }
@@ -76,7 +98,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   // ─── materiais (compartilhados) ───
   const tFach = texFachada(); descartaveis.push(tFach);
   const matCorpo = new THREE.MeshStandardMaterial({ map: tFach, roughness: 0.92 });
-  matCorpo.onBeforeCompile = (sh) => {
+  const fachada = (sh) => {
     // UV pela posição em metros: módulo de 4 m na largura e andar de 3 m; frente/fundo com janela, laterais lisas
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFach;')
       .replace('#include <uv_vertex>', `#include <uv_vertex>
@@ -92,12 +114,25 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
           if (vFach.z < -0.5) sampledDiffuseColor = vec4(0.82, 0.8, 0.76, 1.0);
           diffuseColor *= sampledDiffuseColor; }`);
   };
+  matCorpo.onBeforeCompile = fachada;
+  const tCom = texComercio(); descartaveis.push(tCom);
+  const matComercio = new THREE.MeshStandardMaterial({ map: tCom, roughness: 0.9 }); matComercio.onBeforeCompile = fachada;
+  descartaveis.push(matComercio);
   const matLiso = new THREE.MeshStandardMaterial({ roughness: 0.85 });
   const matTelha = new THREE.MeshStandardMaterial({ roughness: 0.75, side: THREE.DoubleSide });
   const tMetal = texMetal(8, '#cfd3d6', '#a9aeb2'); descartaveis.push(tMetal);
   const matMetal = new THREE.MeshStandardMaterial({ map: tMetal, roughness: 0.5, metalness: 0.3 });
   const tPainel = texMetal(4, '#dfe1e3', '#c2c6ca'); descartaveis.push(tPainel);
   const matGalpao = new THREE.MeshStandardMaterial({ map: tPainel, roughness: 0.8, side: THREE.DoubleSide });
+  // galpão do Open Buildings (caixa): painel com as listras a cada ~1,5 m, qualquer que seja o tamanho
+  const tPainelC = texMetal(4, '#dfe1e3', '#c2c6ca'); descartaveis.push(tPainelC);
+  const matGalpaoC = new THREE.MeshStandardMaterial({ map: tPainelC, roughness: 0.8 });
+  matGalpaoC.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+      { vec3 sc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vMapUv = vec2((abs(normal.z) > 0.5 ? position.x * sc.x : position.z * sc.z) / 6.0, position.y * sc.y / 6.0); }`);
+  };
+  descartaveis.push(matGalpaoC);
   const matLonge = new THREE.MeshLambertMaterial();
   // ruas do bairro: o mesmo asfalto gasto e a calçada de placas da rua de teste (texturas feitas por código)
   const tA = TX.asfalto(nivel >= 2 ? 256 : 512, false), tC = TX.calcada(256);
@@ -120,6 +155,8 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     corpo0: im(G.caixa, matCorpo, true, T0), telha0: im(G.duas, matTelha, true, T0), fibro0: im(G.uma, matTelha, true, T0), laje0: im(G.caixa, matLiso, false, T0),
     muro0: im(G.caixa, matLiso, true, T0), portao0: im(G.caixa, matLiso, false, T0), caixa0: im(G.caixa, matLiso, true, T0),
     corpo1: im(G.caixa, matCorpo, false, T1), telha1: im(G.duas, matTelha, false, T1), fibro1: im(G.uma, matTelha, false, T1), laje1: im(G.caixa, matLiso, false, T1),
+    loja0: im(G.caixa, matComercio, true, T0), loja1: im(G.caixa, matComercio, false, T1),
+    galpao: im(G.caixa, matGalpaoC, true, T1), tetoG: im(G.caixa, matMetal, true, T1),
     longe: im(G.caixa, matLonge, false, T2), piso0: im(G.caixa, matPiso, false, T0), piso1: im(G.caixa, matPiso, false, T1)
   };
   // monta a lista de peças de cada casa uma vez (posição no jogo, giro, escalas e cores)
@@ -142,10 +179,20 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     const ox = x + fx * cz, oz = z + fz * cz;
     let y = Infinity;
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) y = Math.min(y, mundo.altura(x + ux * a * larg / 2 + fx * b * fundo / 2, z + uz * a * larg / 2 + fz * b * fundo / 2));
-    const laje = classe === 'casa_laje', fibro = classe === 'casa_simples' || classe === 'comercio';
-    const hCorpo = andares * 3 + (laje ? 0.6 : 0.25) + 0.4; // + platibanda + 0,4 enterrado (terreno inclinado)
+    const loja = classe === 'comercio', galpao = classe === 'galpao';
+    const laje = classe === 'casa_laje' || loja, fibro = classe === 'casa_simples';
+    const hCorpo = galpao ? 7 + r(1) * 3 : andares * 3 + (laje ? 0.6 : 0.25) + 0.4; // + platibanda + 0,4 enterrado (terreno inclinado)
     const larg0 = larg - 0.15; // fresta entre geminadas para não piscar
-    const pecas = { y0: y - 0.4, x, z, g, ux, uz, fx, fz };
+    const pecas = { y0: y - 0.4, x, z, g, ux, uz, fx, fz, loja };
+    if (galpao) {
+      // galpão: painel metálico e telhado de metal quase plano (sem muro, sem caixa d'água)
+      pecas.galpao = { px: ox, pz: oz, py: y - 0.4, sx: larg0, sy: hCorpo, sz: prof, cor: c.setHex(0xffffff).multiplyScalar(0.9 + r(2) * 0.1).getHex() };
+      pecas.tetoG = { px: ox, pz: oz, py: y - 0.4 + hCorpo, sx: larg0 + 0.4, sy: 0.25, sz: prof + 0.4, cor: c.setHex(0xd6dadd).multiplyScalar(0.9 + r(3) * 0.1).getHex() };
+      pecas.piso = { px: x, pz: z, py: y - 0.3, sx: larg0 + 0.1, sy: 0.38, sz: fundo, cor: 0xa9a69f };
+      pecas.longe = { px: ox, pz: oz, py: y - 0.4, sx: larg0, sy: hCorpo + 0.2, sz: prof, cor: pecas.galpao.cor };
+      pecas.lote = { larg: larg / 2, fundo: fundo / 2 };
+      return pecas;
+    }
     pecas.corpo = { px: ox, pz: oz, py: y - 0.4, sx: larg0, sy: hCorpo, sz: prof, cor: c.setHex(PAREDES[Math.floor(r(2) * PAREDES.length)]).multiplyScalar(0.94 + r(3) * 0.08).getHex() };
     const topo = y - 0.4 + hCorpo;
     if (laje) pecas.laje = { px: ox, pz: oz, py: topo - 0.5, sx: larg0 - 0.3, sy: 0.08, sz: prof - 0.3, cor: LAJES[Math.floor(r(4) * LAJES.length)] };
@@ -282,8 +329,9 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     const R = lods[2], i0 = Math.floor((px - R) / CEL), i1 = Math.floor((px + R) / CEL), j0 = Math.floor((pz - R) / CEL), j1 = Math.floor((pz + R) / CEL);
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) for (const p of grade.get(chave(i, j)) || []) {
       const d = Math.hypot(p.x - px, p.z - pz);
-      if (d < lods[0]) { contagem.lod0++; poe(P.corpo0, p.corpo, p.g); poe(P.telha0, p.telha, p.g); poe(P.fibro0, p.fibro, p.g); poe(P.laje0, p.laje, p.g); poe(P.muro0, p.muro, p.g); poe(P.portao0, p.portao, p.g); poe(P.caixa0, p.caixa, p.g); poe(P.piso0, p.piso, p.g); }
-      else if (d < lods[1]) { contagem.lod1++; poe(P.corpo1, p.corpo, p.g); poe(P.telha1, p.telha, p.g); poe(P.fibro1, p.fibro, p.g); poe(P.laje1, p.laje, p.g); poe(P.piso1, p.piso, p.g); }
+      if (p.galpao) { if (d < lods[1]) { contagem.lod1++; poe(P.galpao, p.galpao, p.g); poe(P.tetoG, p.tetoG, p.g); poe(P.piso1, p.piso, p.g); } else if (d < lods[2]) { contagem.lod2++; poe(P.longe, p.longe, p.g); } continue; }
+      if (d < lods[0]) { contagem.lod0++; poe(p.loja ? P.loja0 : P.corpo0, p.corpo, p.g); poe(P.telha0, p.telha, p.g); poe(P.fibro0, p.fibro, p.g); poe(P.laje0, p.laje, p.g); poe(P.muro0, p.muro, p.g); poe(P.portao0, p.portao, p.g); poe(P.caixa0, p.caixa, p.g); poe(P.piso0, p.piso, p.g); }
+      else if (d < lods[1]) { contagem.lod1++; poe(p.loja ? P.loja1 : P.corpo1, p.corpo, p.g); poe(P.telha1, p.telha, p.g); poe(P.fibro1, p.fibro, p.g); poe(P.laje1, p.laje, p.g); poe(P.piso1, p.piso, p.g); }
       else if (d < lods[2]) { contagem.lod2++; poe(P.longe, p.longe, p.g); }
     }
     for (const p of pedacos.values()) { const vis = Math.hypot(p.cx - px, p.cz - pz) < lods[1] + PED; for (const m of p.malhas) m.visible = vis; }

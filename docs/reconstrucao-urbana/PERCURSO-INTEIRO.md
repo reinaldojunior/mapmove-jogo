@@ -71,3 +71,38 @@ Mesmos pontos sem `urbano`, para comparar:
 - A altura continua estimada (1 ou 2 andares).
 - Os quintais do fundo aparecem como grama.
 - Para publicar, os créditos do Google e do INPE precisam continuar no menu. Com `?urbano=1` eles já aparecem.
+
+## Casas e comércio perto da prova (pedido do dono depois do teste no celular)
+
+Onde há construção de verdade perto da prova (Google Open Buildings, até 150 m da pista):
+
+| Trecho do 21K | Construções |
+|---|---|
+| km 0 a 1 | 138 |
+| km 1 a 12 | 7 a 50 por km |
+| km 12 a 20 | 455 a 1.229 por km |
+
+Do km 1 ao 12 a prova passa pelo distrito industrial: galpões afastados, mata e terreno vazio (conferido na imagem da Esri, só como referência). O bairro denso fica do km 12 em diante, e é nele que a mudança aparece.
+
+O que mudou:
+1. **Comércio**
+   - Regra: construção colada na calçada (menos de 2,5 m livres na frente) numa avenida ou rua de passagem; numa rua de bairro, só a construção grande colada na calçada (mercadinho, padaria, oficina).
+   - Resultado: 2.186 comércios.
+   - Fachada nova: porta de aço de enrolar no térreo, faixa de letreiro lisa (sem nome nem marca), janela larga em cima e laje plana.
+2. **Galpões do Open Buildings** (área acima de 600 m², 147 no total)
+   - Antes: caixas lisas com cara de casa.
+   - Agora: painel metálico, 7 a 10 m de altura e telhado de metal.
+3. **Desempenho:** +4 chamadas de desenho (loja e galpão, perto e médio).
+4. **Robô 21K:** as mesmas 2 penalidades de antes (km 3,17 e 8,49), que existem também sem `urbano`.
+
+Do km 12,9 ao 19,6, na câmera do jogo:
+
+![Câmera do jogo do km 12,9 ao 19,6](imagens/percurso-final-jogo.jpg)
+
+Lojas no km 13,5 e no km 15,2:
+
+![Lojas no km 13,5 e 15,2](imagens/percurso-lojas.jpg)
+
+Vista aérea do km 17,3: bairro à direita da avenida e parque à esquerda.
+
+![Vista aérea do km 17,3](imagens/percurso-aerea-km173.jpg)

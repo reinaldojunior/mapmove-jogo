@@ -111,10 +111,13 @@ if OB is not None:
         cr, cg, cb = A[:, m].mean(1)
         telha = cr / cg >= 1.25 and cr - cb >= 8
         area = larg * prof
-        classe = 'galpao' if area > 600 else 'comercio' if (w['tags'].get('highway') in ('primary', 'secondary', 'trunk') and area > 80) else \
-                 'casa_telha' if telha else 'casa_?'
         # espaço livre entre a frente da casa e a calçada (garagem/quintal da frente): ali vai o muro com portão
-        livre = max(0.0, frente - LARG[w['tags']['highway']] / 2 - 2.5)
+        hw = w['tags']['highway']
+        livre = max(0.0, frente - LARG[hw] / 2 - 2.5)
+        # comércio: construção colada na calçada (sem garagem na frente) numa via de passagem; numa rua de bairro,
+        # só a construção grande colada na calçada (mercadinho, padaria, oficina)
+        loja = livre < 2.5 and ((hw in ('trunk', 'primary', 'secondary', 'tertiary') and area >= 40) or (livre < 1 and area >= 150))
+        classe = 'galpao' if area > 600 else 'comercio' if loja else 'casa_telha' if telha else 'casa_?'
         construcoes.append({'fonte': 'ob', 'classe': classe, 'x': round(float(x), 2), 'z': round(float(z), 2),
                             'giro': round(math.atan2(fx, fz), 4), 'larg': round(float(larg), 2), 'fundo': round(float(prof), 2),
                             'livre': round(float(livre), 2), 'telhado': [round(float(cr)), round(float(cg)), round(float(cb))],
