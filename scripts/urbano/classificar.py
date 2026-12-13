@@ -97,12 +97,13 @@ for i, w in enumerate(RUAS):
         ib = np.clip((sk - s0).astype(int), 0, n - 1)
         np.add.at(perf, ib, cor); np.add.at(cnt, ib, 1); perf = perf / np.maximum(cnt, 1)[:, None]
         p1 = perf - perf.mean(0)
-        mod = 8.0
+        # largura do lote: período dominante da cor dos telhados ao longo da rua (espectro com zeros para ter
+        # resolução fina), procurado entre 5 e 9,5 m (frente típica de lote nos bairros de Indaiatuba)
+        mod = 7.0
         if n > 25:
-            ac = [np.mean(np.sum(p1[:-k_] * p1[k_:], 1)) for k_ in range(1, min(14, n // 2))]
-            cand = [(ac[k_ - 1], k_) for k_ in range(5, len(ac) + 1) if k_ - 1 < len(ac) and (k_ == len(ac) or ac[k_ - 1] >= ac[k_ - 2] and ac[k_ - 1] >= ac[min(k_, len(ac) - 1)])]
-            cand = [c for c in cand if 4.5 <= c[1] <= 12]
-            if cand: mod = float(max(cand)[1])
+            esp = sum(np.abs(np.fft.rfft(p1[:, ch] * np.hanning(n), 2048)) ** 2 for ch in range(3))
+            f = np.fft.rfftfreq(2048, d=1.0); ok = (f > 1 / 9.5) & (f < 1 / 5.0)
+            if ok.any() and esp[ok].max() > 0: mod = float(1 / f[ok][np.argmax(esp[ok])])
         nl = max(1, round((s1 - s0) / mod)); mod = (s1 - s0) / nl
         for j in range(nl):
             a_, b_ = s0 + j * mod, s0 + (j + 1) * mod

@@ -16,7 +16,16 @@ for i, c in enumerate(C['construcoes']):
     else:
         casas.append([CLASSES.index(c['classe']), c['x'], c['z'], c['giro'], c['larg'], c['fundo'], c.get('andares') or 1, i * 7919 % 1000])
 cx, cz = C['centro']; L = C['lado']
-out = {'versao': 1, 'classes': CLASSES, 'area': [cx - L / 2, cz - L / 2, cx + L / 2, cz + L / 2], 'casas': casas, 'predios': predios,
+# ruas do OSM que passam no quarteirão (com 30 m de folga): leito pela categoria; o jogo põe a calçada dos lados
+LARG = {'primary': 15, 'secondary': 13, 'tertiary': 11, 'residential': 8, 'unclassified': 8, 'living_street': 7, 'service': 5}
+O = json.load(open(f'{W}/osm.json')); M = 30
+ruas = []
+for w in O['ruas']:
+    t = w['tags'].get('highway')
+    if t not in LARG: continue
+    if not any(cx - L / 2 - M <= x <= cx + L / 2 + M and cz - L / 2 - M <= z <= cz + L / 2 + M for x, z in w['p']): continue
+    ruas.append([LARG[t], [[round(x, 2), round(z, 2)] for x, z in w['p']]])
+out = {'versao': 1, 'classes': CLASSES, 'area': [cx - L / 2, cz - L / 2, cx + L / 2, cz + L / 2], 'casas': casas, 'predios': predios, 'ruas': ruas,
        'creditos': 'Construções: © colaboradores do OpenStreetMap (ODbL) · CBERS-4A/INPE (CC BY 4.0), modificado'}
 os.makedirs(os.path.dirname(saida), exist_ok=True)
 json.dump(out, open(saida, 'w'), ensure_ascii=False, separators=(',', ':'))

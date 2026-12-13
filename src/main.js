@@ -6969,7 +6969,7 @@ const mostradorFps = new URLSearchParams(location.search).get('fps') === '1' ? (
 function atualizarMostradorFps(dtReal) {
   const m = mostradorFps; m.n++; m.soma += dtReal; m.pior = Math.max(m.pior, dtReal);
   if (m.soma < 1) return;
-  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri${prova?.ruasOSM ? ' · ruas OSM' : ''}`;
+  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri · ${renderer.info.render.calls} dc${prova?.ruasOSM ? ' · ruas OSM' : ''}${urbano ? ' · urbano' : ''}`;
   m.n = 0; m.soma = 0; m.pior = 0;
 }
 
