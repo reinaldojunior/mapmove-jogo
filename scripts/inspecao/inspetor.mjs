@@ -9,14 +9,23 @@
 //   urbano-sobre-pista rua, calçada, lago ou campo da reconstrução urbana (?urbano=1) em cima da prova
 //   chao-sobre-rua-urbana  o chão passa por cima do asfalto de uma rua da reconstrução urbana (até ~120 m da prova)
 //                      (ex.: buracos na rodovia perto do 6K, 240 m: o chão pegava a altura de outro ponto da rua em rampa)
+//   fresta-urbana      buraco pequeno (< 40 m²) entre as superfícies da reconstrução urbana (asfalto, esquina, calçada,
+//                      grama) que deviam se encostar: aparece o chão no meio da rua (auditoria: 912 na largada da 6K)
+//   asfalto-sobreposto duas peças de asfalto urbano uma sobre a outra na mesma altura (pisca no celular)
+//   calcada-sobre-asfalto  calçada urbana por cima do asfalto
+//                      (os três: vista de cima em grade de 25 cm, conta em superficies.mjs; só com --urbano, até
+//                      --vista metros da prova, padrão 200; também conta, só para informação, as "ilhas": buraco de
+//                      40 a 400 m² todo cercado de piso, que pode ser ilha de verdade ou pedaço de canteiro que faltou)
 //
 // uso (servidor de dev rodando: npx vite --port 5191 --strictPort):
 //   node scripts/inspecao/inspetor.mjs [--prova slug] [--dist 10K,21K] [--urbano] [--passo 2] [--fotos pasta] [--falhar]
 //   sem --prova: todas as provas com Mundo Real. --fotos: um print na câmera do jogo no começo de cada trecho com defeito.
 //   --falhar: sai com código 1 se achar defeito (para rodar antes de publicar).
+//   --json arquivo: grava todos os defeitos (com x, z, metro da prova e área) para comparar antes e depois.
 // Saída: lista de trechos (distância de início e fim, lado, quanto passou) e um resumo por tipo.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
+import { medirSuperficies, resumoSuperficies } from './superficies.mjs';
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
@@ -27,6 +36,7 @@ const src = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8
 const comMundo = [...src.matchAll(/\{ slug: '([^']+)'[^\n]*?mundo: '/g)].map((m) => m[1]);
 const provas = arg('--prova', null) ? [arg('--prova')] : comMundo;
 const distFiltro = arg('--dist', null)?.split(',');
+const VISTA = +arg('--vista', 200), JSON_SAIDA = arg('--json', null), registro = [];
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 let total = 0;
@@ -106,10 +116,57 @@ for (const slug of provas) {
     }, [PASSO, ATE]);
     if (process.env.DEPURAR) { console.log('bocas', r.bocas, JSON.stringify(r.exemplo)); for (const a of r.achados.filter((a) => a.tipo === 'urbano-sobre-pista')) console.log(' ', a.s, a.d.toFixed(1), a.mais.toFixed(2), a.mat); }
     if (r.semMundo) { console.log(`${slug} ${dist}: sem Mundo Real, pulado`); continue; }
+    // superfícies urbanas: frestas e sobreposições, vistas de cima (tudo o que foi montado em volta da prova)
+    let sup = null;
+    if (URBANO) {
+      const ex = await p.evaluate(() => {
+        const D = window.__dbg, J = window.__jogo, cena = D.cena(), urb = cena.getObjectByName('construcoesUrbanas'), pista = J.pista();
+        if (!urb) return null;
+        const TIPO = { 'urbano-asfalto': 0, 'urbano-cruzamento': 0, 'urbano-calcada': 1, 'urbano-grama': 2 }, v = new D.THREE.Vector3(), out = [];
+        urb.updateMatrixWorld(true);
+        urb.traverse((o) => {
+          const tipo = o.isMesh && !o.isInstancedMesh ? TIPO[(Array.isArray(o.material) ? o.material[0] : o.material)?.name] : undefined;
+          if (tipo === undefined) return;
+          const pos = o.geometry.attributes.position, idx = o.geometry.index, n = idx ? idx.count : pos.count;
+          for (let t = 0; t + 2 < n; t += 3) {
+            out.push(tipo);
+            for (let k = 0; k < 3; k++) { v.fromBufferAttribute(pos, idx ? idx.getX(t + k) : t + k).applyMatrix4(o.matrixWorld); out.push(v.x, v.y, v.z); }
+          }
+        });
+        const f = new Float32Array(out), b = new Uint8Array(f.buffer); let s = '';
+        for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+        const faixa = []; for (let d = 0; d < pista.total; d += 2) { const q = pista.em(d); faixa.push([q.x, q.z, d]); }
+        return { b64: btoa(s), faixa };
+      });
+      if (ex) {
+        const buf = Buffer.from(ex.b64, 'base64'), tris = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
+        const t0 = Date.now(), m = medirSuperficies(tris, { faixa: ex.faixa });
+        // metro da prova mais perto de cada defeito (grade de 50 m com os pontos do eixo)
+        const G = 50, grade = new Map();
+        for (const [x, z, d] of ex.faixa) { const k = Math.floor(x / G) + ',' + Math.floor(z / G); if (!grade.has(k)) grade.set(k, []); grade.get(k).push([x, z, d]); }
+        const perto = (x, z) => {
+          let best = { dist: Infinity, s: 0 };
+          const i = Math.floor(x / G), j = Math.floor(z / G), raio = Math.ceil(VISTA / G) + 1;
+          for (let a = -raio; a <= raio; a++) for (let c = -raio; c <= raio; c++) for (const [px, pz, d] of grade.get(i + a + ',' + (j + c)) || []) {
+            const e = Math.hypot(px - x, pz - z); if (e < best.dist) best = { dist: e, s: d };
+          }
+          return best;
+        };
+        const filtra = (l) => l.map((a) => ({ ...a, ...perto(a.x, a.z) })).filter((a) => a.dist <= VISTA);
+        sup = { frestas: filtra(m.frestas), sobreposto: filtra(m.sobreposto), invasao: filtra(m.invasao), ilhas: filtra(m.ilhas), area: m.area, ms: Date.now() - t0, tris: tris.length / 10 };
+        const tipo = { frestas: 'fresta-urbana', sobreposto: 'asfalto-sobreposto', invasao: 'calcada-sobre-asfalto' };
+        for (const [k, nome] of Object.entries(tipo)) for (const a of sup[k]) r.achados.push({ tipo: nome, s: a.s, d: 0, mais: a.m2, m2: true });
+      }
+    }
     // junta em trechos: mesmo tipo, mesmo lado, pontos a até 6 m
     const trechos = [];
     for (const a of r.achados.sort((u, v) => u.tipo.localeCompare(v.tipo) || u.s - v.s)) {
       const lado = a.d < 0 ? 'esquerda' : 'direita', t = trechos.at(-1);
+      if (a.m2) { // defeitos de área (superfícies urbanas): um trecho a cada 100 m da prova, com quantos e quanto
+        if (t && t.tipo === a.tipo && Math.floor(a.s / 100) === Math.floor(t.ini / 100)) { t.fim = a.s; t.n++; t.m2 += a.mais; }
+        else trechos.push({ tipo: a.tipo, ini: a.s, fim: a.s, n: 1, m2: a.mais, area: true });
+        continue;
+      }
       if (t && t.tipo === a.tipo && a.s - t.fim <= 6) { t.fim = a.s; t.max = Math.max(t.max, Math.abs(a.mais)); t.lados.add(lado); }
       else trechos.push({ tipo: a.tipo, ini: a.s, fim: a.s, max: Math.abs(a.mais), lados: new Set([lado]) });
     }
@@ -117,13 +174,25 @@ for (const slug of provas) {
     const porTipo = {};
     for (const t of trechos) {
       porTipo[t.tipo] = (porTipo[t.tipo] || 0) + 1;
+      if (t.area) continue;
       console.log(`  ${t.tipo.padEnd(19)} ${(t.ini / 1000).toFixed(3)}–${(t.fim / 1000).toFixed(3)} km  ${[...t.lados].join('/')}  até ${t.max.toFixed(2)} m`);
+    }
+    // superfícies urbanas: os 100 m piores de cada tipo e o total
+    if (sup) {
+      for (const nome of ['fresta-urbana', 'asfalto-sobreposto', 'calcada-sobre-asfalto']) {
+        const l = trechos.filter((t) => t.tipo === nome).sort((u, v) => v.m2 - u.m2);
+        for (const t of l.slice(0, 8)) console.log(`  ${nome.padEnd(21)} ${(Math.floor(t.ini / 100) / 10).toFixed(1)}–${(Math.floor(t.ini / 100) / 10 + 0.1).toFixed(1)} km  ${t.n} mancha(s), ${t.m2.toFixed(1)} m²`);
+        if (l.length > 8) console.log(`  ${nome.padEnd(21)} … mais ${l.length - 8} trecho(s) de 100 m`);
+      }
+      const rs = resumoSuperficies(sup);
+      console.log(`  superfícies urbanas (até ${VISTA} m da prova): ${rs.frestas} frestas (${rs.frestasM2} m²), ${rs.sobreposto} sobreposições (${rs.sobrepostoM2} m²), ${rs.invasao} calçadas sobre asfalto (${rs.invasaoM2} m²); ${rs.ilhas} ilhas cercadas de 40 a 400 m² (${rs.ilhasM2} m², só informativo); ${sup.tris} triângulos medidos em ${(sup.ms / 1000).toFixed(1)} s`);
+      registro.push({ slug, dist, resumo: rs, frestas: sup.frestas, sobreposto: sup.sobreposto, invasao: sup.invasao, ilhas: sup.ilhas });
     }
     if (trechos.length) console.log('  resumo:', JSON.stringify(porTipo));
     total += trechos.length;
     if (FOTOS && trechos.length) {
       fs.mkdirSync(FOTOS, { recursive: true });
-      for (const t of trechos.slice(0, 12)) {
+      for (const t of trechos.filter((t) => !t.area).slice(0, 12)) {
         const s0 = Math.max(0, t.ini - 25);
         await p.evaluate((a) => {
           const J = window.__jogo, s = J.estado, q = J.pista().em(a);
@@ -138,5 +207,6 @@ for (const slug of provas) {
   await ctx.close();
 }
 await b.close();
+if (JSON_SAIDA) fs.writeFileSync(JSON_SAIDA, JSON.stringify(registro));
 console.log(`\n${total} trecho(s) com defeito no total`);
 if (tem('--falhar') && total) process.exit(1);
