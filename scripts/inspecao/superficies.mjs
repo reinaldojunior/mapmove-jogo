@@ -22,6 +22,7 @@
 //               - canto de quarteirão: o fechamento de 2 m preenche todo canto côncavo (90° ou mais aberto) e chamava
 //                 isso de fresta; agora a mancha só conta se estiver quase toda cercada de piso (menos de 30% da borda
 //                 aberta para o terreno), que é o jeito de uma fresta entre duas peças
+//               - lasca plana: triângulo fino do piso (pouca área vista de cima) era tomado por parede e jogado fora
 //             e acha mais um caso que a conta da auditoria deixava passar: o buraco pequeno (< 40 m²) todo cercado de
 //             piso mas mais largo que 4 m (o fechamento de 2 m não alcança), como um pedaço de canteiro que faltou
 //   devolve { frestas, sobreposto, invasao, ilhas: [{x, z, m2}, ...], area: {asfalto, calcada, grama} }
@@ -83,7 +84,10 @@ function ladrilho(tris, lista, [cx0, cz0, cx1, cz1], MAR, faixa, auditoria, res)
     // regra de borda: na aresta exatamente sobre o centro da célula, só um dos dois triângulos vizinhos fica com ela
     const tl = (ux, uz, vx, vz) => (vz - uz > 0 || (vz === uz && vx - ux < 0) ? 0 : -1e-12);
     const t0 = auditoria ? 0 : tl(bx, bz, qx, qz), t1 = auditoria ? 0 : tl(qx, qz, ax, az), t2 = auditoria ? 0 : tl(ax, az, bx, bz);
-    if (Math.abs(area) * R * R < 0.02) continue; // parede vertical (guia, saia): não é piso
+    // parede vertical (guia, saia): não é piso. A conta da auditoria olhava só a área vista de cima (< 0,01 m²) e jogava
+    // fora também a lasca plana e fina do piso (comum na borda de uma malha triangulada), que virava fresta falsa;
+    // agora parede é o triângulo quase em pé (área vista de cima < 10% da área de verdade)
+    if (auditoria ? Math.abs(area) * R * R < 0.02 : emPe(tris, o)) continue;
     const i0 = Math.max(0, Math.floor(Math.min(ax, bx, qx))), i1 = Math.min(W - 1, Math.floor(Math.max(ax, bx, qx)) + 1);
     const j0 = Math.max(0, Math.floor(Math.min(az, bz, qz))), j1 = Math.min(H - 1, Math.floor(Math.max(az, bz, qz)) + 1);
     for (let jj = j0; jj <= j1; jj++) {
@@ -167,6 +171,13 @@ function ladrilho(tris, lista, [cx0, cz0, cx1, cz1], MAR, faixa, auditoria, res)
     return abre < ABERTA_MAX * (abre + pis);
   };
   manchas(fr, W, H, ox, oz, noNucleo, FRESTA_MAX / (R * R), res.frestas, cercada);
+}
+
+// triângulo quase em pé: a área vista de cima é menos de 10% da área de verdade
+function emPe(t, o) {
+  const ux = t[o + 4] - t[o + 1], uy = t[o + 5] - t[o + 2], uz = t[o + 6] - t[o + 3], vx = t[o + 7] - t[o + 1], vy = t[o + 8] - t[o + 2], vz = t[o + 9] - t[o + 3];
+  const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx, a3 = Math.hypot(cx, cy, cz);
+  return a3 < 1e-9 || Math.abs(cy) < 0.1 * a3;
 }
 
 // distância L1 (em células) de cada célula até a mais próxima com valor 1 (ou 0, se inverso); borda = fora se bordaFora

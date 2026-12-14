@@ -77,3 +77,12 @@ test('buraco cercado de 40 a 400 m² é ilha (informativo), não fresta', () => 
   const r = medir([ret(0, 0, 0, 50, 7), ret(0, 0, 17, 50, 24), ret(2, 0, 7, 15, 17), ret(2, 25, 7, 50, 17)]);
   assert.equal(r.frestas, 0); assert.equal(r.ilhas, 1); perto(r.ilhasM2, 100, 3);
 });
+
+test('lasca plana e fina do piso não é parede; parede em pé é ignorada', () => {
+  // lasca de 3 m × 0,3 mm passando bem sobre uma fila de centros de célula (z = 0,125)
+  const lasca = [[0, 0.1, 0, 0.1249, 3.1, 0, 0.1249, 1.6, 0, 0.1252]];
+  assert.ok(medir(lasca).asfaltoM2 > 0.3);
+  assert.equal(medir(lasca, { conta: 'auditoria' }).asfaltoM2, 0);
+  const parede = medir([ret(0, 0, 0, 20, 8), [0, 5, 0, 4, 15, 0, 4, 15, 0.3, 4]]);
+  perto(parede.asfaltoM2, 160, 1);
+});

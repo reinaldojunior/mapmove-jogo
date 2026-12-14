@@ -10,10 +10,15 @@
 import * as THREE from 'three';
 import * as TX from '../teste-grafico/texturas.js';
 import { montarRede } from './redeRuas.js';
+import { montarMalhaUnificada } from './malhaUrbana.js';
 
 const cache = new Map();
+// malha urbana unificada (piloto, Etapa 2): só com ?urbano=1&malha=unificada; vem pronta em malha.json, ao lado do percurso
+const MALHA = typeof location !== 'undefined' && new URLSearchParams(location.search).get('malha') === 'unificada';
 export function carregarUrbano(url) {
   if (!cache.has(url)) cache.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); })
+    .then((d) => (!MALHA ? d : fetch(url.replace(/[^/]*$/, 'malha.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+      .then((m) => { if (m) d.malha = m; return d; })))
     .then((d) => { cache.get(url).pronto = d; return d; }).catch((e) => { cache.delete(url); throw e; }));
   return cache.get(url);
 }
@@ -187,6 +192,13 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     // cruzamento na prova (a rua da prova no mapa) ou que encostaria na calçada dela: fica como antes, cortado pela prova
     { pular: (n) => mundo.perto(n.x, n.z).d < BEIRA + 3 || n.contorno.some(([x, z]) => mundo.perto(x, z).d < BEIRA + 5.5) }); // (+ 2,5 m da calçada da esquina)
   const tGrafo = Math.round(performance.now() - tRede);
+  const grossa = mundo.alturaVista?.grossa;
+  const dyDe = (x, z, yFino) => (grossa ? Math.max(0, grossa(x, z) - yFino) : 0);
+  // ─── malha urbana unificada (piloto, ?malha=unificada): dentro da caixa dela, asfalto, calçada e canteiro saem
+  // prontos (malhaUrbana.js) e o chão acompanha a malha; as ruas e cruzamentos de antes ficam só fora da caixa (a
+  // pintura e as bocas na prova continuam as de antes) ───
+  const mu = dados.malha ? montarMalhaUnificada({ malha: dados.malha, deDados, altB, perto: mundo.perto, dyDe, BEIRA, MEIA, A, C, S }) : null;
+  const naMalha = mu ? (x, z) => mu.dentro(x, z) : () => false;
   const ruas = rede.arestas.map((a) => ({ w: a.w, ponte: a.ponte, amostras: a.amostras, nos: a.nos, fim: a.fim, tipo: a.tipo, base: (a.tipo || '').replace('_link', ''), mao: a.mao, fx: a.fx }));
   // ─── tipo de cada via (etapa C): estrada fora da cidade (acostamento e grama, sem calçada), avenida de pista dupla
   // (canteiro gramado entre as pistas) e a pintura de cada uma ───
@@ -338,10 +350,18 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   for (const rua of ruas) {
     if (rua.ponte || !rua.amostras.some(([x, z]) => pertoDaProva(x, z))) continue;
     const v = perfil(rua), { ds } = cortes(rua), cc = canteiro(rua), r0 = rua.w / 2 + Math.max(2.8, 0.3 + Math.max(0, ...cc.L, ...cc.R));
-    rua.amostras.forEach(([x, z], i) => { if (ds[i] >= BEIRA + 1) carimbo(x, z, v[i] - 0.12, r0, r0 + 5, ds[i] < r0 + 16); });
+    rua.amostras.forEach(([x, z], i) => { if (ds[i] >= BEIRA + 1 && !naMalha(x, z)) carimbo(x, z, v[i] - 0.12, r0, r0 + 5, ds[i] < r0 + 16); });
+  }
+  // malha unificada: o chão fica 12 cm abaixo dela em toda a área (vértices, meio dos lados e do triângulo), não só no
+  // eixo das ruas: a esquina arredondada e o cruzamento largo também
+  if (mu) for (const t of [...mu.saida.asfalto, ...mu.saida.calcada, ...mu.saida.grama]) {
+    if (t[0][6] || !pertoDaProva(t[0][0], t[0][2])) continue;
+    const ps = [...t, [0, 1], [1, 2], [2, 0]].map((v) => (v.length === 2 ? t[v[0]].map((c, k) => (c + t[v[1]][k]) / 2) : v));
+    ps.push(t[0].map((c, k) => (c + t[1][k] + t[2][k]) / 3));
+    for (const v of ps) { const dd = mundo.perto(v[0], v[2]).d; if (dd >= BEIRA + 1) carimbo(v[0], v[2], v[5] - 0.12, 2, 7, dd < 30); }
   }
   rede.nos.forEach((n, i) => {
-    if (n.ruas.length < 2 || n.pulado || !pertoDaProva(n.x, n.z) || n.ruas.some((r) => ruas[r.e].ponte)) return;
+    if (n.ruas.length < 2 || n.pulado || !pertoDaProva(n.x, n.z) || n.ruas.some((r) => ruas[r.e].ponte) || naMalha(n.x, n.z)) return;
     const r0 = Math.max(...n.contorno.map(([x, z]) => Math.hypot(x - n.x, z - n.z))) + 2.8;
     carimbo(n.x, n.z, yNo(i) - 0.12, r0, r0 + 5, true);
   });
@@ -484,8 +504,6 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     sh.vertexShader = 'attribute float aDy; uniform vec2 uCentro, uFaixa;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n transformed.y += aDy * smoothstep(uFaixa.x, uFaixa.y, length(transformed.xz - uCentro));');
   };
-  const grossa = mundo.alturaVista?.grossa;
-  const dyDe = (x, z, yFino) => (grossa ? Math.max(0, grossa(x, z) - yFino) : 0);
   const pedaco = (x, z) => {
     const i = Math.floor(x / PED), j = Math.floor(z / PED), k = chave(i, j);
     if (!pedacos.has(k)) pedacos.set(k, { k, cx: (i + 0.5) * PED, cz: (j + 0.5) * PED, rua: [[], [], []], pas: [[], [], []], cruz: [[], [], []], grama: [[], [], []], tinta: [[[], [], []], [[], [], []]], agua: [], campo: [[], [], []], ruas: new Set(), nos: new Set(), malhas: null });
@@ -499,6 +517,19 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   };
   ruas.forEach((rua, r) => { for (const [x, z] of rua.amostras) pedaco(x, z).ruas.add(r); });
   rede.nos.forEach((n, i) => { if (n.ruas.length >= 2 && !n.pulado) pedaco(n.x, n.z).nos.add(i); });
+  // malha unificada: os triângulos e as bordas vão para os pedaços
+  if (mu) {
+    const UV = { asfalto: 8, calcada: 2.25, grama: 3 }, alvo = (cl, x, z) => { const p = pedaco(x, z); return cl === 'asfalto' ? p.rua : cl === 'calcada' ? p.pas : p.grama; };
+    for (const [cl, tris] of Object.entries(mu.saida)) for (let [a, b, c] of tris) {
+      const [P, U, DY] = alvo(cl, (a[0] + b[0] + c[0]) / 3, (a[2] + b[2] + c[2]) / 3), k = UV[cl];
+      if ((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]) > 0) [b, c] = [c, b]; // virado para cima
+      for (const v of [a, b, c]) { P.push(v[0], v[1], v[2]); U.push(v[0] / k, v[2] / k); DY.push(v[3]); }
+    }
+    for (const { cl, p, q, yp, yq } of mu.paredes) {
+      const [P, U, DY] = alvo(cl, (p[0] + q[0]) / 2, (p[2] + q[2]) / 2), l = Math.hypot(q[0] - p[0], q[2] - p[2]) / 2.25;
+      quad(P, U, [p[0], p[2]], [q[0], q[2]], [p[0], p[2]], [q[0], q[2]], p[1], q[1], yp, yq, 0, l, 0, 0.6, [DY, p[3], q[3], p[3], q[3]]);
+    }
+  }
   // bocas das ruas na prova: o leito que entra na faixa da calçada da prova (a calçada da prova abre ali, ver main.js)
   const bocaDe = (rua) => {
     const { ds, foraAsf } = cortes(rua), { w, amostras } = rua, h = w / 2, b = [];
@@ -594,11 +625,12 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       for (let i = 0; i < t.n - 1; i++) {
         if (ks[i] !== p.k) continue;
         const j = i + 1, va = vs[i] / 8, vb = vs[j] / 8, ua = vs[i] / 2.25, ub = vs[j] / 2.25, D = [dM[i], dM[i], dM[j], dM[j]];
-        quad(ruaPos, ruaUv, L[i], R[i], L[j], R[j], yL[i] + aS[i], yR[i] + aS[i], yL[j] + aS[j], yR[j] + aS[j], 0, w / 8, va, vb, [ruaDy, ...D]);
+        const novo = naMalha((L[i][0] + R[j][0]) / 2, (L[i][1] + R[j][1]) / 2); // dentro da malha unificada: só a pintura
+        if (!novo) quad(ruaPos, ruaUv, L[i], R[i], L[j], R[j], yL[i] + aS[i], yR[i] + aS[i], yL[j] + aS[j], yR[j] + aS[j], 0, w / 8, va, vb, [ruaDy, ...D]);
         // cada lado: calçada (na altura da rua: o chão é que acompanha) com guia e saia; na estrada, acostamento de
         // asfalto e a beira de grama; do lado da outra pista (pista dupla), guia e canteiro gramado até o meio do vão
         for (const lado of [0, 1]) {
-          const ok = lado ? pasR : pasL; if (!(ok[i] && ok[j])) continue;
+          const ok = lado ? pasR : pasL; if (novo || !(ok[i] && ok[j])) continue;
           const E = lado ? R : L, O = lado ? L : R, F = lado ? Rp : Lp, yE = lado ? yR : yL, M = lado ? t.mR : t.mL;
           const sai = (k, m) => [E[k][0] + (E[k][0] - O[k][0]) / w * m, E[k][1] + (E[k][1] - O[k][1]) / w * m];
           // (a0, b0) na ordem da rua: do lado L o de fora vem primeiro, do lado R por último
@@ -628,13 +660,13 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       }
       // ponta do canteiro (antes do cruzamento): fecha o degrau de grama
       for (const i of [0, t.n - 1]) for (const lado of [0, 1]) {
-        const M = lado ? t.mR : t.mL, ok = lado ? pasR : pasL; if (ks[i] !== p.k || !(M[i] > 0) || !ok[i]) continue;
+        const M = lado ? t.mR : t.mL, ok = lado ? pasR : pasL; if (ks[i] !== p.k || !(M[i] > 0) || !ok[i] || naMalha(...L[i])) continue;
         const E = (lado ? R : L)[i], O = (lado ? L : R)[i], f = [E[0] + (E[0] - O[0]) / w * M[i], E[1] + (E[1] - O[1]) / w * M[i]], y = (lado ? yR : yL)[i], dd = dM[i];
         quad(p.grama[0], p.grama[1], E, f, E, f, y + C, y + C, y - S, y - S, 0, M[i] / 3, 0, 0.5, [p.grama[2], dd, dd, dd, dd]);
       }
       // fim de rua: saia atravessada (não fica vão debaixo da ponta)
       for (const [i, sinal, ponta] of [[0, 1, t.pontas[0]], [t.n - 1, -1, t.pontas[1]]]) {
-        if (ks[i] !== p.k || !ponta || !pasL[i] || !pasR[i]) continue;
+        if (ks[i] !== p.k || !ponta || !pasL[i] || !pasR[i] || naMalha(...L[i])) continue;
         const y = Math.max(yL[i], yR[i]), dd = dM[i];
         quad(pasPos, pasUv, sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], y + C, y + C, y - S, y - S, 0, (w + 5) / 2.25, 0, 0.6, [pasDy, dd, dd, dd, dd]);
       }
@@ -642,6 +674,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     // cruzamentos: asfalto liso numa altura só e as esquinas (calçada contornando, com guia e saia)
     for (const i of p.nos) {
       const n = rede.nos[i], P = [n.x, n.z], y = yNo(i), cont = n.contorno;
+      if (naMalha(n.x, n.z)) continue;
       const dd = Math.max(0, ...cont.map(([x, z]) => dyDe(x, z, y)));
       for (let k = 0; k < cont.length; k++) triCima(cPos, cUv, cDy, P, cont[k], cont[(k + 1) % cont.length], y + A, dd);
       // cruzamento de estradas fora da cidade: sem calçada nas esquinas
@@ -810,7 +843,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       ultimo = { x: px, z: pz, t: agora }; uSobe.uCentro.value.set(px, pz); refazer(px, pz);
     },
     definirNivel(n) { lods = LODS[Math.max(0, Math.min(2, n))]; faixaDe(n); ultimo.x = 1e9; },
-    info: () => ({ casas: casas.length, predios: predios.length, montagem, tempos, aosPoucos: { ms: Math.round(tAos), pedacos: nAos, de: pedacos.size }, ...contagem,
+    info: () => ({ malha: mu?.info || null, casas: casas.length, predios: predios.length, montagem, tempos, aosPoucos: { ms: Math.round(tAos), pedacos: nAos, de: pedacos.size }, ...contagem,
       chamadas: Object.values(P).filter((m) => m.count).length + predios.length * 2 + [...pedacos.values()].reduce((t, p) => t + (p.malhas || []).filter((m) => m.visible).length, 0),
       triangulos: Object.values(P).reduce((t, m) => t + m.count * (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0) }),
     descartar() { scene.remove(grupo); for (const m of Object.values(P)) m.dispose(); for (const d of descartaveis) d.dispose?.(); }

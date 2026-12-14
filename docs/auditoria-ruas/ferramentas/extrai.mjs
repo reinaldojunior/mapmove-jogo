@@ -1,5 +1,6 @@
 // extrai do jogo (vista do 6K perto da largada): triângulos das malhas urbanas e da prova, a rede recalculada e a pista
-import { chromium, devices } from 'playwright'; import fs from 'fs';
+import { createRequire } from 'node:module'; import fs from 'fs';
+const { chromium, devices } = createRequire(import.meta.url)('playwright'); // (instalado fora do projeto)
 const [, , saida, Q = 'urbano=1', S = '60', DIST = '6K', MW = '300', MH = '170'] = process.argv;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();

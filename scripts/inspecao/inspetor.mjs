@@ -22,6 +22,8 @@
 //   sem --prova: todas as provas com Mundo Real. --fotos: um print na câmera do jogo no começo de cada trecho com defeito.
 //   --falhar: sai com código 1 se achar defeito (para rodar antes de publicar).
 //   --json arquivo: grava todos os defeitos (com x, z, metro da prova e área) para comparar antes e depois.
+//   --de / --ate metros: só esse trecho da prova (para conferir um lugar).
+//   --malha: liga a malha urbana unificada (piloto da Etapa 2: ?urbano=1&malha=unificada); implica --urbano.
 // Saída: lista de trechos (distância de início e fim, lado, quanto passou) e um resumo por tipo.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -31,7 +33,7 @@ const { chromium, devices } = require('playwright');
 
 const arg = (k, pad) => { const i = process.argv.indexOf(k); return i < 0 ? pad : process.argv[i + 1]; };
 const tem = (k) => process.argv.includes(k);
-const PORTA = process.env.PORTA || 5191, PASSO = +arg('--passo', 2), ATE = +arg('--ate', 1e9), FOTOS = arg('--fotos', null), URBANO = tem('--urbano');
+const PORTA = process.env.PORTA || 5191, PASSO = +arg('--passo', 2), ATE = +arg('--ate', 1e9), DE = +arg('--de', 0), FOTOS = arg('--fotos', null), URBANO = tem('--urbano') || tem('--malha'), MALHA = tem('--malha');
 const src = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8');
 const comMundo = [...src.matchAll(/\{ slug: '([^']+)'[^\n]*?mundo: '/g)].map((m) => m[1]);
 const provas = arg('--prova', null) ? [arg('--prova')] : comMundo;
@@ -46,7 +48,7 @@ for (const slug of provas) {
   p.on('pageerror', (e) => console.log('  [erro na página]', e.message));
   await p.addInitScript((s) => localStorage.setItem('mapmove-prova', s), slug);
   const abrir = async () => {
-    await p.goto(`http://localhost:${PORTA}/${URBANO ? '?urbano=1' : ''}`, { waitUntil: 'load' });
+    await p.goto(`http://localhost:${PORTA}/${URBANO ? '?urbano=1' + (MALHA ? '&malha=unificada' : '') : ''}`, { waitUntil: 'load' });
     await p.waitForTimeout(4000);
     if (await p.isVisible('#btnPopupAgoraNao')) await p.click('#btnPopupAgoraNao');
     await p.click('#btnJogar'); await p.waitForTimeout(1200);
@@ -64,14 +66,14 @@ for (const slug of provas) {
     // o mapa (ruas transversais, placas) chega depois da largada: espera ele montar
     await p.waitForFunction(() => window.__jogo.osm?.() && window.__jogo.travessas().length > 0, null, { timeout: 120000 }).catch(() => console.log('  (sem ruas transversais nesta prova)'));
     await p.waitForTimeout(2000);
-    const r = await p.evaluate(async ([PASSO, ATE]) => {
+    const r = await p.evaluate(async ([PASSO, ATE, DE]) => {
       const J = window.__jogo, D = window.__dbg, m = J.mundo(), pista = J.pista(), T = D.THREE, cena = D.cena();
       if (!m) return { semMundo: true };
       const urb = cena.getObjectByName('construcoesUrbanas');
       const bocas = J.travessas().flatMap((t) => (t.objs || []).flatMap((o) => { const a = []; o.updateMatrixWorld(true); o.traverse((c) => { if (c.isMesh) a.push(c); }); return a; }));
       const ray = new T.Raycaster(), baixo = new T.Vector3(0, -1, 0), achados = [];
       const LIM = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
-      for (let s = 0; s < Math.min(ATE, pista.total); s += PASSO) {
+      for (let s = DE; s < Math.min(ATE, pista.total); s += PASSO) {
         const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
         // urbano: monta o que fica em volta deste ponto (a camada só mostra os pedaços perto do corredor)
         if (urb && s % 100 < PASSO) {
@@ -85,7 +87,7 @@ for (const slug of provas) {
             const hit = ray.intersectObject(urb, true).find((h) => !h.object.isInstancedMesh);
             if (!hit || !/asfalto|cruzamento/.test(hit.object.material.name)) continue;
             const h = m.alturaMalha ? m.alturaMalha(x, z) : m.altura(x, z);
-            if (h > hit.point.y + 0.08) achados.push({ tipo: 'chao-sobre-rua-urbana', s, d, mais: h - hit.point.y, mat: hit.object.material.name });
+            if (h > hit.point.y + 0.08) achados.push({ tipo: 'chao-sobre-rua-urbana', s, d, mais: h - hit.point.y, mat: hit.object.material.name, x: +x.toFixed(1), z: +z.toFixed(1) });
           }
         }
         for (let d = -LIM; d <= LIM + 1e-6; d += 0.8) {
@@ -113,7 +115,7 @@ for (const slug of provas) {
         }
       }
       return { total: pista.total, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
-    }, [PASSO, ATE]);
+    }, [PASSO, ATE, DE]);
     if (process.env.DEPURAR) { console.log('bocas', r.bocas, JSON.stringify(r.exemplo)); for (const a of r.achados.filter((a) => a.tipo === 'urbano-sobre-pista')) console.log(' ', a.s, a.d.toFixed(1), a.mais.toFixed(2), a.mat); }
     if (r.semMundo) { console.log(`${slug} ${dist}: sem Mundo Real, pulado`); continue; }
     // superfícies urbanas: frestas e sobreposições, vistas de cima (tudo o que foi montado em volta da prova)
@@ -186,7 +188,9 @@ for (const slug of provas) {
       }
       const rs = resumoSuperficies(sup);
       console.log(`  superfícies urbanas (até ${VISTA} m da prova): ${rs.frestas} frestas (${rs.frestasM2} m²), ${rs.sobreposto} sobreposições (${rs.sobrepostoM2} m²), ${rs.invasao} calçadas sobre asfalto (${rs.invasaoM2} m²); ${rs.ilhas} ilhas cercadas de 40 a 400 m² (${rs.ilhasM2} m², só informativo); ${sup.tris} triângulos medidos em ${(sup.ms / 1000).toFixed(1)} s`);
-      registro.push({ slug, dist, resumo: rs, frestas: sup.frestas, sobreposto: sup.sobreposto, invasao: sup.invasao, ilhas: sup.ilhas });
+      const infoMalha = await p.evaluate(() => window.__jogo.urbano?.()?.info?.().malha || null);
+      if (MALHA) console.log('  malha unificada:', JSON.stringify(infoMalha));
+      registro.push({ slug, dist, malha: infoMalha, outros: trechos.filter((t) => !t.area).map((t) => ({ ...t, lados: [...t.lados] })), pontos: r.achados.filter((a) => !a.m2), resumo: rs, frestas: sup.frestas, sobreposto: sup.sobreposto, invasao: sup.invasao, ilhas: sup.ilhas });
     }
     if (trechos.length) console.log('  resumo:', JSON.stringify(porTipo));
     total += trechos.length;

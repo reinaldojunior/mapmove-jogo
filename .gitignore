@@ -4,3 +4,4 @@ dist/
 supabase/.temp/
 
 *.log
+__pycache__/
