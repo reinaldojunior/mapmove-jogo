@@ -5,7 +5,7 @@ import json, sys
 from PIL import Image, ImageDraw, ImageFont
 F = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 20); FP = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 15)
 ext, insp, saida, titulo = sys.argv[1:5]
-caixa = [float(v) for v in sys.argv[5].split(',')] if len(sys.argv) > 5 else None
+caixa = [float(v) for v in sys.argv[5].split(',')] if len(sys.argv) > 5 and sys.argv[5] else None
 zoom = [float(v) for v in sys.argv[6].split(',')] if len(sys.argv) > 6 else None
 r = json.load(open(ext)); cx, cz = r['centro']
 X0, Z0, X1, Z1 = zoom or [cx - r['MW'], cz - r['MH'], cx + r['MW'], cz + r['MH']]

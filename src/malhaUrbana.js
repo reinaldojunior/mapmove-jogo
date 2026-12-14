@@ -7,20 +7,46 @@
 //   - corte na faixa da prova (depende da distância escolhida): cada triângulo é cortado onde o vértice passa do limite,
 //     ponto a ponto (a rua que cruza a prova vem até a beira do asfalto dela; a que corre junto da prova, a calçada e o
 //     canteiro param na calçada da prova). A grade de 4 m do gerador garante triângulos menores que a faixa cortada
-// Devolve os triângulos já no plano do jogo, para a camada urbana distribuir pelos pedaços de 250 m (cada vértice:
-// x, y, z, quanto sobe lá longe, folga até o corte, altura do chão da rua, 1 = tabuleiro de ponte), e as bordas.
+// A malha cobre as ruas inteiras perto da prova; nos cruzamentos da borda ela termina num corte reto, onde a rua antiga
+// (a de construcoesUrbanas.js) continua: ruasCobertas() diz quais ruas antigas saem, e noDaMalha() onde cortar as outras.
+// Os triângulos ficam guardados por pedaço de 250 m e só são cortados e escritos quando o pedaço é montado (aos poucos,
+// como o resto da camada urbana). Cada vértice escrito: x, y, z, quanto sobe lá longe, folga até o corte, altura do
+// chão da rua, 1 = tabuleiro de ponte.
 
 const liso = (t) => (t >= 1 ? 1 : t <= 0 ? 0 : t * t * (3 - 2 * t));
 
-export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5 }) {
-  const t0 = performance.now(), E = malha.escala || 1000;
-  // caixa (dados → jogo; o ajuste pode girar e espelhar: teste no quadrilátero)
-  const [X0, Z0, X1, Z1] = malha.caixa, quad = [[X0, Z0], [X1, Z0], [X1, Z1], [X0, Z1]].map(([X, Z]) => deDados(X, Z));
-  const dentro = (x, z) => { let d = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, zi] = quad[i], [xj, zj] = quad[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) d = !d; } return d; };
+// arquivo (versão 4), todo em inteiros pequenos: x, z (mm), referência e posição na rua em diferenças; triângulos pela
+// marca d'água (próximo vértice novo − índice); bordas pelo lado do triângulo (2 × (3 × triângulo + lado) + guia, em
+// diferenças)
+const soma = (l) => { const o = new Int32Array(l.length); let a = 0; for (let i = 0; i < l.length; i++) o[i] = a += l[i]; return o; };
+export function decodificar(d) {
+  const x = soma(d.x), z = soma(d.z), v = new Int32Array(x.length * 2);
+  for (let i = 0; i < x.length; i++) { v[2 * i] = x[i]; v[2 * i + 1] = z[i]; }
+  const t = new Int32Array(d.t.length); let hw = 0;
+  for (let k = 0; k < t.length; k++) { const i = hw - d.t[k]; t[k] = i; if (i === hw) hw++; }
+  const paredes = []; let c = 0;
+  for (const dp of d.p) { c += dp; const lado = c >> 1, tri = Math.floor(lado / 3), k = lado % 3; paredes.push([t[3 * tri + k], t[3 * tri + (k + 1) % 3], c & 1]); }
+  return { v, r: soma(d.r), s: soma(d.s), t, p: paredes };
+}
 
-  // ─── ruas: perfil (altura do meio), quanto sobe lá longe e o corte junto da prova, a cada amostra ───
+// pontos a cada ~3 m ao longo da linha (pontas exatas), igual ao gerador
+export function reamostrar(L, passo = 3) {
+  const acc = [0]; for (let i = 1; i < L.length; i++) acc.push(acc[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]));
+  const tot = acc[acc.length - 1], n = Math.max(1, Math.ceil(tot / passo)), out = [];
+  for (let k = 0, i = 1; k <= n; k++) {
+    const a = (tot * k) / n; while (i < L.length - 1 && acc[i] < a) i++;
+    const f = (a - acc[i - 1]) / ((acc[i] - acc[i - 1]) || 1), t = Math.max(0, Math.min(1, f));
+    out.push([L[i - 1][0] + (L[i][0] - L[i - 1][0]) * t, L[i - 1][1] + (L[i][1] - L[i - 1][1]) * t]);
+  }
+  return out;
+}
+
+export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5 }) {
+  const t0 = performance.now(), E = malha.escala || 1000;
+
+  // ─── ruas: perfil (altura do meio), quanto sobe lá longe e se corre junto da prova, a cada amostra ───
   const ruas = malha.ruas.map((r) => {
-    const P = r.linha.map(([X, Z]) => deDados(X, Z)), n = P.length, acc = [0];
+    const P = reamostrar(r.linha).map(([X, Z]) => deDados(X, Z)), n = P.length, acc = [0];
     for (let i = 1; i < n; i++) acc.push(acc[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
     return { ...r, P, n, acc, base: (r.tipo || '').replace('_link', '') };
   });
@@ -30,7 +56,7 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
     return { x, z, y: s0 / c0 };
   });
   for (const r of ruas) {
-    const { P, n, acc, w } = r;
+    const { P, n, acc } = r;
     const ds = P.map(([x, z]) => perto(x, z).d), cru = P.map(([x, z]) => altB(x, z));
     const ya = r.nos[0] >= 0 ? yNos[r.nos[0]].y : null, yb = r.nos[1] >= 0 ? yNos[r.nos[1]].y : null;
     const Ra = r.nos[0] >= 0 ? malha.nos[r.nos[0]].R || 0 : 0, Rb = r.nos[1] >= 0 ? malha.nos[r.nos[1]].R || 0 : 0;
@@ -48,14 +74,13 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
     // quanto subir lá longe (malha grossa do chão): o maior valor em ~±10 m, alisado (igual às ruas de antes)
     const bruto = P.map(([x, z], i) => dyDe(x, z, v[i])), sobe = bruto.map((_, i) => Math.max(...bruto.slice(Math.max(0, i - 3), i + 4)));
     for (let k = 0; k < 2; k++) { const o = sobe.slice(); for (let i = 0; i < n; i++) { const f = o.slice(Math.max(0, i - 2), i + 3); sobe[i] = f.reduce((t, x) => t + x, 0) / f.length; } }
-    // corte junto da prova (mesma regra de antes): g = seno do ângulo entre a rua e a prova
-    const gs = ds.map((d, i) => {
-      if (d > 24) return 1;
+    // corre junto da prova (seno do ângulo entre a rua e a prova pequeno)
+    r.para = ds.map((d, i) => {
+      if (d > 24) return 0;
       const j = Math.min(n - 1, i + 2), k = Math.max(0, i - 2), l = Math.hypot(P[j][0] - P[k][0], P[j][1] - P[k][1]) || 1;
-      return Math.min(1, Math.abs(ds[j] - ds[k]) / l);
+      return Math.abs(ds[j] - ds[k]) / l < 0.45 ? 1 : 0;
     });
     r.perfil = v; r.sobe = sobe;
-    r.para = gs.map((g) => (g < 0.45 ? 1 : 0)); // corre junto da prova
   }
   const naRua = (r, s, campo) => { // valor do campo da rua na distância s (interpolado entre as amostras)
     const { acc, n } = r, L = r[campo];
@@ -66,10 +91,11 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
   const sobeNo = malha.nos.map((no) => Math.max(0, ...no.ruas.map(([e, p]) => ruas[e].sobe[p === 0 ? 0 : ruas[e].n - 1])));
 
   // ─── vértices de cada superfície: posição no jogo, altura, sobe, e quanto passa do limite da prova (f ≥ 0 fica) ───
-  const saida = { asfalto: [], calcada: [], grama: [] }, paredes = [];
-  let nTri = 0;
-  for (const [cam, superf] of Object.entries(malha.camadas || {})) for (const [cl, d] of Object.entries(superf)) {
-    const nv = d.r.length, X = new Float64Array(nv), Z = new Float64Array(nv), Y = new Float64Array(nv), H = new Float64Array(nv), DY = new Float64Array(nv), F = new Float64Array(nv);
+  const camadas = [];
+  let nVert = 0, nTri = 0;
+  for (const [cam, superf] of Object.entries(malha.camadas || {})) for (const [cl, bruta] of Object.entries(superf)) {
+    const d = decodificar(bruta), nv = d.r.length;
+    const X = new Float32Array(nv), Z = new Float32Array(nv), Y = new Float32Array(nv), H = new Float32Array(nv), DY = new Float32Array(nv), F = new Float32Array(nv);
     for (let i = 0; i < nv; i++) {
       const [x, z] = deDados(d.v[2 * i] / E, d.v[2 * i + 1] / E), ref = d.r[i], dd = perto(x, z).d;
       let h, dy, f;
@@ -89,28 +115,93 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
       X[i] = x; Z[i] = z; H[i] = h; DY[i] = dy; F[i] = f;
       Y[i] = h + (cl === 'asfalto' ? 0.02 + (A - 0.02) * liso((dd - (BEIRA + 1)) / 1.5) : C);
     }
-    // triângulos, cortados na linha f = 0
-    const vert = (i) => [X[i], Y[i], Z[i], DY[i], F[i], H[i], cam === 'ponte' ? 1 : 0];
-    const mix = (p, q) => { const t = p[4] / (p[4] - q[4]); return p.map((v, k) => v + (q[k] - v) * t); };
-    const poe = (a, b, c) => { saida[cl].push([a, b, c]); nTri++; };
-    for (let k = 0; k < d.t.length; k += 3) {
-      const V = [vert(d.t[k]), vert(d.t[k + 1]), vert(d.t[k + 2])], dentroF = V.map((p) => p[4] >= 0), nd = dentroF.filter(Boolean).length;
-      if (nd === 3) poe(...V); else if (nd === 0) continue;
-      else {
-        const i0 = nd === 1 ? dentroF.indexOf(true) : dentroF.indexOf(false), a = V[i0], b = V[(i0 + 1) % 3], c = V[(i0 + 2) % 3];
-        const ab = mix(a, b), ac = mix(a, c);
-        if (nd === 1) poe(a, ab, ac); else { poe(ab, b, c); poe(ab, c, ac); }
+    nVert += nv; nTri += d.t.length / 3;
+    camadas.push({ cam, cl, ponte: cam === 'ponte' ? 1 : 0, X, Z, Y, H, DY, F, t: d.t, p: d.p });
+  }
+  // cada triângulo e cada borda no pedaço de 250 m do seu meio
+  const porPedaco = new Map(), lista = (k) => { let l = porPedaco.get(k); if (!l) porPedaco.set(k, (l = { tris: [], bordas: [] })); return l; };
+  camadas.forEach((c, ic) => {
+    for (let k = 0; k < c.t.length; k += 3) { const a = c.t[k], b = c.t[k + 1], q = c.t[k + 2]; lista(chaveDe((c.X[a] + c.X[b] + c.X[q]) / 3, (c.Z[a] + c.Z[b] + c.Z[q]) / 3)).tris.push(ic, k); }
+    c.p.forEach(([a, b], k) => lista(chaveDe((c.X[a] + c.X[b]) / 2, (c.Z[a] + c.Z[b]) / 2)).bordas.push(ic, k));
+  });
+  // escreve o pedaço k: os triângulos cortados na linha f = 0 e as bordas (guia: da altura dela até a do asfalto;
+  // saia: 1,5 m para baixo). tri(cl, a, b, c) e parede(cl, p, q, yp, yq), com cada vértice [x, y, z, sobe, f, h, ponte]
+  const yAsf = (h, dd) => h + 0.02 + (A - 0.02) * liso((dd - (BEIRA + 1)) / 1.5);
+  const mix = (p, q) => { const t = p[4] / (p[4] - q[4]); return p.map((v, k) => v + (q[k] - v) * t); };
+  const escrever = (k, tri, parede) => {
+    const l = porPedaco.get(k); if (!l) return 0;
+    let n = 0;
+    for (let j = 0; j < l.tris.length; j += 2) {
+      const c = camadas[l.tris[j]], kk = l.tris[j + 1], vert = (i) => [c.X[i], c.Y[i], c.Z[i], c.DY[i], c.F[i], c.H[i], c.ponte];
+      const V = [vert(c.t[kk]), vert(c.t[kk + 1]), vert(c.t[kk + 2])], dentro = V.map((p) => p[4] >= 0), nd = dentro.filter(Boolean).length;
+      if (nd === 3) { tri(c.cl, ...V); n++; } else if (nd) {
+        const i0 = nd === 1 ? dentro.indexOf(true) : dentro.indexOf(false), a = V[i0], b = V[(i0 + 1) % 3], q = V[(i0 + 2) % 3];
+        const ab = mix(a, b), aq = mix(a, q);
+        if (nd === 1) { tri(c.cl, a, ab, aq); n++; } else { tri(c.cl, ab, b, q); tri(c.cl, ab, q, aq); n += 2; }
       }
     }
-    // bordas: guia (calçada/canteiro encostando no asfalto: da altura dela até a do asfalto) ou saia (1,5 m para baixo)
-    const yAsf = (h, dd) => h + 0.02 + (A - 0.02) * liso((dd - (BEIRA + 1)) / 1.5);
-    for (const [a, b, guia] of d.p) {
+    for (let j = 0; j < l.bordas.length; j += 2) {
+      const c = camadas[l.bordas[j]], [a, b, guia] = c.p[l.bordas[j + 1]], vert = (i) => [c.X[i], c.Y[i], c.Z[i], c.DY[i], c.F[i], c.H[i], c.ponte];
       let p = vert(a), q = vert(b);
       if (p[4] < 0 && q[4] < 0) continue;
       if (p[4] < 0) p = mix(q, p); else if (q[4] < 0) q = mix(p, q);
       const baixo = (v) => (guia ? yAsf(v[5], perto(v[0], v[2]).d) : v[5] - S);
-      paredes.push({ cl: cl === 'asfalto' || (cl === 'grama' && !guia) ? 'grama' : 'calcada', p, q, yp: baixo(p), yq: baixo(q) });
+      parede(c.cl === 'asfalto' || (c.cl === 'grama' && !guia) ? 'grama' : 'calcada', p, q, baixo(p), baixo(q));
     }
+    porPedaco.delete(k);
+    return n;
+  };
+  // ─── ligação com a rede antiga (no plano do jogo) ───
+  // ruas cobertas: células de 2 m ao longo do eixo de cada rua da malha; a rua antiga com 2/3 dos pontos nelas sai
+  const CEL = 2, cel = (x, z) => Math.floor(x / CEL) * 1e6 + Math.floor(z / CEL), eixo = new Set();
+  for (const r of ruas) for (let i = 1; i < r.n; i++) {
+    const [ax, az] = r.P[i - 1], [bx, bz] = r.P[i], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+    for (let j = 0; j <= m; j++) eixo.add(cel(ax + (bx - ax) * j / m, az + (bz - az) * j / m));
   }
-  return { dentro, saida, paredes, info: { triangulos: nTri, paredes: paredes.length, ms: Math.round(performance.now() - t0) } };
+  const coberta = (linha) => {
+    let tot = 0, ok = 0;
+    for (let i = 1; i < linha.length; i++) {
+      const [ax, az] = linha[i - 1], [bx, bz] = linha[i], m = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.5));
+      for (let j = i === 1 ? 0 : 1; j <= m; j++) { tot++; if (eixo.has(cel(ax + (bx - ax) * j / m, az + (bz - az) * j / m))) ok++; }
+    }
+    return tot > 0 && ok >= tot * 2 / 3;
+  };
+  const nosJogo = new Map(); yNos.forEach((n, i) => { const k = cel(n.x, n.z); for (let u = -1; u <= 1; u++) for (let w = -1; w <= 1; w++) { const kk = k + u * 1e6 + w; if (!nosJogo.has(kk)) nosJogo.set(kk, []); nosJogo.get(kk).push(i); } });
+  const noDaMalha = (x, z) => { // cruzamento da malha neste ponto (até 0,6 m): índice, altura e onde cortar a rua de fora
+    for (const i of nosJogo.get(cel(x, z)) || []) if (Math.hypot(yNos[i].x - x, yNos[i].z - z) < 0.6) return { i, y: yNos[i].y, corte: malha.nos[i].corte || 0 };
+    return null;
+  };
+  // pontos do chão debaixo da malha (para o chão acompanhar), sem a ponte: x, z e a altura do chão da rua ali. Os
+  // vértices e, dentro de cada triângulo, uma grade de ~2 m (longe da prova os triângulos têm até 8 m)
+  // chão debaixo da malha (sem a ponte), em duas partes para não pesar no celular:
+  // celulas(CELA): cada ponto da grade do chão que cai dentro de um triângulo, com a altura do chão da rua ali;
+  // borda(): a beira de fora da malha (as arestas que têm parede), a cada ~2 m, de onde o chão volta ao de verdade
+  const celulas = function* (CELA) {
+    for (const c of camadas) {
+      if (c.ponte) continue;
+      const { X, Z, H, t } = c;
+      for (let k = 0; k < t.length; k += 3) {
+        const a = t[k], b = t[k + 1], q = t[k + 2];
+        const x0 = Math.min(X[a], X[b], X[q]), x1 = Math.max(X[a], X[b], X[q]), z0 = Math.min(Z[a], Z[b], Z[q]), z1 = Math.max(Z[a], Z[b], Z[q]);
+        const den = (Z[b] - Z[q]) * (X[a] - X[q]) + (X[q] - X[b]) * (Z[a] - Z[q]); if (Math.abs(den) < 1e-9) continue;
+        for (let i = Math.ceil(x0 / CELA); i * CELA <= x1; i++) for (let j = Math.ceil(z0 / CELA); j * CELA <= z1; j++) {
+          const px = i * CELA, pz = j * CELA;
+          const la = ((Z[b] - Z[q]) * (px - X[q]) + (X[q] - X[b]) * (pz - Z[q])) / den, lb = ((Z[q] - Z[a]) * (px - X[q]) + (X[a] - X[q]) * (pz - Z[q])) / den, lq = 1 - la - lb;
+          if (la < -1e-6 || lb < -1e-6 || lq < -1e-6) continue;
+          yield [px, pz, H[a] * la + H[b] * lb + H[q] * lq];
+        }
+      }
+    }
+  };
+  const borda = function* () {
+    for (const c of camadas) {
+      if (c.ponte) continue;
+      for (const [a, b] of c.p) {
+        const m = Math.max(1, Math.ceil(Math.hypot(c.X[a] - c.X[b], c.Z[a] - c.Z[b]) / 2));
+        for (let u = 0; u < m; u++) { const f = u / m; yield [c.X[a] + (c.X[b] - c.X[a]) * f, c.Z[a] + (c.Z[b] - c.Z[a]) * f, c.H[a] + (c.H[b] - c.H[a]) * f]; }
+      }
+    }
+  };
+  return { escrever, coberta, noDaMalha, chao: { celulas, borda }, pedacos: () => [...porPedaco.keys()],
+    info: { vertices: nVert, triangulos: nTri, ruas: ruas.length, cruzamentos: yNos.length, ms: Math.round(performance.now() - t0) } };
 }

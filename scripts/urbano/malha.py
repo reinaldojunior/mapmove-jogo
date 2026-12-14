@@ -21,13 +21,15 @@ canteiro encostando no asfalto) ou saia (para baixo, para não aparecer vão).
 O jogo só faz as contas leves: altura de cada vértice (o perfil da rua a que ele pertence, ou o cruzamento) e o corte
 na faixa da prova, que depende da distância escolhida (6K, 10K, 21K). Ver src/malhaUrbana.js.
 
-uso: python3 scripts/urbano/malha.py public/urbano/<slug>/percurso.json --caixa X0,Z0,X1,Z1 --saida malha.json
+uso: python3 scripts/urbano/malha.py public/urbano/<slug>/percurso.json --eixo eixo.json [--raio 250] --saida malha.json
+     ou --caixa X0,Z0,X1,Z1 no lugar de --eixo (ruas que encostam na caixa)
      (caixa em coordenadas dos dados; requer Python 3 com shapely >= 2 e mapbox_earcut: pip install shapely mapbox_earcut)
      O piloto da 6K de Indaiatuba (km 3,9): --caixa=1368,-434,1915,-125 (o "=" porque a caixa começa com número negativo)
 """
 import argparse, json, math, subprocess, os, sys
 import numpy as np
 import shapely
+import shapely.ops
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 import mapbox_earcut as earcut
@@ -80,17 +82,66 @@ def limpa(M):
             M[i] = f[len(f) >> 1]
 
 
-def gerar(rede, caixa, margem=80.0):
-    X0, Z0, X1, Z1 = caixa
+def selecionar(rede, regiao):
+    """ruas inteiras que encostam na região (sem recorte: a malha termina sempre num cruzamento) e, em cada cruzamento
+    da borda, o começo (toco) de cada rua que fica de fora, até onde a rua antiga do jogo continua (Lc metros do meio do
+    cruzamento, corte reto). Rua de fora curta demais para sobrar alguma coisa depois do toco entra inteira."""
     A, N = rede['arestas'], rede['nos']
-    # ruas que passam perto da caixa (o resto da cidade não entra)
-    sel = [e for e, a in enumerate(A) if any(X0 - margem <= x <= X1 + margem and Z0 - margem <= z <= Z1 + margem for x, z in a['linha'])]
+    linhas = [LineString(a['linha']) for a in A]
+    tree = shapely.STRtree(linhas)
+    sel = set(int(i) for i in tree.query(regiao, predicate='intersects'))
+    for _ in range(4):
+        novos = set()
+        for e in sel:
+            for ni in A[e]['nos']:
+                if ni < 0: continue
+                for f, p, tau in N[ni]['ruas']:
+                    if f in sel: continue
+                    comp = linhas[f].length
+                    outro = [t for g, q, t in N[A[f]['nos'][1 - p]]['ruas'] if g == f and q == 1 - p] if A[f]['nos'][1 - p] >= 0 else []
+                    if comp - (outro[0] if outro else 0) < max(tau, 12) + 14: novos.add(f)
+        if not novos: break
+        sel |= novos
+    # cada cruzamento da borda: Lc = depois da área do cruzamento e de onde a rua de fora começa no jogo (tau)
+    tocos = {}
+    for e in sel:
+        for ni in A[e]['nos']:
+            if ni < 0 or ni in tocos: continue
+            fora = [(f, p, tau) for f, p, tau in N[ni]['ruas'] if f not in sel]
+            if not fora: continue
+            wmax = max(A[f]['w'] for f, p, tau in N[ni]['ruas'])
+            tocos[ni] = (max(wmax / 2 + RAIO + 1.5, max(t for f, p, t in fora) + 0.5), fora)
+    return sorted(sel), tocos
+
+
+def gerar(rede, regiao, faixa=None):
+    A, N = rede['arestas'], rede['nos']
+    sel, tocos = selecionar(rede, regiao)
     ruas = {}
     for e in sel:
         a = A[e]
         S, acc = reamostrar(a['linha'])
         base = (a['tipo'] or '').replace('_link', '')
         ruas[e] = dict(a, S=S, acc=acc, T=rumos(S), base=base, arterial=base in ARTERIAL, ponte=bool(a['ponte']))
+    # tocos: o começo da rua de fora, do meio do cruzamento até Lc (virado para sair do cruzamento)
+    alem = []  # o que fica além do corte reto (a rua antiga continua dali): nada da malha entra aí
+    for ni, (Lc, fora) in tocos.items():
+        for f, p, tau in fora:
+            a = A[f]; L = list(a['linha']) if p == 0 else list(a['linha'])[::-1]
+            linha = LineString(L)
+            if Lc >= linha.length - 1: continue
+            corte = shapely.ops.substring(linha, 0, Lc)
+            S, acc = reamostrar(list(corte.coords))
+            base = (a['tipo'] or '').replace('_link', '')
+            r = dict(a, linha=list(corte.coords), S=S, acc=acc, T=rumos(S), base=base, arterial=base in ARTERIAL,
+                     ponte=bool(a['ponte']), nos=[ni, -1], fim=[False, False], toco=(ni, Lc), mao=False)
+            # o corte segue a corda até a amostra seguinte da rua antiga (~3 m), como o jogo faz na ponta dela
+            c = np.asarray(linha.interpolate(Lc).coords[0]); d = np.asarray(linha.interpolate(min(linha.length, Lc + PASSO)).coords[0]) - c
+            u = d / (np.hypot(*d) or 1); nn = np.array([-u[1], u[0]])
+            W = a['w'] / 2 + 2.5 + CALC + 0.6; Lx = a['w'] / 2 + 2.5 + CALC + 1
+            alem.append(Polygon([c + nn * W, c + nn * W + u * Lx, c - nn * W + u * Lx, c - nn * W]))
+            ruas[('t', f)] = r
+            r['p_no'] = 0
     # cidade: tem casa a até ~40-80 m (células de 40 m), igual ao jogo
     CID = 40.0
     habit = {(math.floor(x / CID), math.floor(z / CID)) for x, z in rede['casas']}
@@ -109,7 +160,7 @@ def gerar(rede, caixa, margem=80.0):
         r['rural'] = rr
     # pista dupla: canteiro até a metade do vão até a outra pista (mão única em sentido oposto, a até 24 m)
     CD = 12.0
-    dupla = lambda r: r['mao'] and (r['arterial'] or r['base'] == 'tertiary')
+    dupla = lambda r: r['mao'] and (r['arterial'] or r['base'] == 'tertiary') and not r.get('toco')
     dup = {}
     for e, r in ruas.items():
         if dupla(r):
@@ -142,12 +193,14 @@ def gerar(rede, caixa, margem=80.0):
     # faixas das ruas, em trechos de cidade e de estrada (cada trecho com a sua largura)
     faixas = {0: [], 1: []}; faixas_cid = {0: [], 1: []}
     for e, r in ruas.items():
+        r['geom'] = LineString(r['linha']); r['acc'] = r['acc'] * (r['geom'].length / (r['acc'][-1] or 1))
         cam = 1 if r['ponte'] else 0; S = r['S']; n = len(S); i = 0
         while i < n - 1:
             j = i
             while j < n - 1 and r['rural'][j + 1] == r['rural'][i]: j += 1
             j = min(n - 1, j + 1)
-            g = LineString(S[i:j + 1]).buffer(larg(r, i) / 2, quad_segs=QS)
+            # (a linha original entre as amostras i e j: as amostras de 3 m só criariam vértices à toa na rua reta)
+            g = shapely.ops.substring(r['geom'], r['acc'][i], r['acc'][j]).buffer(larg(r, i) / 2, quad_segs=QS)
             faixas[cam].append(g)
             if not r['rural'][i]: faixas_cid[cam].append(g)
             i = j
@@ -157,10 +210,11 @@ def gerar(rede, caixa, margem=80.0):
     for e, r in ruas.items():
         for p in (0, 1):
             if r['nos'][p] >= 0: nos_usados.add(r['nos'][p])
+    nos_usados = sorted(nos_usados)
     zona = {}  # nó → (camada, raio) para o vértice saber que é do cruzamento
     for ni in nos_usados:
         n = N[ni]
-        chegam = [(e, p) for e, p in n['ruas'] if e in ruas]
+        chegam = [(e, p) for e, p, tau in n['ruas'] if e in ruas] + [(('t', e), 0) for e, p, tau in n['ruas'] if ('t', e) in ruas and ruas[('t', e)]['toco'][0] == ni]
         camadas = {ruas[e]['ponte'] for e, p in chegam}
         if len(camadas) == 2: cabeceiras.append(Point(n['x'], n['z']).buffer(CABECEIRA, quad_segs=QS))
         for cam in camadas:
@@ -198,8 +252,8 @@ def gerar(rede, caixa, margem=80.0):
                     (ax, az, anx, anz, am), (bx, bz, bnx, bnz, bm) = q
                     pol = Polygon([(ax, az), (bx, bz), (bx + bnx * bm, bz + bnz * bm), (ax + anx * am, az + anz * am)])
                     if pol.is_valid and pol.area > 0.01: cant.append(pol)
-    caixa_g = box(X0, Z0, X1, Z1)
-    def prec(g): return g.intersection(caixa_g)
+    ALEM = unary_union(alem) if alem else Polygon()
+    def prec(g): return g.difference(ALEM) if not ALEM.is_empty else g
     A0 = unary_union(faixas[0] + esquinas[0]); A1 = unary_union(faixas[1] + esquinas[1])
     G0 = unary_union(cant).difference(A0) if cant else Polygon()
     S0 = unary_union(faixas_cid[0] + esquinas_cid[0]).buffer(CALC, quad_segs=QS).difference(A0).difference(G0)
@@ -212,26 +266,34 @@ def gerar(rede, caixa, margem=80.0):
     # ou grama se encosta mais no canteiro. É a mesma definição de fresta do inspetor (superficies.mjs)
     # (a ponte conta como vizinha: o vão entre a rampa e as superfícies do chão também é preenchido, no nível do chão;
     # o que encosta mais na ponte que na calçada vira grama, como talude)
-    S0, G0 = preencher_vaos(A0, S0, G0, A1.union(S1))
+    # a faixa da prova (calçada dela inclusa, 7,4 m do eixo) também é vizinha: a ponta de quadra presa entre ela e a
+    # malha vira buraco pequeno e é fechada (o jogo corta o que ficar debaixo da prova)
+    S0, G0 = preencher_vaos(A0, S0, G0, A1.union(S1).union(ALEM), faixa)
     superf = {('chao', 'asfalto'): prec(A0), ('chao', 'calcada'): prec(S0), ('chao', 'grama'): prec(G0),
               ('ponte', 'asfalto'): prec(A1), ('ponte', 'calcada'): prec(S1)}
-    return ruas, zona, superf
+    return ruas, zona, superf, tocos, ALEM
 
 
 VAO_MAX = 40.0
+VAO_FINO_MAX = 400.0
 FECHA = 2.0
 
 
-def preencher_vaos(A, S, G, vizinho=Polygon()):
-    U = unary_union([A, S, G, vizinho])
+def preencher_vaos(A, S, G, vizinho=Polygon(), faixa=None):
+    U = unary_union([A, S, G, vizinho] + ([faixa] if faixa is not None else []))
     vaos = U.buffer(FECHA, quad_segs=QS).buffer(-FECHA, quad_segs=QS).difference(U)
     buracos = [Polygon(h) for pol in getattr(U, 'geoms', [U]) if pol.geom_type == 'Polygon' for h in pol.interiors]
-    cand = unary_union([vaos] + [b for b in buracos if b.area < VAO_MAX])
+    # vão que o fechamento de 2 m acha tem no máximo 4 m de largura (canteiro fino de avenida dupla, beco entre duas
+    # calçadas): fecha mesmo comprido; buraco cercado só se for pequeno (o maior é quadra ou ilha de verdade)
+    finos = [v for v in getattr(vaos, 'geoms', [vaos]) if v.geom_type == 'Polygon' and v.area < VAO_FINO_MAX]
+    cand = unary_union(finos + [b for b in buracos if b.area < VAO_MAX])
     novaS, novaG = [], []
     for v in getattr(cand, 'geoms', [cand]):
-        if v.is_empty or v.geom_type != 'Polygon' or v.area >= VAO_MAX or v.area < 1e-6: continue
+        if v.is_empty or v.geom_type != 'Polygon' or v.area >= VAO_FINO_MAX or v.area < 1e-6: continue
+        if v.area >= VAO_MAX and v.buffer(-FECHA).area > 0.02 * v.area: continue  # grande e largo: não é vão fino
         borda = v.buffer(0.05)
         (novaG if borda.intersection(G.union(vizinho)).area > borda.intersection(S).area else novaS).append(v)
+    if faixa is not None: novaS, novaG = [v.difference(faixa) for v in novaS], [v.difference(faixa) for v in novaG]
     if novaS: S = unary_union([S] + novaS).difference(A).difference(vizinho)
     if novaG: G = unary_union([G] + novaG).difference(A).difference(S).difference(vizinho)
     return S, G
@@ -243,6 +305,7 @@ def particao(superf):
     linhas = unary_union([g.boundary for g in superf.values() if not g.is_empty])
     faces = shapely.polygonize(list(getattr(linhas, 'geoms', [linhas])))
     out = {k: [] for k in superf}; soltas = []
+    for g in superf.values(): shapely.prepare(g)
     for f in getattr(faces, 'geoms', [faces]):
         if f.is_empty or f.area < 1e-9: continue
         q = f.representative_point()
@@ -257,19 +320,39 @@ def particao(superf):
     return out
 
 
-def triangular(geom, caixa):
-    """recorta a superfície numa grade de CEL m e triangula cada pedaço; devolve (vértices únicos, triângulos)"""
-    X0, Z0, X1, Z1 = caixa
+CEL_LONGE = 8.0   # longe da prova os triângulos podem ser maiores (o relevo das ruas é alisado em ~15 m)
+PERTO_PROVA = 30.0  # até aqui do eixo, células de CEL m: o corte na faixa da prova é feito por vértice no jogo
+
+
+def triangular(geom, limites, eixo=None):
+    """recorta a superfície numa grade de CEL m e triangula cada pedaço; devolve (vértices únicos, triângulos).
+    Em dois níveis (quadras de 64 m, depois células de CEL m): recortar uma superfície do tamanho de um bairro direto
+    em milhares de células custaria cada recorte o bairro inteiro"""
+    X0, Z0, X1, Z1 = limites
     faces = geom if isinstance(geom, list) else [geom]
     faces = [f for f in faces if not f.is_empty]
     if not faces: return np.zeros((0, 2)), np.zeros((0, 3), int)
-    xs = np.arange(math.floor(X0 / CEL) * CEL, X1, CEL); zs = np.arange(math.floor(Z0 / CEL) * CEL, Z1, CEL)
-    celulas = np.array([box(x, z, x + CEL, z + CEL) for x in xs for z in zs])
-    tree = shapely.STRtree(celulas)
+    Q = 64.0
+    tree = shapely.STRtree(faces)
+    zona_fina = eixo.buffer(PERTO_PROVA + CEL_LONGE) if eixo is not None else None
+    if zona_fina is not None: shapely.prepare(zona_fina)
     pedacos = []
-    for f in faces:
-        idx = tree.query(f, predicate='intersects')
-        pedacos.extend(shapely.intersection(f, celulas[idx]))
+    for qx in np.arange(math.floor(X0 / Q) * Q, X1, Q):
+        for qz in np.arange(math.floor(Z0 / Q) * Q, Z1, Q):
+            idx = tree.query(box(qx, qz, qx + Q, qz + Q))
+            if not len(idx): continue
+            parte = [shapely.clip_by_rect(faces[i], qx, qz, qx + Q, qz + Q) for i in idx]
+            parte = [g for g in parte if not g.is_empty]
+            if not parte: continue
+            for cx in np.arange(qx, qx + Q, CEL_LONGE):
+                for cz in np.arange(qz, qz + Q, CEL_LONGE):
+                    fina = zona_fina is None or zona_fina.intersects(box(cx, cz, cx + CEL_LONGE, cz + CEL_LONGE))
+                    passo = CEL if fina else CEL_LONGE
+                    for sx in np.arange(cx, cx + CEL_LONGE, passo):
+                        for sz in np.arange(cz, cz + CEL_LONGE, passo):
+                            for g in parte:
+                                c = shapely.clip_by_rect(g, sx, sz, sx + passo, sz + passo)
+                                if not c.is_empty: pedacos.append(c)
     chave = {}; V = []; T = []
     def vid(x, z):
         k = (round(x / GRADE), round(z / GRADE))
@@ -292,29 +375,28 @@ def triangular(geom, caixa):
     return np.asarray(V), np.asarray(T, int).reshape(-1, 3)
 
 
-def paredes(V, T, outras, caixa, eu):
+def paredes(V, T, outras, eu, alem):
     """bordas soltas da malha (usadas por um triângulo só) e o que tem do outro lado: guia (asfalto do outro lado),
-    nada (outra superfície que encosta) ou saia (vão)"""
-    X0, Z0, X1, Z1 = caixa
+    nada (outra superfície que encosta, ou a rua antiga que continua além do corte reto do toco) ou saia (vão)"""
     cont = {}
-    for t in T:
+    for it, t in enumerate(T):
         for k in range(3):
-            a, b, c = t[k], t[(k + 1) % 3], t[(k + 2) % 3]
+            a, b = t[k], t[(k + 1) % 3]
             key = (min(a, b), max(a, b))
-            cont.setdefault(key, []).append((a, b, c))
-    borda = lambda x, z: abs(x - X0) < 1e-3 or abs(x - X1) < 1e-3 or abs(z - Z0) < 1e-3 or abs(z - Z1) < 1e-3
+            cont.setdefault(key, []).append((a, b, it * 3 + k))
     lista = []; mx = []; mz = []
     for key, l in cont.items():
         if len(l) != 1: continue
         a, b, c = l[0]
-        if borda(*V[a]) and borda(*V[b]) and (abs(V[a][0] - V[b][0]) < 1e-3 or abs(V[a][1] - V[b][1]) < 1e-3): continue  # beira da caixa
         (ax, az), (bx, bz) = V[a], V[b]
         dx, dz = bx - ax, bz - az; l2 = math.hypot(dx, dz) or 1
         nx, nz = dz / l2, -dx / l2  # triângulos anti-horários (x, z): a normal à direita de a→b aponta para fora
-        lista.append((a, b)); mx.append((ax + bx) / 2 + nx * 0.05); mz.append((az + bz) / 2 + nz * 0.05)
+        lista.append(c); mx.append((ax + bx) / 2 + nx * 0.05); mz.append((az + bz) / 2 + nz * 0.05)
     mx, mz = np.asarray(mx), np.asarray(mz)
     tipo = np.full(len(lista), 'saia', object)
-    asf = outras.get('asfalto'); viz = [g for k, g in outras.items() if k != 'asfalto' and k != eu]
+    asf = outras.get('asfalto'); viz = [g for k, g in outras.items() if k != 'asfalto' and k != eu] + [alem]
+    for g in [asf] + viz:
+        if g is not None and not g.is_empty: shapely.prepare(g)
     if eu != 'asfalto' and asf is not None and not asf.is_empty:
         tipo[shapely.contains_xy(asf, mx, mz)] = 'guia'
     for g in viz + ([asf] if eu == 'asfalto' else []):
@@ -322,45 +404,99 @@ def paredes(V, T, outras, caixa, eu):
             tipo[(tipo == 'saia') & shapely.contains_xy(g, mx, mz)] = ''
     if eu == 'asfalto':
         tipo[tipo == 'guia'] = ''
-    return [(a, b, t) for (a, b), t in zip(lista, tipo) if t]
+    return [(c, t) for c, t in zip(lista, tipo) if t]  # c = 3 × triângulo + lado (do vértice k ao k + 1)
 
 
 def referencias(V, cam, ruas, zona, nos):
-    """a que pertence cada vértice: a um cruzamento (nó) ou a uma rua (índice e distância ao longo dela)"""
+    """a que pertence cada vértice: a um cruzamento (nó) ou a uma rua (índice e distância ao longo dela). O toco da
+    rua de fora pertence ao cruzamento (fica na altura dele, como a ponta da rua antiga que continua dali)"""
     eh_ponte = cam == 'ponte'
-    linhas = {e: LineString(r['S']) for e, r in ruas.items() if r['ponte'] == eh_ponte}
-    chaves = list(linhas); tree = shapely.STRtree([linhas[e] for e in chaves])
-    zs = [(ni, nos[ni]['x'], nos[ni]['z'], R) for (ni, c), R in zona.items() if c == int(eh_ponte)]
-    ref, s = [], []
-    for x, z in V:
-        melhor = None
-        for ni, nx, nz, R in zs:
-            d = math.hypot(x - nx, z - nz)
-            if d < R and (melhor is None or d < melhor[0]): melhor = (d, ni)
-        if melhor is not None: ref.append(-1 - melhor[1]); s.append(0.0); continue
-        p = Point(x, z); k = tree.nearest(p); e = chaves[k]
-        ref.append(e); s.append(linhas[e].project(p))
-    return ref, s
+    chaves = [e for e, r in ruas.items() if r['ponte'] == eh_ponte]
+    if not len(V): return [], []
+    pts = shapely.points(np.asarray(V))
+    ref = np.zeros(len(V), int); s = np.zeros(len(V))
+    if chaves:
+        linhas = [LineString(ruas[e]['linha']) for e in chaves]
+        tree = shapely.STRtree(linhas)
+        iv, il = tree.query_nearest(pts, all_matches=False)
+        mais = np.zeros(len(V), int); mais[iv] = il
+        for k, e in enumerate(chaves):
+            m = mais == k
+            if not m.any(): continue
+            if isinstance(e, tuple): ref[m] = -1 - ruas[e]['toco'][0]; s[m] = 0
+            else: ref[m] = e; s[m] = shapely.line_locate_point(linhas[k], pts[m])
+    zs = [(ni, R) for (ni, c), R in zona.items() if c == int(eh_ponte)]
+    if zs:
+        disc = [Point(nos[ni]['x'], nos[ni]['z']).buffer(R, quad_segs=QS) for ni, R in zs]
+        tz = shapely.STRtree(disc)
+        iv, iz = tz.query(pts, predicate='intersects')
+        melhor = {}
+        for v, z in zip(iv, iz):
+            ni = zs[z][0]; d = math.hypot(V[v][0] - nos[ni]['x'], V[v][1] - nos[ni]['z'])
+            if v not in melhor or d < melhor[v][0]: melhor[v] = (d, ni)
+        for v, (d, ni) in melhor.items(): ref[v] = -1 - ni; s[v] = 0
+    return ref.tolist(), s.tolist()
+
+
+def marca(t):
+    """índices dos triângulos pela marca d'água: cada índice vira (próximo vértice novo − índice); vértice novo é 0 e
+    vértice recém-usado dá número pequeno (os vértices são numerados na ordem em que os triângulos os usam)"""
+    out = []; hw = 0
+    for i in t:
+        out.append(hw - i)
+        if i == hw: hw += 1
+    return out
+
+
+def renumerar(V, T, ref, s):
+    """numera os vértices na ordem em que os triângulos os usam (para a marca d'água dar números pequenos)"""
+    ordem = {}
+    for t in T:
+        for i in t:
+            if i not in ordem: ordem[i] = len(ordem)
+    for i in range(len(V)):
+        if i not in ordem: ordem[i] = len(ordem)
+    inv = np.empty(len(V), int)
+    for i, j in ordem.items(): inv[j] = i
+    return V[inv], np.vectorize(ordem.get)(T) if len(T) else T, [ref[i] for i in inv], [s[i] for i in inv], ordem
+
+
+def delta(l):
+    """lista de inteiros como diferenças (o arquivo fica bem menor: vizinhos têm números parecidos)"""
+    out = []; ant = 0
+    for v in l: out.append(v - ant); ant = v
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('percurso'); ap.add_argument('--caixa', required=True); ap.add_argument('--saida', required=True)
+    ap.add_argument('percurso'); ap.add_argument('--saida', required=True)
+    ap.add_argument('--caixa', help='X0,Z0,X1,Z1: ruas que encostam nesta caixa (coordenadas dos dados)')
+    ap.add_argument('--eixo', help='eixo da prova (scripts/urbano/eixo-prova.mjs): ruas a até --raio m dele')
+    ap.add_argument('--raio', type=float, default=250.0)
     o = ap.parse_args()
-    caixa = [float(v) for v in o.caixa.split(',')]
+    if o.eixo:
+        e = json.load(open(o.eixo)); eixo = LineString(e['eixo']); regiao = eixo.buffer(o.raio)
+        origem = {'eixo': os.path.basename(o.eixo), 'distancia': e.get('distancia'), 'raio': o.raio}
+    else:
+        eixo = None; regiao = box(*[float(v) for v in o.caixa.split(',')]); origem = {'caixa': [float(v) for v in o.caixa.split(',')]}
     aqui = os.path.dirname(os.path.abspath(__file__))
     rede = json.loads(subprocess.run(['node', os.path.join(aqui, 'rede-dados.mjs'), o.percurso], check=True, capture_output=True).stdout)
-    ruas, zona, superf = gerar(rede, caixa)
-    usadas = sorted(ruas); novo = {e: i for i, e in enumerate(usadas)}
+    ruas, zona, superf, tocos, alem = gerar(rede, regiao, eixo.buffer(7.4) if eixo is not None else None)
+    usadas = sorted(e for e in ruas if not isinstance(e, tuple)); novo = {e: i for i, e in enumerate(usadas)}
     nos_usados = sorted({n for e in usadas for n in ruas[e]['nos'] if n >= 0}); novoNo = {n: i for i, n in enumerate(nos_usados)}
+    tudo = unary_union([g for g in superf.values() if not g.is_empty])
+    limites = [round(v, 2) for v in tudo.bounds]
     saida = {
-        'versao': 1, 'escala': 1000, 'caixa': caixa, 'grade': CEL, 'calcada': CALC, 'raio': RAIO,
+        'versao': 4, 'escala': 1000, 'caixa': limites, 'origem': origem, 'grade': CEL, 'calcada': CALC, 'raio': RAIO,
         'ruas': [{'w': ruas[e]['w'], 'tipo': ruas[e]['tipo'], 'ponte': ruas[e]['ponte'], 'mao': bool(ruas[e]['mao']),
-                  'linha': [[round(x, 2), round(z, 2)] for x, z in ruas[e]['S']],
+                  'linha': [[round(x, 2), round(z, 2)] for x, z in ruas[e]['linha']],
                   'nos': [novoNo.get(n, -1) if n >= 0 else -1 for n in ruas[e]['nos']]} for e in usadas],
-        # R: raio da área do cruzamento (os vértices dentro dela ficam na altura dele; a rua chega nessa altura ali)
-        'nos': [{'x': rede['nos'][n]['x'], 'z': rede['nos'][n]['z'], 'R': round(max([zona.get((n, c), 0) for c in (0, 1)]), 2),
-                 'ruas': [[novo[e], p] for e, p in rede['nos'][n]['ruas'] if e in novo]} for n in nos_usados],
+        # R: raio da área do cruzamento (os vértices dentro dela ficam na altura dele; a rua chega nessa altura ali).
+        # corte: cruzamento da borda; a rua de fora (a antiga do jogo) começa a esta distância do meio dele
+        'nos': [dict({'x': rede['nos'][n]['x'], 'z': rede['nos'][n]['z'], 'R': round(max([zona.get((n, c), 0) for c in (0, 1)]), 2),
+                      'ruas': [[novo[e], p] for e, p, t in rede['nos'][n]['ruas'] if e in novo]},
+                     **({'corte': round(tocos[n][0], 3)} if n in tocos else {})) for n in nos_usados],
         'camadas': {},
     }
     resumo = {}
@@ -370,17 +506,19 @@ def main():
         for cl in ('asfalto', 'calcada', 'grama'):
             g = superf.get((cam, cl))
             if g is None or g.is_empty: continue
-            V, T = triangular(faces[cl], caixa)
+            V, T = triangular(faces[cl], limites, eixo)
             if not len(T): continue
-            W = paredes(V, T, outras, caixa, cl)
+            W = paredes(V, T, outras, cl, alem)
             ref, s = referencias(V, cam, ruas, zona, rede['nos'])
             ref = [novo[r] if r >= 0 else -1 - novoNo[-1 - r] for r in ref]
+            V, T, ref, s, ordem = renumerar(V, T, ref, s)
+            vx = [int(round(x * 1000)) for x, z in V]; vz = [int(round(z * 1000)) for x, z in V]
             saida['camadas'].setdefault(cam, {})[cl] = {
-                'v': [int(round(c * 1000)) for xz in V for c in xz], 'r': ref, 's': [int(round(v * 10)) for v in s],
-                't': [int(i) for t in T for i in t], 'p': [[int(a), int(b), 1 if t == 'guia' else 0] for a, b, t in W]}
+                'x': delta(vx), 'z': delta(vz), 'r': delta(ref), 's': delta([int(round(v * 10)) for v in s]),
+                't': marca([int(i) for t in T for i in t]), 'p': delta(sorted(2 * int(c) + (t == 'guia') for c, t in W))}
             resumo[f'{cam}/{cl}'] = {'m2': round(g.area), 'vertices': len(V), 'triangulos': len(T), 'paredes': len(W)}
     json.dump(saida, open(o.saida, 'w'), separators=(',', ':'))
-    print(json.dumps({'ruas': len(usadas), 'nos': len(nos_usados), **resumo, 'bytes': os.path.getsize(o.saida)}, ensure_ascii=False))
+    print(json.dumps({'ruas': len(usadas), 'nos': len(nos_usados), 'bordas': len(tocos), **resumo, 'bytes': os.path.getsize(o.saida)}, ensure_ascii=False))
 
 
 if __name__ == '__main__':

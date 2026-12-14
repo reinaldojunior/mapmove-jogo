@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { medirSuperficies } from '../scripts/inspecao/superficies.mjs';
-import { montarMalhaUnificada } from '../src/malhaUrbana.js';
+import { montarMalhaUnificada, decodificar } from '../src/malhaUrbana.js';
 
 const GERADOR = new URL('../scripts/urbano/malha.py', import.meta.url).pathname;
 const temPython = spawnSync('python3', ['-c', 'import shapely, mapbox_earcut'], { encoding: 'utf8' }).status === 0;
@@ -23,8 +23,12 @@ function gerar(ruas, caixa = [-100, -100, 100, 100]) {
   fs.writeFileSync(ent, JSON.stringify({ ruas, casas }));
   const r = spawnSync('python3', [GERADOR, ent, '--caixa=' + caixa.join(','), '--saida', sai], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  return JSON.parse(fs.readFileSync(sai, 'utf8'));
+  const m = JSON.parse(fs.readFileSync(sai, 'utf8'));
+  for (const cls of Object.values(m.camadas)) for (const k of Object.keys(cls)) cls[k] = decodificar(cls[k]);
+  return m;
 }
+const delta = (l) => l.map((v, i) => v - (i ? l[i - 1] : 0));
+const marca = (t) => { let hw = 0; return t.map((i) => { const c = hw - i; if (i === hw) hw++; return c; }); };
 // mede como o inspetor (plano: ponte 6 m acima, calçada e grama 0,2 m acima do asfalto), na caixa menos 15 m
 function medir(m) {
   const TIPO = { asfalto: 0, calcada: 1, grama: 2 }, out = [];
@@ -115,15 +119,17 @@ test('jogo: altura no perfil da rua e corte na faixa da prova', () => {
     T.push(b, b + 1, b + 2, b, b + 2, b + 3);
   }
   const malha = { escala: 1000, caixa: [-60, -10, 60, 10], ruas: [{ w: 7, tipo: 'residential', ponte: false, linha, nos: [-1, -1] }], nos: [],
-    camadas: { chao: { asfalto: { v: V, r: R, s: Sv, t: T, p: [] } } } };
-  const mu = montarMalhaUnificada({ malha, deDados: (X, Z) => [X, Z], altB: (x) => 0.05 * x, perto: (x) => ({ d: Math.abs(x) }) });
-  const tris = mu.saida.asfalto;
+    camadas: { chao: { asfalto: { x: delta(V.filter((_, i) => i % 2 === 0)), z: delta(V.filter((_, i) => i % 2)), r: delta(R), s: delta(Sv), t: marca(T), p: [], g: [] } } } };
+  const mu = montarMalhaUnificada({ malha, deDados: (X, Z) => [X, Z], altB: (x) => 0.05 * x, perto: (x) => ({ d: Math.abs(x) }), chaveDe: () => 0 });
+  const tris = [];
+  mu.escrever(0, (cl, a, b, c) => tris.push([a, b, c]), () => {});
   assert.ok(tris.length > 0);
   for (const t of tris) for (const v of t) {
     assert.ok(Math.abs(v[0]) >= 4.3 - 1e-6, `asfalto dentro da prova em x=${v[0]}`); // a rua que cruza vem até a beira do asfalto da prova
     if (Math.abs(v[0]) < 16) assert.ok(v[1] - 0.05 * v[0] > 0.015 && v[1] - 0.05 * v[0] < 0.085, `perto da prova, no nível dela (+ 2-8 cm) em x=${v[0]}`);
   }
-  assert.ok(mu.dentro(0, 0) && !mu.dentro(0, 20));
+  assert.ok(mu.coberta(reta(-50, 0, 50, 0, 30)), 'a rua antiga em cima da rua da malha sai');
+  assert.ok(!mu.coberta(reta(-50, 6, 50, 6, 30)) && !mu.coberta(reta(0, -50, 0, 50, 30)), 'a vizinha e a que cruza ficam');
 });
 
 test('rotatória: o anel e os braços se ligam e a ilha do meio continua aberta', { skip: pula }, () => {
@@ -136,4 +142,20 @@ test('rotatória: o anel e os braços se ligam e a ilha do meio continua aberta'
   limpo(medir(m));
   assert.ok(!em(m, 0, 0).includes('chao/asfalto'), 'ilha sem asfalto');
   for (const [x, z] of [[18, 0], [12.7, 12.7], [25, 0], [0, -25]]) assert.deepEqual(em(m, x, z), ['chao/asfalto'], `asfalto em ${x},${z}`);
+});
+
+test('borda da malha: a rua de fora fica com um toco até o corte reto, e dali em diante é da rua antiga', { skip: pula }, () => {
+  // a rua em z = 0 encosta na caixa; a de x = 80 não (fica de fora): no cruzamento (80, 0) a malha termina no corte
+  const m = gerar([[7, reta(-140, 0, 140, 0, 28), 'residential', 0], [8, reta(80, -140, 80, 140, 28), 'residential', 0]], [-30, -30, 30, 30]);
+  limpo(medir(m));
+  const no = m.nos.find((n) => Math.hypot(n.x - 80, n.z) < 0.01);
+  assert.ok(no && no.corte >= no.R, `corte ${no?.corte} R ${no?.R}`);
+  const L = no.corte;
+  for (const sg of [1, -1]) {
+    assert.deepEqual(em(m, 80 + 3, sg * (L - 0.3)), ['chao/asfalto'], 'toco até o corte');
+    assert.deepEqual(em(m, 80 - 3, sg * (L - 0.3)), ['chao/asfalto']);
+    assert.deepEqual(em(m, 80 + 5.5, sg * (L - 0.3)), ['chao/calcada'], 'calçada do toco até o corte');
+    for (const x of [77, 80, 83, 85.5]) assert.deepEqual(em(m, x, sg * (L + 0.3)), [], `nada além do corte em ${x}`);
+  }
+  assert.deepEqual(em(m, 80, 0), ['chao/asfalto']);
 });

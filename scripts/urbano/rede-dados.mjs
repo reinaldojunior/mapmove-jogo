@@ -9,6 +9,6 @@ const rede = montarRede((dados.ruas || []).map(([w, linha, tipo, ponte, mao = 0,
 const r2 = (v) => Math.round(v * 100) / 100;
 process.stdout.write(JSON.stringify({
   arestas: rede.arestas.map((a) => ({ w: a.w, tipo: a.tipo, ponte: a.ponte, mao: a.mao, fx: a.fx, linha: a.linha.map(([x, z]) => [r2(x), r2(z)]), nos: a.nos, fim: a.fim })),
-  nos: rede.nos.map((n) => ({ x: r2(n.x), z: r2(n.z), ruas: n.ruas.map((r) => [r.e, r.p]) })),
+  nos: rede.nos.map((n) => ({ x: r2(n.x), z: r2(n.z), ruas: n.ruas.map((r) => [r.e, r.p, r2(r.tau || 0)]) })),
   casas: (dados.casas || []).map((c) => [r2(c[1]), r2(c[2])]),
 }));
