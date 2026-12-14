@@ -148,3 +148,24 @@ Curva fechada do 10K vista de cima: sem a reconstrução (em cima, as tiras cinz
    - a lista guardada no aparelho mudou de versão (`mapmove-travessas-v2`), para recalcular com o rumo.
 4. **Tempo de montagem:** 2,2 s na máquina de teste (antes 0,7 s com menos ruas; chegou a 4,4 s antes de calcular a
    altura longe uma vez por ponto da rua em vez de por vértice).
+
+## Montagem aos poucos e boca das ruas aberta
+
+- **Tempo de carga**: no celular a camada levava 7,1 s, porque as 2.256 ruas da área toda eram montadas de uma vez.
+  Agora, na carga, cada rua só é amostrada a cada 3 m e anotada nos pedaços de 250 m por onde passa. A malha
+  (alturas, corte junto da prova e calçadas) é feita quando o pedaço chega a até ~220 m do que aparece na tela,
+  uns 6 ms por quadro. O primeiro quadro monta o que já aparece na largada.
+  No computador de teste a carga caiu de 2,2 s para 0,4 s, mais 0,13 s no primeiro quadro; cada pedaço leva ~9 ms.
+  O medidor (`?fps=1`) mostra `urbano <carga>+<primeiro quadro> ms`.
+- **Boca da rua aberta**: a rua de verdade que chega na prova não para mais antes da calçada com uma saia
+  atravessada. O asfalto dela vai até a beira do asfalto da prova, e a calçada da prova abre naquele trecho
+  (`bocasDaCalcada` em `main.js`, a partir de `urbano.bocas()`). A calçada da rua para na calçada da prova, com cada
+  lado conferido pelo canto de fora. A ponta é cortada no limite exato, e não na última amostra de 3 m.
+  Nos últimos ~4 m, cada beirada fica na altura da prova, que desce ao longo.
+- **Rua que continua onde a prova vira** (6K, 260 m, Estrada General Motors): antes, tudo o que corria junto da prova
+  até 24 m do eixo era tratado como a própria rua do percurso e cortado. Agora a rua só some onde a beira dela cairia
+  em cima da calçada da prova.
+- **Avenida de pista dupla**: cada sentido vinha com a largura da avenida inteira (16 m), e as duas se sobrepunham em
+  degraus. Agora uma via de mão única tem 55% da largura, ou 3,4 m por faixa quando o mapa informa o número de faixas.
+- **Inspetor**: passa a olhar também a faixa da calçada da prova (5,6 a 7,4 m do eixo). O leito de uma rua pode
+  chegar ali na altura da pista. Calçada, guia ou saia da rua mais de 15 cm acima é acusada como `urbano-sobre-pista`.

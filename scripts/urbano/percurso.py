@@ -135,7 +135,12 @@ for e in OSM:
     if len(g) < 2: continue
     # ruas: todas as da área (não só as do corredor das casas); ficam mais realistas e os carros têm por onde ir
     if t.get('highway') in LARG and t.get('area') != 'yes' and t.get('tunnel') != 'yes':
-        ruas.append([LARG[t['highway']], pts(e)]); continue
+        # pista dupla (uma via por sentido): cada via com a metade da largura; com o número de faixas, 3,4 m cada
+        w = LARG[t['highway']]
+        if t.get('oneway') in ('yes', '-1', '1'): w = max(6, round(w * 0.55, 1))
+        try: w = min(w, int(t.get('lanes', '')) * 3.4 + 1)
+        except ValueError: pass
+        ruas.append([w, pts(e)]); continue
     fechado = len(g) > 3 and g[0] == g[-1]
     if fechado and (t.get('natural') == 'water' or t.get('landuse') in ('reservoir', 'basin')) and t.get('water') not in ('swimming_pool',):
         aguas.append(pts(e)[:-1])

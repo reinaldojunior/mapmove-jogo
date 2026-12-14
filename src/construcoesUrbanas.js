@@ -152,6 +152,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   for (const t of [tA.cor, tA.normal, tC.cor, tC.normal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; descartaveis.push(t); }
   const matAsfalto = new THREE.MeshStandardMaterial({ map: tA.cor, normalMap: tA.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const matPasseio = new THREE.MeshStandardMaterial({ map: tC.cor, normalMap: tC.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  matAsfalto.name = "urbano-asfalto"; matPasseio.name = "urbano-calcada";
   const matPiso = new THREE.MeshStandardMaterial({ roughness: 0.95 });
   descartaveis.push(matAsfalto, matPasseio, matPiso);
   descartaveis.push(matCorpo, matLiso, matTelha, matMetal, matGalpao, matLonge);
@@ -287,12 +288,12 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   };
   const grossa = mundo.alturaVista?.grossa;
   const dyDe = (x, z, yFino) => (grossa ? Math.max(0, grossa(x, z) - yFino) : 0);
-  let ruaPos, ruaUv, ruaDy, pasPos, pasUv, pasDy;
   const pedaco = (x, z) => {
-    const k = chave(Math.floor(x / PED), Math.floor(z / PED));
-    if (!pedacos.has(k)) pedacos.set(k, { cx: (Math.floor(x / PED) + 0.5) * PED, cz: (Math.floor(z / PED) + 0.5) * PED, rua: [[], [], []], pas: [[], [], []], agua: [], campo: [[], [], []] });
-    const p = pedacos.get(k); [ruaPos, ruaUv, ruaDy] = p.rua; [pasPos, pasUv, pasDy] = p.pas; return p;
+    const i = Math.floor(x / PED), j = Math.floor(z / PED), k = chave(i, j);
+    if (!pedacos.has(k)) pedacos.set(k, { k, cx: (i + 0.5) * PED, cz: (j + 0.5) * PED, rua: [[], [], []], pas: [[], [], []], agua: [], campo: [[], [], []], ruas: new Set(), malhas: null });
+    return pedacos.get(k);
   };
+  const chaveDe = (x, z) => chave(Math.floor(x / PED), Math.floor(z / PED));
   // D (opcional) = [lista de aDy, dy de a0, b0, a1, b1]: quanto o vértice sobe longe do corredor (ver uSobe)
   const quad = (pos, uv, a0, b0, a1, b1, ya0, yb0, ya1, yb1, u0, u1, v0, v1, D) => {
     const q = [[a0, ya0, u0, v0, D?.[1]], [b0, yb0, u1, v0, D?.[2]], [b1, yb1, u1, v1, D?.[4]], [a1, ya1, u0, v1, D?.[3]]];
@@ -300,28 +301,66 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   };
   const BEIRA = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
   const A = 0.08, C = 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
-  for (const [w, linha] of dados.ruas || []) {
+  // Na carga só se amostra cada rua (a cada 3 m) e se anota em que pedaços de 250 m ela passa. A malha (alturas, corte
+  // junto da prova, calçada) é feita quando o pedaço chega perto do corredor, aos poucos (ver construir): montar as 2.256
+  // ruas da área toda de uma vez levava 7 s no celular.
+  const ruas = (dados.ruas || []).map(([w, linha], r) => {
     const pts = linha.map(([X, Z]) => deDados(X, Z)), amostras = [];
     for (let i = 0; i < pts.length - 1; i++) {
       const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 3));
       for (let k = 0; k < n; k++) amostras.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
     }
     amostras.push(pts.at(-1));
-    // fora: dentro da rua da prova, ou correndo junto dela (a distância ao eixo quase não muda ao longo da rua)
+    for (const [x, z] of amostras) pedaco(x, z).ruas.add(r);
+    return { w, amostras, trechos: null };
+  });
+  // corte da rua junto da prova (uma vez por rua): d = distância ao eixo de cada amostra; o asfalto vai até a beira do
+  // asfalto da prova (a boca da rua fica aberta, como na rua de verdade); a calçada da rua para na calçada da prova
+  const MEIA = 4.3; // por baixo da beira do asfalto da prova (MEIA_RUA = 5,4; a linha azul vai até 3,72): no retorno em V a
+  // beira de fora do asfalto da prova recua e a rua parava antes dela
+  const cortes = (rua) => {
+    if (rua.cortes) return rua.cortes;
+    const { w, amostras } = rua;
     const ds = amostras.map(([x, z]) => mundo.perto(x, z).d);
-    // (rua chegando em ângulo fechado: a calçada dela cruzaria a da prova, então para antes; g = seno do ângulo)
-    const fora = ds.map((d, i) => {
-      if (d < BEIRA) return true;
-      if (d > 24) return false;
+    // g = seno do ângulo entre a rua e a prova (rua correndo junto da prova: g perto de 0)
+    const gs = ds.map((d, i) => {
+      if (d > 24) return 1;
       const j = Math.min(ds.length - 1, i + 2), k = Math.max(0, i - 2), l = Math.hypot(amostras[j][0] - amostras[k][0], amostras[j][1] - amostras[k][1]) || 1;
-      const g = Math.min(1, Math.abs(ds[j] - ds[k]) / l);
-      return g < 0.45 || d < BEIRA + (w / 2 + 2.5) * Math.sqrt(1 - g * g);
+      return Math.min(1, Math.abs(ds[j] - ds[k]) / l);
     });
-    let trecho = [];
+    const co = (i) => Math.sqrt(1 - gs[i] * gs[i]);
+    // asfalto: a rua que chega na prova vem até a beira do asfalto dela (rua torta: o canto do leito para na beira).
+    // A rua que corre junto da prova (g pequeno: a própria rua do percurso no mapa, a outra pista da avenida, ou a rua
+    // que continua reto onde a prova vira) só aparece onde a beira dela passa da calçada da prova; antes ela era
+    // cortada até 24 m do eixo e a continuação da rua na curva da prova virava grama
+    const lim = ds.map((d, i) => (gs[i] < 0.45 ? BEIRA : MEIA) + (w / 2) * co(i));
+    const foraAsf = ds.map((d, i) => d < lim[i]);
+    // calçada da rua: para antes da calçada da prova (rua torta: o canto da calçada também)
+    const foraPas = ds.map((d, i) => d < BEIRA + (w / 2 + 2.5) * co(i));
+    return (rua.cortes = { ds, lim, foraAsf, foraPas });
+  };
+  // bocas das ruas na prova: o leito que entra na faixa da calçada da prova (a calçada da prova abre ali, ver main.js)
+  const bocaDe = (rua) => {
+    const { ds, foraAsf } = cortes(rua), { w, amostras } = rua, h = w / 2, b = [];
+    for (let i = 0; i < amostras.length; i++) {
+      if (foraAsf[i] || ds[i] > BEIRA + 2.5) continue;
+      const [x, z] = amostras[i], [xa, za] = amostras[Math.max(0, i - 1)], [xb, zb] = amostras[Math.min(amostras.length - 1, i + 1)];
+      let tx = xb - xa, tz = zb - za; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+      b.push([x - tz * h, z + tx * h], [x + tz * h, z - tx * h]);
+    }
+    return b;
+  };
+  // trechos da rua (o que sobra fora da prova), com as beiradas, alturas e aDy de cada amostra; feito uma vez por rua
+  const prepara = (rua) => {
+    if (rua.trechos) return rua.trechos;
+    const { w, amostras } = rua, { ds, lim, foraAsf, foraPas } = cortes(rua);
+    rua.trechos = [];
+    let trecho = [], idx = [];
     const fecha = () => {
-      if (trecho.length < 2) { trecho = []; return; }
-      const L = [], R = [], Lp = [], Rp = [], yL = [], yR = [], yLp = [], yRp = [], dM = [], dLp = [], dRp = [], vs = []; let acc = 0;
+      if (trecho.length < 2) { trecho = []; idx = []; return; }
+      const L = [], R = [], Lp = [], Rp = [], yL = [], yR = [], yLp = [], yRp = [], dM = [], dLp = [], dRp = [], vs = [], ks = [], pas = [], aS = []; let acc = 0;
       for (let i = 0; i < trecho.length; i++) {
+        pas.push(!foraPas[idx[i]]); aS.push(ds[idx[i]] < BEIRA + 1 ? 0.02 : A); // na boca, o leito encosta no asfalto da prova
         const [x, z] = trecho[i], [xa, za] = trecho[Math.max(0, i - 1)], [xb, zb] = trecho[Math.min(trecho.length - 1, i + 1)];
         let tx = xb - xa, tz = zb - za; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
         const nx = -tz, nz = tx, h = w / 2;
@@ -329,34 +368,68 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
         L.push([x + nx * h, z + nz * h]); R.push([x - nx * h, z - nz * h]);
         Lp.push([x + nx * (h + 2.5), z + nz * (h + 2.5)]); Rp.push([x - nx * (h + 2.5), z - nz * (h + 2.5)]);
         // o leito fica reto de um lado ao outro (altura do meio e das beiradas, a maior); a calçada acompanha o chão
-        const ym = Math.max(alt(x, z), alt(...L[i]), alt(...R[i]));
-        yL.push(ym); yR.push(ym); yLp.push(Math.max(ym, alt(...Lp[i]))); yRp.push(Math.max(ym, alt(...Rp[i]))); vs.push(acc);
-        dM.push(dyDe(x, z, ym)); dLp.push(Math.max(dM[i], dyDe(...Lp[i], yLp[i]))); dRp.push(Math.max(dM[i], dyDe(...Rp[i], yRp[i])));
+        // (na boca, a até ~4 m da calçada da prova, cada beirada fica na altura do chão dela: a prova é plana de lado
+        // mas desce ao longo, e a rua reta pela beirada mais alta ficava até 30 cm acima da calçada da prova)
+        const boca = ds[idx[i]] < BEIRA + 4, a = alt(x, z), aL = alt(...L[i]), aR = alt(...R[i]), ym = Math.max(a, aL, aR);
+        const yl = boca ? aL : ym, yr = boca ? aR : ym;
+        yL.push(yl); yR.push(yr); yLp.push(Math.max(yl, alt(...Lp[i]))); yRp.push(Math.max(yr, alt(...Rp[i]))); vs.push(acc); ks.push(chaveDe(x, z));
+        dM.push(dyDe(x, z, Math.max(yl, yr))); dLp.push(Math.max(dM[i], dyDe(...Lp[i], yLp[i]))); dRp.push(Math.max(dM[i], dyDe(...Rp[i], yRp[i])));
       }
-      for (let i = 0; i < trecho.length - 1; i++) {
-        pedaco(trecho[i][0], trecho[i][1]);
+      // ponta de verdade (fim da rua no mapa) leva saia atravessada; a ponta que chega na prova fica aberta
+      // calçada de cada lado: além do meio da rua, o canto de fora também tem que ficar fora da calçada da prova (rua em
+      // curva ou chegando torta: o canto entrava nela)
+      const longe = (q) => mundo.perto(q[0], q[1]).d >= BEIRA;
+      const pasL = pas.map((v, i) => v && (ds[idx[i]] > 24 || (longe(Lp[i]) && longe(L[i]))));
+      const pasR = pas.map((v, i) => v && (ds[idx[i]] > 24 || (longe(Rp[i]) && longe(R[i]))));
+      rua.trechos.push({ n: trecho.length, L, R, Lp, Rp, yL, yR, yLp, yRp, dM, dLp, dRp, vs, ks, pas, pasL, pasR, aS, pontas: [idx[0] === 0, idx.at(-1) === amostras.length - 1] });
+      trecho = []; idx = [];
+    };
+    // a ponta que chega na prova vai até o limite exato (entre a última amostra dentro e a primeira fora), senão sobrava
+    // até 3 m de grama entre a rua e a prova
+    const corte = (dentro, fora) => {
+      const f = Math.max(0, Math.min(1, (ds[dentro] - lim[dentro]) / ((ds[dentro] - ds[fora]) || 1)));
+      const [ax, az] = amostras[dentro], [bx, bz] = amostras[fora];
+      return f > 0.05 ? [ax + (bx - ax) * f, az + (bz - az) * f] : null;
+    };
+    for (let i = 0; i < amostras.length; i++) {
+      if (foraAsf[i]) { if (trecho.length) { const c = corte(i - 1, i); if (c) { trecho.push(c); idx.push(i - 1); } } fecha(); continue; }
+      if (!trecho.length && i > 0) { const c = corte(i, i - 1); if (c) { trecho.push(c); idx.push(i); } }
+      trecho.push(amostras[i]); idx.push(i);
+    }
+    fecha();
+    return rua.trechos;
+  };
+  // escreve no pedaço p só os pedaços de rua que começam nele (a rua que atravessa vários pedaços sai em partes)
+  const ruasNoPedaco = (p) => {
+    const [ruaPos, ruaUv, ruaDy] = p.rua, [pasPos, pasUv, pasDy] = p.pas, w0 = (r) => ruas[r].w;
+    for (const r of p.ruas) for (const t of prepara(ruas[r])) {
+      const w = w0(r), { L, R, Lp, Rp, yL, yR, yLp, yRp, dM, dLp, dRp, vs, ks, pas, pasL, pasR, aS } = t;
+      for (let i = 0; i < t.n - 1; i++) {
+        if (ks[i] !== p.k) continue;
         const j = i + 1, va = vs[i] / 8, vb = vs[j] / 8, ua = vs[i] / 2.25, ub = vs[j] / 2.25;
         const DM = [dM[i], dM[i], dM[j], dM[j]], DL = [dLp[i], dM[i], dLp[j], dM[j]], DR = [dM[i], dRp[i], dM[j], dRp[j]];
-        quad(ruaPos, ruaUv, L[i], R[i], L[j], R[j], yL[i] + A, yR[i] + A, yL[j] + A, yR[j] + A, 0, w / 8, va, vb, [ruaDy, ...DM]);
-        // calçada, guia (do asfalto até a calçada) e saia (da beira da calçada para baixo)
-        quad(pasPos, pasUv, Lp[i], L[i], Lp[j], L[j], yLp[i] + C, yL[i] + C, yLp[j] + C, yL[j] + C, 0, 2.5 / 2.25, ua, ub, [pasDy, ...DL]);
-        quad(pasPos, pasUv, R[i], Rp[i], R[j], Rp[j], yR[i] + C, yRp[i] + C, yR[j] + C, yRp[j] + C, 0, 2.5 / 2.25, ua, ub, [pasDy, ...DR]);
-        quad(pasPos, pasUv, L[i], L[i], L[j], L[j], yL[i] + C, yL[i] + A, yL[j] + C, yL[j] + A, 0, 0.06, ua, ub, [pasDy, ...DM]);
-        quad(pasPos, pasUv, R[i], R[i], R[j], R[j], yR[i] + A, yR[i] + C, yR[j] + A, yR[j] + C, 0, 0.06, ua, ub, [pasDy, ...DM]);
-        quad(pasPos, pasUv, Lp[i], Lp[i], Lp[j], Lp[j], yLp[i] - S, yLp[i] + C, yLp[j] - S, yLp[j] + C, 0, 0.6, ua, ub, [pasDy, dLp[i], dLp[i], dLp[j], dLp[j]]);
-        quad(pasPos, pasUv, Rp[i], Rp[i], Rp[j], Rp[j], yRp[i] + C, yRp[i] - S, yRp[j] + C, yRp[j] - S, 0, 0.6, ua, ub, [pasDy, dRp[i], dRp[i], dRp[j], dRp[j]]);
+        quad(ruaPos, ruaUv, L[i], R[i], L[j], R[j], yL[i] + aS[i], yR[i] + aS[i], yL[j] + aS[j], yR[j] + aS[j], 0, w / 8, va, vb, [ruaDy, ...DM]);
+        // calçada, guia (do asfalto até a calçada) e saia (da beira da calçada para baixo), de cada lado
+        if (pasL[i] && pasL[j]) {
+          quad(pasPos, pasUv, Lp[i], L[i], Lp[j], L[j], yLp[i] + C, yL[i] + C, yLp[j] + C, yL[j] + C, 0, 2.5 / 2.25, ua, ub, [pasDy, ...DL]);
+          quad(pasPos, pasUv, L[i], L[i], L[j], L[j], yL[i] + C, yL[i] + A, yL[j] + C, yL[j] + A, 0, 0.06, ua, ub, [pasDy, ...DM]);
+          quad(pasPos, pasUv, Lp[i], Lp[i], Lp[j], Lp[j], yLp[i] - S, yLp[i] + C, yLp[j] - S, yLp[j] + C, 0, 0.6, ua, ub, [pasDy, dLp[i], dLp[i], dLp[j], dLp[j]]);
+        }
+        if (pasR[i] && pasR[j]) {
+          quad(pasPos, pasUv, R[i], Rp[i], R[j], Rp[j], yR[i] + C, yRp[i] + C, yR[j] + C, yRp[j] + C, 0, 2.5 / 2.25, ua, ub, [pasDy, ...DR]);
+          quad(pasPos, pasUv, R[i], R[i], R[j], R[j], yR[i] + A, yR[i] + C, yR[j] + A, yR[j] + C, 0, 0.06, ua, ub, [pasDy, ...DM]);
+          quad(pasPos, pasUv, Rp[i], Rp[i], Rp[j], Rp[j], yRp[i] + C, yRp[i] - S, yRp[j] + C, yRp[j] - S, 0, 0.6, ua, ub, [pasDy, dRp[i], dRp[i], dRp[j], dRp[j]]);
+        }
       }
       // ponta da rua: saia atravessada (não fica vão debaixo do fim da rua)
-      for (const [i, sinal] of [[0, 1], [trecho.length - 1, -1]]) {
+      for (const [i, sinal, ponta] of [[0, 1, t.pontas[0]], [t.n - 1, -1, t.pontas[1]]]) {
+        if (ks[i] !== p.k || !ponta || !pasL[i] || !pasR[i]) continue;
         const y = Math.max(yLp[i], yRp[i]);
         const dd = Math.max(dLp[i], dRp[i]);
         quad(pasPos, pasUv, sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], y + C, y + C, y - S, y - S, 0, (w + 5) / 2.25, 0, 0.6, [pasDy, dd, dd, dd, dd]);
       }
-      trecho = [];
-    };
-    for (let i = 0; i < amostras.length; i++) { if (fora[i]) fecha(); else trecho.push(amostras[i]); }
-    fecha();
-  }
+    }
+  };
 
   tempos.ruas = Math.round(performance.now() - tm); tm = performance.now();
   // ─── lagos e córregos (OSM): espelho d'água no nível das margens; campo de futebol: gramado com as linhas ───
@@ -425,7 +498,9 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     }
   }
   tempos.agua = Math.round(performance.now() - tm); tm = performance.now();
-  for (const p of pedacos.values()) {
+  // monta as malhas de um pedaço (ruas + água e campo já anotados); chamado aos poucos, quando ele chega perto
+  const construir = (p) => {
+    ruasNoPedaco(p);
     p.malhas = [];
     for (const [[pos, uv, dys], mat] of [[p.rua, matAsfalto], [p.pas, matPasseio], [[p.agua, p.aguaUv || []], matAguaU], [p.campo, matCampo]]) {
       if (!pos.length) continue;
@@ -433,8 +508,17 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
       if (dys) geo.setAttribute('aDy', new THREE.Float32BufferAttribute(dys, 1));
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.visible = false; grupo.add(m); descartaveis.push(geo); p.malhas.push(m);
     }
-    p.rua = p.pas = p.agua = p.aguaUv = p.campo = null;
-  }
+    p.rua = p.pas = p.agua = p.aguaUv = p.campo = p.ruas = null;
+  };
+  let tAos = 0, nAos = 0; // tempo gasto montando pedaços durante a prova (diagnóstico)
+  // pedaços que faltam montar perto de (px, pz): o mais perto primeiro, até gastar 'orc' ms (Infinity = todos)
+  const construirPerto = (px, pz, raio, orc) => {
+    const t = performance.now();
+    const falta = [...pedacos.values()].filter((p) => !p.malhas && Math.hypot(p.cx - px, p.cz - pz) < raio)
+      .sort((a, b) => Math.hypot(a.cx - px, a.cz - pz) - Math.hypot(b.cx - px, b.cz - pz));
+    for (const p of falta) { construir(p); nAos++; if (performance.now() - t > orc) break; }
+    tAos += performance.now() - t;
+  };
 
   // área coberta (no jogo): casas, muros e prédios daqui não podem ter casinha, árvore ou prédio antigo em cima
   // (o percurso inteiro é uma lista de quadrados; o quarteirão de teste, um só)
@@ -450,6 +534,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   const montagem = Math.round(performance.now() - t0); // ms para montar tudo (aparece no info, para medir no celular)
   let lods = LODS[Math.max(0, Math.min(2, nivel))], ultimo = { x: 1e9, z: 1e9, t: 0 };
   const contagem = { lod0: 0, lod1: 0, lod2: 0 };
+  let iniciado = false;
   function refazer(px, pz) {
     for (const m of Object.values(P)) m.count = 0;
     contagem.lod0 = contagem.lod1 = contagem.lod2 = 0;
@@ -461,20 +546,37 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
       else if (d < lods[1]) { contagem.lod1++; poe(p.loja ? P.loja1 : P.corpo1, p.corpo, p.g); poe(P.telha1, p.telha, p.g); poe(P.fibro1, p.fibro, p.g); poe(P.laje1, p.laje, p.g); poe(P.piso1, p.piso, p.g); }
       else if (d < lods[2]) { contagem.lod2++; poe(P.longe, p.longe, p.g); }
     }
-    for (const p of pedacos.values()) { const vis = Math.hypot(p.cx - px, p.cz - pz) < lods[1] + PED; for (const m of p.malhas) m.visible = vis; }
+    for (const p of pedacos.values()) { if (!p.malhas) continue; const vis = Math.hypot(p.cx - px, p.cz - pz) < lods[1] + PED; for (const m of p.malhas) m.visible = vis; }
     for (const m of Object.values(P)) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
   }
   return {
     cobre, ocupa,
+    // pontos do leito das ruas que entram na faixa da calçada da prova; perto = [[x, z], ...] do percurso (só as ruas
+    // que passam a menos de ~60 m dele são examinadas)
+    bocas(perto) {
+      const CEL = 60, cel = new Set();
+      for (const [x, z] of perto) { const i = Math.floor(x / CEL), j = Math.floor(z / CEL); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) cel.add(chave(i + a, j + b)); }
+      const lista = [];
+      for (const rua of ruas) {
+        if (!rua.amostras.some(([x, z]) => cel.has(chave(Math.floor(x / CEL), Math.floor(z / CEL))))) continue;
+        const b = bocaDe(rua); if (b.length) lista.push(b);
+      }
+      return lista;
+    },
     // prédio do OSM que esta camada já desenha (o percurso inteiro deixa os prédios do OSM com o sistema de sempre)
     cobrePredio: (x, z) => predios.some((p) => dentroPol(x, z, p.pts)),
-    atualizar(px, pz, agora = performance.now()) {
-      if (Math.hypot(px - ultimo.x, pz - ultimo.z) < 15 && agora - ultimo.t < 400) return;
+    // tudo = monta já todos os pedaços em volta (inspetor, fotos e o primeiro quadro da prova)
+    atualizar(px, pz, agora = performance.now(), tudo = false) {
+      // monta à frente: até 220 m além do que aparece, uns 6 ms por quadro (no primeiro quadro, tudo o que aparece)
+      const raio = lods[1] + PED + 220;
+      if (tudo || !iniciado) { construirPerto(px, pz, raio, Infinity); if (!iniciado) tempos.inicio = Math.round(tAos); iniciado = true; }
+      else construirPerto(px, pz, raio, 6);
+      if (!tudo && Math.hypot(px - ultimo.x, pz - ultimo.z) < 15 && agora - ultimo.t < 400) return;
       ultimo = { x: px, z: pz, t: agora }; uSobe.uCentro.value.set(px, pz); refazer(px, pz);
     },
     definirNivel(n) { lods = LODS[Math.max(0, Math.min(2, n))]; faixaDe(n); ultimo.x = 1e9; },
-    info: () => ({ casas: casas.length, predios: predios.length, montagem, tempos, ...contagem,
-      chamadas: Object.values(P).filter((m) => m.count).length + predios.length * 2 + [...pedacos.values()].reduce((t, p) => t + p.malhas.filter((m) => m.visible).length, 0),
+    info: () => ({ casas: casas.length, predios: predios.length, montagem, tempos, aosPoucos: { ms: Math.round(tAos), pedacos: nAos, de: pedacos.size }, ...contagem,
+      chamadas: Object.values(P).filter((m) => m.count).length + predios.length * 2 + [...pedacos.values()].reduce((t, p) => t + (p.malhas || []).filter((m) => m.visible).length, 0),
       triangulos: Object.values(P).reduce((t, m) => t + m.count * (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0) }),
     descartar() { scene.remove(grupo); for (const m of Object.values(P)) m.dispose(); for (const d of descartaveis) d.dispose?.(); }
   };

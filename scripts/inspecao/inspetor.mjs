@@ -62,7 +62,7 @@ for (const slug of provas) {
       for (let s = 0; s < Math.min(ATE, pista.total); s += PASSO) {
         const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
         // urbano: monta o que fica em volta deste ponto (a camada só mostra os pedaços perto do corredor)
-        if (urb && s % 100 < PASSO) { J.urbano()?.atualizar(q.x, q.z, 1e12); urb.updateMatrixWorld(true); }
+        if (urb && s % 100 < PASSO) { J.urbano()?.atualizar(q.x, q.z, 1e12, true); urb.updateMatrixWorld(true); }
         for (let d = -LIM; d <= LIM + 1e-6; d += 0.8) {
           const x = q.x + rx * d, z = q.z + rz * d;
           // ponto em cima do asfalto de OUTRA passagem da prova (retorno, viaduto): o desenho de lá manda, pula
@@ -76,13 +76,20 @@ for (const slug of provas) {
             for (const hit of ray.intersectObjects(bocas, false).slice(0, 1)) {
               const dy = hit.point.y - y; if (Math.abs(dy) > 0.15) achados.push({ tipo: 'boca-solta', s, d, mais: dy });
             }
-            if (urb) for (const hit of ray.intersectObject(urb, true).filter((h) => !h.object.isInstancedMesh).slice(0, 1)) achados.push({ tipo: 'urbano-sobre-pista', s, d, mais: hit.point.y - y });
+            if (urb) for (const hit of ray.intersectObject(urb, true).filter((h) => !h.object.isInstancedMesh).slice(0, 1)) achados.push({ tipo: 'urbano-sobre-pista', s, d, mais: hit.point.y - y, mat: hit.object.material.name });
+          } else if (urb && Math.abs(d) > 5.6 && (Math.round(d / 0.8) % 2 === 0)) {
+            // faixa da calçada da prova: o leito de uma rua pode chegar ali (boca aberta), na altura da pista; mais alto
+            // que isso (calçada, guia ou saia da rua) é defeito
+            ray.set(new T.Vector3(x, y + 30, z), baixo);
+            for (const hit of ray.intersectObject(urb, true).filter((h) => !h.object.isInstancedMesh).slice(0, 1)) {
+              if (hit.point.y - y > 0.15) achados.push({ tipo: 'urbano-sobre-pista', s, d, mais: hit.point.y - y, mat: hit.object.material.name });
+            }
           }
         }
       }
       return { total: pista.total, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
     }, [PASSO, ATE]);
-    if (process.env.DEPURAR) console.log('bocas', r.bocas, JSON.stringify(r.exemplo));
+    if (process.env.DEPURAR) { console.log('bocas', r.bocas, JSON.stringify(r.exemplo)); for (const a of r.achados.filter((a) => a.tipo === 'urbano-sobre-pista')) console.log(' ', a.s, a.d.toFixed(1), a.mais.toFixed(2), a.mat); }
     if (r.semMundo) { console.log(`${slug} ${dist}: sem Mundo Real, pulado`); continue; }
     // junta em trechos: mesmo tipo, mesmo lado, pontos a até 6 m
     const trechos = [];
@@ -106,7 +113,7 @@ for (const slug of provas) {
         await p.evaluate((a) => {
           const J = window.__jogo, s = J.estado, q = J.pista().em(a);
           Object.assign(s, { s: a, sMax: a, x: q.x, z: q.z, ang: q.ang, d: 0, parado: 0 }); s.v = 0.01; s.paceBase = 99999;
-          J.mundo()?.atualizar(q.x, q.z, 0, true); J.urbano?.()?.atualizar(q.x, q.z, 1e12);
+          J.mundo()?.atualizar(q.x, q.z, 0, true); J.urbano?.()?.atualizar(q.x, q.z, 1e12, true);
         }, s0);
         await p.waitForTimeout(2500);
         await p.screenshot({ path: `${FOTOS}/${slug.slice(0, 24)}-${dist}-${t.tipo}-${Math.round(t.ini)}.png` });

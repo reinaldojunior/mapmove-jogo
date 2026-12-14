@@ -1246,7 +1246,7 @@ const corInclinacao = (inc, out) => {
 
 // faixa (rua, calçada, grama...) entre os afastamentos d0..d1 ao longo das amostras; a planta (com os limites que
 // evitam invadir outro trecho do percurso) vem de planoFita em src/faixas.js, a mesma que o checador usa
-function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = false, semLimite = false, uDe = null } = {}) {
+function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = false, semLimite = false, uDe = null, pula = null } = {}) {
   const n = amostras.length;
   const { xz, u, ativo } = planoFita(amostras, d0, d1, { semLimite });
   const pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2), cor = inclinacao ? new Float32Array(n * 2 * 3) : null;
@@ -1264,7 +1264,7 @@ function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = fals
     }
   }
   const idx = [];
-  for (let i = 0; i < n - 1; i++) { if (!ativo[i]) continue; const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  for (let i = 0; i < n - 1; i++) { if (!ativo[i] || pula?.(amostras[i].s, amostras[i + 1].s)) continue; const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -1369,6 +1369,21 @@ function descartarGrupo(grupo) {
   grupo.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
 }
 
+// bocas das ruas da reconstrução urbana na calçada da prova: { 1: [[s0, s1], ...], -1: [...] } (lado direito e esquerdo)
+function bocasDaCalcada(amostras) {
+  const r = { 1: [], [-1]: [] };
+  for (const b of urbano.bocas(amostras.map((q) => [q.x, q.z]))) {
+    let s0 = Infinity, s1 = -Infinity, soma = 0;
+    for (const [x, z] of b) {
+      const p = pista.pertoDe(x, z, 30); if (!(p.dist < 30)) continue;
+      const q = pista.projetar(x, z, p.s, 30, 30);
+      if (Math.abs(q.d) > R.LIMITE_CALCADA + 2.5) continue;
+      s0 = Math.min(s0, q.s); s1 = Math.max(s1, q.s); soma += Math.sign(q.d);
+    }
+    if (s1 > s0 && soma) r[Math.sign(soma)].push([s0 - 0.3, s1 + 0.3]);
+  }
+  return r;
+}
 function construirVisual() {
   descartarGrupo(visual);
   scene.remove(visual);
@@ -1378,13 +1393,16 @@ function construirVisual() {
   const MATS = { rua: matRua, calcada: prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
   matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;
+  const bocasUrbanas = urbano && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null;
   visual.userData.grama = [];
   const desenharFita = (amo, acimaRua = 0) => {
     const amoRua = acimaRua ? amo.map((q) => ({ ...q, y: q.y + acimaRua })) : amo;
     for (const [d0, d1, tipo, opts] of faixasComuns(false)) {
       if (mundo && (prova?.terra || tipo === 'grama')) continue; // Mundo Real: estrada de terra, beira e pasto são do mundo (src/mundoReal.js); na cidade ficam rua e calçada
       if (tipo === 'rua') { ruaComBorda(amoRua, visual, opts); continue; } // relevo real: a beira e o pasto são o chão do mundo
-      const f = fita(amo, d0, d1, MATS[tipo], opts);
+      // reconstrução urbana: a calçada da prova abre onde uma rua de verdade chega (o asfalto dela vem até a pista)
+      const bo = tipo === 'calcada' && typeof d0 === 'number' && bocasUrbanas?.[Math.sign(d0 + d1)];
+      const f = fita(amo, d0, d1, MATS[tipo], bo?.length ? { ...opts, pula: (a, b) => bo.some(([s0, s1]) => b > s0 && a < s1) } : opts);
       if (tipo === 'grama') { f.renderOrder = -1; visual.userData.grama.push(f); }
       visual.add(f);
     }
@@ -6989,7 +7007,7 @@ const mostradorFps = new URLSearchParams(location.search).get('fps') === '1' ? (
 function atualizarMostradorFps(dtReal) {
   const m = mostradorFps; m.n++; m.soma += dtReal; m.pior = Math.max(m.pior, dtReal);
   if (m.soma < 1) return;
-  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri · ${renderer.info.render.calls} dc${prova?.ruasOSM ? ' · ruas OSM' : ''}${urbano ? ` · urbano ${urbano.info().montagem} ms` : ''}`;
+  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri · ${renderer.info.render.calls} dc${prova?.ruasOSM ? ' · ruas OSM' : ''}${urbano ? ` · urbano ${urbano.info().montagem}+${urbano.info().tempos.inicio ?? 0} ms` : ''}`;
   m.n = 0; m.soma = 0; m.pior = 0;
 }
 
