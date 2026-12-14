@@ -74,7 +74,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null }) {
+export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null }) {
   const { D, REL, imgSat, SAT, COB, CASAS } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -116,6 +116,19 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   for (let i = 1; i < CHh - 1; i++) for (let j = 1; j < CW - 1; j++) {
     let t = 0; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) if (COB[(i + a) * CW + j + b] === 80) t++;
     AG[i * CW + j] = t / 9;
+  }
+  // lagos do mapa (reconstrução urbana, ?urbano=1): o chão afunda dentro deles como nos açudes do satélite
+  // (lagos = polígonos no plano dos dados; 1,5 = 3,6 m abaixo do terreno, para o relevo não furar o espelho d'água)
+  for (const pol of lagos || []) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const [X, Z] of pol) { x0 = Math.min(x0, X); x1 = Math.max(x1, X); z0 = Math.min(z0, Z); z1 = Math.max(z1, Z); }
+    for (let i = Math.max(1, Math.floor((z0 - A.z0) / 10)); i <= Math.min(CHh - 2, Math.ceil((z1 - A.z0) / 10)); i++) {
+      for (let j = Math.max(1, Math.floor((x0 - A.x0) / 10)); j <= Math.min(CW - 2, Math.ceil((x1 - A.x0) / 10)); j++) {
+        const X = A.x0 + j * 10 + 5, Z = A.z0 + i * 10 + 5; let dentro = false;
+        for (let a = 0, b = pol.length - 1; a < pol.length; b = a++) { const [xa, za] = pol[a], [xb, zb] = pol[b]; if ((za > Z) !== (zb > Z) && X < (xb - xa) * (Z - za) / (zb - za) + xa) dentro = !dentro; }
+        if (dentro) AG[i * CW + j] = Math.max(AG[i * CW + j], 1.5);
+      }
+    }
   }
   // as mesmas funções em coordenadas do jogo
   const dsm = (x, z) => { const [X, Z] = T.para(x, z); return bil(REL, RW, RH, RP, X, Z, 0.1); };
@@ -257,7 +270,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
 
   // ─── açudes (WorldCover): plano no nível do açude, recortado pela máscara de água ───
   const mascAgua = new THREE.DataTexture(new Uint8Array(CW * CHh), CW, CHh, THREE.RedFormat);
-  { const a = mascAgua.image.data; for (let i = 0; i < CHh; i++) for (let j = 0; j < CW; j++) a[(CHh - 1 - i) * CW + j] = Math.round(AG[i * CW + j] * 255); }
+  { const a = mascAgua.image.data; for (let i = 0; i < CHh; i++) for (let j = 0; j < CW; j++) a[(CHh - 1 - i) * CW + j] = Math.min(255, Math.round(AG[i * CW + j] * 255)); }
   mascAgua.magFilter = mascAgua.minFilter = THREE.LinearFilter; mascAgua.unpackAlignment = 1; mascAgua.needsUpdate = true;
   const texOnda = TX.agua(256); texOnda.repeat.set(1 / 9, 1 / 9);
   descartaveis.push(mascAgua, texOnda);
@@ -604,6 +617,13 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     return { todas: fecha(todas), poucas: fecha(poucas) };
   }
   const centroDe = (i, j) => [OX + (i + 0.5) * PED, OZ + (j + 0.5) * PED];
+  const comLago = new Set();
+  for (const pol of lagos || []) {
+    const g = pol.map(([X, Z]) => T.de(X, Z));
+    const i0 = Math.floor((Math.min(...g.map((p) => p[0])) - OX) / PED), i1 = Math.floor((Math.max(...g.map((p) => p[0])) - OX) / PED);
+    const j0 = Math.floor((Math.min(...g.map((p) => p[1])) - OZ) / PED), j1 = Math.floor((Math.max(...g.map((p) => p[1])) - OZ) / PED);
+    for (let i = Math.max(0, i0); i <= Math.min(NPX - 1, i1); i++) for (let j = Math.max(0, j0); j <= Math.min(NPZ - 1, j1); j++) comLago.add(j * NPX + i);
+  }
   function atualizarBolas(px, pz, t0, tudo) {
     const R0 = BOLA_IN.value.x - 70, R1 = BOLA_OUT.value.y + 70;
     const i0 = Math.max(0, Math.floor((px - R1 - OX) / PED)), i1 = Math.min(NPX - 1, Math.floor((px + R1 - OX) / PED));
@@ -748,14 +768,15 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       if (d < R && !pedacos.has(j * NPX + i)) falta.push([d, i, j]);
     }
     falta.sort((a, b) => a[0] - b[0]);
-    const t0 = performance.now(), passoDe = (d) => (d < Q.perto + 60 ? Q.passo : Q.passoLonge);
+    // pedaço com lago do mapa: sempre a malha fina (na grossa os triângulos das margens cobriam o espelho d'água)
+    const t0 = performance.now(), passoDe = (d, k) => (d < Q.perto + 60 || comLago.has(k) ? Q.passo : Q.passoLonge);
     for (const [d, i, j] of falta) {
-      pedacos.set(j * NPX + i, montarPedaco(i, j, passoDe(d))); mascara.image.data[j * NPX + i] = 255; mudou = true;
+      pedacos.set(j * NPX + i, montarPedaco(i, j, passoDe(d, j * NPX + i))); mascara.image.data[j * NPX + i] = 255; mudou = true;
       if (!tudo && performance.now() - t0 > 6) break;
     }
-    for (const p of pedacos.values()) {
+    for (const [k, p] of pedacos) {
       if (!tudo && performance.now() - t0 > 8) break;
-      const ps = passoDe(Math.hypot(p.cx - px, p.cz - pz));
+      const ps = passoDe(Math.hypot(p.cx - px, p.cz - pz), k);
       if (ps !== p.ps) { p.malha.geometry.dispose(); p.malha.geometry = geoPedaco(p.x0, p.z0, ps); p.ps = ps; }
     }
     for (const [k, p] of pedacos) if (Math.hypot(p.cx - px, p.cz - pz) > R + 90) tirarPedaco(k, p);
@@ -796,7 +817,10 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
         // mesma diagonal da malha: (a, b+1)–(a+1, b)
         return fa + fb <= 1 ? h00 + (h01 - h00) * fb + (h10 - h00) * fa : h11 + (h10 - h11) * (1 - fb) + (h01 - h11) * (1 - fa);
       };
-      return (x, z) => Math.max(alturaMalha(x, z), ...NIVEIS.map((n) => naGrade(x, z, n.passoLonge)));
+      const grossa = (x, z) => Math.max(naGrade(x, z, NIVEIS[0].passoLonge), naGrade(x, z, NIVEIS[1].passoLonge), naGrade(x, z, NIVEIS[2].passoLonge));
+      const f = (x, z) => Math.max(alturaMalha(x, z), grossa(x, z));
+      f.grossa = grossa; // só as grades grossas (barato: os cantos ficam guardados)
+      return f;
     })(),
     perto,
     // a ponte da fazenda (em s do percurso): abre o canal do córrego debaixo dela e refaz o chão

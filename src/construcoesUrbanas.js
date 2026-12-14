@@ -266,6 +266,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     predios.push({ pts });
   }
 
+  const tempos = { casas: Math.round(performance.now() - t0) }; let tm = performance.now();
   // ─── ruas do bairro (OSM): leito de asfalto e calçada de 2,5 m dos dois lados, seguindo o chão ───
   // A rua chega até a beira da calçada da prova (a rua da prova continua sendo a do jogo); o trecho que corre junto da
   // prova (a própria rua do percurso no mapa) fica de fora. A altura segue o chão desenhado (ver aDy abaixo: longe, a
@@ -284,29 +285,25 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     sh.vertexShader = 'attribute float aDy; uniform vec2 uCentro, uFaixa;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n transformed.y += aDy * smoothstep(uFaixa.x, uFaixa.y, length(transformed.xz - uCentro));');
   };
-  const memoDy = new Map();
-  const dyDe = (x, z) => {
-    if (!mundo.alturaVista) return 0;
-    const k = Math.round(x * 4) * 1e7 + Math.round(z * 4); let v = memoDy.get(k);
-    if (v === undefined) { v = Math.max(0, mundo.alturaVista(x, z) - mundo.altura(x, z)); memoDy.set(k, v); }
-    return v;
-  };
-  let ruaPos, ruaUv, pasPos, pasUv;
+  const grossa = mundo.alturaVista?.grossa;
+  const dyDe = (x, z, yFino) => (grossa ? Math.max(0, grossa(x, z) - yFino) : 0);
+  let ruaPos, ruaUv, ruaDy, pasPos, pasUv, pasDy;
   const pedaco = (x, z) => {
     const k = chave(Math.floor(x / PED), Math.floor(z / PED));
-    if (!pedacos.has(k)) pedacos.set(k, { cx: (Math.floor(x / PED) + 0.5) * PED, cz: (Math.floor(z / PED) + 0.5) * PED, rua: [[], []], pas: [[], []], agua: [], campo: [[], []] });
-    const p = pedacos.get(k); [ruaPos, ruaUv] = p.rua; [pasPos, pasUv] = p.pas; return p;
+    if (!pedacos.has(k)) pedacos.set(k, { cx: (Math.floor(x / PED) + 0.5) * PED, cz: (Math.floor(z / PED) + 0.5) * PED, rua: [[], [], []], pas: [[], [], []], agua: [], campo: [[], [], []] });
+    const p = pedacos.get(k); [ruaPos, ruaUv, ruaDy] = p.rua; [pasPos, pasUv, pasDy] = p.pas; return p;
   };
-  const quad = (pos, uv, a0, b0, a1, b1, ya0, yb0, ya1, yb1, u0, u1, v0, v1) => {
-    const q = [[a0, ya0, u0, v0], [b0, yb0, u1, v0], [b1, yb1, u1, v1], [a1, ya1, u0, v1]];
-    for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(q[k][0][0], q[k][1], q[k][0][1]); uv.push(q[k][2], q[k][3]); }
+  // D (opcional) = [lista de aDy, dy de a0, b0, a1, b1]: quanto o vértice sobe longe do corredor (ver uSobe)
+  const quad = (pos, uv, a0, b0, a1, b1, ya0, yb0, ya1, yb1, u0, u1, v0, v1, D) => {
+    const q = [[a0, ya0, u0, v0, D?.[1]], [b0, yb0, u1, v0, D?.[2]], [b1, yb1, u1, v1, D?.[4]], [a1, ya1, u0, v1, D?.[3]]];
+    for (const k of [0, 2, 1, 0, 3, 2]) { pos.push(q[k][0][0], q[k][1], q[k][0][1]); uv.push(q[k][2], q[k][3]); if (D) D[0].push(q[k][4]); }
   };
   const BEIRA = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
   const A = 0.08, C = 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
   for (const [w, linha] of dados.ruas || []) {
     const pts = linha.map(([X, Z]) => deDados(X, Z)), amostras = [];
     for (let i = 0; i < pts.length - 1; i++) {
-      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 2));
+      const [ax, az] = pts[i], [bx, bz] = pts[i + 1], len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(len / 3));
       for (let k = 0; k < n; k++) amostras.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
     }
     amostras.push(pts.at(-1));
@@ -323,7 +320,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     let trecho = [];
     const fecha = () => {
       if (trecho.length < 2) { trecho = []; return; }
-      const L = [], R = [], Lp = [], Rp = [], yL = [], yR = [], yLp = [], yRp = [], vs = []; let acc = 0;
+      const L = [], R = [], Lp = [], Rp = [], yL = [], yR = [], yLp = [], yRp = [], dM = [], dLp = [], dRp = [], vs = []; let acc = 0;
       for (let i = 0; i < trecho.length; i++) {
         const [x, z] = trecho[i], [xa, za] = trecho[Math.max(0, i - 1)], [xb, zb] = trecho[Math.min(trecho.length - 1, i + 1)];
         let tx = xb - xa, tz = zb - za; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
@@ -334,23 +331,26 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
         // o leito fica reto de um lado ao outro (altura do meio e das beiradas, a maior); a calçada acompanha o chão
         const ym = Math.max(alt(x, z), alt(...L[i]), alt(...R[i]));
         yL.push(ym); yR.push(ym); yLp.push(Math.max(ym, alt(...Lp[i]))); yRp.push(Math.max(ym, alt(...Rp[i]))); vs.push(acc);
+        dM.push(dyDe(x, z, ym)); dLp.push(Math.max(dM[i], dyDe(...Lp[i], yLp[i]))); dRp.push(Math.max(dM[i], dyDe(...Rp[i], yRp[i])));
       }
       for (let i = 0; i < trecho.length - 1; i++) {
         pedaco(trecho[i][0], trecho[i][1]);
         const j = i + 1, va = vs[i] / 8, vb = vs[j] / 8, ua = vs[i] / 2.25, ub = vs[j] / 2.25;
-        quad(ruaPos, ruaUv, L[i], R[i], L[j], R[j], yL[i] + A, yR[i] + A, yL[j] + A, yR[j] + A, 0, w / 8, va, vb);
+        const DM = [dM[i], dM[i], dM[j], dM[j]], DL = [dLp[i], dM[i], dLp[j], dM[j]], DR = [dM[i], dRp[i], dM[j], dRp[j]];
+        quad(ruaPos, ruaUv, L[i], R[i], L[j], R[j], yL[i] + A, yR[i] + A, yL[j] + A, yR[j] + A, 0, w / 8, va, vb, [ruaDy, ...DM]);
         // calçada, guia (do asfalto até a calçada) e saia (da beira da calçada para baixo)
-        quad(pasPos, pasUv, Lp[i], L[i], Lp[j], L[j], yLp[i] + C, yL[i] + C, yLp[j] + C, yL[j] + C, 0, 2.5 / 2.25, ua, ub);
-        quad(pasPos, pasUv, R[i], Rp[i], R[j], Rp[j], yR[i] + C, yRp[i] + C, yR[j] + C, yRp[j] + C, 0, 2.5 / 2.25, ua, ub);
-        quad(pasPos, pasUv, L[i], L[i], L[j], L[j], yL[i] + C, yL[i] + A, yL[j] + C, yL[j] + A, 0, 0.06, ua, ub);
-        quad(pasPos, pasUv, R[i], R[i], R[j], R[j], yR[i] + A, yR[i] + C, yR[j] + A, yR[j] + C, 0, 0.06, ua, ub);
-        quad(pasPos, pasUv, Lp[i], Lp[i], Lp[j], Lp[j], yLp[i] - S, yLp[i] + C, yLp[j] - S, yLp[j] + C, 0, 0.6, ua, ub);
-        quad(pasPos, pasUv, Rp[i], Rp[i], Rp[j], Rp[j], yRp[i] + C, yRp[i] - S, yRp[j] + C, yRp[j] - S, 0, 0.6, ua, ub);
+        quad(pasPos, pasUv, Lp[i], L[i], Lp[j], L[j], yLp[i] + C, yL[i] + C, yLp[j] + C, yL[j] + C, 0, 2.5 / 2.25, ua, ub, [pasDy, ...DL]);
+        quad(pasPos, pasUv, R[i], Rp[i], R[j], Rp[j], yR[i] + C, yRp[i] + C, yR[j] + C, yRp[j] + C, 0, 2.5 / 2.25, ua, ub, [pasDy, ...DR]);
+        quad(pasPos, pasUv, L[i], L[i], L[j], L[j], yL[i] + C, yL[i] + A, yL[j] + C, yL[j] + A, 0, 0.06, ua, ub, [pasDy, ...DM]);
+        quad(pasPos, pasUv, R[i], R[i], R[j], R[j], yR[i] + A, yR[i] + C, yR[j] + A, yR[j] + C, 0, 0.06, ua, ub, [pasDy, ...DM]);
+        quad(pasPos, pasUv, Lp[i], Lp[i], Lp[j], Lp[j], yLp[i] - S, yLp[i] + C, yLp[j] - S, yLp[j] + C, 0, 0.6, ua, ub, [pasDy, dLp[i], dLp[i], dLp[j], dLp[j]]);
+        quad(pasPos, pasUv, Rp[i], Rp[i], Rp[j], Rp[j], yRp[i] + C, yRp[i] - S, yRp[j] + C, yRp[j] - S, 0, 0.6, ua, ub, [pasDy, dRp[i], dRp[i], dRp[j], dRp[j]]);
       }
       // ponta da rua: saia atravessada (não fica vão debaixo do fim da rua)
       for (const [i, sinal] of [[0, 1], [trecho.length - 1, -1]]) {
         const y = Math.max(yLp[i], yRp[i]);
-        quad(pasPos, pasUv, sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], y + C, y + C, y - S, y - S, 0, (w + 5) / 2.25, 0, 0.6);
+        const dd = Math.max(dLp[i], dRp[i]);
+        quad(pasPos, pasUv, sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], sinal > 0 ? Rp[i] : Lp[i], sinal > 0 ? Lp[i] : Rp[i], y + C, y + C, y - S, y - S, 0, (w + 5) / 2.25, 0, 0.6, [pasDy, dd, dd, dd, dd]);
       }
       trecho = [];
     };
@@ -358,20 +358,13 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     fecha();
   }
 
+  tempos.ruas = Math.round(performance.now() - tm); tm = performance.now();
   // ─── lagos e córregos (OSM): espelho d'água no nível das margens; campo de futebol: gramado com as linhas ───
   const tOnda = TX.agua ? TX.agua(256) : null; if (tOnda) tOnda.repeat?.set(1 / 9, 1 / 9);
   const matAguaU = new THREE.MeshStandardMaterial({ color: 0x3d5f52, roughness: 0.25, metalness: 0.1, normalMap: tOnda, normalScale: new THREE.Vector2(0.08, 0.08), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   const matCampo = new THREE.MeshStandardMaterial({ map: texCampo(), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   matCampo.onBeforeCompile = matAsfalto.onBeforeCompile;
   descartaveis.push(matAguaU, matCampo, matCampo.map); if (tOnda) descartaveis.push(tOnda);
-  const nivelMargem = (pol) => {
-    const hs = [];
-    for (let i = 0; i < pol.length; i++) {
-      const [ax, az] = pol[i], [bx, bz] = pol[(i + 1) % pol.length], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 5));
-      for (let k = 0; k < n; k++) hs.push(mundo.altura(ax + (bx - ax) * k / n, az + (bz - az) * k / n));
-    }
-    hs.sort((a, b) => a - b); return hs[Math.floor(hs.length * 0.3)];
-  };
   const poligono = (pol, y, alvo, uvDe) => {
     if (pol.length < 3) return;
     const v2 = pol.map(([x, z]) => new THREE.Vector2(x, z));
@@ -383,7 +376,23 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     const pol = polD.map(([X, Z]) => deDados(X, Z));
     if (pol.some(([x, z]) => mundo.perto(x, z).d < BEIRA + 1)) continue; // nada por cima da rua da prova
     const cx = pol.reduce((s, p) => s + p[0], 0) / pol.length, cz = pol.reduce((s, p) => s + p[1], 0) / pol.length;
-    poligono(pol, nivelMargem(pol) - 0.25, aguaDe(cx, cz), (x, z) => [x / 9, z / 9]);
+    // o chão afunda dentro do lago (mundoReal: lagos); a água acompanha o fundo, 30 cm acima, em triângulos de até 6 m
+    // (o relevo do satélite é de 30 m e o lago fica em baixada inclinada: um espelho reto só cobria uma parte)
+    const [P, U] = aguaDe(cx, cz);
+    const v2 = pol.map(([x, z]) => new THREE.Vector2(x, z)); if (THREE.ShapeUtils.isClockWise(v2)) v2.reverse();
+    const yA = (x, z) => mundo.altura(x, z) + 0.3;
+    const tri = (a, b, c, n = 0) => {
+      const ab = Math.hypot(a[0] - b[0], a[1] - b[1]), bc = Math.hypot(b[0] - c[0], b[1] - c[1]), ca = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      if (Math.max(ab, bc, ca) > 6 && n < 12) {
+        const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        if (ab >= bc && ab >= ca) { const d = m(a, b); tri(a, d, c, n + 1); tri(d, b, c, n + 1); }
+        else if (bc >= ca) { const d = m(b, c); tri(a, b, d, n + 1); tri(a, d, c, n + 1); }
+        else { const d = m(c, a); tri(a, b, d, n + 1); tri(d, b, c, n + 1); }
+        return;
+      }
+      for (const [x, z] of [a, c, b]) { P.push(x, yA(x, z), z); U.push(x / 9, z / 9); }
+    };
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(v2, [])) tri([v2[a].x, v2[a].y], [v2[b].x, v2[b].y], [v2[c].x, v2[c].y]);
   }
   for (const [w, linha] of dados.corregos || []) {
     const pts = linha.map(([X, Z]) => deDados(X, Z));
@@ -405,22 +414,23 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
     const [o, a, , b] = pol, ux = a[0] - o[0], uz = a[1] - o[1], vx = b[0] - o[0], vz = b[1] - o[1], lu = Math.hypot(ux, uz) || 1, lv = Math.hypot(vx, vz) || 1;
     const cx = pol.reduce((s, p) => s + p[0], 0) / pol.length, cz = pol.reduce((s, p) => s + p[1], 0) / pol.length;
     // grade de ~5 m que acompanha o chão; o lado maior do campo vai no u da textura
-    const longo = lu >= lv, n = Math.max(1, Math.ceil(lu / 5)), m = Math.max(1, Math.ceil(lv / 5)), [P, U] = pedaco(cx, cz).campo;
+    const longo = lu >= lv, n = Math.max(1, Math.ceil(lu / 5)), m = Math.max(1, Math.ceil(lv / 5)), [P, U, DYS] = pedaco(cx, cz).campo;
     const pt = (i, j) => [o[0] + ux * i / n + vx * j / m, o[1] + uz * i / n + vz * j / m];
-    const ys = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) ys.push(alt(...pt(i, j)) + 0.07);
+    const ys = [], dys = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const y = alt(...pt(i, j)); ys.push(y + 0.07); dys.push(dyDe(...pt(i, j), y)); }
     const uvq = (i, j) => (longo ? [i / n, j / m] : [j / m, i / n]);
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
-      const [u0, v0] = uvq(i, j), [u1, v1] = uvq(i + 1, j + 1), Y = (a, b) => ys[a * (m + 1) + b];
-      if (longo) quad(P, U, pt(i, j), pt(i + 1, j), pt(i, j + 1), pt(i + 1, j + 1), Y(i, j), Y(i + 1, j), Y(i, j + 1), Y(i + 1, j + 1), u0, u1, v0, v1);
-      else quad(P, U, pt(i, j), pt(i, j + 1), pt(i + 1, j), pt(i + 1, j + 1), Y(i, j), Y(i, j + 1), Y(i + 1, j), Y(i + 1, j + 1), u0, u1, v0, v1);
+      const [u0, v0] = uvq(i, j), [u1, v1] = uvq(i + 1, j + 1), Y = (a, b) => ys[a * (m + 1) + b], DY = (a, b) => dys[a * (m + 1) + b];
+      if (longo) quad(P, U, pt(i, j), pt(i + 1, j), pt(i, j + 1), pt(i + 1, j + 1), Y(i, j), Y(i + 1, j), Y(i, j + 1), Y(i + 1, j + 1), u0, u1, v0, v1, [DYS, DY(i, j), DY(i + 1, j), DY(i, j + 1), DY(i + 1, j + 1)]);
+      else quad(P, U, pt(i, j), pt(i, j + 1), pt(i + 1, j), pt(i + 1, j + 1), Y(i, j), Y(i, j + 1), Y(i + 1, j), Y(i + 1, j + 1), u0, u1, v0, v1, [DYS, DY(i, j), DY(i, j + 1), DY(i + 1, j), DY(i + 1, j + 1)]);
     }
   }
+  tempos.agua = Math.round(performance.now() - tm); tm = performance.now();
   for (const p of pedacos.values()) {
     p.malhas = [];
-    for (const [[pos, uv], mat] of [[p.rua, matAsfalto], [p.pas, matPasseio], [[p.agua, p.aguaUv || []], matAguaU], [p.campo, matCampo]]) {
+    for (const [[pos, uv, dys], mat] of [[p.rua, matAsfalto], [p.pas, matPasseio], [[p.agua, p.aguaUv || []], matAguaU], [p.campo, matCampo]]) {
       if (!pos.length) continue;
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
-      if (mat === matAsfalto || mat === matPasseio || mat === matCampo) { const dy = new Float32Array(pos.length / 3); for (let v = 0; v < dy.length; v++) dy[v] = dyDe(pos[v * 3], pos[v * 3 + 2]); geo.setAttribute('aDy', new THREE.BufferAttribute(dy, 1)); }
+      if (dys) geo.setAttribute('aDy', new THREE.Float32BufferAttribute(dys, 1));
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.visible = false; grupo.add(m); descartaveis.push(geo); p.malhas.push(m);
     }
     p.rua = p.pas = p.agua = p.aguaUv = p.campo = null;
@@ -436,6 +446,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
   const cobre = (x, z) => areas.some((a) => x >= a.x0 && x <= a.x1 && z >= a.z0 && z <= a.z1 && dentroPol(x, z, a.pts)) || predios.some((p) => dentroPol(x, z, p.pts));
 
   // ─── LOD pela distância do corredor (refeito a cada ~0,4 s ou 15 m) ───
+  tempos.malhas = Math.round(performance.now() - tm);
   const montagem = Math.round(performance.now() - t0); // ms para montar tudo (aparece no info, para medir no celular)
   let lods = LODS[Math.max(0, Math.min(2, nivel))], ultimo = { x: 1e9, z: 1e9, t: 0 };
   const contagem = { lod0: 0, lod1: 0, lod2: 0 };
@@ -462,7 +473,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0 }) {
       ultimo = { x: px, z: pz, t: agora }; uSobe.uCentro.value.set(px, pz); refazer(px, pz);
     },
     definirNivel(n) { lods = LODS[Math.max(0, Math.min(2, n))]; faixaDe(n); ultimo.x = 1e9; },
-    info: () => ({ casas: casas.length, predios: predios.length, montagem, ...contagem,
+    info: () => ({ casas: casas.length, predios: predios.length, montagem, tempos, ...contagem,
       chamadas: Object.values(P).filter((m) => m.count).length + predios.length * 2 + [...pedacos.values()].reduce((t, p) => t + p.malhas.filter((m) => m.visible).length, 0),
       triangulos: Object.values(P).reduce((t, m) => t + m.count * (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0) }),
     descartar() { scene.remove(grupo); for (const m of Object.values(P)) m.dispose(); for (const d of descartaveis) d.dispose?.(); }

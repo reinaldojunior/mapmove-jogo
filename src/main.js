@@ -2036,7 +2036,7 @@ const CARROS = ['carro-sedan', 'carro-sedan', 'carro-hatch', 'carro-hatch', 'car
 // cores de carro de rua para variar a pintura (táxi e polícia ficam com as cores deles)
 const PINTURAS = [0xf2f2f2, 0xc9ced6, 0x8a929c, 0x2b2f36, 0x1f3f8f, 0xb3202a, 0x2f6b3a, 0xd9c7a1, 0x5a2a7a, 0xe07b24];
 const PINTA = new Set(['carro-sedan', 'carro-hatch', 'carro-suv', 'carro-picape', 'carro-van', 'carro-classico', 'carro-esporte']);
-function carro(s, lado) {
+function carro(s, lado, incl = 0) {
   const g = new THREE.Group();
   const cor = mat(escolher([0xd9d9d9, 0xe63946, 0x1d4ed8, 0xfacc15, 0x111827]), { roughness: 0.35, metalness: 0.3 });
   const base = malha(G.caixa, cor, 0, 0.6, 0); base.scale.set(3.1, 0.7, 1.6); g.add(base);
@@ -2068,7 +2068,8 @@ function carro(s, lado) {
       o.material = Array.isArray(o.material) ? ms : ms[0];
     });
   }
-  return addEntidade({ tipo: 'carro', motivo: 'Bateu no carro', obj: modelo || achatar(g), s, d: lado * 16, rot: lado > 0 ? Math.PI : 0, larg: 3.4, prof: 1.7, h: alturaCarro, gatilho: 55, rodas, raioRoda });
+  // rua inclinada: começa deslocado ao longo da prova e anda na linha da rua (incl = metros ao longo por metro atravessado)
+  return addEntidade({ tipo: 'carro', motivo: 'Bateu no carro', obj: modelo || achatar(g), s: s + incl * lado * 16, d: lado * 16, rot: (lado > 0 ? Math.PI : 0) + Math.atan(incl), larg: 3.4, prof: 1.7, h: alturaCarro, gatilho: 55, rodas, raioRoda, incl });
 }
 
 // ─── CARRO DESGOVERNADO: invade a prova na contramão, ziguezagueando; o pelotão desvia; a guarda vem atrás ──
@@ -2341,7 +2342,7 @@ function definirTravessas(lista) {
 
 async function carregarTravessas(distancia, pistaAlvo) {
   if (prova?.terra) return definirTravessas(travessasDaFazenda()); // fazenda: só os carreadores do trator
-  const chave = `mapmove-travessas-v1-${PROVA_SLUG}-${distancia.rotulo}${sufixo(distancia)}`; // posições s dependem da pista
+  const chave = `mapmove-travessas-v2-${PROVA_SLUG}-${distancia.rotulo}${sufixo(distancia)}`; // posições s dependem da pista
   let lista = lerRecorde(chave);
   if (!lista) {
     const vias = await buscarVias(distancia.percurso);
@@ -5311,7 +5312,8 @@ function montarMundo(escolha) {
     try {
       const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG);
       mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
-        cidade: !cfg?.terra, bloqueado: cfg?.terra ? null : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) });
+        cidade: !cfg?.terra, bloqueado: cfg?.terra ? null : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
+        lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null });
       pista.y = mundo.alturasPista; pista.yChao = pista.y;
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano);
       if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel });
@@ -6778,7 +6780,11 @@ function passo(dt) {
     t.carro = true;
     // na avenida dupla o carro vem numa das duas pistas, nunca no canteiro
     const sCarro = t.vao ? t.s + (Math.random() < 0.5 ? -1 : 1) * t.vao / 2 : t.s;
-    if (Math.random() < 0.7 && livre(sCarro, 30) && !(prova?.ajustado && pertoDeCurva(sCarro))) carro(sCarro, escolher(t.lados)); // modo novo: nunca colado numa curva
+    // o carro só atravessa onde a rua continua dos dois lados (num T ele cruzava a prova e seguia para o mato ou o lago)
+    // e segue o rumo da rua (rua muito inclinada, abaixo de ~55°: sem carro, o desvio ficaria torto)
+    const incl = t.incl || 0;
+    if (t.lados.length < 2 || Math.abs(incl) > 0.7) continue;
+    if (Math.random() < 0.7 && livre(sCarro, 30) && !(prova?.ajustado && pertoDeCurva(sCarro))) carro(sCarro, escolher(t.lados), incl); // modo novo: nunca colado numa curva
   }
 
   // dica ao chegar perto do posto
@@ -6831,9 +6837,9 @@ function passo(dt) {
       const tempo = (e.s - s.s) / Math.max(vCorredor, 4);
       const alvo = s.d + aleat(-1.2, 1.2);
       e.vd = (alvo - e.d) / tempo;
-      e.rot = (e.vd > 0) !== !!e.frenteNegX ? 0 : Math.PI; // carro-festa tem a frente para -x
+      e.rot = ((e.vd > 0) !== !!e.frenteNegX ? 0 : Math.PI) + Math.atan(e.incl || 0); // carro-festa tem a frente para -x
     }
-    if (e.vd) e.d += e.vd * dt;
+    if (e.vd) { e.d += e.vd * dt; if (e.incl) e.s += e.vd * e.incl * dt; }
     // rodas girando conforme a velocidade do carro (frente para onde ele anda)
     if (e.rodas?.length && e.vd) for (const r of e.rodas) r.rotation.x += (Math.abs(e.vd) * dt) / e.raioRoda;
     if (e.rodasZ?.length && (e.vs || e.vd)) for (const r of e.rodasZ) r.rotation.z += (Math.abs(e.vs || e.vd) * dt) / e.raioRoda;

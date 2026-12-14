@@ -43,3 +43,14 @@ test('avenida de pista dupla vira um cruzamento largo com as duas pistas', () =>
   const simples = encontrarTravessas(pista, [via(400)]);
   assert.equal(simples[0].vao, undefined);
 });
+
+test('inclinação da rua: reta é 0, a 45° é ±1 (metros ao longo da prova por metro atravessado)', () => {
+  const [reta] = encontrarTravessas(pista, [{ tipo: 'primary', pontos: [[lat(300), lng(-200)], [lat(300), lng(200)]] }]);
+  assert.ok(Math.abs(reta.incl) < 0.02, `reta ${reta.incl}`);
+  // sobe 100 m para o norte (frente da prova) a cada 100 m para leste (direita)
+  const [diag] = encontrarTravessas(pista, [{ tipo: 'primary', pontos: [[lat(200), lng(-100)], [lat(400), lng(100)]] }]);
+  assert.ok(Math.abs(Math.abs(diag.incl) - 1) < 0.05, `diagonal ${diag.incl}`);
+  // rua em T pela direita: a inclinação vem da ponta para o vizinho
+  const [t] = encontrarTravessas(pista, [{ tipo: 'primary', pontos: [[lat(600), lng(3)], [lat(700), lng(100)]] }]);
+  assert.ok(Math.abs(Math.abs(t.incl) - 1) < 0.1, `T ${t.incl}`);
+});

@@ -46,7 +46,10 @@ export function encontrarTravessas(pista, vias) {
           const lados = [];
           if (k > 0 || c.u * len > DIST_T) lados.push(lado(a));
           if (k < pts.length - 2 || (1 - c.u) * len > DIST_T) lados.push(lado(b));
-          achados.push({ s, lados: [...new Set(lados)], principal, nome: via.nome });
+          // inclinação da rua em relação à prova (metros ao longo da prova por metro atravessado): o carro segue a rua
+          const fx = (qx - px) / plen, fz = (qz - pz) / plen, vx = (b.x - a.x) / len, vz = (b.z - a.z) / len;
+          const lat = vx * rx + vz * rz, incl = Math.abs(lat) > 1e-3 ? (vx * fx + vz * fz) / lat : 0;
+          achados.push({ s, lados: [...new Set(lados)], principal, nome: via.nome, incl });
         }
       }
     }
@@ -57,7 +60,9 @@ export function encontrarTravessas(pista, vias) {
       if (Math.abs(q.d) > DIST_T) continue;
       const qv = pista.projetar(vizinho.x, vizinho.z, q.s, 60, 60);
       if (Math.abs(qv.d) < DIST_T || Math.abs(qv.d - q.d) < Math.abs(qv.s - q.s) * SENO_MIN) continue;
-      achados.push({ s: q.s, lados: [Math.sign(qv.d) || 1], principal, nome: via.nome });
+      const e = pista.em(q.s), [rx, rz] = direita(e.ang), fx = Math.sin(e.ang), fz = -Math.cos(e.ang);
+      const vx = vizinho.x - ponta.x, vz = vizinho.z - ponta.z, lat = vx * rx + vz * rz;
+      achados.push({ s: q.s, lados: [Math.sign(qv.d) || 1], principal, nome: via.nome, incl: Math.abs(lat) > 1e-3 ? (vx * fx + vz * fz) / lat : 0 });
     }
   }
   achados.sort((a, b) => a.s - b.s);

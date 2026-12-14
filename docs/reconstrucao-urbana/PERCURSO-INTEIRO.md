@@ -135,3 +135,16 @@ O que mudou (só com `?urbano=1`):
 Curva fechada do 10K vista de cima: sem a reconstrução (em cima, as tiras cinza retas do jogo) e com ela (embaixo, as ruas reais chegando à prova):
 
 ![Curva do 10K de cima](imagens/transversais-aerea.jpg)
+
+## Ruas da área toda, lagos de verdade e carros nas ruas
+
+1. **Ruas em toda a área do mapa**, não só no corredor das casas: 2.256 ruas (antes 955), 43 lagos, 53 córregos e 56 campos.
+2. **Lagos:** com `?urbano=1` o chão afunda 3,6 m dentro de cada lago do OSM (como nos açudes do satélite) e a
+   água acompanha o fundo, 30 cm acima, em triângulos de até 6 m. Os pedaços de chão com lago usam sempre a malha fina.
+3. **Carros das travessas** (vale para o jogo todo, na branch):
+   - só atravessam onde a rua continua dos dois lados (num cruzamento em T o carro cruzava a prova e seguia para o mato ou o lago);
+   - seguem o rumo da rua (`incl` em `src/travessas.js`: metros ao longo da prova por metro atravessado); rua mais
+     inclinada que ~55° não tem carro;
+   - a lista guardada no aparelho mudou de versão (`mapmove-travessas-v2`), para recalcular com o rumo.
+4. **Tempo de montagem:** 2,2 s na máquina de teste (antes 0,7 s com menos ruas; chegou a 4,4 s antes de calcular a
+   altura longe uma vez por ponto da rua em vez de por vértice).

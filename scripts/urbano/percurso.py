@@ -123,26 +123,19 @@ for n, (i, j) in enumerate(quad):
         if not (qx0 <= c['x'] < qx1 and qz0 <= c['z'] < qz1): continue
         casas.append([CLASSES.index(c['classe']), c['x'], c['z'], c['giro'], c['larg'], c['fundo'], c.get('andares') or 1,
                       (len(casas) * 7919) % 1000] + ([c['livre']] if c['fonte'] == 'ob' else [])); nq += 1
-    O = json.load(open(f'{W}/osm.json'))
-    for w in O['ruas']:
-        t = w['tags'].get('highway')
-        if t not in LARG or w['id'] in vistas: continue
-        vistas.add(w['id']); ruas.append([LARG[t], [[round(x, 2), round(z, 2)] for x, z in w['p']]])
     areas.append([qx0, qz0, qx1, qz1])
     print(f'{n + 1}/{len(quad)} q_{i}_{j}: {nq} casas', flush=True)
 
-# 5) água e campos do OSM no corredor: lago/represa/açude (polígono), córrego/rio (linha) e campo de futebol (polígono)
-QS = set(quad)
-def noCorredor(e):
-    if not e['_cx']: return False
-    x0, z0, x1, z1 = e['_cx']
-    return any((a, b) in QS for a in range(int(x0 // LADO), int(x1 // LADO) + 1) for b in range(int(z0 // LADO), int(z1 // LADO) + 1))
+# 5) ruas, água e campos do OSM na área toda: lago/represa/açude (polígono), córrego/rio (linha) e campo de futebol (polígono)
 pts = lambda e: [[round(x, 2), round(z, 2)] for x, z in (local(p['lat'], p['lon']) for p in e['geometry'])]
 aguas, corregos, campos = [], [], []
 LARG_AGUA = {'river': 8, 'canal': 4, 'stream': 2.2, 'drain': 1.5, 'ditch': 1.2}
 for e in OSM:
     t, g = e.get('tags', {}), e.get('geometry') or []
-    if len(g) < 2 or not noCorredor(e): continue
+    if len(g) < 2: continue
+    # ruas: todas as da área (não só as do corredor das casas); ficam mais realistas e os carros têm por onde ir
+    if t.get('highway') in LARG and t.get('area') != 'yes' and t.get('tunnel') != 'yes':
+        ruas.append([LARG[t['highway']], pts(e)]); continue
     fechado = len(g) > 3 and g[0] == g[-1]
     if fechado and (t.get('natural') == 'water' or t.get('landuse') in ('reservoir', 'basin')) and t.get('water') not in ('swimming_pool',):
         aguas.append(pts(e)[:-1])
@@ -150,7 +143,7 @@ for e in OSM:
         corregos.append([LARG_AGUA[t['waterway']], pts(e)])
     elif fechado and t.get('leisure') == 'pitch' and t.get('sport', 'soccer') in ('soccer', 'multi'):
         campos.append(pts(e)[:-1])
-print(len(aguas), 'lagos,', len(corregos), 'córregos,', len(campos), 'campos')
+print(len(ruas), 'ruas,', len(aguas), 'lagos,', len(corregos), 'córregos,', len(campos), 'campos (área toda)')
 
 out = {'versao': 2, 'classes': CLASSES, 'lado': LADO, 'areas': areas, 'casas': casas, 'predios': [], 'ruas': ruas,
        'aguas': aguas, 'corregos': corregos, 'campos': campos,
