@@ -56,3 +56,13 @@ test('recortar: pontas exatas e passo de ~3 m', () => {
   assert.ok(Math.hypot(a.at(-1)[0] - 10, a.at(-1)[1] - 8) < 1e-9);
   assert.equal(a.length, 7);
 });
+
+test('mão única: emenda no mesmo sentido, não em sentidos opostos; a aresta leva mão e faixas', () => {
+  const m = (pts) => ({ ...via(pts, 6), mao: 1, fx: 2 });
+  const igual = montarRede([m([[0, 0], [50, 0]]), m([[50, 0], [100, 0]])]);
+  assert.equal(igual.arestas.length, 1);
+  assert.equal(igual.arestas[0].mao, true); assert.equal(igual.arestas[0].fx, 2);
+  assert.deepEqual(igual.arestas[0].linha[0], [0, 0]); // continua no sentido do trânsito
+  const oposto = montarRede([m([[0, 0], [50, 0]]), m([[100, 0], [50, 0]])]);
+  assert.equal(oposto.arestas.length, 2);
+});

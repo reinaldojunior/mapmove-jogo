@@ -3,7 +3,7 @@
 // Antes cada trecho do OSM virava uma tira com calçada própria e, nos cruzamentos, as tiras se sobrepunham (calçada
 // de uma em cima do asfalto da outra, cunhas e bicos): de cima parecia um monte de remendo.
 //
-// vias: [{ w, pts: [[x, z], ...], tipo, ponte }] no plano do jogo. Dois trechos se ligam quando têm um ponto igual
+// vias: [{ w, pts: [[x, z], ...], tipo, ponte, mao (mão única, pontos no sentido do trânsito), fx (faixas, 0 = não sei) }] no plano do jogo. Dois trechos se ligam quando têm um ponto igual
 // (o mesmo nó do OSM vira o mesmo ponto).
 // Devolve { arestas, nos }:
 //   aresta = { w, tipo, ponte, amostras: [[x, z], ...] (a cada ~passo m, já sem o pedaço dentro do cruzamento),
@@ -58,7 +58,7 @@ export function montarRede(vias, { passo = 3, raio = 2.5, pular = null } = {}) {
   // 3) junta os trechos que se continuam (ponto com 2 pontas, mesma largura, tipo e ponte)
   const pontas = new Map(); // chave → [{ s, p: 0 | 1 }]
   segs.forEach((s, i) => { for (const p of [0, 1]) { const k = chaveDe(p ? s.pts.at(-1) : s.pts[0]); if (!pontas.has(k)) pontas.set(k, []); pontas.get(k).push({ s: i, p }); } });
-  const igual = (a, b) => a.w === b.w && a.tipo === b.tipo && !!a.ponte === !!b.ponte;
+  const igual = (a, b) => a.w === b.w && a.tipo === b.tipo && !!a.ponte === !!b.ponte && !!a.mao === !!b.mao && (a.fx || 0) === (b.fx || 0);
   const emenda = (k, s) => { const l = pontas.get(k); if (inc.get(k) !== 2 || l.length !== 2 || l[0].s === l[1].s) return null; const o = l[0].s === s ? l[1] : l[0]; return igual(segs[s], segs[o.s]) ? o : null; };
   const usado = new Uint8Array(segs.length), linhas = [];
   for (let i = 0; i < segs.length; i++) {
@@ -69,6 +69,7 @@ export function montarRede(vias, { passo = 3, raio = 2.5, pular = null } = {}) {
       for (;;) {
         const k = chaveDe(lado ? pts.at(-1) : pts[0]), o = emenda(k, s);
         if (!o || usado[o.s]) break;
+        if (segs[o.s].mao && (o.p === 1) === !!lado) break; // mão única: só emenda no mesmo sentido
         usado[o.s] = 1; s = o.s;
         let q = segs[o.s].pts; if ((o.p === 1) === !!lado) q = [...q].reverse(); // q começa no ponto k (fim) ou termina nele (começo)
         pts = lado ? pts.concat(q.slice(1)) : q.slice(0, -1).concat(pts);
@@ -78,7 +79,7 @@ export function montarRede(vias, { passo = 3, raio = 2.5, pular = null } = {}) {
   }
   // 4) nós: pontas com 2 ou mais ruas
   const nosM = new Map(), nos = [];
-  const arestas = linhas.map((l, e) => ({ w: l.w, tipo: l.tipo, ponte: !!l.ponte, linha: l.pts, comp: comp(l.pts), nos: [-1, -1], fim: [false, false], corte: [0, 0] }));
+  const arestas = linhas.map((l, e) => ({ w: l.w, tipo: l.tipo, ponte: !!l.ponte, mao: !!l.mao, fx: l.fx || 0, linha: l.pts, comp: comp(l.pts), nos: [-1, -1], fim: [false, false], corte: [0, 0] }));
   arestas.forEach((a, e) => {
     for (const p of [0, 1]) {
       const pt = p ? a.linha.at(-1) : a.linha[0], k = chaveDe(pt);

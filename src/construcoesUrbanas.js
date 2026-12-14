@@ -149,7 +149,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   descartaveis.push(matGalpaoC);
   const matLonge = new THREE.MeshLambertMaterial();
   // ruas do bairro: o mesmo asfalto gasto e a calçada de placas da rua de teste (texturas feitas por código)
-  const tA = TX.asfalto(nivel >= 2 ? 256 : 512, false), tC = TX.calcada(256);
+  const tA = TX.asfalto(nivel >= 2 ? 256 : 512, false, true), tC = TX.calcada(256);
   for (const t of [tA.cor, tA.normal, tC.cor, tC.normal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; descartaveis.push(t); }
   const matAsfalto = new THREE.MeshStandardMaterial({ map: tA.cor, normalMap: tA.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const matPasseio = new THREE.MeshStandardMaterial({ map: tC.cor, normalMap: tC.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -183,11 +183,80 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   const A = 0.08, C = 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
   const altB = mundo.alturaBase || mundo.altura; // chão sem o ajuste das ruas: o perfil das ruas sai daqui
   const ch2 = (i, j) => i * 100003 + j;
-  const rede = montarRede((dados.ruas || []).map(([w, linha, tipo, ponte]) => ({ w, pts: linha.map(([X, Z]) => deDados(X, Z)), tipo, ponte })),
+  const rede = montarRede((dados.ruas || []).map(([w, linha, tipo, ponte, mao = 0, fx = 0]) => ({ w, pts: linha.map(([X, Z]) => deDados(X, Z)), tipo, ponte, mao, fx })),
     // cruzamento na prova (a rua da prova no mapa) ou que encostaria na calçada dela: fica como antes, cortado pela prova
     { pular: (n) => mundo.perto(n.x, n.z).d < BEIRA + 3 || n.contorno.some(([x, z]) => mundo.perto(x, z).d < BEIRA + 5.5) }); // (+ 2,5 m da calçada da esquina)
   const tGrafo = Math.round(performance.now() - tRede);
-  const ruas = rede.arestas.map((a) => ({ w: a.w, ponte: a.ponte, amostras: a.amostras, nos: a.nos, fim: a.fim }));
+  const ruas = rede.arestas.map((a) => ({ w: a.w, ponte: a.ponte, amostras: a.amostras, nos: a.nos, fim: a.fim, tipo: a.tipo, base: (a.tipo || '').replace('_link', ''), mao: a.mao, fx: a.fx }));
+  // ─── tipo de cada via (etapa C): estrada fora da cidade (acostamento e grama, sem calçada), avenida de pista dupla
+  // (canteiro gramado entre as pistas) e a pintura de cada uma ───
+  const ARTERIAL = new Set(['trunk', 'primary', 'secondary']), ESTRADA = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'unclassified']);
+  for (const rua of ruas) rua.arterial = ARTERIAL.has(rua.base);
+  // cidade = tem casa a até ~40-80 m (células de 40 m)
+  const CID = 40, habit = new Set();
+  for (const c of dados.casas) { const [x, z] = deDados(c[1], c[2]); habit.add(ch2(Math.floor(x / CID), Math.floor(z / CID))); }
+  const naCidade = (x, z) => { const a = Math.floor(x / CID), b = Math.floor(z / CID); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) if (habit.has(ch2(a + u, b + v))) return true; return false; };
+  // em cada amostra: estrada (fora da cidade)? Trecho curto (< ~30 m) de um jeito no meio do outro vira o de volta
+  const rural = (rua) => {
+    if (rua.rural) return rua.rural;
+    const P = rua.amostras, n = P.length, r = P.map(([x, z]) => ESTRADA.has(rua.base) && !naCidade(x, z));
+    for (let i = 0; i < n;) { let j = i; while (j < n && r[j] === r[i]) j++; if (j - i < 10 && i > 0 && j < n) for (let k = i; k < j; k++) r[k] = !r[k]; i = j; }
+    return (rua.rural = r);
+  };
+  // pista dupla: no mapa são duas vias de mão única lado a lado, em sentidos opostos. Para cada amostra, a distância até
+  // a outra pista de cada lado; o canteiro de cada pista vai até a metade do vão (as duas juntas fecham o canteiro)
+  const CD = 12, dup = new Map();
+  const dupla = (rua) => rua.mao && (rua.arterial || rua.base === 'tertiary');
+  ruas.forEach((rua, r) => { if (dupla(rua)) rua.amostras.forEach(([x, z], i) => { const k = ch2(Math.floor(x / CD), Math.floor(z / CD)); if (!dup.has(k)) dup.set(k, []); dup.get(k).push(r, i); }); });
+  const rumoEm = (P, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1; return [tx / l, tz / l]; };
+  const limpa = (M) => { // tira canteiro de menos de ~10 m, fecha buraco de até ~12 m e alisa (mediana de 5)
+    const n = M.length;
+    for (let i = 0; i < n;) { const tem = M[i] > 0; let j = i; while (j < n && (M[j] > 0) === tem) j++; if (tem ? j - i < 4 : j - i <= 4 && i > 0 && j < n) for (let k = i; k < j; k++) M[k] = tem ? 0 : (M[i - 1] + M[j]) / 2; i = j; }
+    const o = M.slice();
+    for (let i = 0; i < n; i++) if (o[i] > 0) { const f = []; for (let k = Math.max(0, i - 2); k <= Math.min(n - 1, i + 2); k++) if (o[k] > 0) f.push(o[k]); f.sort((a, b) => a - b); M[i] = f[f.length >> 1]; }
+  };
+  const canteiro = (rua) => {
+    if (rua.canteiro) return rua.canteiro;
+    const P = rua.amostras, n = P.length, L = new Float32Array(n), R = new Float32Array(n);
+    if (dupla(rua)) {
+      for (let i = 0; i < n; i++) {
+        const [x, z] = P[i], [tx, tz] = rumoEm(P, i), nx = -tz, nz = tx, a = Math.floor(x / CD), b = Math.floor(z / CD);
+        let gL = 99, gR = 99;
+        for (let u = -3; u <= 3; u++) for (let v = -3; v <= 3; v++) {
+          const l = dup.get(ch2(a + u, b + v)); if (!l) continue;
+          for (let k = 0; k < l.length; k += 2) {
+            const o = ruas[l[k]]; if (o === rua) continue;
+            const Q = o.amostras[l[k + 1]], dx = Q[0] - x, dz = Q[1] - z; if (Math.abs(dx * tx + dz * tz) > 4) continue;
+            const [ox, oz] = rumoEm(o.amostras, l[k + 1]); if (ox * tx + oz * tz > -0.7) continue;
+            const lat = dx * nx + dz * nz, gap = Math.abs(lat) - rua.w / 2 - o.w / 2; if (gap < 0.4 || gap > 24) continue;
+            if (lat > 0) gL = Math.min(gL, gap); else gR = Math.min(gR, gap);
+          }
+        }
+        L[i] = gL < 99 ? Math.min(12, gL / 2) : 0; R[i] = gR < 99 ? Math.min(12, gR / 2) : 0;
+      }
+      limpa(L); limpa(R);
+    }
+    return (rua.canteiro = { L, R });
+  };
+  // pintura (Código de Trânsito): amarela separa os sentidos (dupla contínua nas avenidas, tracejada nas outras), branca
+  // tracejada entre faixas do mesmo sentido; borda branca contínua nas avenidas e estradas. Rua de serviço, vila e rua
+  // estreita ficam sem pintura; rua de bairro de mão única também
+  const pintura = (rua) => {
+    if (rua.pintura) return rua.pintura;
+    const { w, base, mao, fx, arterial } = rua, out = [];
+    rua.borda = arterial || base === 'tertiary';
+    if (['service', 'living_street', 'pedestrian'].includes(base) || w < 5.5) return (rua.pintura = out);
+    const local = !arterial && base !== 'tertiary';
+    if (!mao) {
+      if (arterial) out.push({ o: 0.1, lw: 0.1, cor: 1 }, { o: -0.1, lw: 0.1, cor: 1 }); else out.push({ o: 0, lw: 0.12, cor: 1, tr: 1 });
+      const nd = local ? 1 : fx ? Math.max(1, Math.round(fx / 2)) : Math.max(1, Math.floor((w - 1) / 2 / 3)), lf = w / 2 / nd;
+      for (let k = 1; k < nd; k++) out.push({ o: k * lf, lw: 0.12, cor: 0, tr: 1 }, { o: -k * lf, lw: 0.12, cor: 0, tr: 1 });
+    } else if (!local) {
+      const nf = fx || Math.max(1, Math.round((w - 1) / 3.3)), lf = w / nf;
+      for (let k = 1; k < nf; k++) out.push({ o: -w / 2 + k * lf, lw: 0.12, cor: 0, tr: 1 });
+    }
+    return (rua.pintura = out);
+  };
   // corte da rua junto da prova (uma vez por rua): d = distância ao eixo de cada amostra; o asfalto vai até a beira do
   // asfalto da prova (a boca da rua fica aberta, como na rua de verdade); a calçada da rua para na calçada da prova
   const cortes = (rua) => {
@@ -243,33 +312,47 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     return (rua.perfil = v);
   };
   // o chão acompanha as ruas a até ~350 m da prova (onde o chão é a malha fina): debaixo da rua e da calçada fica 12 cm
-  // abaixo delas e volta ao chão de verdade em 5 m (barranco). Grade de 2 m em blocos de 64 m; peso 1 debaixo da rua
+  // abaixo delas e volta ao chão de verdade em 5 m (barranco). Grade de 2 m em blocos de 64 m; peso 1 debaixo da rua.
+  // Cada célula fica com a rua (ou cruzamento) mais perto dela; antes ficava com a primeira que passava, e numa rua em
+  // rampa a altura vinha de um ponto 10-15 m adiante (o chão cobria o asfalto)
   const CC = 50, corr = new Set();
   for (let i = 0; i < corredor.length; i += 5) { const a = Math.floor(corredor[i][0] / CC), b = Math.floor(corredor[i][1] / CC); for (let u = -7; u <= 7; u++) for (let v = -7; v <= 7; v++) corr.add(ch2(a + u, b + v)); }
   const pertoDaProva = (x, z) => corr.has(ch2(Math.floor(x / CC), Math.floor(z / CC)));
   const CELA = 2, BL = 32, blocos = new Map();
-  const carimbo = (x, z, y, r0, r1, cuidado) => {
+  const carimbo = (x, z, y, r0, r1, cuidado, soBaixa = 0) => {
     for (let i = Math.ceil((x - r1) / CELA); i <= Math.floor((x + r1) / CELA); i++) for (let j = Math.ceil((z - r1) / CELA); j <= Math.floor((z + r1) / CELA); j++) {
       const px = i * CELA, pz = j * CELA, d = Math.hypot(px - x, pz - z); if (d >= r1) continue;
       const w = d <= r0 ? 1 : 1 - (d - r0) / (r1 - r0);
       const bi = Math.floor(i / BL), bj = Math.floor(j / BL), k = ch2(bi, bj);
-      let b = blocos.get(k); if (!b) { b = { w: new Float32Array(BL * BL), y: new Float32Array(BL * BL) }; blocos.set(k, b); }
-      const q = (i - bi * BL) + (j - bj * BL) * BL; if (w <= b.w[q]) continue;
+      let b = blocos.get(k); if (!b) { b = { w: new Float32Array(BL * BL), y: new Float32Array(BL * BL), so: new Uint8Array(BL * BL), k: new Float32Array(BL * BL) }; blocos.set(k, b); }
+      const q = (i - bi * BL) + (j - bj * BL) * BL, ch = d - r0;
+      // debaixo de duas ruas (as duas cobrem a célula): o chão fica abaixo da mais baixa; senão, a mais perto manda
+      if (b.w[q] && ch < 0 && b.k[q] < 0 && !soBaixa && !b.so[q]) { if (y < b.y[q] && !(cuidado && mundo.perto(px, pz).d < 9)) { b.y[q] = y; } continue; }
+      // debaixo do tabuleiro da ponte o chão fica abaixo dele, seja quem for que carimbou a célula antes
+      if (soBaixa && b.w[q] && ch < 0) { if (y < b.y[q] && !(cuidado && mundo.perto(px, pz).d < 9)) { b.y[q] = y; b.w[q] = 1; } continue; }
+      if (b.w[q] && ch >= b.k[q]) continue;
       if (cuidado && mundo.perto(px, pz).d < 9) continue; // a rua da prova e a calçada dela não mudam
-      b.w[q] = w; b.y[q] = y;
+      b.w[q] = w; b.y[q] = y; b.so[q] = soBaixa; b.k[q] = ch;
     }
   };
   for (const rua of ruas) {
     if (rua.ponte || !rua.amostras.some(([x, z]) => pertoDaProva(x, z))) continue;
-    const v = perfil(rua), { ds } = cortes(rua), r0 = rua.w / 2 + 2.8;
-    rua.amostras.forEach(([x, z], i) => { if (ds[i] >= BEIRA + rua.w / 2) carimbo(x, z, v[i] - 0.12, r0, r0 + 5, ds[i] < r0 + 16); });
+    const v = perfil(rua), { ds } = cortes(rua), cc = canteiro(rua), r0 = rua.w / 2 + Math.max(2.8, 0.3 + Math.max(0, ...cc.L, ...cc.R));
+    rua.amostras.forEach(([x, z], i) => { if (ds[i] >= BEIRA + 1) carimbo(x, z, v[i] - 0.12, r0, r0 + 5, ds[i] < r0 + 16); });
   }
   rede.nos.forEach((n, i) => {
     if (n.ruas.length < 2 || n.pulado || !pertoDaProva(n.x, n.z) || n.ruas.some((r) => ruas[r.e].ponte)) return;
     const r0 = Math.max(...n.contorno.map(([x, z]) => Math.hypot(x - n.x, z - n.z))) + 2.8;
     carimbo(n.x, n.z, yNo(i) - 0.12, r0, r0 + 5, true);
   });
-  const valor = (i, j, h) => { const b = blocos.get(ch2(Math.floor(i / BL), Math.floor(j / BL))); if (!b) return 0; const q = (i - Math.floor(i / BL) * BL) + (j - Math.floor(j / BL) * BL) * BL; return b.w[q] ? b.w[q] * (b.y[q] - h) : 0; };
+  // ponte/viaduto: vai reta de uma ponta à outra; o chão do satélite (que tem o aterro e a rua de baixo misturados)
+  // passava por cima dela. Debaixo da ponte o chão só pode baixar (fica 0,6 m abaixo do leito; vem por último, senão o cruzamento vizinho carimbava por cima)
+  for (const rua of ruas) {
+    if (!rua.ponte || !rua.amostras.some(([x, z]) => pertoDaProva(x, z))) continue;
+    const v = perfil(rua), { ds } = cortes(rua), r0 = rua.w / 2 + 1;
+    rua.amostras.forEach(([x, z], i) => { if (ds[i] >= BEIRA + rua.w / 2) carimbo(x, z, v[i] - 0.6, r0, r0 + 4, true, 1); });
+  }
+  const valor = (i, j, h) => { const b = blocos.get(ch2(Math.floor(i / BL), Math.floor(j / BL))); if (!b) return 0; const q = (i - Math.floor(i / BL) * BL) + (j - Math.floor(j / BL) * BL) * BL; return b.w[q] ? b.w[q] * (b.so[q] ? Math.min(0, b.y[q] - h) : b.y[q] - h) : 0; };
   if (blocos.size && mundo.definirAjuste) mundo.definirAjuste((x, z, h) => {
     const fx = x / CELA, fz = z / CELA, i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j;
     return h + (1 - a) * (1 - b) * valor(i, j, h) + a * (1 - b) * valor(i + 1, j, h) + (1 - a) * b * valor(i, j + 1, h) + a * b * valor(i + 1, j + 1, h);
@@ -389,7 +472,14 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   const matCruz = new THREE.MeshStandardMaterial({ map: tCruz.cor, normalMap: tCruz.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -5 });
   matCruz.name = 'urbano-cruzamento';
   descartaveis.push(matCruz, tCruz.cor, tCruz.normal);
-  for (const m of [matAsfalto, matPasseio, matCruz]) m.onBeforeCompile = (sh) => {
+  // grama do canteiro e da beira da estrada; tinta branca e amarela da pintura (faixas feitas de malha, não de textura)
+  const tG = TX.gramado(256); for (const t of [tG.cor, tG.normal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+  const matGrama = new THREE.MeshStandardMaterial({ map: tG.cor, normalMap: tG.normal, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const tinta = (cor) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
+  const matTintaB = tinta(0xdedbd2), matTintaA = tinta(0xd9a21e);
+  matGrama.name = 'urbano-grama'; matTintaB.name = matTintaA.name = 'urbano-tinta';
+  descartaveis.push(matGrama, matTintaB, matTintaA, tG.cor, tG.normal);
+  for (const m of [matAsfalto, matPasseio, matCruz, matGrama, matTintaB, matTintaA]) m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uSobe);
     sh.vertexShader = 'attribute float aDy; uniform vec2 uCentro, uFaixa;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n transformed.y += aDy * smoothstep(uFaixa.x, uFaixa.y, length(transformed.xz - uCentro));');
@@ -398,7 +488,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   const dyDe = (x, z, yFino) => (grossa ? Math.max(0, grossa(x, z) - yFino) : 0);
   const pedaco = (x, z) => {
     const i = Math.floor(x / PED), j = Math.floor(z / PED), k = chave(i, j);
-    if (!pedacos.has(k)) pedacos.set(k, { k, cx: (i + 0.5) * PED, cz: (j + 0.5) * PED, rua: [[], [], []], pas: [[], [], []], cruz: [[], [], []], agua: [], campo: [[], [], []], ruas: new Set(), nos: new Set(), malhas: null });
+    if (!pedacos.has(k)) pedacos.set(k, { k, cx: (i + 0.5) * PED, cz: (j + 0.5) * PED, rua: [[], [], []], pas: [[], [], []], cruz: [[], [], []], grama: [[], [], []], tinta: [[[], [], []], [[], [], []]], agua: [], campo: [[], [], []], ruas: new Set(), nos: new Set(), malhas: null });
     return pedacos.get(k);
   };
   const chaveDe = (x, z) => chave(Math.floor(x / PED), Math.floor(z / PED));
@@ -432,9 +522,10 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     let trecho = [], idx = [];
     const fecha = () => {
       if (trecho.length < 2) { trecho = []; idx = []; return; }
-      const L = [], R = [], Lp = [], Rp = [], yL = [], yR = [], dM = [], vs = [], ks = [], pas = [], aS = []; let acc = 0;
+      const L = [], R = [], Lp = [], Rp = [], yL = [], yR = [], dM = [], vs = [], ks = [], pas = [], aS = [], mL = [], mR = [], ru = [], dT = []; let acc = 0;
+      const rr = rural(rua), cc = canteiro(rua);
       for (let i = 0; i < trecho.length; i++) {
-        pas.push(!foraPas[idx[i]]);
+        pas.push(!foraPas[idx[i]]); mL.push(cc.L[idx[i]]); mR.push(cc.R[idx[i]]); ru.push(rr[idx[i]]); dT.push(ds[idx[i]]);
         const [x, z] = trecho[i], [xa, za] = trecho[Math.max(0, i - 1)], [xb, zb] = trecho[Math.min(trecho.length - 1, i + 1)];
         let tx = xb - xa, tz = zb - za; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
         const nx = -tz, nz = tx, h = w / 2;
@@ -448,13 +539,17 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
         aS.push(ds[idx[i]] < BEIRA + 1 || (boca && Math.min(mundo.perto(...L[i]).d, mundo.perto(...R[i]).d) < BEIRA + 1.5) ? 0.02 : A);
         yL.push(boca ? altB(...L[i]) : pf[idx[i]]); yR.push(boca ? altB(...R[i]) : pf[idx[i]]); vs.push(acc); ks.push(chaveDe(x, z)); dM.push(sobe[idx[i]]);
       }
+      // canteiro: não chega na calçada da prova (a avenida da prova é uma das pistas duplas)
+      for (const [M, E, O] of [[mL, L, R], [mR, R, L]]) for (let i = 0; i < M.length; i++) {
+        while (M[i] > 0 && mundo.perto(E[i][0] + (E[i][0] - O[i][0]) / w * M[i], E[i][1] + (E[i][1] - O[i][1]) / w * M[i]).d < BEIRA + 0.5) M[i] = M[i] > 1.5 ? M[i] - 1 : 0;
+      }
       // calçada de cada lado: além do meio da rua, o canto de fora também tem que ficar fora da calçada da prova (rua em
       // curva ou chegando torta: o canto entrava nela)
       const longe = (q) => mundo.perto(q[0], q[1]).d >= BEIRA;
       const pasL = pas.map((v, i) => v && (ds[idx[i]] > 24 || (longe(Lp[i]) && longe(L[i]))));
       const pasR = pas.map((v, i) => v && (ds[idx[i]] > 24 || (longe(Rp[i]) && longe(R[i]))));
       // a ponta que é fim de rua no mapa (sem saída) leva saia atravessada; a que chega na prova ou num cruzamento, não
-      rua.trechos.push({ n: trecho.length, L, R, Lp, Rp, yL, yR, dM, vs, ks, pasL, pasR, aS, pontas: [idx[0] === 0 && rua.fim[0], idx.at(-1) === amostras.length - 1 && rua.fim[1]] });
+      rua.trechos.push({ n: trecho.length, w, L, R, Lp, Rp, yL, yR, dM, vs, ks, pasL, pasR, aS, mL, mR, ru, dT, pontas: [idx[0] === 0 && rua.fim[0], idx.at(-1) === amostras.length - 1 && rua.fim[1]] });
       trecho = []; idx = [];
     };
     // a ponta que chega na prova vai até o limite exato (entre a última amostra dentro e a primeira fora), senão sobrava
@@ -477,27 +572,65 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     const cr = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
     for (const q of cr < 0 ? [a, b, c] : [a, c, b]) { pos.push(q[0], y, q[1]); uv.push(q[0] / 8, q[1] / 8); dys.push(dy); }
   };
+  // faixa pintada entre as amostras i e j do trecho t: a o metros do meio (+ para o lado L), largura lw; tr = [m pintados,
+  // m vazios] ou null (contínua). Um pouco acima do asfalto, e o polygonOffset da tinta segura o resto
+  const pinta = (alvo, t, i, j, o, lw, tr) => {
+    const va = t.vs[i], vb = t.vs[j], dv = vb - va || 1, partes = [];
+    if (!tr) partes.push([0, 1]); else { const T = tr[0] + tr[1]; for (let k = Math.floor(va / T); k * T < vb; k++) { const a = Math.max(va, k * T), b = Math.min(vb, k * T + tr[0]); if (b > a) partes.push([(a - va) / dv, (b - va) / dv]); } }
+    const em = (k, d) => { const s = 0.5 + d / t.w, Lk = t.L[k], Rk = t.R[k]; return [Rk[0] + (Lk[0] - Rk[0]) * s, Rk[1] + (Lk[1] - Rk[1]) * s, t.yR[k] + (t.yL[k] - t.yR[k]) * s + t.aS[k] + 0.015]; };
+    const a0 = em(i, o + lw / 2), b0 = em(i, o - lw / 2), a1 = em(j, o + lw / 2), b1 = em(j, o - lw / 2);
+    const P = (A0, A1, f) => [A0[0] + (A1[0] - A0[0]) * f, A0[1] + (A1[1] - A0[1]) * f, A0[2] + (A1[2] - A0[2]) * f];
+    for (const [f0, f1] of partes) {
+      const p0 = P(a0, a1, f0), q0 = P(b0, b1, f0), p1 = P(a0, a1, f1), q1 = P(b0, b1, f1);
+      quad(alvo[0], alvo[1], p0, q0, p1, q1, p0[2], q0[2], p1[2], q1[2], 0, 1, 0, 1, [alvo[2], t.dM[i], t.dM[i], t.dM[j], t.dM[j]]);
+    }
+  };
   // escreve no pedaço p só os pedaços de rua que começam nele (a rua que atravessa vários pedaços sai em partes) e os
   // cruzamentos que ficam nele
   const ruasNoPedaco = (p) => {
     const [ruaPos, ruaUv, ruaDy] = p.rua, [pasPos, pasUv, pasDy] = p.pas, [cPos, cUv, cDy] = p.cruz;
     for (const r of p.ruas) for (const t of prepara(ruas[r])) {
-      const w = ruas[r].w, { L, R, Lp, Rp, yL, yR, dM, vs, ks, pasL, pasR, aS } = t;
+      const rua = ruas[r], w = rua.w, { L, R, Lp, Rp, yL, yR, dM, vs, ks, pasL, pasR, aS } = t;
       for (let i = 0; i < t.n - 1; i++) {
         if (ks[i] !== p.k) continue;
         const j = i + 1, va = vs[i] / 8, vb = vs[j] / 8, ua = vs[i] / 2.25, ub = vs[j] / 2.25, D = [dM[i], dM[i], dM[j], dM[j]];
         quad(ruaPos, ruaUv, L[i], R[i], L[j], R[j], yL[i] + aS[i], yR[i] + aS[i], yL[j] + aS[j], yR[j] + aS[j], 0, w / 8, va, vb, [ruaDy, ...D]);
-        // calçada (na altura da rua: o chão é que acompanha), guia e saia, de cada lado
-        if (pasL[i] && pasL[j]) {
-          quad(pasPos, pasUv, Lp[i], L[i], Lp[j], L[j], yL[i] + C, yL[i] + C, yL[j] + C, yL[j] + C, 0, 2.5 / 2.25, ua, ub, [pasDy, ...D]);
-          quad(pasPos, pasUv, L[i], L[i], L[j], L[j], yL[i] + C, yL[i] + A, yL[j] + C, yL[j] + A, 0, 0.06, ua, ub, [pasDy, ...D]);
-          quad(pasPos, pasUv, Lp[i], Lp[i], Lp[j], Lp[j], yL[i] - S, yL[i] + C, yL[j] - S, yL[j] + C, 0, 0.6, ua, ub, [pasDy, ...D]);
+        // cada lado: calçada (na altura da rua: o chão é que acompanha) com guia e saia; na estrada, acostamento de
+        // asfalto e a beira de grama; do lado da outra pista (pista dupla), guia e canteiro gramado até o meio do vão
+        for (const lado of [0, 1]) {
+          const ok = lado ? pasR : pasL; if (!(ok[i] && ok[j])) continue;
+          const E = lado ? R : L, O = lado ? L : R, F = lado ? Rp : Lp, yE = lado ? yR : yL, M = lado ? t.mR : t.mL;
+          const sai = (k, m) => [E[k][0] + (E[k][0] - O[k][0]) / w * m, E[k][1] + (E[k][1] - O[k][1]) / w * m];
+          // (a0, b0) na ordem da rua: do lado L o de fora vem primeiro, do lado R por último
+          const faixa = (alvo, f0, f1, y0, y1, uw, vv, D2) => lado ? quad(alvo[0], alvo[1], E[i], f0, E[j], f1, y0[0], y1[0], y0[1], y1[1], 0, uw, vv[0], vv[1], D2) : quad(alvo[0], alvo[1], f0, E[i], f1, E[j], y1[0], y0[0], y1[1], y0[1], 0, uw, vv[0], vv[1], D2);
+          const parede = (alvo, f0, f1, yA0, yA1, yB0, yB1, D2) => quad(alvo[0], alvo[1], f0, f0, f1, f1, lado ? yB0 : yA0, lado ? yA0 : yB0, lado ? yB1 : yA1, lado ? yA1 : yB1, 0, 0.6, ua, ub, D2);
+          if (M[i] > 0 && M[j] > 0) {
+            const f0 = sai(i, M[i]), f1 = sai(j, M[j]), DG = [p.grama[2], ...D];
+            faixa(p.grama, f0, f1, [yE[i] + C, yE[j] + C], [yE[i] + C, yE[j] + C], M[i] / 3, [vs[i] / 3, vs[j] / 3], DG);
+            parede(p.pas, E[i], E[j], yE[i] + C, yE[j] + C, yE[i] + A, yE[j] + A, [pasDy, ...D]);
+            parede(p.grama, f0, f1, yE[i] - S, yE[j] - S, yE[i] + C, yE[j] + C, DG);
+          } else if (t.ru[i] && t.ru[j]) {
+            const m = rua.arterial ? 2.5 : 1.2, f0 = sai(i, m), f1 = sai(j, m);
+            faixa([ruaPos, ruaUv], f0, f1, [yE[i] + aS[i], yE[j] + aS[j]], [yE[i] + aS[i] - 0.02, yE[j] + aS[j] - 0.02], m / 8, [va, vb], [ruaDy, ...D]);
+            parede(p.grama, f0, f1, yE[i] - S, yE[j] - S, yE[i] + aS[i] - 0.02, yE[j] + aS[j] - 0.02, [p.grama[2], ...D]);
+          } else {
+            faixa(p.pas, F[i], F[j], [yE[i] + C, yE[j] + C], [yE[i] + C, yE[j] + C], 2.5 / 2.25, [ua, ub], [pasDy, ...D]);
+            parede(p.pas, E[i], E[j], yE[i] + C, yE[j] + C, yE[i] + A, yE[j] + A, [pasDy, ...D]);
+            parede(p.pas, F[i], F[j], yE[i] - S, yE[j] - S, yE[i] + C, yE[j] + C, [pasDy, ...D]);
+          }
         }
-        if (pasR[i] && pasR[j]) {
-          quad(pasPos, pasUv, R[i], Rp[i], R[j], Rp[j], yR[i] + C, yR[i] + C, yR[j] + C, yR[j] + C, 0, 2.5 / 2.25, ua, ub, [pasDy, ...D]);
-          quad(pasPos, pasUv, R[i], R[i], R[j], R[j], yR[i] + A, yR[i] + C, yR[j] + A, yR[j] + C, 0, 0.06, ua, ub, [pasDy, ...D]);
-          quad(pasPos, pasUv, Rp[i], Rp[i], Rp[j], Rp[j], yR[i] + C, yR[i] - S, yR[j] + C, yR[j] - S, 0, 0.6, ua, ub, [pasDy, ...D]);
+        // pintura, longe da boca na prova (lá quem manda é a pintura da prova)
+        if (t.dT[i] > BEIRA + 3 && t.dT[j] > BEIRA + 3) {
+          const tr = t.ru[i] ? [4, 8] : [2, 4];
+          for (const f of pintura(rua)) pinta(p.tinta[f.cor], t, i, j, f.o, f.lw, f.tr ? tr : null);
+          if (rua.borda || t.ru[i]) for (const o of [w / 2 - 0.3, -w / 2 + 0.3]) pinta(p.tinta[0], t, i, j, o, 0.15, null);
         }
+      }
+      // ponta do canteiro (antes do cruzamento): fecha o degrau de grama
+      for (const i of [0, t.n - 1]) for (const lado of [0, 1]) {
+        const M = lado ? t.mR : t.mL, ok = lado ? pasR : pasL; if (ks[i] !== p.k || !(M[i] > 0) || !ok[i]) continue;
+        const E = (lado ? R : L)[i], O = (lado ? L : R)[i], f = [E[0] + (E[0] - O[0]) / w * M[i], E[1] + (E[1] - O[1]) / w * M[i]], y = (lado ? yR : yL)[i], dd = dM[i];
+        quad(p.grama[0], p.grama[1], E, f, E, f, y + C, y + C, y - S, y - S, 0, M[i] / 3, 0, 0.5, [p.grama[2], dd, dd, dd, dd]);
       }
       // fim de rua: saia atravessada (não fica vão debaixo da ponta)
       for (const [i, sinal, ponta] of [[0, 1, t.pontas[0]], [t.n - 1, -1, t.pontas[1]]]) {
@@ -511,6 +644,8 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       const n = rede.nos[i], P = [n.x, n.z], y = yNo(i), cont = n.contorno;
       const dd = Math.max(0, ...cont.map(([x, z]) => dyDe(x, z, y)));
       for (let k = 0; k < cont.length; k++) triCima(cPos, cUv, cDy, P, cont[k], cont[(k + 1) % cont.length], y + A, dd);
+      // cruzamento de estradas fora da cidade: sem calçada nas esquinas
+      if (!naCidade(n.x, n.z) && n.ruas.every((r) => ESTRADA.has(ruas[r.e].base))) continue;
       for (const cv of n.esquinas) {
         // beira de fora da calçada: 2,5 m para fora do cruzamento (do meio para a guia)
         const fora = cv.map((q, j) => {
@@ -602,13 +737,13 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   const construir = (p) => {
     ruasNoPedaco(p);
     p.malhas = [];
-    for (const [[pos, uv, dys], mat] of [[p.rua, matAsfalto], [p.cruz, matCruz], [p.pas, matPasseio], [[p.agua, p.aguaUv || []], matAguaU], [p.campo, matCampo]]) {
+    for (const [[pos, uv, dys], mat] of [[p.rua, matAsfalto], [p.cruz, matCruz], [p.pas, matPasseio], [p.grama, matGrama], [p.tinta[0], matTintaB], [p.tinta[1], matTintaA], [[p.agua, p.aguaUv || []], matAguaU], [p.campo, matCampo]]) {
       if (!pos.length) continue;
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
       if (dys) geo.setAttribute('aDy', new THREE.Float32BufferAttribute(dys, 1));
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.visible = false; grupo.add(m); descartaveis.push(geo); p.malhas.push(m);
     }
-    p.rua = p.pas = p.cruz = p.agua = p.aguaUv = p.campo = p.ruas = p.nos = null;
+    p.rua = p.pas = p.cruz = p.grama = p.tinta = p.agua = p.aguaUv = p.campo = p.ruas = p.nos = null;
   };
   let tAos = 0, nAos = 0; // tempo gasto montando pedaços durante a prova (diagnóstico)
   // pedaços que faltam montar perto de (px, pz): o mais perto primeiro, até gastar 'orc' ms (Infinity = todos)

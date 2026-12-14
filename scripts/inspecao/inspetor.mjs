@@ -7,6 +7,8 @@
 //   boca-solta         pedaço de rua transversal do jogo flutuando ou afundado sobre a pista
 //                      (ex.: plano cinza no 10K, 602 m: a tira reta de 34 m atravessando a pista na curva)
 //   urbano-sobre-pista rua, calçada, lago ou campo da reconstrução urbana (?urbano=1) em cima da prova
+//   chao-sobre-rua-urbana  o chão passa por cima do asfalto de uma rua da reconstrução urbana (até ~120 m da prova)
+//                      (ex.: buracos na rodovia perto do 6K, 240 m: o chão pegava a altura de outro ponto da rua em rampa)
 //
 // uso (servidor de dev rodando: npx vite --port 5191 --strictPort):
 //   node scripts/inspecao/inspetor.mjs [--prova slug] [--dist 10K,21K] [--urbano] [--passo 2] [--fotos pasta] [--falhar]
@@ -62,7 +64,20 @@ for (const slug of provas) {
       for (let s = 0; s < Math.min(ATE, pista.total); s += PASSO) {
         const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
         // urbano: monta o que fica em volta deste ponto (a camada só mostra os pedaços perto do corredor)
-        if (urb && s % 100 < PASSO) { J.urbano()?.atualizar(q.x, q.z, 1e12, true); urb.updateMatrixWorld(true); }
+        if (urb && s % 100 < PASSO) {
+          J.urbano()?.atualizar(q.x, q.z, 1e12, true); urb.updateMatrixWorld(true);
+          // chão por cima do asfalto das ruas urbanas em volta (100 × 240 m em volta, a cada 6 m)
+          for (let a = -50; a < 50; a += 6) for (let d = -120; d <= 120; d += 6) {
+            if (Math.abs(d) < 10) continue;
+            const x = q.x + Math.cos(q.ang + Math.PI / 2) * a + rx * d, z = q.z + Math.sin(q.ang + Math.PI / 2) * a + rz * d;
+            if (pista.pertoDe(x, z, 12).dist < 12) continue; // outra passagem da prova: o desenho dela manda
+            ray.set(new T.Vector3(x, q.y + 200, z), baixo);
+            const hit = ray.intersectObject(urb, true).find((h) => !h.object.isInstancedMesh);
+            if (!hit || !/asfalto|cruzamento/.test(hit.object.material.name)) continue;
+            const h = m.alturaMalha ? m.alturaMalha(x, z) : m.altura(x, z);
+            if (h > hit.point.y + 0.08) achados.push({ tipo: 'chao-sobre-rua-urbana', s, d, mais: h - hit.point.y, mat: hit.object.material.name });
+          }
+        }
         for (let d = -LIM; d <= LIM + 1e-6; d += 0.8) {
           const x = q.x + rx * d, z = q.z + rz * d;
           // ponto em cima do asfalto de OUTRA passagem da prova (retorno, viaduto): o desenho de lá manda, pula

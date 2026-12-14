@@ -137,12 +137,16 @@ for e in OSM:
     if t.get('highway') in LARG and t.get('area') != 'yes' and t.get('tunnel') != 'yes':
         # pista dupla (uma via por sentido): cada via com a metade da largura; com o número de faixas, 3,4 m cada
         w = LARG[t['highway']]
-        if t.get('oneway') in ('yes', '-1', '1'): w = max(6, round(w * 0.55, 1))
-        try: w = min(w, int(t.get('lanes', '')) * 3.4 + 1)
-        except ValueError: pass
-        # [largura, pontos, tipo da via (OSM highway), 1 se ponte/viaduto]: a rede (src/redeRuas.js) junta os trechos
-        # pelos nós em comum; a ponte não segue o chão nem mexe nele
-        ruas.append([w, pts(e), t['highway'], 1 if t.get('bridge') not in (None, 'no') else 0]); continue
+        mao = 1 if t.get('oneway') in ('yes', '-1', '1') else 0
+        if mao: w = max(6, round(w * 0.55, 1))
+        try: fx = max(0, int(t.get('lanes', ''))); w = min(w, fx * 3.4 + 1)
+        except ValueError: fx = 0
+        # [largura, pontos, tipo da via (OSM highway), 1 se ponte/viaduto, 1 se mão única (pontos no sentido do
+        # trânsito), faixas (0 = sem a informação)]: a rede (src/redeRuas.js) junta os trechos pelos nós em comum; a ponte
+        # não segue o chão nem mexe nele; mão e faixas decidem a pintura e o canteiro
+        P = pts(e)
+        if t.get('oneway') == '-1': P = P[::-1]
+        ruas.append([w, P, t['highway'], 1 if t.get('bridge') not in (None, 'no') else 0, mao, fx]); continue
     fechado = len(g) > 3 and g[0] == g[-1]
     if fechado and (t.get('natural') == 'water' or t.get('landuse') in ('reservoir', 'basin')) and t.get('water') not in ('swimming_pool',):
         aguas.append(pts(e)[:-1])

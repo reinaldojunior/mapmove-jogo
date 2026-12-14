@@ -206,3 +206,45 @@ O que mudou (só com `?urbano=1`):
   - As casas são montadas depois e se apoiam no chão já ajustado.
 - **Longe** (malha grossa do chão): o quanto a rua sobe para não afundar no morro passou a ser o maior valor em ~±10 m,
   alisado e igual na largura toda. Antes cada ponto subia diferente e a rua virava escada.
+
+## Tipos de via: pintura, estrada com acostamento e canteiro (etapa C)
+
+Antes, toda rua urbana era igual: a mesma calçada dos dois lados e a mesma textura com as faixas pintadas. Na rua mais
+larga que 8 m, a faixa do meio saía fora do centro e a borda da direita sumia.
+
+O que mudou (só com `?urbano=1`):
+
+- **Dados** (`scripts/urbano/percurso.py`): cada rua traz também se é de mão única (os pontos já vêm no sentido do
+  trânsito) e quantas faixas tem, quando o OSM informa. A rede só junta duas mãos únicas se forem no mesmo sentido.
+- **Pintura** feita de malha, não mais na textura do asfalto, seguindo o Código de Trânsito:
+  - amarela no meio das ruas de mão dupla: dupla contínua nas avenidas, tracejada nas outras;
+  - branca tracejada entre as faixas do mesmo sentido;
+  - borda branca contínua nas avenidas e nas estradas;
+  - rua de serviço, vila, rua estreita e rua de bairro de mão única ficam sem pintura;
+  - a pintura para antes da boca na prova.
+- **Estrada fora da cidade** (sem casa a ~40–80 m): sem calçada. No lugar dela, acostamento de asfalto (2,5 m nas
+  avenidas e rodovias, 1,2 m nas outras) e a beira de grama. Os cruzamentos fora da cidade não têm calçada nas
+  esquinas.
+- **Pista dupla**: no OSM são duas vias de mão única lado a lado, em sentidos opostos. Cada pista acha a outra e põe
+  guia e grama até a metade do vão, e as duas juntas fecham o canteiro. O canteiro não chega na calçada da prova e tem a
+  ponta fechada antes do cruzamento.
+
+### Chão cobrindo o asfalto das ruas (defeito achado nesta etapa, já existia)
+
+Na rodovia perto do 6K, 240 m, havia buracos no asfalto: era o chão passando por cima dele, até 1,4 m. Causas:
+
+1. Cada célula da grade do chão ficava com a altura da primeira rua que passava perto dela, e não da mais perto. Numa
+   rua em rampa, a altura vinha de um ponto 10–15 m adiante.
+2. Ruas vizinhas em alturas diferentes (marginal e rodovia, por exemplo) disputavam a mesma célula.
+3. Cruzamentos eram carimbados depois das pontes e punham o chão acima do tabuleiro.
+4. Rua curta junto da prova (a menos de 13 m) não era carimbada.
+
+Correção:
+
+- a rua mais perto manda;
+- debaixo de duas ruas, o chão fica abaixo da mais baixa;
+- debaixo do tabuleiro de uma ponte, o chão só pode baixar (0,6 m abaixo dele), e as pontes vêm por último;
+- a rua é carimbada a partir de 8,4 m da prova (até 9 m o chão da prova é protegido à parte).
+
+O inspetor ganhou o item `chao-sobre-rua-urbana`: a cada 100 m da prova, varre 100 × 240 m em volta e acusa o chão
+mais de 8 cm acima do asfalto de uma rua urbana. Na versão antiga ele acusa os buracos (até 1,4 m).
