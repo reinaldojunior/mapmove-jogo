@@ -41,7 +41,9 @@ export function reamostrar(L, passo = 3) {
   return out;
 }
 
-export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5 }) {
+// fimProva (metro da linha final, só em prova que não é circuito): depois dela a prova não corta a malha (a esquina
+// da rua em que a prova termina fica inteira; a prova é desenhada só até ali, ver main.js)
+export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null }) {
   const t0 = performance.now(), E = malha.escala || 1000;
 
   // ─── ruas: perfil (altura do meio), quanto sobe lá longe e se corre junto da prova, a cada amostra ───
@@ -96,8 +98,9 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
   for (const [cam, superf] of Object.entries(malha.camadas || {})) for (const [cl, bruta] of Object.entries(superf)) {
     const d = decodificar(bruta), nv = d.r.length;
     const X = new Float32Array(nv), Z = new Float32Array(nv), Y = new Float32Array(nv), H = new Float32Array(nv), DY = new Float32Array(nv), F = new Float32Array(nv);
+    const B = new Uint8Array(nv), DD = new Float32Array(nv), G = new Float32Array(nv).fill(-1e9);
     for (let i = 0; i < nv; i++) {
-      const [x, z] = deDados(d.v[2 * i] / E, d.v[2 * i + 1] / E), ref = d.r[i], dd = perto(x, z).d;
+      const [x, z] = deDados(d.v[2 * i] / E, d.v[2 * i + 1] / E), ref = d.r[i], pp = perto(x, z), dd = pp.d;
       let h, dy, f;
       if (ref >= 0) {
         const r = ruas[ref], s = d.s[i] / 10;
@@ -112,11 +115,15 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
         f = dd - (cl === 'asfalto' ? MEIA : BEIRA);
         if (cam !== 'ponte') h = altB(x, z) + (h - altB(x, z)) * liso((dd - (BEIRA + 2)) / 4);
       }
+      // asfalto cortado na beira do asfalto da prova (MEIA): só fica debaixo da calçada da prova onde ela abre (definirBocas)
+      B[i] = cl === 'asfalto' && f === dd - MEIA ? 1 : 0; DD[i] = dd;
+      // depois da linha final: G = quanto passou dela (a malha fica, ver fimProva)
+      if (fimProva != null && pp.i >= 0 && pp.s > fimProva - 40) { G[i] = pp.s - fimProva; f = Math.max(f, G[i]); }
       X[i] = x; Z[i] = z; H[i] = h; DY[i] = dy; F[i] = f;
       Y[i] = h + (cl === 'asfalto' ? 0.02 + (A - 0.02) * liso((dd - (BEIRA + 1)) / 1.5) : C);
     }
     nVert += nv; nTri += d.t.length / 3;
-    camadas.push({ cam, cl, ponte: cam === 'ponte' ? 1 : 0, X, Z, Y, H, DY, F, t: d.t, p: d.p });
+    camadas.push({ cam, cl, ponte: cam === 'ponte' ? 1 : 0, X, Z, Y, H, DY, F, B, DD, G, t: d.t, p: d.p });
   }
   // cada triângulo e cada borda no pedaço de 250 m do seu meio
   const porPedaco = new Map(), lista = (k) => { let l = porPedaco.get(k); if (!l) porPedaco.set(k, (l = { tris: [], bordas: [] })); return l; };
@@ -231,6 +238,20 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
     }
     return false;
   };
-  return { escrever, coberta, noDaMalha, noAsfalto, chao: { celulas, borda }, pedacos: () => [...porPedaco.keys()],
+  // calçada da prova aberta (boca de rua): aberta(x, z) = quantos metros o ponto está dentro do trecho aberto da calçada
+  // (negativo: fora dele, com calçada da prova em cima). O asfalto que vinha até a beira do asfalto da prova passa a
+  // parar na beira da calçada da prova (BEIRA) onde ela não abre: debaixo dela, 3 a 5 cm abaixo, as duas brigavam na
+  // tela. Chamar antes de montar os pedaços (main.js chama ao desenhar a prova)
+  const definirBocas = (aberta) => {
+    let n = 0;
+    for (const c of camadas) for (let i = 0; i < c.F.length; i++) {
+      if (!c.B[i] || c.DD[i] > BEIRA + 6) continue;
+      const dd = c.DD[i], f = Math.max(dd - BEIRA, Math.min(dd - MEIA, aberta(c.X[i], c.Z[i])), c.G[i]);
+      if (f !== c.F[i]) { c.F[i] = f; n++; }
+    }
+    idxAsf = null;
+    return n;
+  };
+  return { escrever, coberta, noDaMalha, noAsfalto, definirBocas, chao: { celulas, borda }, pedacos: () => [...porPedaco.keys()],
     info: { vertices: nVert, triangulos: nTri, ruas: ruas.length, cruzamentos: yNos.length, ms: Math.round(performance.now() - t0) } };
 }

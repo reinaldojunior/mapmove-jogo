@@ -1273,6 +1273,7 @@ function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = fals
   geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, material);
   m.receiveShadow = true;
+  m.userData.ativo = ativo; // trechos desenhados (a malha urbana pergunta onde a calçada da prova abre)
   return m;
 }
 
@@ -1389,12 +1390,14 @@ function construirVisual() {
   scene.remove(visual);
   visual = new THREE.Group();
   // amostras a cada 4 m (sem o pedaço extra depois da chegada num circuito, que caía em cima da largada)
-  const amostras = amostrasDoPercurso(pista);
+  // (malha urbana unificada: a prova termina na linha final; depois dela vem a esquina da malha)
+  const amostras = amostrasDoPercurso(pista, { ateFim: !!urbano?.comMalha && !prova?.ruasOSM });
   const MATS = { rua: matRua, calcada: prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
   matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;
   const bocasUrbanas = urbano && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null;
   visual.userData.grama = [];
+  const abertos = { 1: [], [-1]: [] }; // trechos sem calçada da prova (boca de rua ou cedeu a vez a outro trecho), por lado
   const desenharFita = (amo, acimaRua = 0) => {
     const amoRua = acimaRua ? amo.map((q) => ({ ...q, y: q.y + acimaRua })) : amo;
     for (const [d0, d1, tipo, opts] of faixasComuns(false)) {
@@ -1402,7 +1405,15 @@ function construirVisual() {
       if (tipo === 'rua') { ruaComBorda(amoRua, visual, opts); continue; } // relevo real: a beira e o pasto são o chão do mundo
       // reconstrução urbana: a calçada da prova abre onde uma rua de verdade chega (o asfalto dela vem até a pista)
       const bo = tipo === 'calcada' && typeof d0 === 'number' && bocasUrbanas?.[Math.sign(d0 + d1)];
-      const f = fita(amo, d0, d1, MATS[tipo], bo?.length ? { ...opts, pula: (a, b) => bo.some(([s0, s1]) => b > s0 && a < s1) } : opts);
+      const pula = bo?.length ? (a, b) => bo.some(([s0, s1]) => b > s0 && a < s1) : null;
+      const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts);
+      if (tipo === 'calcada' && typeof d0 === 'number') {
+        const l = abertos[Math.sign(d0 + d1)], at = f.userData.ativo;
+        for (let i = 0; i < amo.length - 1; i++) {
+          const a = amo[i].s, b = amo[i + 1].s; if (at[i] && !pula?.(a, b)) continue;
+          if (l.length && Math.abs(l[l.length - 1][1] - a) < 1e-6) l[l.length - 1][1] = b; else l.push([a, b]);
+        }
+      }
       if (tipo === 'grama') { f.renderOrder = -1; visual.userData.grama.push(f); }
       visual.add(f);
     }
@@ -1416,7 +1427,11 @@ function construirVisual() {
     // batem, cruzamento torto do mapa); a ponte (4d) usa o desenho novo, com a estrutura de src/viaduto.js
     for (const [a, b] of prova.ruasOSM.zonasFita) fitaNaZona(a, b); // (*)
     visual.add(malhasRuasOSM(prova.ruasOSM));
-  } else { desenharFita(amostras); if (Number.isFinite(pista.total) && !(mundo && prova?.terra)) remendosDaRua(amostras, visual); } // (pista reta: sem fim)
+    urbano?.definirBocas(null); // (a malha unificada não espera mais a calçada da prova)
+  } else {
+    desenharFita(amostras); if (Number.isFinite(pista.total) && !(mundo && prova?.terra)) remendosDaRua(amostras, visual); // (pista reta: sem fim)
+    if (urbano?.comMalha) visual.userData.bocasMalha = { abertos, mudou: urbano.definirBocas(abertos) }; // malha unificada: o asfalto dela só entra debaixo da calçada da prova onde ela abre
+  }
   construirViadutos(amostras);
   let minY = 0, cx = 0, cz = 0;
   for (const a of amostras) { minY = Math.min(minY, a.y); cx += a.x; cz += a.z; }
@@ -5335,7 +5350,9 @@ function montarMundo(escolha) {
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null });
       pista.y = mundo.alturasPista; pista.yChao = pista.y;
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano);
-      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]) });
+      // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
+      const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
+      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);

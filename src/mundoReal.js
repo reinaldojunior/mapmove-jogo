@@ -174,7 +174,8 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     if (bi < 0) return { d: 99, i: -1, ra: 0 };
     const dx = x - PX[bi], dz = z - PZ[bi], ao = dx * FX[bi] + dz * FZ[bi], lat = -dx * FZ[bi] + dz * FX[bi];
     const t = ao / PS, j = Math.min(N - 1, Math.max(0, bi + Math.sign(t))), ra = RA[bi] + (RA[j] - RA[bi]) * Math.min(1, Math.abs(t));
-    return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra };
+    // s e lat: metro da prova e afastamento (+ = direita) aproximados pela amostra mais perto (camada urbana)
+    return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra, s: pista.s[bi] + ao, lat };
   };
   // córrego da ponte (definido depois, com a fazenda): canal de ~5 m que passa debaixo dela
   let ponte = null;

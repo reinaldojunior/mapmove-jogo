@@ -109,7 +109,7 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
   g.computeVertexNormals(); return g;
 }
 
-export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [] }) {
+export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [], fimProva = null }) {
   const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
@@ -198,7 +198,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   // (malhaUrbana.js) e o chão acompanha a malha. A rua antiga coberta pela malha sai (fica a pintura dela e a boca na
   // prova); a que fica de fora começa no corte reto da borda da malha, na altura do cruzamento de lá ───
   const mu = dados.malha ? montarMalhaUnificada({ malha: dados.malha, deDados, altB, perto: mundo.perto, dyDe, BEIRA, MEIA, A, C, S,
-    chaveDe: (x, z) => Math.floor(x / 250) * 100003 + Math.floor(z / 250) }) : null; // (= chaveDe dos pedaços de 250 m, abaixo)
+    chaveDe: (x, z) => Math.floor(x / 250) * 100003 + Math.floor(z / 250), fimProva }) : null; // (= chaveDe dos pedaços de 250 m, abaixo)
   if (mu) {
     rede.nos.forEach((n) => { const m = mu.noDaMalha(n.x, n.z); if (m) { n.naMalha = true; n.yMalha = m.y; n.corteMalha = m.corte; } });
     for (const a of rede.arestas) {
@@ -807,6 +807,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     p.rua = p.pas = p.cruz = p.grama = p.tinta = p.agua = p.aguaUv = p.campo = p.ruas = p.nos = null;
   };
   let tAos = 0, nAos = 0; // tempo gasto montando pedaços durante a prova (diagnóstico)
+  let esperaBocas = !!mu; // (definirBocas)
   // pedaços que faltam montar perto de (px, pz): o mais perto primeiro, até gastar 'orc' ms (Infinity = todos)
   const construirPerto = (px, pz, raio, orc) => {
     const t = performance.now();
@@ -849,6 +850,20 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     cobre, ocupa,
     // leito de rua da malha unificada (só com ?malha=unificada; sem ela, sempre falso)
     noLeitoDaMalha: (x, z) => !!mu && mu.noAsfalto(x, z),
+    // malha unificada ligada (a prova termina na linha final: a esquina de lá é da malha)
+    comMalha: !!mu,
+    // trechos abertos da calçada da prova (bocas), { 1: [[s0, s1], ...], -1: [...] } em metros da prova, lado direito e
+    // esquerdo: o asfalto da malha só entra debaixo da calçada da prova ali (sem malha, nada muda)
+    definirBocas(abertos) {
+      if (!mu) return 0;
+      esperaBocas = false; if (!abertos) return 0;
+      const aberta = (x, z) => {
+        const p = mundo.perto(x, z); if (p.i < 0) return -99;
+        let g = -99; for (const [a, b] of abertos[p.lat < 0 ? -1 : 1] || []) g = Math.max(g, Math.min(p.s - a, b - p.s));
+        return g;
+      };
+      return mu.definirBocas(aberta);
+    },
     // pontos do leito das ruas que entram na faixa da calçada da prova; perto = [[x, z], ...] do percurso (só as ruas
     // que passam a menos de ~60 m dele são examinadas)
     bocas(perto) {
@@ -865,6 +880,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     cobrePredio: (x, z) => predios.some((p) => dentroPol(x, z, p.pts)),
     // tudo = monta já todos os pedaços em volta (inspetor, fotos e o primeiro quadro da prova)
     atualizar(px, pz, agora = performance.now(), tudo = false) {
+      if (esperaBocas) return; // malha unificada: os pedaços só são montados depois que a prova diz onde a calçada dela abre
       // monta à frente: até 220 m além do que aparece, uns 6 ms por quadro (no primeiro quadro, tudo o que aparece)
       const raio = lods[1] + PED + 220;
       if (tudo || !iniciado) { construirPerto(px, pz, raio, Infinity); if (!iniciado) tempos.inicio = Math.round(tAos); iniciado = true; }

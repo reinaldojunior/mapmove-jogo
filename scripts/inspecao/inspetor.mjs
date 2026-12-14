@@ -7,6 +7,8 @@
 //   boca-solta         pedaço de rua transversal do jogo flutuando ou afundado sobre a pista
 //                      (ex.: plano cinza no 10K, 602 m: a tira reta de 34 m atravessando a pista na curva)
 //   urbano-sobre-pista rua, calçada, lago ou campo da reconstrução urbana (?urbano=1) em cima da prova
+//   urbano-rente-calcada   superfície urbana a menos de 5 cm da calçada da prova, por cima ou por baixo: as duas brigam
+//                      na tela (manchas serrilhadas; ex.: largada da 6K com a malha, 84 m: asfalto 3 cm abaixo da calçada)
 //   chao-sobre-rua-urbana  o chão passa por cima do asfalto de uma rua da reconstrução urbana (até ~120 m da prova)
 //                      (ex.: buracos na rodovia perto do 6K, 240 m: o chão pegava a altura de outro ponto da rua em rampa)
 //   fresta-urbana      buraco pequeno (< 40 m²) entre as superfícies da reconstrução urbana (asfalto, esquina, calçada,
@@ -24,6 +26,9 @@
 //   --json arquivo: grava todos os defeitos (com x, z, metro da prova e área) para comparar antes e depois.
 //   --de / --ate metros: só esse trecho da prova (para conferir um lugar).
 //   --malha: liga a malha urbana unificada (piloto da Etapa 2: ?urbano=1&malha=unificada); implica --urbano.
+// Depois da linha final a prova é desenhada reta mais um pouco (sem a malha unificada, 80 m): o inspetor varre também
+// até 50 m depois dela, enquanto houver desenho da prova (a câmera da chegada mostra esse pedaço; ex.: calçada de rua
+// antiga no meio da rua transversal, 6K, 6,134 km).
 // Saída: lista de trechos (distância de início e fim, lado, quanto passou) e um resumo por tipo.
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -73,8 +78,15 @@ for (const slug of provas) {
       const bocas = J.travessas().flatMap((t) => (t.objs || []).flatMap((o) => { const a = []; o.updateMatrixWorld(true); o.traverse((c) => { if (c.isMesh) a.push(c); }); return a; }));
       const ray = new T.Raycaster(), baixo = new T.Vector3(0, -1, 0), achados = [];
       const LIM = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
-      for (let s = DE; s < Math.min(ATE, pista.total); s += PASSO) {
-        const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
+      // desenho da prova (rua e calçada): até onde ele vai depois da linha final (no máximo 50 m)
+      const visual = cena.children.find((o) => o.userData?.amostras), fimDesenho = visual ? visual.userData.amostras.at(-1).s : pista.total;
+      const ALEM = Math.max(0, Math.min(50, fimDesenho - pista.total));
+      const fim = pista.em(pista.total), emS = (s) => { // depois da linha final: reto, como o desenho (posicaoEstendida)
+        if (s <= pista.total) return pista.em(s);
+        const e = s - pista.total; return { ...fim, x: fim.x + Math.sin(fim.ang) * e, z: fim.z - Math.cos(fim.ang) * e };
+      };
+      for (let s = DE; s < Math.min(ATE, pista.total + ALEM); s += PASSO) {
+        const q = emS(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
         // urbano: monta o que fica em volta deste ponto (a camada só mostra os pedaços perto do corredor)
         if (urb && s % 100 < PASSO) {
           J.urbano()?.atualizar(q.x, q.z, 1e12, true); urb.updateMatrixWorld(true);
@@ -112,9 +124,20 @@ for (const slug of provas) {
               if (hit.point.y - y > 0.15) achados.push({ tipo: 'urbano-sobre-pista', s, d, mais: hit.point.y - y, mat: hit.object.material.name });
             }
           }
+          // calçada da prova com superfície urbana rente (< 5 cm por cima ou por baixo): briga na tela. Só no meio da
+          // calçada (a beira de fora, 7,4 a 7,6 m, encosta na calçada e no asfalto das ruas que correm junto)
+          if (urb && visual && Math.abs(d) > 5.6 && Math.abs(d) <= 7.2) {
+            ray.set(new T.Vector3(x, y + 30, z), baixo);
+            const c = ray.intersectObject(visual, true).find((h) => h.object.isMesh && Math.abs(h.point.y - y - 0.06) < 0.03);
+            if (c) for (const hit of ray.intersectObject(urb, true)) {
+              if (hit.object.isInstancedMesh) continue;
+              const dy = hit.point.y - c.point.y;
+              if (Math.abs(dy) < 0.05) { achados.push({ tipo: 'urbano-rente-calcada', s, d, mais: dy, mat: hit.object.material.name }); break; }
+            }
+          }
         }
       }
-      return { total: pista.total, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
+      return { total: pista.total, alem: ALEM, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
     }, [PASSO, ATE, DE]);
     if (process.env.DEPURAR) { console.log('bocas', r.bocas, JSON.stringify(r.exemplo)); for (const a of r.achados.filter((a) => a.tipo === 'urbano-sobre-pista')) console.log(' ', a.s, a.d.toFixed(1), a.mais.toFixed(2), a.mat); }
     if (r.semMundo) { console.log(`${slug} ${dist}: sem Mundo Real, pulado`); continue; }
@@ -172,7 +195,7 @@ for (const slug of provas) {
       if (t && t.tipo === a.tipo && a.s - t.fim <= 6) { t.fim = a.s; t.max = Math.max(t.max, Math.abs(a.mais)); t.lados.add(lado); }
       else trechos.push({ tipo: a.tipo, ini: a.s, fim: a.s, max: Math.abs(a.mais), lados: new Set([lado]) });
     }
-    console.log(`\n${slug} ${dist}${URBANO ? ' (urbano)' : ''}: ${(r.total / 1000).toFixed(2)} km, ${trechos.length} trecho(s) com defeito`);
+    console.log(`\n${slug} ${dist}${URBANO ? ' (urbano)' : ''}: ${(r.total / 1000).toFixed(2)} km (+ ${Math.round(r.alem)} m depois da chegada), ${trechos.length} trecho(s) com defeito`);
     const porTipo = {};
     for (const t of trechos) {
       porTipo[t.tipo] = (porTipo[t.tipo] || 0) + 1;
