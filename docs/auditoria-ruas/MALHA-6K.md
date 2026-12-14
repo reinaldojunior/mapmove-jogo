@@ -141,8 +141,8 @@ azul-claro = ilha (informativo; nas fileiras do estacionamento da largada e miol
 | 5,43 km (avenida dupla) | [`aerea-5430-antes-depois.jpg`](malha-6k/aerea-5430-antes-depois.jpg) | 58 → 3 | 0 → 0 | 10 → 0 |
 | Chegada (6,10 km) | [`aerea-6100-antes-depois.jpg`](malha-6k/aerea-6100-antes-depois.jpg) | 26 → 2 | 4 → 0 | 8 → 0 |
 
-Fotos na câmera do jogo desta expansão **não foram tiradas** (economia de limite); as do piloto continuam em
-[`malha-piloto/`](malha-piloto/). Ficam para a próxima rodada.
+Câmera do jogo (celular), antes × depois: [largada](malha-6k/jogo-60-antes-depois.jpg), [2,37 km](malha-6k/jogo-2375-antes-depois.jpg), [3,9 km](malha-6k/jogo-3900-antes-depois.jpg), [5,43 km](malha-6k/jogo-5430-antes-depois.jpg) (o tempo nublado/sol muda sozinho entre as rodadas). As do piloto continuam em
+[`malha-piloto/`](malha-piloto/).
 
 ## Desempenho e tamanho
 

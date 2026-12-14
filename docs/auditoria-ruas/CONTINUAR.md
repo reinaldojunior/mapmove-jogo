@@ -17,7 +17,7 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/portal-corrida). Ler nesta
 - 6K inteira pronta e medida (frestas 1.495 → 111, sobreposto 66 → 1, calçada s/ asfalto 125 → 1; costura do piloto sumiu).
 - Aguardando o usuário: aprovar a 6K ou corrigir antes a **costura da borda externa** (270–330 m da prova, frestas
   256 → 406 m²; ver "A nova borda" no MALHA-6K.md; causa ainda não achada).
-- Fotos na câmera do jogo desta expansão: não entraram no relatório (`docs/auditoria-ruas/ferramentas/foto-jogo.mjs`).
+- Fotos na câmera do jogo: em `docs/auditoria-ruas/malha-6k/jogo-*.jpg`.
 
 ## Comandos
 Servidor: `npx vite --port 5191 --strictPort`. Python: `pip install shapely mapbox_earcut`.
