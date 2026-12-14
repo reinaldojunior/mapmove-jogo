@@ -140,7 +140,9 @@ for e in OSM:
         if t.get('oneway') in ('yes', '-1', '1'): w = max(6, round(w * 0.55, 1))
         try: w = min(w, int(t.get('lanes', '')) * 3.4 + 1)
         except ValueError: pass
-        ruas.append([w, pts(e)]); continue
+        # [largura, pontos, tipo da via (OSM highway), 1 se ponte/viaduto]: a rede (src/redeRuas.js) junta os trechos
+        # pelos nós em comum; a ponte não segue o chão nem mexe nele
+        ruas.append([w, pts(e), t['highway'], 1 if t.get('bridge') not in (None, 'no') else 0]); continue
     fechado = len(g) > 3 and g[0] == g[-1]
     if fechado and (t.get('natural') == 'water' or t.get('landuse') in ('reservoir', 'basin')) and t.get('water') not in ('swimming_pool',):
         aguas.append(pts(e)[:-1])

@@ -69,7 +69,8 @@ function textura(c, { cor = true, repetir = true } = {}) {
 // asfalto: a textura cobre a largura da rua (u) e 8 m ao longo dela (v); faixas brancas nas bordas e tracejada no meio
 // parque = caminho do Parque do Mirim: metade para quem corre (mais clara, à esquerda) e ciclovia à direita, com a
 // faixa vermelha e branca no meio e o tracejado amarelo no meio da ciclovia (como no jogo)
-export function asfalto(tam = 1024, parque = false) {
+// semFaixas = sem a pintura (asfalto do cruzamento da reconstrução urbana, com a textura repetindo nos dois sentidos)
+export function asfalto(tam = 1024, parque = false, semFaixas = false) {
   const r = sorteador(7), [c, g] = tela(tam), W = tam, H = tam;
   g.fillStyle = parque ? '#5d5856' : '#58595a'; g.fillRect(0, 0, W, H);
   if (parque) { g.fillStyle = 'rgba(160,156,150,0.28)'; g.fillRect(0, 0, W * 0.5, H); }
@@ -108,14 +109,14 @@ export function asfalto(tam = 1024, parque = false) {
     g.fillStyle = 'rgba(236,236,228,0.92)'; g.fillRect(W * 0.47, 0, W * 0.03, H);
     g.fillStyle = 'rgba(196,64,54,0.92)'; g.fillRect(W * 0.5, 0, W * 0.03, H);
     g.fillStyle = 'rgba(240,194,42,0.92)'; for (const y0 of [0.05, 0.55]) g.fillRect(W * 0.76 - W * 0.008, H * y0, W * 0.016, H * 0.22);
-  } else {
+  } else if (!semFaixas) {
     g.fillStyle = 'rgba(236,236,228,0.92)';
     for (const u of [0.04, 0.96]) g.fillRect(u * W - W * 0.008, 0, W * 0.016, H);
     g.fillRect(W * 0.5 - W * 0.007, H * 0.1, W * 0.014, H * 0.375);
   }
   for (let i = 0; i < W * H * 0.004; i++) { g.fillStyle = `rgba(70,72,74,${0.3 + r() * 0.5})`; g.fillRect(r() * W, r() * H, 2, 2); }
   const cor = textura(c), normal = textura(normalDe(c, 2.2), { cor: false });
-  cor.wrapS = normal.wrapS = THREE.ClampToEdgeWrapping;
+  if (!semFaixas) cor.wrapS = normal.wrapS = THREE.ClampToEdgeWrapping;
   return { cor, normal };
 }
 

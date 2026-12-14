@@ -169,3 +169,40 @@ Curva fechada do 10K vista de cima: sem a reconstrução (em cima, as tiras cinz
   degraus. Agora uma via de mão única tem 55% da largura, ou 3,4 m por faixa quando o mapa informa o número de faixas.
 - **Inspetor**: passa a olhar também a faixa da calçada da prova (5,6 a 7,4 m do eixo). O leito de uma rua pode
   chegar ali na altura da pista. Calçada, guia ou saia da rua mais de 15 cm acima é acusada como `urbano-sobre-pista`.
+
+## Ruas como rede, cruzamentos de verdade e chão acompanhando as ruas (etapas A e B)
+
+De cima, as ruas pareciam um monte de remendo, por três causas:
+
+1. Cada trecho do OSM virava uma tira solta, com calçada própria. Nos cruzamentos as tiras se sobrepunham: calçada de
+   uma por cima do asfalto da outra, cunhas e bicos.
+2. Cada ponto da rua seguia o chão logo abaixo, que vem do relevo do satélite em grade de 30 m. O leito ficava reto
+   na altura do lado mais alto. A rua subia e descia em degraus, e as saias de 1,5 m viravam muros.
+3. A pista dupla vinha com a largura da avenida inteira em cada sentido (corrigido antes, em `percurso.py`).
+
+O que mudou (só com `?urbano=1`):
+
+- **Rede (`src/redeRuas.js`, com teste)**:
+  - Os trechos com um ponto em comum (o mesmo nó do OSM) se ligam. Quando se continuam com a mesma largura e o mesmo
+    tipo, viram uma rua só.
+  - Onde chegam 3 ou mais ruas há um cruzamento. As ruas são ordenadas pelo ângulo, e cada uma recua até onde a guia
+    dela encontra a da vizinha, mais 2,5 m.
+  - O asfalto do cruzamento é uma peça única, sem pintura (textura `asfalto(..., semFaixas)`). As esquinas são curvas
+    com calçada, guia e saia, que ligam a calçada de uma rua à da outra.
+  - Cruzamento em cima da prova, ou que encostaria na calçada dela, não é montado: as ruas vão até o meio e a prova
+    as corta, como antes.
+- **Perfil de cada rua**:
+  - A altura vem do chão sem o ajuste (`mundo.alturaBase`), alisada ao longo de ~15 m.
+  - Nas pontas fica presa na altura do cruzamento (média do chão no meio e na boca de cada rua) e, perto da prova, no
+    nível dela.
+  - A ponte (OSM `bridge`) vai reta de uma ponta à outra, sem seguir o chão nem mexer nele.
+  - O leito fica reto de lado a lado e a calçada fica na altura da rua.
+- **Chão acompanhando a rua** (`mundo.definirAjuste`, só com a camada urbana):
+  - Vale a até ~350 m da prova, onde o chão é a malha fina.
+  - Debaixo da rua, da calçada e do cruzamento, o chão fica 12 cm abaixo deles e volta ao chão de verdade em 5 m, como
+    um barranco.
+  - Grade de 2 m guardada só onde há rua.
+  - A rua da prova e a calçada dela (até 9 m do eixo) não mudam.
+  - As casas são montadas depois e se apoiam no chão já ajustado.
+- **Longe** (malha grossa do chão): o quanto a rua sobe para não afundar no morro passou a ser o maior valor em ~±10 m,
+  alisado e igual na largura toda. Antes cada ponto subia diferente e a rua virava escada.

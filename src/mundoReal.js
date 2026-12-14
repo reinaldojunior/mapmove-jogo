@@ -193,7 +193,10 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     const leito = ra + 0.1 * (1 - Math.min(1, (d / MEIA) ** 2)) - 0.35 * Math.exp(-(((d - 5.6) / 0.8) ** 2));
     return leito + (c - leito) * sstep(d, MEIA + 0.6, 22) - k;
   };
-  const altura = (x, z) => alturaAbs(x, z) - Y0;
+  // reconstrução urbana (?urbano=1): o chão acompanha as ruas dela (definirAjuste). Sem ajuste, nada muda
+  let ajuste = null;
+  const altura = (x, z) => { const h = alturaAbs(x, z) - Y0; return ajuste ? ajuste(x, z, h) : h; };
+  const alturaBase = (x, z) => alturaAbs(x, z) - Y0;
   // o chão debaixo da estrada fica 30 cm mais baixo (a estrada do jogo passa por cima sem o capim furar)
   // (cidade: mais 15 cm em toda a faixa plana, para calçada, travessa e avenida não brigarem com o chão)
   const alturaMalha = (x, z) => { const { d } = perto(x, z); return altura(x, z) - 0.3 * (1 - sstep(d, 4.5, 5.4)) - (cidade ? 0.15 * (1 - sstep(d, 38, 45)) : 0); };
@@ -803,6 +806,10 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     deDados: (X, Z) => T.de(X, Z),
     // altura do chão sem o canal do córrego (para a água dele)
     alturaSemCanal: (x, z) => alturaAbs(x, z, false) - Y0,
+    // altura do chão sem o ajuste das ruas da reconstrução urbana (o perfil das ruas sai daqui)
+    alturaBase,
+    // ajuste(x, z, h) → nova altura do chão (o chão acompanha as ruas da reconstrução urbana); refaz o chão já montado
+    definirAjuste(f) { ajuste = f; mundo.alturaVista.limpar(); mundo.refazer(); },
     // altura da malha do chão perto do corredor (o que aparece na tela); usado pelo inspetor (scripts/inspecao)
     alturaMalha,
     // altura mais alta que o chão DESENHADO pode ter em (x, z): a malha dos pedaços longe é uma grade de 12,5 a 25 m
@@ -820,6 +827,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       const grossa = (x, z) => Math.max(naGrade(x, z, NIVEIS[0].passoLonge), naGrade(x, z, NIVEIS[1].passoLonge), naGrade(x, z, NIVEIS[2].passoLonge));
       const f = (x, z) => Math.max(alturaMalha(x, z), grossa(x, z));
       f.grossa = grossa; // só as grades grossas (barato: os cantos ficam guardados)
+      f.limpar = () => memo.clear();
       return f;
     })(),
     perto,

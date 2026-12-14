@@ -5334,7 +5334,7 @@ function montarMundo(escolha) {
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null });
       pista.y = mundo.alturasPista; pista.yChao = pista.y;
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano);
-      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel });
+      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]) });
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
