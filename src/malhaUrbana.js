@@ -135,11 +135,31 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
   // saia: 1,5 m para baixo). tri(cl, a, b, c) e parede(cl, p, q, yp, yq), com cada vértice [x, y, z, sobe, f, h, ponte]
   const yAsf = (h, dd) => h + 0.02 + (A - 0.02) * liso((dd - (BEIRA + 1)) / 1.5);
   const mix = (p, q) => { const t = p[4] / (p[4] - q[4]); return p.map((v, k) => v + (q[k] - v) * t); };
+  // polígono P (vértices [..., f1, f2, g]) recortado onde sinal × P[k] ≥ 0 (estrito para sinal −1: sem sobrepor)
+  const recorta = (P, k, sinal) => {
+    const out = [], dentro = (v) => (sinal > 0 ? v[k] >= 0 : v[k] < 0);
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length], da = dentro(a), db = dentro(b);
+      if (da) out.push(a);
+      if (da !== db) { const t = a[k] / (a[k] - b[k]); out.push(a.map((v, m) => v + (b[m] - v) * t)); }
+    }
+    return out;
+  };
   const escrever = (k, tri, parede) => {
     const l = porPedaco.get(k); if (!l) return 0;
     let n = 0;
     for (let j = 0; j < l.tris.length; j += 2) {
       const c = camadas[l.tris[j]], kk = l.tris[j + 1], vert = (i) => [c.X[i], c.Y[i], c.Z[i], c.DY[i], c.F[i], c.H[i], c.ponte];
+      // asfalto que vem até a beira do asfalto da prova, perto da calçada dela: recorte exato em vez da linha f = 0
+      // (o f de definirBocas junta três limites num só e, num triângulo de 4 m, errava a beira da boca em até 2 m)
+      const ids = [c.t[kk], c.t[kk + 1], c.t[kk + 2]];
+      if (c.AB && ids.some((i) => c.B[i] && c.DD[i] < BEIRA + 6)) {
+        const vx = (i) => [...vert(i), c.B[i] ? Math.max(c.DD[i] - BEIRA, c.G[i]) : c.F[i], c.B[i] ? c.DD[i] - MEIA : c.F[i], c.AB[i]];
+        const V = ids.map(vx), fan = (P) => { for (let q = 1; q + 1 < P.length; q++) { tri(c.cl, P[0], P[q], P[q + 1]); n++; } };
+        fan(recorta(V, 7, 1)); // depois da beira da calçada da prova (ou da linha final)
+        fan(recorta(recorta(recorta(V, 8, 1), 9, 1), 7, -1)); // debaixo da calçada da prova, só onde ela abre
+        continue;
+      }
       const V = [vert(c.t[kk]), vert(c.t[kk + 1]), vert(c.t[kk + 2])], dentro = V.map((p) => p[4] >= 0), nd = dentro.filter(Boolean).length;
       if (nd === 3) { tri(c.cl, ...V); n++; } else if (nd) {
         const i0 = nd === 1 ? dentro.indexOf(true) : dentro.indexOf(false), a = V[i0], b = V[(i0 + 1) % 3], q = V[(i0 + 2) % 3];
@@ -244,10 +264,16 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
   // tela. Chamar antes de montar os pedaços (main.js chama ao desenhar a prova)
   const definirBocas = (aberta) => {
     let n = 0;
-    for (const c of camadas) for (let i = 0; i < c.F.length; i++) {
-      if (!c.B[i] || c.DD[i] > BEIRA + 6) continue;
-      const dd = c.DD[i], f = Math.max(dd - BEIRA, Math.min(dd - MEIA, aberta(c.X[i], c.Z[i])), c.G[i]);
-      if (f !== c.F[i]) { c.F[i] = f; n++; }
+    for (const c of camadas) {
+      if (c.cl !== 'asfalto' || !c.B.some((b) => b)) continue;
+      c.AB = new Float32Array(c.F.length).fill(1e3);
+      for (let i = 0; i < c.F.length; i++) {
+        if (c.DD[i] > BEIRA + 6) continue;
+        const g = (c.AB[i] = aberta(c.X[i], c.Z[i])); // (em todos os vértices perto: o recorte interpola entre eles)
+        if (!c.B[i]) continue;
+        const dd = c.DD[i], f = Math.max(dd - BEIRA, Math.min(dd - MEIA, g), c.G[i]);
+        if (f !== c.F[i]) { c.F[i] = f; n++; }
+      }
     }
     idxAsf = null;
     return n;
