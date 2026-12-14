@@ -71,7 +71,23 @@ A costura do piloto desapareceu com a cobertura integral.
 
 ### A nova borda (250 m da prova)
 
-BORDA_320
+Rodada extra só para informação, com `--vista 320` (antes e depois com o mesmo parâmetro;
+[`malha-6k/comparativo-320m.json`](malha-6k/comparativo-320m.json)), por distância do defeito até a prova:
+
+| Distância da prova | Frestas antes → depois | Sobreposto | Calçada s/ asfalto |
+|---|---|---|---|
+| 0–200 m | 1.495 (1.649 m²) → 111 (12,3 m²) | 66 → 1 | 125 → 1 |
+| 200–235 m | 309 (101 m²) → 17 (1,1 m²) | 0 → 0 | 8 → 0 |
+| 235–270 m (borda da malha) | 295 (141 m²) → 113 (58 m²) | 1 → 0 | 1 → 0 |
+| 270–330 m (fora da malha) | 533 (256 m²) → 520 (406 m²) | 12 → 6 | 27 → 12 |
+
+- Até a borda a malha só melhora. **Fora dela (270–330 m) a área de frestas subiu 150 m²**: é a costura nova, onde as
+  ruas que entram inteiras na malha terminam e as antigas recomeçam. Exemplo:
+  [`malha-6k/borda-externa-5142.jpg`](malha-6k/borda-externa-5142.jpg) (avenida dupla: vão de terra entre o fim do
+  canteiro da malha e o começo do canteiro antigo).
+- Tentei uma correção (o toco da avenida dupla também leva canteiro até o corte); entrou, mas não mudou essa conta.
+  **Pendente**: achar a causa e corrigir. Fica a mais de 250 m da prova, fora da área pedida, e some onde as malhas das
+  outras distâncias encostarem; mesmo assim não deve ir para produção assim.
 
 ### O que sobra
 
@@ -112,7 +128,21 @@ O que a Etapa 5 precisaria (proposta, nada feito):
 
 ## Imagens
 
-IMAGENS
+Vista de cima das superfícies tiradas do jogo (não é satélite), antes à esquerda, depois à direita, mesmo enquadramento
+(400 × 280 m em volta do ponto da prova). Rosa = fresta, vermelho = asfalto sobreposto, laranja = calçada sobre asfalto,
+azul-claro = ilha (informativo; nas fileiras do estacionamento da largada e miolos de quadra, que são de verdade).
+
+| Ponto | Arquivo | Frestas | Sobreposto | Calçada s/ asfalto |
+|---|---|---|---|---|
+| Largada (60 m) | [`aerea-60-antes-depois.jpg`](malha-6k/aerea-60-antes-depois.jpg) | 292 → 8 | 9 → 0 | 8 → 0 |
+| 1,79 km | [`aerea-1790-antes-depois.jpg`](malha-6k/aerea-1790-antes-depois.jpg) | 54 → 9 | 6 → 0 | 7 → 0 |
+| 2,37 km (cruzamentos) | [`aerea-2375-antes-depois.jpg`](malha-6k/aerea-2375-antes-depois.jpg) | 80 → 23 | 1 → 0 | 8 → 0 |
+| 3,9 km (viaduto) | [`aerea-3905-antes-depois.jpg`](malha-6k/aerea-3905-antes-depois.jpg) | 224 → 14 | 20 → 1 | 38 → 1 |
+| 5,43 km (avenida dupla) | [`aerea-5430-antes-depois.jpg`](malha-6k/aerea-5430-antes-depois.jpg) | 58 → 3 | 0 → 0 | 10 → 0 |
+| Chegada (6,10 km) | [`aerea-6100-antes-depois.jpg`](malha-6k/aerea-6100-antes-depois.jpg) | 26 → 2 | 4 → 0 | 8 → 0 |
+
+Fotos na câmera do jogo desta expansão **não foram tiradas** (economia de limite); as do piloto continuam em
+[`malha-piloto/`](malha-piloto/). Ficam para a próxima rodada.
 
 ## Desempenho e tamanho
 
