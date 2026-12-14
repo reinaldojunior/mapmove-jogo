@@ -134,7 +134,7 @@ def gerar(rede, regiao, faixa=None):
             S, acc = reamostrar(list(corte.coords))
             base = (a['tipo'] or '').replace('_link', '')
             r = dict(a, linha=list(corte.coords), S=S, acc=acc, T=rumos(S), base=base, arterial=base in ARTERIAL,
-                     ponte=bool(a['ponte']), nos=[ni, -1], fim=[False, False], toco=(ni, Lc), mao=False)
+                     ponte=bool(a['ponte']), nos=[ni, -1], fim=[False, False], toco=(ni, Lc), sent=1 if p == 0 else -1)
             # o corte segue a corda até a amostra seguinte da rua antiga (~3 m), como o jogo faz na ponta dela
             c = np.asarray(linha.interpolate(Lc).coords[0]); d = np.asarray(linha.interpolate(min(linha.length, Lc + PASSO)).coords[0]) - c
             u = d / (np.hypot(*d) or 1); nn = np.array([-u[1], u[0]])
@@ -160,7 +160,8 @@ def gerar(rede, regiao, faixa=None):
         r['rural'] = rr
     # pista dupla: canteiro até a metade do vão até a outra pista (mão única em sentido oposto, a até 24 m)
     CD = 12.0
-    dupla = lambda r: r['mao'] and (r['arterial'] or r['base'] == 'tertiary') and not r.get('toco')
+    # (o toco também: ele aponta para fora do cruzamento, então o sentido de verdade da rua é o dele vezes 'sent')
+    dupla = lambda r: r['mao'] and (r['arterial'] or r['base'] == 'tertiary')
     dup = {}
     for e, r in ruas.items():
         if dupla(r):
@@ -177,8 +178,8 @@ def gerar(rede, regiao, faixa=None):
                             if f == e: continue
                             o = ruas[f]; qx, qz = o['S'][k]; dx, dz = qx - x, qz - z
                             if abs(dx * tx + dz * tz) > 4: continue
-                            ox, oz = o['T'][k]
-                            if ox * tx + oz * tz > -0.7: continue
+                            ox, oz = o['T'][k]; sg = r.get('sent', 1) * o.get('sent', 1)
+                            if sg * (ox * tx + oz * tz) > -0.7: continue
                             lat = dx * nx + dz * nz; gap = abs(lat) - r['w'] / 2 - o['w'] / 2
                             if gap < 0.4 or gap > 24: continue
                             if lat > 0: gL = min(gL, gap)
