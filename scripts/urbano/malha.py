@@ -114,6 +114,113 @@ def selecionar(rede, regiao):
     return sorted(sel), tocos
 
 
+def recortar_linha(linha, a, b, passo=PASSO):
+    """amostras da rua antiga entre a e b metros (igual ao recortar do jogo, src/redeRuas.js)"""
+    if b - a < 1e-6: return np.zeros((0, 2))
+    n = max(1, int(math.ceil((b - a) / passo)))
+    P = np.asarray(linha, float); seg = np.hypot(*np.diff(P, axis=0).T); acc = np.concatenate([[0], np.cumsum(seg)])
+    alvo = a + (b - a) * np.arange(n + 1) / n
+    return np.stack([np.interp(alvo, acc, P[:, 0]), np.interp(alvo, acc, P[:, 1])], 1)
+
+
+def pegada_antiga(rede, tocos, sel, ate=30.0):
+    """o que a rua antiga do jogo desenha nos primeiros `ate` metros depois de cada corte da borda (construcoesUrbanas.js,
+    ruasNoPedaco): o leito e, de cada lado, o canteiro até o meio do vão (pista dupla), o acostamento (estrada) ou a
+    calçada de 2,5 m. A malha não entra aí (senão sobrepõe) e fica com todo o resto (antes era uma caixa larga, que
+    apagava o canteiro e a calçada das ruas vizinhas e deixava o chão à mostra logo depois do corte)."""
+    A, N = rede['arestas'], rede['nos']
+    corteNo = {ni: Lc for ni, (Lc, fora) in tocos.items()}
+    # amostras de cada rua no jogo: cortada no tau de cada ponta; a de fora da malha, no corte da borda
+    # (e a rua inteira, cortada só no tau: o canteiro sai dela, como no jogo)
+    amostras, inteiras, trechos = [], [], []
+    for e, a in enumerate(A):
+        comp = LineString(a['linha']).length; cortes = [0.0, 0.0]; tau = [0.0, 0.0]
+        for p in (0, 1):
+            ni = a['nos'][p]
+            if ni < 0: continue
+            tau[p] = cortes[p] = next((t for g, q, t in N[ni]['ruas'] if g == e and q == p), 0.0)
+            if e not in sel and corteNo.get(ni): cortes[p] = corteNo[ni]
+        ini, fim = cortes[0], comp - cortes[1]
+        amostras.append(recortar_linha(a['linha'], ini, fim) if fim - ini >= 1 else np.zeros((0, 2)))
+        inteiras.append(recortar_linha(a['linha'], tau[0], comp - tau[1]) if comp - tau[1] - tau[0] >= 1 else np.zeros((0, 2)))
+        trechos.append((ini, fim, tau[0], comp - tau[1]))
+    base = lambda a: (a['tipo'] or '').replace('_link', '')
+    dupla = lambda a: a['mao'] and (base(a) in ARTERIAL or base(a) == 'tertiary')
+    CD = 12.0; dup = {}
+    for e, a in enumerate(A):
+        if dupla(a):
+            for i, (x, z) in enumerate(inteiras[e]): dup.setdefault((math.floor(x / CD), math.floor(z / CD)), []).append((e, i))
+    CID = 40.0
+    habit = {(math.floor(x / CID), math.floor(z / CID)) for x, z in rede['casas']}
+    na_cidade = lambda x, z: any((math.floor(x / CID) + u, math.floor(z / CID) + v) in habit for u in (-1, 0, 1) for v in (-1, 0, 1))
+    def rumo(P, i):
+        d = P[min(len(P) - 1, i + 1)] - P[max(0, i - 1)]; l = math.hypot(*d) or 1.0
+        return d / l
+    def canteiro(e):  # = canteiro() do jogo: na rua inteira, depois levado para o trecho que sobrou
+        a, P = A[e], inteiras[e]; n = len(P); L = np.zeros(n); R = np.zeros(n); m = len(amostras[e])
+        if not dupla(a) or n == 0: return np.zeros(m), np.zeros(m)
+        for i, (x, z) in enumerate(P):
+            tx, tz = rumo(P, i); nx, nz = -tz, tx; ca, cb = math.floor(x / CD), math.floor(z / CD); gL = gR = 99.0
+            for u in range(-3, 4):
+                for v in range(-3, 4):
+                    for f, k in dup.get((ca + u, cb + v), ()):
+                        if f == e: continue
+                        qx, qz = inteiras[f][k]; dx, dz = qx - x, qz - z
+                        if abs(dx * tx + dz * tz) > 4: continue
+                        ox, oz = rumo(inteiras[f], k)
+                        if ox * tx + oz * tz > -0.7: continue
+                        lat = dx * nx + dz * nz; gap = abs(lat) - a['w'] / 2 - A[f]['w'] / 2
+                        if gap < 0.4 or gap > 24: continue
+                        if lat > 0: gL = min(gL, gap)
+                        else: gR = min(gR, gap)
+            L[i] = min(12, gL / 2) if gL < 99 else 0; R[i] = min(12, gR / 2) if gR < 99 else 0
+        limpa(L); limpa(R)
+        a0, b0, de, ate = trechos[e]
+        idx = [max(0, min(n - 1, int(math.floor((a0 + (b0 - a0) * k / max(1, m - 1) - de) / ((ate - de) or 1) * (n - 1) + 0.5)))) for k in range(m)]
+        return L[idx], R[idx]
+    def rural(e):  # = rural() do jogo
+        P = amostras[e]; r = [base(A[e]) in ESTRADA and not na_cidade(x, z) for x, z in P]; n = len(r); i = 0
+        while i < n:
+            j = i
+            while j < n and r[j] == r[i]: j += 1
+            if j - i < 10 and i > 0 and j < n:
+                for k in range(i, j): r[k] = not r[k]
+            i = j
+        return r
+    pecas = []
+    feitas = set()
+    for ni, (Lc, fora) in tocos.items():
+        for f, p, tau in fora:
+            if (f, p) in feitas or len(amostras[f]) < 2: continue
+            feitas.add((f, p))
+            a = A[f]; P = amostras[f]; n = len(P); h = a['w'] / 2
+            ML, MR = canteiro(f); ru = rural(f); m = 2.5 if base(a) in ARTERIAL else 1.2
+            T = [rumo(P, i) for i in range(n)]; Nn = [np.array([-t[1], t[0]]) for t in T]
+            acc = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(P, axis=0).T))])
+            idx = [i for i in range(n) if (acc[i] <= ate if p == 0 else acc[-1] - acc[i] <= ate)]
+            lo, hi = min(idx), max(idx)
+            for i in range(lo, min(hi, n - 2) + 1):
+                j = i + 1
+                Li, Ri, Lj, Rj = P[i] + Nn[i] * h, P[i] - Nn[i] * h, P[j] + Nn[j] * h, P[j] - Nn[j] * h
+                quads = [[Li, Lj, Rj, Ri]]
+                for sg, M, E0, E1 in ((1, ML, Li, Lj), (-1, MR, Ri, Rj)):
+                    if M[i] > 0 and M[j] > 0: d0, d1 = M[i], M[j]
+                    elif ru[i] and ru[j]: d0 = d1 = m
+                    else: d0 = d1 = 2.5
+                    quads.append([E0, E1, E1 + sg * Nn[j] * d1, E0 + sg * Nn[i] * d0])
+                for q in quads:
+                    g = Polygon([tuple(v) for v in q])
+                    if not g.is_valid: g = g.buffer(0)
+                    if g.area > 1e-4: pecas.append(g)
+            # além da ponta cortada (rua em curva): o arredondamento do toco que passa do corte, na largura da rua antiga
+            k = 0 if p == 0 else n - 1
+            u = (P[1] - P[0]) if p == 0 else (P[-2] - P[-1]); u = u / (np.hypot(*u) or 1); c = P[k]
+            nn = Nn[k]; eL = h + (ML[k] if ML[k] > 0 else (m if ru[k] else 2.5)); eR = h + (MR[k] if MR[k] > 0 else (m if ru[k] else 2.5))
+            Lx = h + CALC + 0.5
+            pecas.append(Polygon([tuple(c + nn * eL), tuple(c + nn * eL + u * Lx), tuple(c - nn * eR + u * Lx), tuple(c - nn * eR)]))
+    return pecas
+
+
 def gerar(rede, regiao, faixa=None):
     A, N = rede['arestas'], rede['nos']
     sel, tocos = selecionar(rede, regiao)
@@ -124,7 +231,8 @@ def gerar(rede, regiao, faixa=None):
         base = (a['tipo'] or '').replace('_link', '')
         ruas[e] = dict(a, S=S, acc=acc, T=rumos(S), base=base, arterial=base in ARTERIAL, ponte=bool(a['ponte']))
     # tocos: o começo da rua de fora, do meio do cruzamento até Lc (virado para sair do cruzamento)
-    alem = []  # o que fica além do corte reto (a rua antiga continua dali): nada da malha entra aí
+    # além do corte reto a rua antiga continua: nada da malha entra onde ela desenha (pegada_antiga)
+    alem = pegada_antiga(rede, tocos, set(sel))
     for ni, (Lc, fora) in tocos.items():
         for f, p, tau in fora:
             a = A[f]; L = list(a['linha']) if p == 0 else list(a['linha'])[::-1]
@@ -135,11 +243,6 @@ def gerar(rede, regiao, faixa=None):
             base = (a['tipo'] or '').replace('_link', '')
             r = dict(a, linha=list(corte.coords), S=S, acc=acc, T=rumos(S), base=base, arterial=base in ARTERIAL,
                      ponte=bool(a['ponte']), nos=[ni, -1], fim=[False, False], toco=(ni, Lc), sent=1 if p == 0 else -1)
-            # o corte segue a corda até a amostra seguinte da rua antiga (~3 m), como o jogo faz na ponta dela
-            c = np.asarray(linha.interpolate(Lc).coords[0]); d = np.asarray(linha.interpolate(min(linha.length, Lc + PASSO)).coords[0]) - c
-            u = d / (np.hypot(*d) or 1); nn = np.array([-u[1], u[0]])
-            W = a['w'] / 2 + 2.5 + CALC + 0.6; Lx = a['w'] / 2 + 2.5 + CALC + 1
-            alem.append(Polygon([c + nn * W, c + nn * W + u * Lx, c - nn * W + u * Lx, c - nn * W]))
             ruas[('t', f)] = r
             r['p_no'] = 0
     # cidade: tem casa a até ~40-80 m (células de 40 m), igual ao jogo

@@ -1613,8 +1613,8 @@ const MOLDES = [
   { passo: 7, d: 7.75, criar: (lado) => segmentoTorcida(lado), torcida: true, folga: 7.4, vao: 8, densidade: { parque: 0.3, livre: 0.75, cidade: 1 }, noAutodromo: 0.3, naTerra: 0.08 },
   { passo: 15, d: () => aleat(10.5, 12.5), criar: arvoreDaBeira, folga: 9.5, vao: 7, densidade: { parque: 1, livre: 0.9, cidade: 0.6 } },
   { passo: 17, d: () => aleat(19, 24), criar: () => predio(!!prova), predio: true, folga: 14, vao: 13, densidade: { parque: 0, livre: 0.12, cidade: 0.6 } },
-  { passo: 30, d: 8.6, criar: () => prop('poste'), folga: 8, vao: 4, densidade: { parque: 1, livre: 0.4, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true },
-  { passo: 44, d: 9.8, criar: () => prop('banco'), folga: 9, vao: 4, densidade: { parque: 1, livre: 0.3, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true },
+  { passo: 30, d: 8.6, criar: () => prop('poste'), folga: 8, vao: 4, densidade: { parque: 1, livre: 0.4, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true, foraDaRua: true },
+  { passo: 44, d: 9.8, criar: () => prop('banco'), folga: 9, vao: 4, densidade: { parque: 1, livre: 0.3, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true, foraDaRua: true },
   // fazenda (prova na terra): cerca de arame com mourões na beira, fora do limite da pista, e eucaliptos mais longe
   { passo: 6, d: 8.4, criar: () => cercaDeArame(6), folga: 8, vao: 6, terra: true, densidade: { parque: 0.9, livre: 0.9, cidade: 0.9 }, naTerra: 0.92 },
   { passo: 11, d: () => aleat(18, 40), criar: eucaliptoDaFazenda, folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
@@ -1715,7 +1715,8 @@ function posicionarCenario(item, s) {
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
   const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z); // área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam)
-  item.obj.visible = !fora && !invade && !naUrbano && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
+  const naRuaMalha = !!urbano && !fora && !!item.molde.foraDaRua && urbano.noLeitoDaMalha(x, z); // malha unificada: poste e banco fora do leito das ruas
+  item.obj.visible = !fora && !invade && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
     && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)

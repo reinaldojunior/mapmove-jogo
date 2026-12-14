@@ -203,12 +203,16 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     rede.nos.forEach((n) => { const m = mu.noDaMalha(n.x, n.z); if (m) { n.naMalha = true; n.yMalha = m.y; n.corteMalha = m.corte; } });
     for (const a of rede.arestas) {
       a.naMalha = mu.coberta(a.linha); if (a.naMalha) continue;
-      let mudou = false;
+      let mudou = false; const antes = [...a.corte];
       a.nos.forEach((i, p) => { if (i >= 0 && rede.nos[i].corteMalha) { a.corte[p] = rede.nos[i].corteMalha; mudou = true; } });
-      if (mudou) { const ini = a.corte[0], fim = a.comp - a.corte[1]; a.amostras = fim - ini >= 1 ? recortar(a.linha, ini, fim) : []; }
+      if (mudou) {
+        // (o canteiro sai da rua inteira, como antes do corte: cortada, a rua curta perdia o canteiro na limpeza)
+        if (a.amostras.length > 1) a.inteira = { P: a.amostras, de: antes[0], ate: a.comp - antes[1] };
+        const ini = a.corte[0], fim = a.comp - a.corte[1]; a.amostras = fim - ini >= 1 ? recortar(a.linha, ini, fim) : []; a.trecho = [ini, fim];
+      }
     }
   }
-  const ruas = rede.arestas.map((a) => ({ w: a.w, ponte: a.ponte, amostras: a.amostras, nos: a.nos, fim: a.fim, tipo: a.tipo, base: (a.tipo || '').replace('_link', ''), mao: a.mao, fx: a.fx, naMalha: !!a.naMalha }));
+  const ruas = rede.arestas.map((a) => ({ w: a.w, ponte: a.ponte, amostras: a.amostras, nos: a.nos, fim: a.fim, tipo: a.tipo, base: (a.tipo || '').replace('_link', ''), mao: a.mao, fx: a.fx, naMalha: !!a.naMalha, inteira: a.inteira, trecho: a.trecho }));
   // ─── tipo de cada via (etapa C): estrada fora da cidade (acostamento e grama, sem calçada), avenida de pista dupla
   // (canteiro gramado entre as pistas) e a pintura de cada uma ───
   const ARTERIAL = new Set(['trunk', 'primary', 'secondary']), ESTRADA = new Set(['trunk', 'primary', 'secondary', 'tertiary', 'unclassified']);
@@ -228,7 +232,8 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   // a outra pista de cada lado; o canteiro de cada pista vai até a metade do vão (as duas juntas fecham o canteiro)
   const CD = 12, dup = new Map();
   const dupla = (rua) => rua.mao && (rua.arterial || rua.base === 'tertiary');
-  ruas.forEach((rua, r) => { if (dupla(rua)) rua.amostras.forEach(([x, z], i) => { const k = ch2(Math.floor(x / CD), Math.floor(z / CD)); if (!dup.has(k)) dup.set(k, []); dup.get(k).push(r, i); }); });
+  const pontos = (rua) => rua.inteira?.P || rua.amostras; // (a rua cortada na borda da malha: a rua inteira)
+  ruas.forEach((rua, r) => { if (dupla(rua)) pontos(rua).forEach(([x, z], i) => { const k = ch2(Math.floor(x / CD), Math.floor(z / CD)); if (!dup.has(k)) dup.set(k, []); dup.get(k).push(r, i); }); });
   const rumoEm = (P, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], tx = b[0] - a[0], tz = b[1] - a[1], l = Math.hypot(tx, tz) || 1; return [tx / l, tz / l]; };
   const limpa = (M) => { // tira canteiro de menos de ~10 m, fecha buraco de até ~12 m e alisa (mediana de 5)
     const n = M.length;
@@ -238,7 +243,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   };
   const canteiro = (rua) => {
     if (rua.canteiro) return rua.canteiro;
-    const P = rua.amostras, n = P.length, L = new Float32Array(n), R = new Float32Array(n);
+    const P = pontos(rua), n = P.length, L = new Float32Array(n), R = new Float32Array(n);
     if (dupla(rua)) {
       for (let i = 0; i < n; i++) {
         const [x, z] = P[i], [tx, tz] = rumoEm(P, i), nx = -tz, nz = tx, a = Math.floor(x / CD), b = Math.floor(z / CD);
@@ -247,8 +252,8 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
           const l = dup.get(ch2(a + u, b + v)); if (!l) continue;
           for (let k = 0; k < l.length; k += 2) {
             const o = ruas[l[k]]; if (o === rua) continue;
-            const Q = o.amostras[l[k + 1]], dx = Q[0] - x, dz = Q[1] - z; if (Math.abs(dx * tx + dz * tz) > 4) continue;
-            const [ox, oz] = rumoEm(o.amostras, l[k + 1]); if (ox * tx + oz * tz > -0.7) continue;
+            const Q = pontos(o)[l[k + 1]], dx = Q[0] - x, dz = Q[1] - z; if (Math.abs(dx * tx + dz * tz) > 4) continue;
+            const [ox, oz] = rumoEm(pontos(o), l[k + 1]); if (ox * tx + oz * tz > -0.7) continue;
             const lat = dx * nx + dz * nz, gap = Math.abs(lat) - rua.w / 2 - o.w / 2; if (gap < 0.4 || gap > 24) continue;
             if (lat > 0) gL = Math.min(gL, gap); else gR = Math.min(gR, gap);
           }
@@ -256,6 +261,14 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
         L[i] = gL < 99 ? Math.min(12, gL / 2) : 0; R[i] = gR < 99 ? Math.min(12, gR / 2) : 0;
       }
       limpa(L); limpa(R);
+    }
+    if (rua.inteira) { // da rua inteira para o trecho que sobrou depois do corte (a amostra mais perto ao longo da rua)
+      const { de, ate } = rua.inteira, [a, b] = rua.trecho, m = rua.amostras.length, L2 = new Float32Array(m), R2 = new Float32Array(m);
+      for (let k = 0; k < m; k++) {
+        const s = a + ((b - a) * k) / Math.max(1, m - 1), i = Math.max(0, Math.min(n - 1, Math.round(((s - de) / ((ate - de) || 1)) * (n - 1))));
+        L2[k] = L[i]; R2[k] = R[i];
+      }
+      return (rua.canteiro = { L: L2, R: R2 });
     }
     return (rua.canteiro = { L, R });
   };
@@ -834,6 +847,8 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   }
   return {
     cobre, ocupa,
+    // leito de rua da malha unificada (só com ?malha=unificada; sem ela, sempre falso)
+    noLeitoDaMalha: (x, z) => !!mu && mu.noAsfalto(x, z),
     // pontos do leito das ruas que entram na faixa da calçada da prova; perto = [[x, z], ...] do percurso (só as ruas
     // que passam a menos de ~60 m dele são examinadas)
     bocas(perto) {

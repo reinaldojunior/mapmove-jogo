@@ -202,6 +202,35 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
       }
     }
   };
-  return { escrever, coberta, noDaMalha, chao: { celulas, borda }, pedacos: () => [...porPedaco.keys()],
+  // ponto no leito de uma rua da malha (asfalto do chão, fora do corte da prova)? Para o cenário do jogo não pôr poste ou
+  // banco no meio da rua. Índice dos triângulos do asfalto em células de 8 m, feito na primeira consulta
+  let idxAsf = null;
+  const noAsfalto = (x, z) => {
+    const CA = 8, ch = (i, j) => i * 100003 + j;
+    if (!idxAsf) {
+      idxAsf = new Map();
+      for (const c of camadas) {
+        if (c.ponte || c.cl !== 'asfalto') continue;
+        const { X, Z, t } = c;
+        for (let k = 0; k < t.length; k += 3) {
+          const a = t[k], b = t[k + 1], q = t[k + 2];
+          for (let i = Math.floor(Math.min(X[a], X[b], X[q]) / CA); i <= Math.floor(Math.max(X[a], X[b], X[q]) / CA); i++)
+            for (let j = Math.floor(Math.min(Z[a], Z[b], Z[q]) / CA); j <= Math.floor(Math.max(Z[a], Z[b], Z[q]) / CA); j++) {
+              const kk = ch(i, j); let l = idxAsf.get(kk); if (!l) idxAsf.set(kk, (l = [])); l.push(c, k);
+            }
+        }
+      }
+    }
+    const l = idxAsf.get(ch(Math.floor(x / CA), Math.floor(z / CA))); if (!l) return false;
+    for (let n = 0; n < l.length; n += 2) {
+      const { X, Z, F, t } = l[n], k = l[n + 1], a = t[k], b = t[k + 1], q = t[k + 2];
+      const den = (Z[b] - Z[q]) * (X[a] - X[q]) + (X[q] - X[b]) * (Z[a] - Z[q]); if (Math.abs(den) < 1e-9) continue;
+      const la = ((Z[b] - Z[q]) * (x - X[q]) + (X[q] - X[b]) * (z - Z[q])) / den, lb = ((Z[q] - Z[a]) * (x - X[q]) + (X[a] - X[q]) * (z - Z[q])) / den, lq = 1 - la - lb;
+      if (la < 0 || lb < 0 || lq < 0) continue;
+      if (F[a] * la + F[b] * lb + F[q] * lq >= 0) return true;
+    }
+    return false;
+  };
+  return { escrever, coberta, noDaMalha, noAsfalto, chao: { celulas, borda }, pedacos: () => [...porPedaco.keys()],
     info: { vertices: nVert, triangulos: nTri, ruas: ruas.length, cruzamentos: yNos.length, ms: Math.round(performance.now() - t0) } };
 }

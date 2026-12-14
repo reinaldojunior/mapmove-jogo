@@ -15,9 +15,11 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/portal-corrida). Ler nesta
 
 ## Onde parou
 - 6K inteira pronta e medida (frestas 1.495 → 111, sobreposto 66 → 1, calçada s/ asfalto 125 → 1; costura do piloto sumiu).
-- Aguardando o usuário: aprovar a 6K ou corrigir antes a **costura da borda externa** (270–330 m da prova, frestas
-  256 → 406 m²; ver "A nova borda" no MALHA-6K.md; causa ainda não achada).
-- Fotos na câmera do jogo desta expansão: não entraram no relatório (`docs/auditoria-ruas/ferramentas/foto-jogo.mjs`).
+- Costura da borda externa corrigida (pegada exata da rua antiga no lugar da caixa larga): frestas na costura
+  306 → 63 m²; até 200 m nada mudou. Postes e bancos fora do leito da malha. Corrida completa sem erro, fotos na câmera
+  do jogo, ilhas conferidas, proposta do viaduto (PROPOSTA-VIADUTO-KM39.md) e plano de celular (PLANO-TESTE-CELULAR.md).
+- **Aguardando o usuário**: aprovação do relatório completo da 6K (MALHA-6K.md). Pendentes: 4 vãos de canteiro/beco na
+  borda (55 m²), viaduto (Etapa 5), teste em celular real.
 
 ## Comandos
 Servidor: `npx vite --port 5191 --strictPort`. Python: `pip install shapely mapbox_earcut`.
