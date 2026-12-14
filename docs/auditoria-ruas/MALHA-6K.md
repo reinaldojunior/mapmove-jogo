@@ -283,7 +283,7 @@ Na câmera do jogo (celular, mesmo ponto e mesma sessão; sem malha à esquerda,
 | 2,37 km | [`jogo-2375-antes-depois.jpg`](malha-6k/jogo-2375-antes-depois.jpg) | esquinas e calçadas sem degrau nem sobreposição |
 | 3,9 km (viaduto) | [`jogo-3905-antes-depois.jpg`](malha-6k/jogo-3905-antes-depois.jpg) | postes saíram de cima da outra pista; mancha escura na calçada da direita = calçada sobre asfalto do viaduto (Etapa 5) |
 | 5,43 km (avenida dupla) | [`jogo-5430-antes-depois.jpg`](malha-6k/jogo-5430-antes-depois.jpg) | canteiro e pista do outro sentido |
-| Chegada (6,10 km) | [`jogo-6100-antes-depois.jpg`](malha-6k/jogo-6100-antes-depois.jpg) | chegada |
+| Chegada (6,10 km) | [`jogo-6100-antes-depois.jpg`](malha-6k/jogo-6100-antes-depois.jpg) | depois do arco: placa de calçada no meio da rua (ver conferência visual) |
 
 ## Desempenho e tamanho
 
@@ -337,6 +337,30 @@ node docs/auditoria-ruas/ferramentas/fotos-jogo.mjs fotos/depois 'urbano=1&malha
 - **Desempenho**: só medido no navegador de teste (GPU por software); falta o teste em celular real
   ([`PLANO-TESTE-CELULAR.md`](PLANO-TESTE-CELULAR.md)).
 - **10K e 21K**: não tocados (não autorizados).
+
+### Conferência visual dos comparativos (14/12) — defeitos achados, não corrigidos
+
+Os seis pares da câmera do jogo usam os mesmos pontos, ângulos e enquadramentos. Obstáculos, cachorro e torcida são
+sorteados a cada sessão, então mudam entre as duas fotos; isso não é diferença de cenário. Medição com
+[`ferramentas/sonda-superficies.mjs`](ferramentas/sonda-superficies.mjs) (raio de cima para baixo, alturas em relação
+à pista):
+
+1. **Depois da chegada (6,128–6,140 km), já no cenário original `?urbano=1`**: a pista acaba em 6,123 km e a prova
+   encontra a rua transversal. A calçada de uma rua antiga (+0,20 m) fica por cima do asfalto da outra (+0,08 m) no
+   meio da rua, em 6,134–6,138 km, de 1 a 3 m à esquerda do eixo: é a placa clara em diagonal da foto. Atrás dela o
+   chão do terreno sobe acima da pista e da rua a partir de 6,134 km à direita (+0,1 a +0,6 m) e corta as faixas.
+   Com a malha a placa do meio da rua some (vira asfalto), mas sobram uma cunha de calçada em 6,130 km (3 a 10 m à
+   esquerda) e em 6,140 km (2 a 3 m à esquerda), e o chão subindo continua. O inspetor não pega porque só varre até
+   o fim da pista (6,123 km). Defeito antigo, de fora do trecho corrido, mas aparece na câmera da chegada.
+2. **Largada (84–100 m, calçada da direita, 4,5 a 7,5 m do eixo), só com a malha**: manchas escuras serrilhadas na
+   calçada da prova. O asfalto da malha está 1 a 3 cm abaixo da calçada da prova (+0,05 a +0,06 m), perto demais:
+   as duas superfícies brigam na tela. O inspetor não pega porque só acusa superfície urbana mais de 0,15 m acima.
+3. **3,9 km (viaduto), calçada da direita, com a malha**: triângulo escuro do mesmo tipo, junto da calçada sobre
+   asfalto do viaduto (Etapa 5).
+
+Nenhum dos três foi corrigido nem escondido; cada um precisa de autorização. O que daria para fazer: o inspetor
+varrer também uns 50 m depois do fim da pista e acusar superfícies urbanas a menos de 5 cm por baixo da calçada da
+prova; no cenário, tirar a malha de baixo da calçada da prova na largada e acertar a esquina depois da chegada.
 
 ## Próximo passo (aguardando aprovação)
 

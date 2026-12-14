@@ -18,8 +18,12 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/portal-corrida). Ler nesta
 - Costura da borda externa corrigida (pegada exata da rua antiga no lugar da caixa larga): frestas na costura
   306 → 63 m²; até 200 m nada mudou. Postes e bancos fora do leito da malha. Corrida completa sem erro, fotos na câmera
   do jogo, ilhas conferidas, proposta do viaduto (PROPOSTA-VIADUTO-KM39.md) e plano de celular (PLANO-TESTE-CELULAR.md).
-- **Aguardando o usuário**: aprovação do relatório completo da 6K (MALHA-6K.md). Pendentes: 4 vãos de canteiro/beco na
-  borda (55 m²), viaduto (Etapa 5), teste em celular real.
+- 6K aprovada como versão candidata nesta branch (14/12), condicionada à conferência visual e ao teste em celular real.
+  Regra de canteiro/beco das ruas antigas NÃO deve ser mexida para fechar os 4 vãos da borda.
+- Conferência visual feita: 3 defeitos achados e não corrigidos (placa de calçada depois da chegada, já no cenário
+  original; asfalto da malha brigando com a calçada da prova na largada; triângulo no viaduto). Ver "Conferência visual"
+  no MALHA-6K.md.
+- **Aguardando nova autorização** antes de qualquer implementação. Proibido: Etapa 5, 10K/21K, main, publicar, mesclar.
 
 ## Comandos
 Servidor: `npx vite --port 5191 --strictPort`. Python: `pip install shapely mapbox_earcut`.
