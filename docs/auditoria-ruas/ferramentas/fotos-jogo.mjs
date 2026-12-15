@@ -1,15 +1,15 @@
 // fotos na câmera do jogo (celular, Pixel 7) em vários metros da prova da 6K de Indaiatuba, para comparar antes e depois
-// uso: node fotos-jogo.mjs prefixo 'urbano=1[&malha=unificada]' metro1,metro2,... (uma foto por metro: prefixo-<metro>.png, mesma sessão)
+// uso: node fotos-jogo.mjs prefixo 'urbano=1[&malha=unificada]' metro1,metro2,... [distância, padrão 6K] (uma foto por metro: prefixo-<metro>.png, mesma sessão)
 import { createRequire } from 'node:module';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
-const [, , prefixo, Q = 'urbano=1', LISTA = '3880'] = process.argv;
+const [, , prefixo, Q = 'urbano=1', LISTA = '3880', DIST = '6K'] = process.argv;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const p = await (await b.newContext({ ...devices['Pixel 7'] })).newPage();
 await p.addInitScript(() => localStorage.setItem('mapmove-prova', '1-meia-maratona-de-indaiatuba-2026-12-13'));
 await p.goto('http://localhost:5191/?' + Q); await p.waitForTimeout(4000);
 if (await p.isVisible('#btnPopupAgoraNao')) await p.click('#btnPopupAgoraNao');
 await p.click('#btnJogar'); await p.waitForTimeout(1200);
-await p.locator('#provaDistancias button', { hasText: '6K' }).first().click(); await p.click('#btnCorrer');
+await p.locator('#provaDistancias button', { hasText: DIST }).first().click(); await p.click('#btnCorrer');
 await p.waitForSelector('#btnLargar', { state: 'visible', timeout: 600000 }); await p.click('#btnLargar');
 await p.waitForFunction(() => window.__jogo.estado.modo === 'jogando', null, { timeout: 600000 });
 await p.waitForTimeout(2000);

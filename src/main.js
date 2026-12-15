@@ -5349,7 +5349,7 @@ function montarMundo(escolha) {
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? null : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null });
       pista.y = mundo.alturasPista; pista.yChao = pista.y;
-      const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano);
+      const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
       if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
@@ -6002,7 +6002,7 @@ async function largar(escolha, clima) {
       if (base) {
         mostrarProgresso(0.7, 'Baixando o relevo e o satélite…');
         await prepararDadosMundo(base).catch((e) => { console.warn('mundo real:', e); semRelevoReal = true; });
-        const urb = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG)?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb).catch((e) => console.warn('urbano:', e)); }
+        const urb = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG)?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, ultimaEscolha?.distancia?.rotulo || '').catch((e) => console.warn('urbano:', e)); }
       } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
     if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch(() => {}); }

@@ -13,16 +13,26 @@ import { montarRede, recortar } from './redeRuas.js';
 import { montarMalhaUnificada } from './malhaUrbana.js';
 
 const cache = new Map();
-// malha urbana unificada (piloto, Etapa 2): só com ?urbano=1&malha=unificada; vem pronta em malha.json, ao lado do percurso
+// malha urbana unificada (piloto, Etapa 2): só com ?urbano=1&malha=unificada; vem pronta ao lado do percurso, uma por
+// distância: malha-<rótulo>.json (ex.: malha-10K.json); sem ela, malha.json (a da 6K, a primeira)
 const MALHA = typeof location !== 'undefined' && new URLSearchParams(location.search).get('malha') === 'unificada';
-export function carregarUrbano(url) {
+const lerJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+export function carregarUrbano(url, rotulo = '') {
   if (!cache.has(url)) cache.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); })
-    .then((d) => (!MALHA ? d : fetch(url.replace(/[^/]*$/, 'malha.json')).then((r) => (r.ok ? r.json() : null)).catch(() => null)
-      .then((m) => { if (m) d.malha = m; return d; })))
-    .then((d) => { cache.get(url).pronto = d; return d; }).catch((e) => { cache.delete(url); throw e; }));
-  return cache.get(url);
+    .then((d) => { d.malhas = {}; cache.get(url).pronto = d; return d; }).catch((e) => { cache.delete(url); throw e; }));
+  if (!MALHA) return cache.get(url);
+  return cache.get(url).then((d) => {
+    const ao = (nome) => url.replace(/[^/]*$/, nome);
+    if (!(rotulo in d.malhas)) d.malhas[rotulo] = (rotulo ? lerJson(ao(`malha-${rotulo}.json`)) : Promise.resolve(null))
+      .then((m) => m || lerJson(ao('malha.json'))).then((m) => (d.malhas[rotulo] = m));
+    return Promise.resolve(d.malhas[rotulo]).then(() => d);
+  });
 }
-export const urbanoPronto = (url) => cache.get(url)?.pronto || null;
+// dados da camada urbana já baixados, com a malha unificada da distância (se houver)
+export const urbanoPronto = (url, rotulo = '') => {
+  const d = cache.get(url)?.pronto; if (!d) return null;
+  const m = d.malhas?.[rotulo]; return m && !(m instanceof Promise) ? { ...d, malha: m } : d;
+};
 
 // distâncias de troca de LOD por nível de qualidade do jogo (parâmetros de teste)
 const LODS = [[120, 350, 700], [90, 260, 520], [70, 200, 400]];
