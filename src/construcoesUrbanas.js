@@ -811,6 +811,9 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     for (const [[pos, uv, dys], mat] of [[p.rua, matAsfalto], [p.cruz, matCruz], [p.pas, matPasseio], [p.grama, matGrama], [p.tinta[0], matTintaB], [p.tinta[1], matTintaA], [[p.agua, p.aguaUv || []], matAguaU], [p.campo, matCampo]]) {
       if (!pos.length) continue;
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
+      // grama com a malha: luz de chão plano (canteiro em barranco ficava em facetas claras e escuras, um triângulo
+      // de cada tom: a malha não divide vértices entre triângulos). Sem a malha nada muda
+      if (mu && mat === matGrama) { const n = geo.attributes.normal.array; for (let i = 0; i < n.length; i += 3) { n[i] = 0; n[i + 1] = 1; n[i + 2] = 0; } }
       if (dys) geo.setAttribute('aDy', new THREE.Float32BufferAttribute(dys, 1));
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.visible = false; grupo.add(m); descartaveis.push(geo); p.malhas.push(m);
     }

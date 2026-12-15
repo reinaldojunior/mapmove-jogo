@@ -187,4 +187,12 @@ node docs/auditoria-ruas/ferramentas/fotos-jogo.mjs fotos/depois 'urbano=1&malha
 - **Costura da borda (250–320 m)**: 5 sobrepostos e 11 calçadas pequenas onde a malha encontra as ruas antigas, como na
   6K. A regra das ruas antigas não foi mexida.
 - **Teste em celular real**: não executado.
-- **21K**: não autorizada; não foi gerada.
+- **21K**: autorizada e feita depois (ver MALHA-21K.md).
+
+## Adendo (15/12): igualação da ida e da volta e canteiros
+
+- Igualação de altura entre passagens lado a lado (`mundoReal.js`, modo cidade): chão sobre a pista sem malha 12 → 2
+  trechos; com malha 11 → 1 (3,196 km). Imagens `malha-10k/igualacao-*-antes-depois.jpg`.
+- Canteiro entre passagens dividido em triângulos de ~1 m (`dividir`), rampa de uma calçada à outra no lugar do degrau
+  (`entre`) e grama com luz de chão plano: frestas 203 (58,7 m²) → 161 (32,1 m²); bocas soltas as mesmas 4.
+- Inspetor: [`malha-10k/inspetor-depois-v2.json`](malha-10k/inspetor-depois-v2.json). Detalhes no MALHA-21K.md.

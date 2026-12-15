@@ -15,12 +15,14 @@ MALHA-10K.md).
 2. **Igualação de altura** (`src/mundoReal.js`, só no modo cidade): onde passagens da prova correm a até ~16 m uma da
    outra, o desenho fica na média das alturas de todas elas. O efeito some até 30 m e é alisado ao longo do caminho.
    É só desenho: a inclinação da corrida vem do GPS (`pista.inc`), e a Rústica (terra) não muda.
-3. **Cinco defeitos novos achados e corrigidos** (detalhes abaixo):
+3. **Sete defeitos novos achados e corrigidos** (detalhes abaixo):
    - avenida percorrida 4 vezes;
    - canteiro serrilhado;
    - calçada da prova "aberta" por 10 km;
    - trecho repetido da segunda volta;
-   - regra da rampa olhando a volta errada.
+   - regra da rampa olhando a volta errada;
+   - canteiro de grama cortado em retalhos;
+   - canteiro em degrau e zigue-zague entre passagens em alturas diferentes (riscos escuros aos 10,95 km).
 
 ## Resultado do inspetor — 21K inteira
 
@@ -28,16 +30,16 @@ MALHA-10K.md).
 
 | Até 200 m da prova | Sem malha | Com malha |
 |---|---|---|
-| Frestas | 1.817 (2.283,4 m²) | **202 (53,2 m²)** |
+| Frestas | 1.817 (2.283,4 m²) | **228 (71,1 m²)** |
 | Asfalto sobreposto | 91 (1.574,9 m²) | **1 (90 m²)**, o viaduto do km 17,4 (o mesmo da 10K, km 7,7) |
 | Calçada sobre asfalto | 174 (1.854,6 m²) | **1 (20,9 m²)**, o viaduto |
-| Ilhas cercadas (só informativo) | 80 | 64 |
+| Ilhas cercadas (só informativo) | 80 | 66 |
 | Chão sobre a pista | 0 | **0** |
 | Urbano sobre a pista | 2 (depois da chegada) | **0** |
 | Boca solta | 2 (11,87 e 13,95 km) | as mesmas 2 |
 | Superfície rente à calçada da prova | 39 trechos | **14 pontos** (beira de boca, ver abaixo) |
 
-| Até 320 m (borda da malha) | Sem malha | Com malha |
+| Até 320 m (borda da malha; rodada anterior às correções 6 e 7) | Sem malha | Com malha |
 |---|---|---|
 | Frestas | 2.931 (2.828,5 m²) | 767 (322,1 m²); 565 delas (268,9 m²) a mais de 200 m |
 | Asfalto sobreposto | 105 (1.677,3 m²) | 5 (101,8 m²): o viaduto e 4 na costura da borda (270–310 m) |
@@ -56,7 +58,8 @@ Antes das correções desta etapa, a 21K com malha tinha:
 ### O que sobra com a malha
 
 - **Frestas**: a maior é de 27 m², em 19,25 km: um triângulo de grama entre a boca de uma rua e a calçada da prova. Na
-  tela é um gramado normal. O resto são frestas abaixo de 5 m² por trecho de 100 m.
+  tela é um gramado normal. Depois vêm 18,7 m² no canteiro dos 10,9–11,0 km (35 manchas pequenas) e 4,0 m² aos
+  10,4 km; o resto são frestas abaixo de 3 m² por trecho de 100 m.
 - **Rentes, 14 pontos**:
   - 12 ficam exatamente na ponta de um trecho de calçada aberto para uma rua (boca), como os da 6K e da 10K;
   - os outros 2 (0,246 e 10,890 km) são o mesmo lugar físico, porque a segunda volta passa onde a primeira passou: a
@@ -65,7 +68,7 @@ Antes das correções desta etapa, a 21K com malha tinha:
 
 ## Ilhas cercadas
 
-As 64 ilhas (até 200 m) foram conferidas uma a uma contra a geometria do gerador
+As 64 ilhas (até 200 m, rodada anterior; hoje são 66) foram conferidas uma a uma contra a geometria do gerador
 ([`malha-21k/ilhas.json`](malha-21k/ilhas.json)). Todas são legítimas e nenhuma foi preenchida:
 - 63 são cercadas por ruas da malha (miolo de quadra, rotatória, canteiro largo);
 - 1 é cercada por malha e calçada da prova;
@@ -116,6 +119,26 @@ As 64 ilhas (até 200 m) foram conferidas uma a uma contra a geometria do gerado
   e achava a volta sobreposta.
 - **Correção**: `outraPassagem(x, z, true)` pula a passagem que corre na mesma linha e fica com a pista de verdade ao lado.
 
+### 6. Canteiro de grama cortado em retalhos (0,70 e 5,11 km)
+
+- **Causa**: com a correção 5, a regra dos 12% passou a achar a pista do lado também em canteiros de grama, e cortava a
+  grama em pedaços, com o chão aparecendo entre eles (frestas 69 → 88 m²).
+- **Correção**: a regra vale só para asfalto e calçada. O canteiro de grama fica inteiro (pode ser barranco).
+
+### 7. Canteiro em degrau e zigue-zague (10,95 km; vale para todas)
+
+- **Causa**: o chão da cidade fica no nível da passagem mais perto até 38 m dela. Aos 10,95 km a volta passa a ~27 m da
+  largada (0,19 km), 2,3 m mais alta; no meio do canteiro há um degrau. A grama da malha ainda misturava, em 4 m, o nível
+  da prova com o perfil da rua do lado (que é a outra pista, no nível da outra passagem): rampas de até 57% em
+  zigue-zague na grade dos triângulos, com riscos escuros na tela.
+- **Correção** (`malhaUrbana.js`, `entre`): entre duas passagens lado a lado, a malha usa uma rampa de uma calçada à
+  outra (na metade do caminho, as duas dão a mesma altura; com a outra passagem a 30–40 m, volta ao de antes).
+- **Junto**: a grama da malha usa a luz de chão plano (normal para cima). Cada triângulo tinha um tom, e o barranco
+  ficava em facetas claras e escuras. Sem a malha nada muda.
+- **Resultado**: 6K igual à aprovada; 10K igual (as mesmas 4 bocas soltas); 21K sem defeito novo. Imagens:
+  [`canteiro-10950-antes-depois.jpg`](malha-21k/canteiro-10950-antes-depois.jpg) (vista de cima e de lado, fora da
+  câmera do jogo) e [`canteiro-5904-antes-depois.jpg`](malha-21k/canteiro-5904-antes-depois.jpg) (câmera do jogo).
+
 ## Objetos e corrida completa
 
 `corrida-objetos.mjs`, 21K inteira, robô, ritmo 5:00/km:
@@ -159,10 +182,9 @@ Curvas guiadas e travessas são as mesmas nos dois modos (117 travessas). A malh
 | 19,2 km | [`jogo-19248-antes-depois.jpg`](malha-21k/jogo-19248-antes-depois.jpg) |
 | Chegada (20,7 km) | [`jogo-20700-antes-depois.jpg`](malha-21k/jogo-20700-antes-depois.jpg) |
 
-**5,9 km**: com a malha, o canteiro da avenida (entre as duas pistas, que ficam a 24–26 m uma da outra e até 1 m
-diferentes) é desenhado como canteiro de grama em barranco. A rampa média fica abaixo dos 12% da regra, mas a subida se
-concentra em ~4 m perto da calçada da prova. Na tela aparecem faixas mais escuras, as facetas da grama da malha. Sem a
-malha, ali é o chão liso. Não é defeito pelo inspetor; fica para o seu olhar.
+**5,9 km**: o canteiro da avenida (as duas pistas a 24–26 m uma da outra e até 1 m diferentes) era um barranco com a
+subida concentrada em ~4 m e faixas escuras. Com a correção 7 virou rampa lisa de uma calçada à outra
+([`canteiro-5904-antes-depois.jpg`](malha-21k/canteiro-5904-antes-depois.jpg)).
 
 ## Igualação da ida e da volta (10K e 6K)
 
@@ -171,7 +193,8 @@ malha, ali é o chão liso. Não é defeito pelo inspetor; fica para o seu olhar
     [`malha-10k/igualacao-2830-antes-depois.jpg`](malha-10k/igualacao-2830-antes-depois.jpg) e o canteiro dos 0,49 km
     ([`malha-10k/igualacao-490-antes-depois.jpg`](malha-10k/igualacao-490-antes-depois.jpg)).
 - **10K sem malha**: chão sobre a pista caiu de 12 trechos para 2. Sobram 3,196 km (0,22 m) e um depois da chegada.
-- **10K com malha**: chão sobre a pista caiu de 11 trechos para 1 (3,196 km); frestas 203 (58,7 m²) → 149 (30,4 m²).
+- **10K com malha**: chão sobre a pista caiu de 11 trechos para 1 (3,196 km); frestas 203 (58,7 m²) → 161 (32,1 m²);
+  bocas soltas: as mesmas 4 de antes.
   - Inspetor: [`malha-10k/inspetor-antes-v2.json`](malha-10k/inspetor-antes-v2.json) e
     [`malha-10k/inspetor-depois-v2.json`](malha-10k/inspetor-depois-v2.json).
   - Objetos: [`malha-10k/objetos-com-malha-v2.json`](malha-10k/objetos-com-malha-v2.json). Chegou ao fim, 0 erros,
@@ -182,7 +205,13 @@ malha, ali é o chão liso. Não é defeito pelo inspetor; fica para o seu olhar
 ## Desempenho e tamanho
 
 - Download extra só com a malha: `malha-21K.json`, 7,03 MB (2,0 MB gzip).
-- Montar a malha: 0,56–0,58 s (com outras rodadas em paralelo). 293 mil vértices, 328 mil triângulos.
+- Montar a malha: 0,59–0,71 s (com outras rodadas em paralelo). 293 mil vértices, 328 mil triângulos. A rampa do
+  canteiro (correção 7) só procura a outra passagem a menos de 40 m da prova; na primeira versão, sem esse filtro, a
+  montagem tinha ido a 0,98 s.
+- **Variação do inspetor**: com a geometria idêntica (conferido: 1.392.872 triângulos e a mesma soma de alturas nas
+  duas versões da correção 7), o inspetor mediu 1.172.959 triângulos numa versão e 1.249.870 na outra, e achou 215
+  ou 228 frestas. Ele mede o que está montado no momento, e isso depende do tempo de montagem. Cada versão repete o
+  próprio número. A tabela usa a rodada mais completa (228).
 - A divisão do canteiro soma ~2% de triângulos desenhados na 21K e ~1% na 10K.
 - Quadros por segundo e memória ficam para o teste em celular real.
 
@@ -211,5 +240,5 @@ node docs/auditoria-ruas/ferramentas/fotos-jogo.mjs fotos/depois 'urbano=1&malha
   - Sua preferência ficou registrada: a prova sobe de verdade no elevado.
 - **Costura da borda (250–320 m)**: 4 sobrepostos e 12 calçadas pequenas onde a malha encontra as ruas antigas.
 - **Bocas soltas (11,87 e 13,95 km)**: altitude da própria prova, iguais sem malha.
-- **Canteiro em barranco aos 5,9 km**: dentro da regra, mas com facetas visíveis. Ver acima.
+- **Medição até 320 m**: a tabela é da rodada anterior às correções 6 e 7 (até 200 m está atualizado).
 - **Teste em celular real da 21K**: não executado.

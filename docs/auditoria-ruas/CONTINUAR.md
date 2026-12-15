@@ -36,7 +36,10 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/mapmove-jogo). Ler nesta o
 - Igualação autorizada e feita (15/12, `src/mundoReal.js`, só modo cidade, vale com e sem malha): onde duas passagens
   correm a até ~16 m uma da outra, o desenho das duas fica na média (some até 30 m, alisado). Diferença nos trechos dos
   prints: até 2,1 m → 0,06 m. A inclinação da corrida vem do GPS e não muda. A Rústica (terra) não muda.
-- 21K autorizada (15/12) e em andamento: `malha-21K.json` gerada e no jogo; falta medir, validar e relatar (MALHA-21K.md).
+- 21K autorizada e feita (15/12): `malha-21K.json`. Sete defeitos novos achados e corrigidos (avenida 4 vezes, canteiro
+  serrilhado, calçada "aberta" por 10 km, trecho repetido, rampa olhando a volta errada, grama em retalhos, canteiro em
+  degrau entre passagens em alturas diferentes). Frestas 1.817 → 228, sobrepostos 91 → 1 (viaduto), calçadas 174 → 1.
+  6K continua igual à aprovada. Ver MALHA-21K.md. Falta: teste em celular real da 21K e aprovação do usuário.
 - Proibido: Etapa 5 (implementação), main, publicar, mesclar.
 
 ## Comandos

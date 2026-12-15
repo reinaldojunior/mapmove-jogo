@@ -43,10 +43,24 @@ export function reamostrar(L, passo = 3) {
 
 // fimProva (metro da linha final, só em prova que não é circuito): depois dela a prova não corta a malha (a esquina
 // da rua em que a prova termina fica inteira; a prova é desenhada só até ali, ver main.js)
-export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15, RAMPA = 0.12 }) {
+export function montarMalhaUnificada({ malha, deDados, altB: altB0, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15, RAMPA = 0.12 }) {
   const t0 = performance.now(), E = malha.escala || 1000;
 
   // ─── ruas: perfil (altura do meio), quanto sobe lá longe e se corre junto da prova, a cada amostra ───
+  // chão de base: o da cidade fica no nível da passagem mais perto da prova até 38 m dela. Entre duas passagens lado a
+  // lado em alturas diferentes (canteiro da ida e volta) isso é um degrau no meio do canteiro (21K, 10,95 km: 2,3 m entre
+  // a volta e a largada), que a grama copiava em zigue-zague na grade dos triângulos. Aqui: rampa de uma calçada à outra
+  // (a meio caminho, as duas dão a mesma altura); com a outra passagem longe (30 a 40 m), volta ao de antes
+  const NADA = { w: 0, dh: 0 };
+  const entre = (x, z) => { // { w: peso da rampa (0 fora do canteiro), dh: quanto ela sobe ou desce ali }
+    const pp = perto(x, z); if (pp.i < 0 || pp.d >= 40) return NADA; // (entre as duas, a mais perto está a menos de 40 m)
+    const o = outra(x, z); if (!o || o.d >= 40 || (fimProva != null && o.s > fimProva)) return NADA;
+    if ((o.x - x) * (pp.x - x) + (o.z - z) * (pp.z - z) >= 0) return NADA;
+    const t = Math.min(0.5, Math.max(0, (pp.d - BEIRA) / Math.max(1e-6, pp.d + o.d - 2 * BEIRA)));
+    return { w: 1 - liso((o.d - 30) / 10), dh: (o.ra - pp.ra) * t };
+  };
+  const altB = !outra ? altB0 : (x, z) => { const e = entre(x, z); return altB0(x, z) + e.w * e.dh; };
+  const comEntre = outra ? entre : () => NADA;
   const ruas = malha.ruas.map((r) => {
     const P = reamostrar(r.linha).map(([X, Z]) => deDados(X, Z)), n = P.length, acc = [0];
     for (let i = 1; i < n; i++) acc.push(acc[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
@@ -109,11 +123,13 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
         // rua do percurso no mapa, a outra pista da avenida) para na calçada da prova. Calçada e canteiro também param na
         // calçada da prova. Tudo ponto a ponto: cortar a rua inteira na altura da amostra deixava vão entre ela e a prova
         f = dd - (cl === 'asfalto' && naRua(r, s, 'para') < 0.5 ? MEIA : BEIRA);
-        if (!r.ponte) h = altB(x, z) + (h - altB(x, z)) * liso((dd - (BEIRA + 2)) / 4); // a boca encosta no nível da prova
+        // a boca encosta no nível da prova; no canteiro entre duas passagens, a rampa de uma à outra (o perfil da rua ali
+        // é o da outra passagem, e a mistura em 4 m fazia rampa de 57%)
+        if (!r.ponte) { const e = comEntre(x, z), b = altB0(x, z) + e.w * e.dh; h = b + (h - b) * liso((dd - (BEIRA + 2)) / 4) * (1 - e.w); }
       } else {
         const no = yNos[-1 - ref]; h = no.y; dy = sobeNo[-1 - ref];
         f = dd - (cl === 'asfalto' ? MEIA : BEIRA);
-        if (cam !== 'ponte') h = altB(x, z) + (h - altB(x, z)) * liso((dd - (BEIRA + 2)) / 4);
+        if (cam !== 'ponte') { const e = comEntre(x, z), b = altB0(x, z) + e.w * e.dh; h = b + (h - b) * liso((dd - (BEIRA + 2)) / 4) * (1 - e.w); }
       }
       // asfalto cortado na beira do asfalto da prova (MEIA): só fica debaixo da calçada da prova onde ela abre (definirBocas)
       B[i] = cl === 'asfalto' && f === dd - MEIA ? 1 : 0; DD[i] = dd; if (pp.i >= 0) { PS[i] = pp.s; AX[i] = pp.x; AZ[i] = pp.z; }
