@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const [, , saida, Q = 'urbano=1', DIST = '6K', PACE = '300'] = process.argv;
-const SLUG = '1-meia-maratona-de-indaiatuba-2026-12-13';
+const SLUG = process.env.SLUG || '1-meia-maratona-de-indaiatuba-2026-12-13'; // outra prova: SLUG=<slug>
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ ...devices['Pixel 7'] }), p = await ctx.newPage();
 const erros = [], consoleErros = [];

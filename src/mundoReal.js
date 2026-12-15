@@ -74,7 +74,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false }) {
+export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false }) {
   const { D, REL, imgSat, SAT, COB, CASAS } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -283,7 +283,12 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       // beira d'água (beiraDagua): onde o chão é açude ou lago, o nivelamento em volta do caminho encolhe de 38 m para
       // 9 m (a beira da prova), e a água aparece dos dois lados em vez de ficar debaixo do chão nivelado
       const ka = beiraDagua ? Math.min(1, agua(x, z) / 0.6) : 0;
-      const h = ra + (c - ra) * sstep(d, 38 - 29 * ka, 90 - 72 * ka) - k, v = vaos.length ? noVao(s) : 0;
+      // curva fechada em ladeira (curvasFechadas): na beira de dentro o ponto mais perto do caminho é outro, mais alto, e o
+      // chão passava a calçada (Mirim, 3,07 e 3,38 km: 40° em 10 m a 7%, 7 cm). Perto do caminho, o chão fica na altura
+      // do ponto mais baixo a ±15 m (até 9 m do eixo; some até 14 m)
+      let rb = ra;
+      if (curvasFechadas && d < 14) { let mn = ra; for (let q = Math.max(0, i - 3); q <= Math.min(N - 1, i + 3); q++) mn = Math.min(mn, RA[q]); rb = ra - (ra - mn) * (1 - sstep(d, 9, 14)); }
+      const h = rb + (c - rb) * sstep(d, 38 - 29 * ka, 90 - 72 * ka) - k, v = vaos.length ? noVao(s) : 0;
       return v ? h + (c + (Math.min(c, ra - 2) - c) * (1 - sstep(d, 8, 16)) - h) * v : h;
     }
     const leito = ra + 0.1 * (1 - Math.min(1, (d / MEIA) ** 2)) - 0.35 * Math.exp(-(((d - 5.6) / 0.8) ** 2));
