@@ -17,6 +17,8 @@
 //                      bate no muro; a rua de baixo, que passa de um lado ao outro com 4,5 m ou mais, não conta
 //   pista-debaixo-dagua  espelho d'água do Mundo Real (açude do satélite) acima do asfalto da prova: a câmera afunda
 //                      (ex.: Mirim, 4,3 km: o caminho cruza a ponta da represa 2,4 m abaixo do nível dela)
+//   arvore-na-rua-urbana  árvore da mata do Mundo Real com o tronco no asfalto da malha unificada (até --vista metros)
+//                      (ex.: Rústica 6K, 6,1 km: a mata do satélite chegava até a rodovia e nascia árvore no meio dela)
 //   asfalto-sobreposto duas peças de asfalto urbano uma sobre a outra na mesma altura (pisca no celular)
 //   calcada-sobre-asfalto  calçada urbana por cima do asfalto
 //                      (os três: vista de cima em grade de 25 cm, conta em superficies.mjs; só com --urbano, até
@@ -77,7 +79,7 @@ for (const slug of provas) {
     // o mapa (ruas transversais, placas) chega depois da largada: espera ele montar
     await p.waitForFunction(() => window.__jogo.osm?.() && window.__jogo.travessas().length > 0, null, { timeout: 120000 }).catch(() => console.log('  (sem ruas transversais nesta prova)'));
     await p.waitForTimeout(2000);
-    const r = await p.evaluate(async ([PASSO, ATE, DE]) => {
+    const r = await p.evaluate(async ([PASSO, ATE, DE, VISTA]) => {
       const J = window.__jogo, D = window.__dbg, m = J.mundo(), pista = J.pista(), T = D.THREE, cena = D.cena();
       if (!m) return { semMundo: true };
       const urb = cena.getObjectByName('construcoesUrbanas');
@@ -174,8 +176,26 @@ for (const slug of provas) {
           if (n > -0.05) { achados.push({ tipo: 'pista-debaixo-dagua', s, d, mais: n }); break; }
         }
       }
+      // árvore do Mundo Real com o tronco no asfalto da malha unificada (até VISTA metros da prova; um achado por árvore)
+      const UA = J.urbano?.();
+      if (M?.arvoresEm && UA?.comMalha) {
+        const vistos = new Set();
+        for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += 50) {
+          const q = pista.em(s);
+          for (let dx = -VISTA; dx <= VISTA; dx += 50) for (let dz = -VISTA; dz <= VISTA; dz += 50) {
+            const k = M.pedacoDe(q.x + dx, q.z + dz);
+            if (vistos.has(k)) continue; vistos.add(k);
+            for (const a of M.arvoresEm(q.x + dx, q.z + dz)) {
+              if (!UA.noLeitoDaMalha(a.x, a.z)) continue;
+              const o = pista.pertoDe(a.x, a.z, VISTA); if (!(o?.dist <= VISTA)) continue;
+              if (o.s < DE || o.s > ATE) continue;
+              achados.push({ tipo: 'arvore-na-rua-urbana', s: o.s, d: o.dist, mais: o.dist, x: +a.x.toFixed(1), z: +a.z.toFixed(1) });
+            }
+          }
+        }
+      }
       return { total: pista.total, alem: ALEM, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
-    }, [PASSO, ATE, DE]);
+    }, [PASSO, ATE, DE, VISTA]);
     if (process.env.DEPURAR) { console.log('bocas', r.bocas, JSON.stringify(r.exemplo)); for (const a of r.achados.filter((a) => a.tipo === 'urbano-sobre-pista')) console.log(' ', a.s, a.d.toFixed(1), a.mais.toFixed(2), a.mat); }
     if (r.semMundo) { console.log(`${slug} ${dist}: sem Mundo Real, pulado`); continue; }
     // superfícies urbanas: frestas e sobreposições, vistas de cima (tudo o que foi montado em volta da prova)

@@ -909,6 +909,12 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     // altura da malha do chão perto do corredor (o que aparece na tela); usado pelo inspetor (scripts/inspecao)
     alturaMalha,
     // nível do espelho d'água desenhado em (x, z) (o plano do açude onde a máscara não o recorta) ou -Infinity; inspetor
+    // árvores do pedaço que contém (x, z), como são montadas (inspetor: árvore no asfalto da rua urbana)
+    pedacoDe: (x, z) => Math.floor((x - OX) / PED) + ',' + Math.floor((z - OZ) / PED),
+    arvoresEm(x, z) {
+      const pi = Math.floor((x - OX) / PED), pj = Math.floor((z - OZ) / PED);
+      return arvoresDoPedaco(OX + pi * PED, OZ + pj * PED, TX.sorteador(pi * 7919 + pj * 104729 + 1)).map(([tipo, ax, , az, esc]) => ({ tipo, x: ax, z: az, esc }));
+    },
     aguaEm: (x, z) => espelhos.reduce((m, e) => (Math.abs(x - e.cx) <= e.w / 2 && Math.abs(z - e.cz) <= e.h / 2 && Math.min(1, agua(x, z)) >= 0.42 ? Math.max(m, e.y) : m), -Infinity),
     // altura mais alta que o chão DESENHADO pode ter em (x, z): a malha dos pedaços longe é uma grade de 12,5 a 25 m
     // (conforme a qualidade), que corta as lombadas; a camada urbana usa isto para a rua não afundar no morro.

@@ -1656,7 +1656,7 @@ const MOLDES = [
   { passo: 30, d: 8.6, criar: () => prop('poste'), folga: 8, vao: 4, densidade: { parque: 1, livre: 0.4, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true, foraDaRua: true },
   { passo: 44, d: 9.8, criar: () => prop('banco'), folga: 9, vao: 4, densidade: { parque: 1, livre: 0.3, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true, foraDaRua: true },
   // fazenda (prova na terra): cerca de arame com mourões na beira, fora do limite da pista, e eucaliptos mais longe
-  { passo: 6, d: 8.4, criar: () => cercaDeArame(6), folga: 8, vao: 6, terra: true, densidade: { parque: 0.9, livre: 0.9, cidade: 0.9 }, naTerra: 0.92 },
+  { passo: 6, d: 8.4, criar: () => cercaDeArame(6), folga: 8, vao: 6, terra: true, foraDaRua: true, densidade: { parque: 0.9, livre: 0.9, cidade: 0.9 }, naTerra: 0.92 },
   { passo: 11, d: () => aleat(18, 40), criar: eucaliptoDaFazenda, folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
   // autódromo: pneus empilhados na beira da pista (fora do asfalto, nunca no caminho) e eucaliptos mais longe
   { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
@@ -1755,7 +1755,7 @@ function posicionarCenario(item, s) {
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
   const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z); // área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam)
-  const naRuaMalha = !!urbano && !fora && !!item.molde.foraDaRua && urbano.noLeitoDaMalha(x, z); // malha unificada: poste e banco fora do leito das ruas
+  const naRuaMalha = !!urbano && !fora && !!item.molde.foraDaRua && urbano.noLeitoDaMalha(x, z); // malha unificada: poste, banco e cerca da fazenda fora do leito das ruas
   item.obj.visible = !fora && !invade && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
     && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
@@ -5393,7 +5393,7 @@ function montarMundo(escolha) {
     try {
       const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG);
       mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
-        cidade: !cfg?.terra, bloqueado: cfg?.terra ? null : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
+        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
@@ -5410,6 +5410,14 @@ function montarMundo(escolha) {
 function urbanoNaProva() {
   const cfg = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG);
   return !!(cfg?.urbano && urbanoPronto(cfg.urbano));
+}
+// Mundo Real na terra (Rústica): nenhuma árvore nem capim no lote da reconstrução urbana nem no asfalto da malha unificada
+// (a mata do satélite chega até a rodovia ao lado da largada e da chegada: havia árvore no meio do asfalto, 6K 6,1 km).
+// O tronco e mais `folga` metros em cruz
+function semArvoreNaTerra(x, z, folga = 0) {
+  if (!urbano) return false;
+  if (urbano.ocupa(x, z, folga)) return true;
+  return [[0, 0], [folga, 0], [-folga, 0], [0, folga], [0, -folga]].some(([dx, dz]) => urbano.noLeitoDaMalha(x + dx, z + dz));
 }
 // Mundo Real na cidade: nenhuma árvore dentro de prédio do mapa nem na boca das ruas que cruzam a prova
 let idxPredios = null;
