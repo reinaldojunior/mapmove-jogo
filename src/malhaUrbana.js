@@ -239,14 +239,14 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
     }
   };
   // ponto no leito de uma rua da malha (asfalto do chão, fora do corte da prova)? Para o cenário do jogo não pôr poste ou
-  // banco no meio da rua. Índice dos triângulos do asfalto em células de 8 m, feito na primeira consulta
+  // banco no meio da rua. Índice dos triângulos (sem a ponte) em células de 8 m, feito na primeira consulta
   let idxAsf = null;
-  const noAsfalto = (x, z) => {
+  const triangulosEm = (x, z) => {
     const CA = 8, ch = (i, j) => i * 100003 + j;
     if (!idxAsf) {
       idxAsf = new Map();
       for (const c of camadas) {
-        if (c.ponte || c.cl !== 'asfalto') continue;
+        if (c.ponte) continue;
         const { X, Z, t } = c;
         for (let k = 0; k < t.length; k += 3) {
           const a = t[k], b = t[k + 1], q = t[k + 2];
@@ -257,16 +257,20 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
         }
       }
     }
-    const l = idxAsf.get(ch(Math.floor(x / CA), Math.floor(z / CA))); if (!l) return false;
-    for (let n = 0; n < l.length; n += 2) {
-      const { X, Z, F, t } = l[n], k = l[n + 1], a = t[k], b = t[k + 1], q = t[k + 2];
+    const l = idxAsf.get(ch(Math.floor(x / CA), Math.floor(z / CA))), out = [];
+    if (l) for (let n = 0; n < l.length; n += 2) {
+      const c = l[n], { X, Z, F, Y, t } = c, k = l[n + 1], a = t[k], b = t[k + 1], q = t[k + 2];
       const den = (Z[b] - Z[q]) * (X[a] - X[q]) + (X[q] - X[b]) * (Z[a] - Z[q]); if (Math.abs(den) < 1e-9) continue;
       const la = ((Z[b] - Z[q]) * (x - X[q]) + (X[q] - X[b]) * (z - Z[q])) / den, lb = ((Z[q] - Z[a]) * (x - X[q]) + (X[a] - X[q]) * (z - Z[q])) / den, lq = 1 - la - lb;
       if (la < 0 || lb < 0 || lq < 0) continue;
-      if (F[a] * la + F[b] * lb + F[q] * lq >= 0) return true;
+      if (F[a] * la + F[b] * lb + F[q] * lq >= 0) out.push(c.cl, Y[a] * la + Y[b] * lb + Y[q] * lq);
     }
-    return false;
+    return out;
   };
+  const noAsfalto = (x, z) => { const l = triangulosEm(x, z); for (let n = 0; n < l.length; n += 2) if (l[n] === 'asfalto') return true; return false; };
+  // altura do piso da malha em (x, z) (o mais alto, sem a ponte), ou null fora dela: o enfeite do jogo fica em cima dele
+  // e não no chão escondido embaixo (atrás da largada da 10K o chão antigo fica 1,3 m abaixo da calçada da malha)
+  const alturaPiso = (x, z) => { const l = triangulosEm(x, z); let y = null; for (let n = 1; n < l.length; n += 2) if (y === null || l[n] > y) y = l[n]; return y; };
   // calçada da prova aberta (boca de rua): aberta(x, z) = quantos metros o ponto está dentro do trecho aberto da calçada
   // (negativo: fora dele, com calçada da prova em cima). O asfalto que vinha até a beira do asfalto da prova passa a
   // parar na beira da calçada da prova (BEIRA) onde ela não abre: debaixo dela, 3 a 5 cm abaixo, as duas brigavam na
@@ -287,6 +291,6 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
     idxAsf = null;
     return n;
   };
-  return { escrever, coberta, noDaMalha, noAsfalto, definirBocas, chao: { celulas, borda }, pedacos: () => [...porPedaco.keys()],
+  return { escrever, coberta, noDaMalha, noAsfalto, alturaPiso, definirBocas, chao: { celulas, borda }, pedacos: () => [...porPedaco.keys()],
     info: { vertices: nVert, triangulos: nTri, ruas: ruas.length, cruzamentos: yNos.length, ms: Math.round(performance.now() - t0) } };
 }

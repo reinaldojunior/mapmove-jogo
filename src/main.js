@@ -1736,7 +1736,10 @@ function posicionarCenario(item, s) {
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
   if (mundo && (item.molde.criar === arvoreDaBeira || item.molde.criar === eucaliptoDaFazenda)) item.obj.visible = false;
-  item.obj.position.set(x, mundo && Math.abs(item.d) > 4.6 ? mundo.altura(x, z) : p.y, z);
+  let y = mundo && Math.abs(item.d) > 4.6 ? mundo.altura(x, z) : p.y;
+  // malha unificada: em cima do piso dela quando cai sobre ele (o chão embaixo pode ficar mais baixo, escondido)
+  if (urbano?.comMalha && !fora && Math.abs(item.d) > 4.6) { const yp = urbano.alturaPisoMalha(x, z); if (yp !== null && yp > y) y = yp; }
+  item.obj.position.set(x, y, z);
   item.obj.rotation.y = -p.ang + (item.rot || 0);
 }
 

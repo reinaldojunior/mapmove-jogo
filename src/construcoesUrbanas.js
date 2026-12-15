@@ -860,6 +860,8 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     cobre, ocupa,
     // leito de rua da malha unificada (só com ?malha=unificada; sem ela, sempre falso)
     noLeitoDaMalha: (x, z) => !!mu && mu.noAsfalto(x, z),
+    // altura do piso da malha unificada em (x, z) (null fora dela ou sem a malha)
+    alturaPisoMalha: (x, z) => (mu ? mu.alturaPiso(x, z) : null),
     // malha unificada ligada (a prova termina na linha final: a esquina de lá é da malha)
     comMalha: !!mu,
     // trechos abertos da calçada da prova (bocas), { 1: [[s0, s1], ...], -1: [...] } em metros da prova, lado direito e
