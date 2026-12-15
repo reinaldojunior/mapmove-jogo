@@ -162,6 +162,25 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     }
     if (bi >= 0 && m < 4) RA[i] = RA[bi];
   }
+  // cidade: ida e volta lado a lado (outra passagem a até ~16 m, os desenhos se encostam) ficam no mesmo nível, a média
+  // das duas; o acerto some até 30 m de distância e é alisado ao longo do caminho (sem quina na entrada e na saída).
+  // O relevo de 30 m dava até 2 m de diferença entre as duas e o chão da mais alta cobria a beira da outra (10K, 2,5 a
+  // 2,85 km). Só o desenho: a inclinação da corrida vem do GPS (pista.inc)
+  if (cidade) {
+    const RA0 = RA.slice(), acerto = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const a = Math.floor(PX[i] / CEL), b = Math.floor(PZ[i] / CEL); let m = Infinity, bj = -1;
+      for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) {
+        for (const j of hash.get(chave(a + da, b + db)) || []) {
+          if (Math.abs(pista.s[j] - pista.s[i]) <= 40) continue;
+          const d = (PX[j] - PX[i]) ** 2 + (PZ[j] - PZ[i]) ** 2; if (d < m) { m = d; bj = j; }
+        }
+      }
+      if (bj >= 0) acerto[i] = (1 - sstep(Math.sqrt(m), 16, 30)) * ((RA0[i] + RA0[bj]) / 2 - RA0[i]);
+    }
+    const P = [1, 4, 6, 4, 1];
+    for (let i = 0; i < N; i++) { let s = 0; for (let k = -2; k <= 2; k++) s += acerto[Math.min(N - 1, Math.max(0, i + k))] * P[k + 2]; RA[i] = RA0[i] + s / 16; }
+  }
   const Y0 = RA[0]; // a largada fica na altura 0 do jogo
 
   // ponto do caminho mais perto: d = distância ao eixo, ra = altura do leito ali (interpolada ao longo)
