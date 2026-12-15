@@ -20,12 +20,14 @@
 //                      40 a 400 m² todo cercado de piso, que pode ser ilha de verdade ou pedaço de canteiro que faltou)
 //
 // uso (servidor de dev rodando: npx vite --port 5191 --strictPort):
-//   node scripts/inspecao/inspetor.mjs [--prova slug] [--dist 10K,21K] [--urbano] [--passo 2] [--fotos pasta] [--falhar]
+//   node scripts/inspecao/inspetor.mjs [--prova slug] [--dist 10K,21K] [--passo 2] [--fotos pasta] [--falhar]
 //   sem --prova: todas as provas com Mundo Real. --fotos: um print na câmera do jogo no começo de cada trecho com defeito.
 //   --falhar: sai com código 1 se achar defeito (para rodar antes de publicar).
 //   --json arquivo: grava todos os defeitos (com x, z, metro da prova e área) para comparar antes e depois.
 //   --de / --ate metros: só esse trecho da prova (para conferir um lugar).
-//   --malha: liga a malha urbana unificada (piloto da Etapa 2: ?urbano=1&malha=unificada); implica --urbano.
+//   sem opção: o jogo como está publicado (camada urbana e malha unificada ligadas, desde 15/12).
+//   --urbano: camada urbana com as ruas antigas, sem a malha (?malha=0). --sem-urbano: sem a camada urbana (?urbano=0).
+//   --malha: igual a sem opção (ficou para os comandos antigos).
 // Depois da linha final a prova é desenhada reta mais um pouco (sem a malha unificada, 80 m): o inspetor varre também
 // até 50 m depois dela, enquanto houver desenho da prova (a câmera da chegada mostra esse pedaço; ex.: calçada de rua
 // antiga no meio da rua transversal, 6K, 6,134 km).
@@ -38,7 +40,7 @@ const { chromium, devices } = require('playwright');
 
 const arg = (k, pad) => { const i = process.argv.indexOf(k); return i < 0 ? pad : process.argv[i + 1]; };
 const tem = (k) => process.argv.includes(k);
-const PORTA = process.env.PORTA || 5191, PASSO = +arg('--passo', 2), ATE = +arg('--ate', 1e9), DE = +arg('--de', 0), FOTOS = arg('--fotos', null), URBANO = tem('--urbano') || tem('--malha'), MALHA = tem('--malha');
+const PORTA = process.env.PORTA || 5191, PASSO = +arg('--passo', 2), ATE = +arg('--ate', 1e9), DE = +arg('--de', 0), FOTOS = arg('--fotos', null), SEM_URBANO = tem('--sem-urbano'), URBANO = !SEM_URBANO, MALHA = !SEM_URBANO && !tem('--urbano');
 const src = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8');
 const comMundo = [...src.matchAll(/\{ slug: '([^']+)'[^\n]*?mundo: '/g)].map((m) => m[1]);
 const provas = arg('--prova', null) ? [arg('--prova')] : comMundo;
@@ -53,7 +55,7 @@ for (const slug of provas) {
   p.on('pageerror', (e) => console.log('  [erro na página]', e.message));
   await p.addInitScript((s) => localStorage.setItem('mapmove-prova', s), slug);
   const abrir = async () => {
-    await p.goto(`http://localhost:${PORTA}/${URBANO ? '?urbano=1' + (MALHA ? '&malha=unificada' : '') : ''}`, { waitUntil: 'load' });
+    await p.goto(`http://localhost:${PORTA}/${SEM_URBANO ? '?urbano=0' : MALHA ? '' : '?malha=0'}`, { waitUntil: 'load' }); // (padrão do jogo: urbano e malha)
     await p.waitForTimeout(4000);
     if (await p.isVisible('#btnPopupAgoraNao')) await p.click('#btnPopupAgoraNao');
     await p.click('#btnJogar'); await p.waitForTimeout(1200);

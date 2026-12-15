@@ -13,9 +13,10 @@ import { montarRede, recortar } from './redeRuas.js';
 import { montarMalhaUnificada } from './malhaUrbana.js';
 
 const cache = new Map();
-// malha urbana unificada (piloto, Etapa 2): só com ?urbano=1&malha=unificada; vem pronta ao lado do percurso, uma por
-// distância: malha-<rótulo>.json (ex.: malha-10K.json); sem ela, malha.json (a da 6K, a primeira)
-const MALHA = typeof location !== 'undefined' && new URLSearchParams(location.search).get('malha') === 'unificada';
+// malha urbana unificada (Etapa 2, aprovada nas três distâncias): ligada por padrão com a camada urbana desde 15/12;
+// ?malha=0 desliga (ruas antigas). Vem pronta ao lado do percurso, uma por distância: malha-<rótulo>.json (ex.:
+// malha-10K.json); sem ela, malha.json (a da 6K, a primeira)
+const MALHA = typeof location !== 'undefined' && new URLSearchParams(location.search).get('malha') !== '0';
 const lerJson = (u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 export function carregarUrbano(url, rotulo = '') {
   if (!cache.has(url)) cache.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); })

@@ -124,8 +124,9 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe9ff, 80, 230);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 700);
 let mundo = null; // relevo real da prova (montarMundo)
-// reconstrução urbana (experimental): só com ?urbano=1 no endereço; sem ela o jogo fica igual
-const URBANO = (() => { try { return new URLSearchParams(location.search).has('urbano'); } catch { return false; } })();
+// reconstrução urbana (ruas, casas e malha da cidade ao lado da prova; só nas provas com `urbano`, hoje a Meia de
+// Indaiatuba): ligada por padrão desde 15/12. ?urbano=0 no endereço desliga (o jogo de antes, para comparar)
+const URBANO = (() => { try { return new URLSearchParams(location.search).get('urbano') !== '0'; } catch { return false; } })();
 // créditos das fontes da reconstrução urbana (CC BY pede atribuição visível)
 if (URBANO) document.querySelectorAll('.creditos').forEach((el) => el.insertAdjacentHTML('beforeend', ' · Imagens CBERS-4A/INPE · Construções: Google Open Buildings (CC BY 4.0)'));
 let urbano = null;
