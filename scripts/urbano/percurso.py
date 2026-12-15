@@ -13,7 +13,7 @@ from pyproj import Transformer, CRS
 
 slug, TRAB = sys.argv[1], sys.argv[2]
 RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DADOS = f'{RAIZ}/public/mundo/{slug}/dados.json'
+DADOS = os.environ.get('DADOS') or f'{RAIZ}/public/mundo/{slug}/dados.json'  # outra pasta do Mundo Real: DADOS=public/rustica-nova/dados.json
 SAIDA = f'{RAIZ}/public/urbano/{slug}/percurso.json'
 D = json.load(open(DADOS))
 LOCAL = CRS.from_proj4(f"+proj=tmerc +lat_0={D['lat0']} +lon_0={D['lon0']} +k=1 +x_0=0 +y_0=0 +ellps=WGS84 +units=m +no_defs")
