@@ -121,6 +121,31 @@ if cidade.max() > 0.05:
                 if ok and open(cache, 'rb').read(1) == b'{': break
                 if os.path.exists(cache): os.remove(cache)
             if os.path.exists(cache): break
+        if not os.path.exists(cache):  # sem Overpass: API oficial em pedaços de ~1 km (limite de 50 mil nós por pedido)
+            import re, time, xml.etree.ElementTree as ET
+            TIPOS = re.compile(r'^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street)(_link)?$')
+            S_, N_, W_, E_ = min(la_a, la_b), max(la_a, la_b), min(lo_a, lo_b), max(lo_a, lo_b)
+            vistos, els, PASSO_GEO = set(), [], 0.009
+            la = S_
+            while la < N_:
+                lo = W_
+                while lo < E_:
+                    for tent in range(4):
+                        r = subprocess.run(['curl', '-sS', '--max-time', '120', '-A', 'MapmoveRun/1.0',
+                                            f'https://api.openstreetmap.org/api/0.6/map?bbox={lo},{la},{min(E_, lo + PASSO_GEO)},{min(N_, la + PASSO_GEO)}'], capture_output=True)
+                        if r.stdout[:5] == b'<?xml': break
+                        time.sleep(5 * (tent + 1))
+                    raiz = ET.fromstring(r.stdout); nos = {n.get('id'): (float(n.get('lat')), float(n.get('lon'))) for n in raiz.iter('node')}
+                    for w in raiz.iter('way'):
+                        tags = {t.get('k'): t.get('v') for t in w.findall('tag')}
+                        if w.get('id') in vistos or not TIPOS.match(tags.get('highway', '')): continue
+                        vistos.add(w.get('id'))
+                        g = [{'lat': nos[x.get('ref')][0], 'lon': nos[x.get('ref')][1]} for x in w.findall('nd') if x.get('ref') in nos]
+                        els.append({'type': 'way', 'id': int(w.get('id')), 'tags': tags, 'geometry': g})
+                    lo += PASSO_GEO
+                la += PASSO_GEO
+            print('ruas via api.openstreetmap.org:', len(els))
+            json.dump({'elements': els}, open(cache, 'w'))
     vias = json.load(open(cache))['elements']
     LARG = {'motorway': 22, 'trunk': 18, 'primary': 15, 'secondary': 13, 'tertiary': 11}
     F = 2  # grade fina de 2 m
@@ -160,6 +185,18 @@ if urb.max() > 0.05:
     k = np.clip(urb * 1.6, 0, 1)
     alt = alt * (1 - k) + np.minimum(alt, chao) * k
     print('cidade: %.0f%% da área; relevo de %.1f a %.1f' % (100 * (cob == 50).mean(), alt.min(), alt.max()))
+# mata: o modelo de superfície (DSM) mede a copa das árvores (10–20 m acima do chão) e a mata ao lado do caminho virava
+# morro (Parque do Mirim). Onde a área em volta é árvore (WorldCover 10), o relevo vira o chão por baixo da copa (a mesma
+# abertura de ~100 m da cidade), suave na borda da mata. Só com MATA=1 (nas provas antigas o relevo não muda)
+if os.environ.get('MATA') == '1':
+    arv = ndimage.zoom((cob == 10).astype(np.float32), 10 / PASSO, order=1)[:alt.shape[0], :alt.shape[1]]
+    arv = ndimage.uniform_filter(arv, 5)
+    if arv.max() > 0.05:
+        chao = ndimage.gaussian_filter(ndimage.grey_opening(alt, size=(5, 5)), 1.2)
+        k = np.clip(arv * 1.6, 0, 1)
+        antes = alt.copy()
+        alt = alt * (1 - k) + np.minimum(alt, chao) * k
+        print('mata: %.0f%% da área; copa tirada até %.1f m (média %.1f m onde é mata)' % (100 * (cob == 10).mean(), (antes - alt).max(), (antes - alt)[k > 0.5].mean()))
 np.round(alt * 10).astype('<i2').tofile(f'{out}/relevo.bin')
 
 # alturas do GPS x relevo (o GPS do relógio costuma errar uns metros)

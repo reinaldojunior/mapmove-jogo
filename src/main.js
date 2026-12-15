@@ -64,7 +64,7 @@ const SUPABASE_KEY = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
 const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média', n: 2 }, dificil: { nome: 'Difícil', n: 3 } };
 const PROVAS = [
   { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/percurso.json', elevados: true, nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media' }, // retornos e subidas
-  { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
+  { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', mundo: '/mundo/corrida-upar-2026-11-28/', nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
     dificuldade: 'facil', // plano, sem carros e sem retorno
     // prova dentro do parque (caminhos do parque, represa de captação): sem carros e sem pintura de rua
     // o 10K são duas voltas do circuito do 5K (o GPX de 10K do Portal veio errado: outro começo e o fim cortado)
