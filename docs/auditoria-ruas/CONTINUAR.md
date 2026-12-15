@@ -1,16 +1,17 @@
 # Para continuar (passagem de sessão)
 
-Branch: `claude/malha-unificada` (repo reinaldojunior/portal-corrida). Ler nesta ordem:
+Branch: `claude/malha-unificada` (repo reinaldojunior/mapmove-jogo). Ler nesta ordem:
 1. `CLAUDE.md` (regras do projeto; inspetor antes de publicar cenário)
-2. `docs/auditoria-ruas/MALHA-6K.md` (estado atual: malha unificada na 6K inteira de Indaiatuba, números e pendências)
-3. Se precisar de contexto: `RELATORIO.md` (auditoria), `MEDIDOR.md` (Etapa 1), `MALHA-PILOTO.md` (piloto)
+2. `docs/auditoria-ruas/MALHA-6K.md` (malha unificada na 6K inteira de Indaiatuba, aprovada como candidata)
+3. `docs/auditoria-ruas/MALHA-10K.md` (estado atual: a 10K, números, correções e pendências)
+4. Se precisar de contexto: `RELATORIO.md` (auditoria), `MEDIDOR.md` (Etapa 1), `MALHA-PILOTO.md` (piloto)
 
 ## Regras combinadas com o usuário (valem até ele dizer outra coisa)
 - Não alterar a `main`, não fazer merge, não publicar, não mexer no Supabase, nem no GPS/map matching/percursos.
 - A malha só liga com `?urbano=1&malha=unificada`; o modo tradicional não pode mudar.
 - Cálculo pesado fica fora do celular (gerador Python); o jogo recebe a geometria pronta.
 - Não corrigir viaduto/aterro à força: é a Etapa 5 (caso do km 3,9 documentado no MALHA-6K.md).
-- Não expandir para 10K/21K sem aprovação. Responder em português, curto, com a causa.
+- 10K autorizada (15/12). Não expandir para a 21K sem aprovação. Responder em português, curto, com a causa.
 - Imagens do Google/Esri só como referência, nunca no repositório.
 
 ## Onde parou
@@ -23,7 +24,12 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/portal-corrida). Ler nesta
 - Conferência visual feita; os 3 defeitos achados foram corrigidos com autorização (15/12, só com a malha): malha fora
   de baixo da calçada da prova fora das bocas, prova termina na linha final com a esquina da malha inteira, inspetor com
   `urbano-rente-calcada` e varredura depois da chegada. Sem malha a chegada continua como era. Ver MALHA-6K.md.
-- **Aguardando nova autorização** antes de qualquer implementação. Proibido: Etapa 5, 10K/21K, main, publicar, mesclar.
+- 10K autorizada e feita (15/12): `malha-10K.json` (o jogo carrega a malha da distância escolhida; a 6K segue em
+  `malha.json`). Três defeitos novos achados e corrigidos só com a malha: canteiro entre ida e volta em alturas
+  diferentes, rua ligando duas passagens com 2,8 m de diferença (a malha não liga passagens que pedem rampa > 12%) e
+  grade da torcida escondida atrás da largada (enfeite fica em cima do piso da malha). A 6K foi medida de novo: inspetor
+  igual ao aprovado; enterrados 12 → 3. Ver MALHA-10K.md.
+- **Aguardando nova autorização** antes de qualquer implementação. Proibido: Etapa 5, 21K, main, publicar, mesclar.
 
 ## Comandos
 Servidor: `npx vite --port 5191 --strictPort`. Python: `pip install shapely mapbox_earcut`.

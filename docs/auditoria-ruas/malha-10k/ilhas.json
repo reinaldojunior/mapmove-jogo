@@ -1,0 +1,642 @@
+[
+ {
+  "x": -325.2,
+  "z": -180.9,
+  "s": 398,
+  "dist": 9,
+  "m2": 49.4,
+  "fonte": "fora da malha (cen\u00e1rio antigo)",
+  "larg": 0,
+  "area_geo": null
+ },
+ {
+  "x": -172.8,
+  "z": 44.1,
+  "s": 1162,
+  "dist": 64,
+  "m2": 181.9,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 182.4
+ },
+ {
+  "x": -183.5,
+  "z": 54.8,
+  "s": 1162,
+  "dist": 79,
+  "m2": 200.6,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 201.1
+ },
+ {
+  "x": -194.2,
+  "z": 65.5,
+  "s": 1160,
+  "dist": 94,
+  "m2": 201.2,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 201.8
+ },
+ {
+  "x": -229.7,
+  "z": 104.9,
+  "s": 1160,
+  "dist": 147,
+  "m2": 203.2,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 203.5
+ },
+ {
+  "x": -246.1,
+  "z": 109.6,
+  "s": 1150,
+  "dist": 162,
+  "m2": 158.8,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 159.2
+ },
+ {
+  "x": -252.4,
+  "z": 123.4,
+  "s": 1154,
+  "dist": 176,
+  "m2": 192.1,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 192.7
+ },
+ {
+  "x": -260.7,
+  "z": 135.8,
+  "s": 1156,
+  "dist": 191,
+  "m2": 256.8,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 257.3
+ },
+ {
+  "x": 7.8,
+  "z": -85.3,
+  "s": 0,
+  "dist": 86,
+  "m2": 340.2,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 341.0
+ },
+ {
+  "x": -24,
+  "z": -45,
+  "s": 0,
+  "dist": 51,
+  "m2": 384.9,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 385.6
+ },
+ {
+  "x": 27.6,
+  "z": -36.2,
+  "s": 0,
+  "dist": 46,
+  "m2": 129.1,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 129.5
+ },
+ {
+  "x": 46.4,
+  "z": 1.4,
+  "s": 0,
+  "dist": 46,
+  "m2": 140.4,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 140.5
+ },
+ {
+  "x": 62.4,
+  "z": 1.5,
+  "s": 0,
+  "dist": 62,
+  "m2": 207.9,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 208.0
+ },
+ {
+  "x": 78.4,
+  "z": 1.8,
+  "s": 0,
+  "dist": 78,
+  "m2": 141.7,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 142.1
+ },
+ {
+  "x": 93.4,
+  "z": 1.7,
+  "s": 0,
+  "dist": 93,
+  "m2": 153.6,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 154.7
+ },
+ {
+  "x": 109.6,
+  "z": 2,
+  "s": 0,
+  "dist": 110,
+  "m2": 211.1,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 209.6
+ },
+ {
+  "x": 27,
+  "z": 3.7,
+  "s": 0,
+  "dist": 27,
+  "m2": 331.2,
+  "fonte": "ruas da malha",
+  "larg": 12,
+  "area_geo": 332.0
+ },
+ {
+  "x": -16,
+  "z": 28.9,
+  "s": 30,
+  "dist": 13,
+  "m2": 84.5,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 118.6
+ },
+ {
+  "x": 214,
+  "z": 261.6,
+  "s": 1536,
+  "dist": 77,
+  "m2": 349,
+  "fonte": "ruas da malha",
+  "larg": 12,
+  "area_geo": 349.5
+ },
+ {
+  "x": 196.7,
+  "z": -273.1,
+  "s": 4132,
+  "dist": 10,
+  "m2": 45,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 45.1
+ },
+ {
+  "x": 377.2,
+  "z": -27.4,
+  "s": 1852,
+  "dist": 12,
+  "m2": 300.4,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 336.0
+ },
+ {
+  "x": 2.5,
+  "z": -456.9,
+  "s": 3860,
+  "dist": 11,
+  "m2": 79.9,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 86.8
+ },
+ {
+  "x": 86.2,
+  "z": -368.8,
+  "s": 3986,
+  "dist": 10,
+  "m2": 61.6,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 74.8
+ },
+ {
+  "x": -403.2,
+  "z": -244.7,
+  "s": 496,
+  "dist": 9,
+  "m2": 82.7,
+  "fonte": "fora da malha (cen\u00e1rio antigo)",
+  "larg": 0,
+  "area_geo": null
+ },
+ {
+  "x": -482.1,
+  "z": -408.4,
+  "s": 640,
+  "dist": 43,
+  "m2": 271.5,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 272.2
+ },
+ {
+  "x": -402.2,
+  "z": -283.7,
+  "s": 528,
+  "dist": 14,
+  "m2": 85.5,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 88.0
+ },
+ {
+  "x": 492.7,
+  "z": -123.2,
+  "s": 4466,
+  "dist": 83,
+  "m2": 95.1,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 95.2
+ },
+ {
+  "x": -262.4,
+  "z": -729.7,
+  "s": 2920,
+  "dist": 69,
+  "m2": 363.9,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 364.5
+ },
+ {
+  "x": -243.9,
+  "z": -735.3,
+  "s": 2852,
+  "dist": 54,
+  "m2": 315.6,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 316.4
+ },
+ {
+  "x": -197.1,
+  "z": -735.9,
+  "s": 2832,
+  "dist": 11,
+  "m2": 299.9,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 433.8
+ },
+ {
+  "x": -227.3,
+  "z": -734.8,
+  "s": 2844,
+  "dist": 39,
+  "m2": 243.5,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 244.1
+ },
+ {
+  "x": -212.3,
+  "z": -724.4,
+  "s": 2828,
+  "dist": 30,
+  "m2": 129,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 129.3
+ },
+ {
+  "x": 1139.6,
+  "z": -1239.4,
+  "s": 6130,
+  "dist": 153,
+  "m2": 88.2,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 88.4
+ },
+ {
+  "x": 1311.4,
+  "z": -1166.6,
+  "s": 6060,
+  "dist": 11,
+  "m2": 111.5,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 134.4
+ },
+ {
+  "x": 1162.7,
+  "z": -1331.7,
+  "s": 6202,
+  "dist": 141,
+  "m2": 112.5,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 112.6
+ },
+ {
+  "x": 1192.8,
+  "z": -1382.2,
+  "s": 6258,
+  "dist": 121,
+  "m2": 79,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 78.9
+ },
+ {
+  "x": 1299.5,
+  "z": -1363.3,
+  "s": 6258,
+  "dist": 13,
+  "m2": 242.9,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 266.0
+ },
+ {
+  "x": 1178.6,
+  "z": -1349,
+  "s": 6222,
+  "dist": 129,
+  "m2": 312.4,
+  "fonte": "ruas da malha",
+  "larg": 12,
+  "area_geo": 313.5
+ },
+ {
+  "x": 1295,
+  "z": -1329.1,
+  "s": 6224,
+  "dist": 11,
+  "m2": 56,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 75.1
+ },
+ {
+  "x": 1255.9,
+  "z": -1895,
+  "s": 6786,
+  "dist": 114,
+  "m2": 119.1,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 119.3
+ },
+ {
+  "x": 1254.9,
+  "z": -1879,
+  "s": 6770,
+  "dist": 113,
+  "m2": 121.9,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 122.4
+ },
+ {
+  "x": 1252.9,
+  "z": -1863.5,
+  "s": 6754,
+  "dist": 114,
+  "m2": 94.8,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 94.9
+ },
+ {
+  "x": 1250.7,
+  "z": -1848.5,
+  "s": 6738,
+  "dist": 115,
+  "m2": 85.4,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 85.4
+ },
+ {
+  "x": 1248.5,
+  "z": -1832.7,
+  "s": 6724,
+  "dist": 116,
+  "m2": 98.8,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 98.8
+ },
+ {
+  "x": 1245.7,
+  "z": -1815.8,
+  "s": 6706,
+  "dist": 117,
+  "m2": 95.9,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 96.1
+ },
+ {
+  "x": 1243.4,
+  "z": -1799.6,
+  "s": 6690,
+  "dist": 118,
+  "m2": 50.9,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 51.0
+ },
+ {
+  "x": 1386.3,
+  "z": -2541.7,
+  "s": 7416,
+  "dist": 131,
+  "m2": 320.2,
+  "fonte": "ruas da malha",
+  "larg": 12,
+  "area_geo": 321.0
+ },
+ {
+  "x": 1404,
+  "z": -2535.8,
+  "s": 7416,
+  "dist": 112,
+  "m2": 150.3,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 150.8
+ },
+ {
+  "x": 1776.8,
+  "z": -2744.1,
+  "s": 7784,
+  "dist": 179,
+  "m2": 251.9,
+  "fonte": "ruas da malha",
+  "larg": 12,
+  "area_geo": 252.0
+ },
+ {
+  "x": 1447,
+  "z": -2809.1,
+  "s": 7684,
+  "dist": 144,
+  "m2": 106.2,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 106.4
+ },
+ {
+  "x": 1645.2,
+  "z": -2800.5,
+  "s": 7760,
+  "dist": 37,
+  "m2": 227.4,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 228.1
+ },
+ {
+  "x": 1626,
+  "z": -2789.4,
+  "s": 7740,
+  "dist": 26,
+  "m2": 60.4,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 60.6
+ },
+ {
+  "x": 1872.3,
+  "z": -3440.7,
+  "s": 8438,
+  "dist": 11,
+  "m2": 116.7,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 199.7
+ },
+ {
+  "x": 1896.1,
+  "z": -3679.6,
+  "s": 8676,
+  "dist": 53,
+  "m2": 150.9,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 151.2
+ },
+ {
+  "x": 1909,
+  "z": -3657.2,
+  "s": 8658,
+  "dist": 35,
+  "m2": 399.4,
+  "fonte": "ruas da malha",
+  "larg": 8,
+  "area_geo": 400.3
+ },
+ {
+  "x": 2131.4,
+  "z": -4175.1,
+  "s": 9214,
+  "dist": 19,
+  "m2": 80.3,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 80.5
+ },
+ {
+  "x": 2128.2,
+  "z": -4145.3,
+  "s": 9188,
+  "dist": 15,
+  "m2": 357.6,
+  "fonte": "ruas da malha",
+  "larg": 12,
+  "area_geo": 380.1
+ },
+ {
+  "x": 2259.9,
+  "z": -4235.3,
+  "s": 9234,
+  "dist": 157,
+  "m2": 392.8,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 393.6
+ },
+ {
+  "x": 2055.9,
+  "z": -4467.5,
+  "s": 9530,
+  "dist": 10,
+  "m2": 202,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 252.8
+ },
+ {
+  "x": 2152.1,
+  "z": -4284.1,
+  "s": 9304,
+  "dist": 72,
+  "m2": 59.4,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 59.5
+ },
+ {
+  "x": 2222.4,
+  "z": -4336.2,
+  "s": 9320,
+  "dist": 156,
+  "m2": 83.5,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 83.6
+ },
+ {
+  "x": 2207.6,
+  "z": -4333.6,
+  "s": 9324,
+  "dist": 142,
+  "m2": 103.1,
+  "fonte": "ruas da malha",
+  "larg": 4,
+  "area_geo": 103.2
+ },
+ {
+  "x": 1794.9,
+  "z": -4740,
+  "s": 9840,
+  "dist": 130,
+  "m2": 42.4,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 42.4
+ },
+ {
+  "x": 1728.1,
+  "z": -4625.8,
+  "s": 9938,
+  "dist": 27,
+  "m2": 68.8,
+  "fonte": "ruas da malha",
+  "larg": 6,
+  "area_geo": 68.9
+ }
+]
