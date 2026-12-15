@@ -278,12 +278,12 @@ Na câmera do jogo (celular, mesmo ponto e mesma sessão; sem malha à esquerda,
 
 | Ponto | Arquivo | O que olhar |
 |---|---|---|
-| Largada (60 m) | [`jogo-60-antes-depois.jpg`](malha-6k/jogo-60-antes-depois.jpg) | calçadas contínuas na curva da largada |
+| Largada (60 m) | [`jogo-60-antes-depois.jpg`](malha-6k/jogo-60-antes-depois.jpg) | calçadas contínuas na curva da largada, sem manchas (corrigido em 15/12) |
 | 1,79 km | [`jogo-1790-antes-depois.jpg`](malha-6k/jogo-1790-antes-depois.jpg) | cruzamento |
 | 2,37 km | [`jogo-2375-antes-depois.jpg`](malha-6k/jogo-2375-antes-depois.jpg) | esquinas e calçadas sem degrau nem sobreposição |
-| 3,9 km (viaduto) | [`jogo-3905-antes-depois.jpg`](malha-6k/jogo-3905-antes-depois.jpg) | postes saíram de cima da outra pista; mancha escura na calçada da direita = calçada sobre asfalto do viaduto (Etapa 5) |
+| 3,9 km (viaduto) | [`jogo-3905-antes-depois.jpg`](malha-6k/jogo-3905-antes-depois.jpg) | postes saíram de cima da outra pista; calçada da direita sem a mancha escura (corrigida em 15/12) |
 | 5,43 km (avenida dupla) | [`jogo-5430-antes-depois.jpg`](malha-6k/jogo-5430-antes-depois.jpg) | canteiro e pista do outro sentido |
-| Chegada (6,10 km) | [`jogo-6100-antes-depois.jpg`](malha-6k/jogo-6100-antes-depois.jpg) | depois do arco: placa de calçada no meio da rua (ver conferência visual) |
+| Chegada (6,10 km) | [`jogo-6100-antes-depois.jpg`](malha-6k/jogo-6100-antes-depois.jpg) | depois do arco: sem malha, placa de calçada no meio da rua; com malha, a esquina inteira |
 
 ## Desempenho e tamanho
 
@@ -338,29 +338,53 @@ node docs/auditoria-ruas/ferramentas/fotos-jogo.mjs fotos/depois 'urbano=1&malha
   ([`PLANO-TESTE-CELULAR.md`](PLANO-TESTE-CELULAR.md)).
 - **10K e 21K**: não tocados (não autorizados).
 
-### Conferência visual dos comparativos (14/12) — defeitos achados, não corrigidos
+### Conferência visual dos comparativos (14/12) e correção dos três defeitos (15/12)
 
 Os seis pares da câmera do jogo usam os mesmos pontos, ângulos e enquadramentos. Obstáculos, cachorro e torcida são
-sorteados a cada sessão, então mudam entre as duas fotos; isso não é diferença de cenário. Medição com
-[`ferramentas/sonda-superficies.mjs`](ferramentas/sonda-superficies.mjs) (raio de cima para baixo, alturas em relação
-à pista):
+sorteados a cada sessão, então mudam entre as duas fotos; isso não é diferença de cenário. A conferência achou três
+defeitos, medidos com [`ferramentas/sonda-superficies.mjs`](ferramentas/sonda-superficies.mjs), e o usuário autorizou
+corrigir os três nesta branch. Tudo vale só com `?malha=unificada`; sem ela o cenário não muda (inspetor sem malha a
+320 m igual ao de antes: 2.632 frestas, 79 sobreposições, 161 calçadas sobre asfalto, 69 ilhas).
 
-1. **Depois da chegada (6,128–6,140 km), já no cenário original `?urbano=1`**: a pista acaba em 6,123 km e a prova
-   encontra a rua transversal. A calçada de uma rua antiga (+0,20 m) fica por cima do asfalto da outra (+0,08 m) no
-   meio da rua, em 6,134–6,138 km, de 1 a 3 m à esquerda do eixo: é a placa clara em diagonal da foto. Atrás dela o
-   chão do terreno sobe acima da pista e da rua a partir de 6,134 km à direita (+0,1 a +0,6 m) e corta as faixas.
-   Com a malha a placa do meio da rua some (vira asfalto), mas sobram uma cunha de calçada em 6,130 km (3 a 10 m à
-   esquerda) e em 6,140 km (2 a 3 m à esquerda), e o chão subindo continua. O inspetor não pega porque só varre até
-   o fim da pista (6,123 km). Defeito antigo, de fora do trecho corrido, mas aparece na câmera da chegada.
-2. **Largada (84–100 m, calçada da direita, 4,5 a 7,5 m do eixo), só com a malha**: manchas escuras serrilhadas na
-   calçada da prova. O asfalto da malha está 1 a 3 cm abaixo da calçada da prova (+0,05 a +0,06 m), perto demais:
-   as duas superfícies brigam na tela. O inspetor não pega porque só acusa superfície urbana mais de 0,15 m acima.
-3. **3,9 km (viaduto), calçada da direita, com a malha**: triângulo escuro do mesmo tipo, junto da calçada sobre
-   asfalto do viaduto (Etapa 5).
+1. **Largada (78–100 m, calçada da direita) e 3,9 km, com a malha**: manchas escuras serrilhadas na calçada da prova.
+   - Causa: o asfalto da malha de uma rua que cruza a prova vem até a beira do asfalto da prova (4,3 m do eixo), por
+     baixo da calçada dela; onde a calçada da prova não abre (boca de rua), ficava 1 a 4 cm abaixo dela e as duas
+     brigavam na tela.
+   - Correção (`malhaUrbana.js` `definirBocas`, `main.js`): a prova diz em que trechos a calçada dela abre; fora deles
+     esse asfalto para na beira da calçada (7,4 m). O recorte é exato em três passos (beira da calçada, beira do
+     asfalto, trecho aberto); a camada urbana só monta os pedaços depois disso (antes, os primeiros eram montados com o
+     corte velho).
+2. **Depois da chegada (6,123–6,15 km)**: no cenário original a pista da prova segue reta 80 m depois da linha final,
+   atravessando a esquina e o quarteirão; a calçada de uma rua antiga cruza o meio da rua transversal (a placa clara da
+   foto) e o chão cobre o fim desse trecho reto (até 2,6 m acima, a partir de 6,15 km).
+   - Correção (só com a malha): a prova termina na linha final (`faixas.js` `ateFim`) e a malha não é cortada depois
+     dela (`fimProva`): a esquina da rua em que a prova termina fica inteira, com as calçadas e os cantos dela.
+   - Sem a malha continua como era (regra de não mexer no cenário original); o inspetor agora acusa esse trecho.
+   - Fica uma cunha pequena de grama à esquerda, logo depois da linha: a rua real é mais estreita que a pista da prova
+     e a calçada dela começa mais para dentro.
+3. **Inspetor** (`scripts/inspecao/inspetor.mjs`): novo `urbano-rente-calcada` (superfície urbana a menos de 5 cm da
+   calçada da prova, por cima ou por baixo) e varredura até 50 m depois da chegada enquanto houver desenho da prova.
 
-Nenhum dos três foi corrigido nem escondido; cada um precisa de autorização. O que daria para fazer: o inspetor
-varrer também uns 50 m depois do fim da pista e acusar superfícies urbanas a menos de 5 cm por baixo da calçada da
-prova; no cenário, tirar a malha de baixo da calçada da prova na largada e acertar a esquina depois da chegada.
+| Inspetor, 6K | Sem malha | Malha (14/12) | Malha corrigida (15/12) |
+|---|---|---|---|
+| Frestas até 200 m | 1.495 (1.649,4 m²) | 111 (12,3 m²) | **109 (9,4 m²)** |
+| Asfalto sobreposto / calçada sobre asfalto até 200 m | 66 / 125 | 1 / 1 (viaduto) | 1 / 1 (viaduto) |
+| Frestas até 320 m | 2.632 (2.147 m²) | 619 (243,4 m²) | **617 (240,6 m²)** |
+| `urbano-rente-calcada` (trechos) | 8 (+1 depois da chegada) | (não medido) | **4 pontos isolados** |
+| Depois da chegada: calçada/chão sobre a prova | 6,128–6,172 km | (não medido) | **nenhum** (a prova acaba na linha) |
+| `chao-sobre-pista` (o de 282 m, antigo) | 1 | 1 | 1 |
+
+Os 4 pontos rentes que sobram com a malha (12 m, 1,18, 1,416 e 3,888 km) caem exatamente na beira de uma boca, onde a
+calçada da prova termina e o asfalto começa: o raio do inspetor pega as duas na mesma linha. Não foram escondidos.
+
+Objetos e corrida completa com a malha corrigida (`corrida-objetos.mjs`): chegou ao fim, 0 erro de página, 0 no
+console, 0 penalidade; postes 0 e bancos 0 no asfalto, torcida 84 (93 antes: sem o trecho reto depois da chegada), carros
+das travessas 2, flutuando 0, enterrados 12. `npm test` 400/400; `npm run build` ok.
+
+Fotos novas (com malha corrigida; sem malha igual): os seis `jogo-*-antes-depois.jpg` e, de cima, a esquina depois da
+chegada em [`aerea-chegada-antes-depois.jpg`](malha-6k/aerea-chegada-antes-depois.jpg). Inspetor em
+`malha-6k/inspetor-depois.json` (200 m), `inspetor-depois-320m.json` e `inspetor-antes-320m-com-chegada.json` (sem
+malha, inspetor novo).
 
 ## Próximo passo (aguardando aprovação)
 
