@@ -75,6 +75,10 @@ Inspetor (`node scripts/inspecao/inspetor.mjs --prova corrida-upar-2026-11-28`, 
 
 - As 5 frestas são de uma célula de 25 cm cada, no estacionamento ao lado do km 3,9 (a 30 e a 67 m do caminho; na 10K,
   as mesmas na segunda volta). Mesmo tipo das frestas da Meia já publicada.
+- Corrida completa do robô (`SLUG=corrida-upar-2026-11-28 node docs/auditoria-ruas/ferramentas/corrida-objetos.mjs`,
+  pace 5:00): 5K e 10K chegaram, **0 penalidades**, 0 erros de página; objetos do percurso (842 na 5K, 1755 na 10K) todos
+  apoiados (0 flutuando, 0 enterrados). O único erro de console (5K) é uma foto de perfil de um site que a rede do
+  ambiente de teste bloqueia, não do jogo.
 - `npm test`: 400 testes, todos passam.
 
 ## Limitações e pendências
