@@ -11,7 +11,9 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/mapmove-jogo). Ler nesta o
 - A malha só liga com `?urbano=1&malha=unificada`; o modo tradicional não pode mudar.
 - Cálculo pesado fica fora do celular (gerador Python); o jogo recebe a geometria pronta.
 - Não corrigir viaduto/aterro à força: é a Etapa 5 (caso do km 3,9 documentado no MALHA-6K.md).
-- 10K autorizada (15/12). Não expandir para a 21K sem aprovação. Responder em português, curto, com a causa.
+- 10K autorizada (15/12); 21K autorizada (15/12). Responder em português, curto, com a causa.
+- Etapa 5 (elevado): o usuário prefere que a prova **suba de verdade no elevado** (PROPOSTA-VIADUTO-KM39.md), mas a
+  implementação ainda NÃO está autorizada.
 - Imagens do Google/Esri só como referência, nunca no repositório.
 
 ## Onde parou
@@ -29,7 +31,13 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/mapmove-jogo). Ler nesta o
   diferentes, rua ligando duas passagens com 2,8 m de diferença (a malha não liga passagens que pedem rampa > 12%) e
   grade da torcida escondida atrás da largada (enfeite fica em cima do piso da malha). A 6K foi medida de novo: inspetor
   igual ao aprovado; enterrados 12 → 3. Ver MALHA-10K.md.
-- **Aguardando nova autorização** antes de qualquer implementação. Proibido: Etapa 5, 21K, main, publicar, mesclar.
+- Teste em celular real (Samsung, Chrome) na prévia: "só alguns detalhes". Os prints mostravam grama cobrindo a beira
+  da outra passagem na 10K (2,75 e 2,83 km): ida e volta lado a lado com até 2 m de diferença de altura.
+- Igualação autorizada e feita (15/12, `src/mundoReal.js`, só modo cidade, vale com e sem malha): onde duas passagens
+  correm a até ~16 m uma da outra, o desenho das duas fica na média (some até 30 m, alisado). Diferença nos trechos dos
+  prints: até 2,1 m → 0,06 m. A inclinação da corrida vem do GPS e não muda. A Rústica (terra) não muda.
+- 21K autorizada (15/12) e em andamento: `malha-21K.json` gerada e no jogo; falta medir, validar e relatar (MALHA-21K.md).
+- Proibido: Etapa 5 (implementação), main, publicar, mesclar.
 
 ## Comandos
 Servidor: `npx vite --port 5191 --strictPort`. Python: `pip install shapely mapbox_earcut`.
