@@ -43,7 +43,7 @@ export function reamostrar(L, passo = 3) {
 
 // fimProva (metro da linha final, só em prova que não é circuito): depois dela a prova não corta a malha (a esquina
 // da rua em que a prova termina fica inteira; a prova é desenhada só até ali, ver main.js)
-export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15 }) {
+export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15, RAMPA = 0.12 }) {
   const t0 = performance.now(), E = malha.escala || 1000;
 
   // ─── ruas: perfil (altura do meio), quanto sobe lá longe e se corre junto da prova, a cada amostra ───
@@ -119,11 +119,13 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
       B[i] = cl === 'asfalto' && f === dd - MEIA ? 1 : 0; DD[i] = dd;
       // depois da linha final: G = quanto passou dela (a malha fica, ver fimProva)
       if (fimProva != null && pp.i >= 0 && pp.s > fimProva - 40) { G[i] = pp.s - fimProva; f = Math.max(f, G[i]); }
-      // dentro da calçada de OUTRA passagem da prova em outra altura (ida e volta lado a lado: o canteiro entre as duas):
-      // a malha para ali (o desenho das duas passagens manda); seguir a altura da mais perto fazia um degrau no meio
-      if (outra && cl === 'asfalto' && dd < BEIRA + 6) {
-        const o = outra(x, z);
-        if (o && o.d < BEIRA + 6 && Math.abs(o.ra - pp.ra) > DIF && (fimProva == null || o.s <= fimProva)) { O[i] = o.d - BEIRA; f = Math.min(f, O[i]); }
+      // entre duas passagens da prova (ida e volta lado a lado, curva em U) com alturas que não cabem numa rampa de
+      // até 12% de uma calçada à outra: a malha não liga as duas (fica o desenho da prova e o chão, como sem a malha).
+      // Seguir a altura da mais perto fazia degrau no canteiro (10K, 2,5 km) ou rampa de 28% com guias (10K, 2,86 km)
+      if (outra && dd < 25) {
+        const o = outra(x, z), dh = o ? Math.abs(o.ra - pp.ra) : 0;
+        if (o && o.d < 40 && dh > DIF && (fimProva == null || o.s <= fimProva) && (o.x - x) * (pp.x - x) + (o.z - z) * (pp.z - z) < 0 &&
+          dh > RAMPA * Math.max(0, dd + o.d - 2 * BEIRA)) { O[i] = RAMPA * Math.max(0, dd + o.d - 2 * BEIRA) - dh; f = Math.min(f, O[i]); }
       }
       X[i] = x; Z[i] = z; H[i] = h; DY[i] = dy; F[i] = f;
       Y[i] = h + (cl === 'asfalto' ? 0.02 + (A - 0.02) * liso((dd - (BEIRA + 1)) / 1.5) : C);

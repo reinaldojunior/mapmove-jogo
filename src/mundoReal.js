@@ -175,10 +175,10 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     const dx = x - PX[bi], dz = z - PZ[bi], ao = dx * FX[bi] + dz * FZ[bi], lat = -dx * FZ[bi] + dz * FX[bi];
     const t = ao / PS, j = Math.min(N - 1, Math.max(0, bi + Math.sign(t))), ra = RA[bi] + (RA[j] - RA[bi]) * Math.min(1, Math.abs(t));
     // s e lat: metro da prova e afastamento (+ = direita) aproximados pela amostra mais perto (camada urbana)
-    return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra, s: pista.s[bi] + ao, lat };
+    return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra, s: pista.s[bi] + ao, lat, x: PX[bi], z: PZ[bi] };
   };
   // outra passagem da prova perto de (x, z): o ponto do caminho mais perto a mais de 40 m (no percurso) do mais perto de
-  // todos (ida e volta lado a lado, retorno). Mesmo formato de perto (d, ra, s); null se não houver. Só lê
+  // todos (ida e volta lado a lado, retorno). Mesmo formato de perto (d, ra, s, x e z do ponto do eixo); null se não houver. Só lê
   const outraPassagem = (x, z) => {
     const p = perto(x, z); if (p.i < 0) return null;
     const a = Math.floor(x / CEL), b = Math.floor(z / CEL), s0 = pista.s[p.i]; let m = Infinity, bi = -1;
@@ -192,7 +192,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     if (bi < 0) return null;
     const dx = x - PX[bi], dz = z - PZ[bi], ao = dx * FX[bi] + dz * FZ[bi], lat = -dx * FZ[bi] + dz * FX[bi];
     const t = ao / PS, j = Math.min(N - 1, Math.max(0, bi + Math.sign(t))), ra = RA[bi] + (RA[j] - RA[bi]) * Math.min(1, Math.abs(t));
-    return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra, s: pista.s[bi] + ao };
+    return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra, s: pista.s[bi] + ao, x: PX[bi], z: PZ[bi] };
   };
   // córrego da ponte (definido depois, com a fazenda): canal de ~5 m que passa debaixo dela
   let ponte = null;
