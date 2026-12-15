@@ -42,7 +42,16 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/mapmove-jogo). Ler nesta o
   6K continua igual à aprovada. Ver MALHA-21K.md.
 - Teste em celular real da 21K (15/12): "ficou muito bom".
 - **Aprovada (15/12): "Aprovo a malha nas três distâncias"** (6K, 10K e 21K), como versão candidata nesta branch.
-  Aprovar não é publicar: nada vai para a `main` sem "publicar". Etapa 5 (elevado) continua não autorizada.
+  Aprovar não é publicar: nada vai para a `main` sem "publicar".
+- **Publicado (15/12, "Publicar", opção "Tudo, malha ligada")**: a `main` recebeu esta branch inteira. Camada urbana e
+  malha ligadas por padrão na Meia de Indaiatuba (só ela tem `urbano`); `?urbano=0` e `?malha=0` desligam. O inspetor
+  sem opção mede o jogo como publicado (`--urbano` = sem malha, `--sem-urbano` = sem camada urbana).
+  Inspetor completo antes de publicar: [`inspetor-publicacao-2026-12-15.json`](inspetor-publicacao-2026-12-15.json).
+  Meia igual às medições aprovadas. **Rústica**: 23 (6K) e 50 (10K) trechos de "chão sobre a pista" — os mesmos na
+  versão que estava publicada (conferido rodando o inspetor nela com `alturaMalha` exposta); antes o inspetor não os via
+  porque, sem `alturaMalha`, descontava 30 cm em toda a largura. Defeito antigo, não novo: fica para corrigir à parte.
+- **Etapa 5 autorizada (15/12)**: elevado do km 3,9 (6K) / 7,7 (10K) / 17,4 (21K), com a prova subindo de verdade,
+  **cenário e inclinação** (o corredor sente a subida: muda `pista.inc` só nesse trecho, por autorização expressa).
 - Proibido: Etapa 5 (implementação), main, publicar, mesclar.
 
 ## Comandos
