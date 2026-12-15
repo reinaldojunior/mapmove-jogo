@@ -98,7 +98,7 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
   for (const [cam, superf] of Object.entries(malha.camadas || {})) for (const [cl, bruta] of Object.entries(superf)) {
     const d = decodificar(bruta), nv = d.r.length;
     const X = new Float32Array(nv), Z = new Float32Array(nv), Y = new Float32Array(nv), H = new Float32Array(nv), DY = new Float32Array(nv), F = new Float32Array(nv);
-    const B = new Uint8Array(nv), DD = new Float32Array(nv), G = new Float32Array(nv).fill(-1e9), O = new Float32Array(nv).fill(1e3);
+    const B = new Uint8Array(nv), DD = new Float32Array(nv), G = new Float32Array(nv).fill(-1e9), O = new Float32Array(nv).fill(1e3), PS = new Float32Array(nv).fill(NaN);
     for (let i = 0; i < nv; i++) {
       const [x, z] = deDados(d.v[2 * i] / E, d.v[2 * i + 1] / E), ref = d.r[i], pp = perto(x, z), dd = pp.d;
       let h, dy, f;
@@ -116,7 +116,7 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
         if (cam !== 'ponte') h = altB(x, z) + (h - altB(x, z)) * liso((dd - (BEIRA + 2)) / 4);
       }
       // asfalto cortado na beira do asfalto da prova (MEIA): só fica debaixo da calçada da prova onde ela abre (definirBocas)
-      B[i] = cl === 'asfalto' && f === dd - MEIA ? 1 : 0; DD[i] = dd;
+      B[i] = cl === 'asfalto' && f === dd - MEIA ? 1 : 0; DD[i] = dd; if (pp.i >= 0) PS[i] = pp.s;
       // depois da linha final: G = quanto passou dela (a malha fica, ver fimProva)
       if (fimProva != null && pp.i >= 0 && pp.s > fimProva - 40) { G[i] = pp.s - fimProva; f = Math.max(f, G[i]); }
       // entre duas passagens da prova (ida e volta lado a lado, curva em U) com alturas que não cabem numa rampa de
@@ -131,7 +131,7 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
       Y[i] = h + (cl === 'asfalto' ? 0.02 + (A - 0.02) * liso((dd - (BEIRA + 1)) / 1.5) : C);
     }
     nVert += nv; nTri += d.t.length / 3;
-    camadas.push({ cam, cl, ponte: cam === 'ponte' ? 1 : 0, X, Z, Y, H, DY, F, B, DD, G, O, t: d.t, p: d.p });
+    camadas.push({ cam, cl, ponte: cam === 'ponte' ? 1 : 0, X, Z, Y, H, DY, F, B, DD, G, O, PS, t: d.t, p: d.p });
   }
   // cada triângulo e cada borda no pedaço de 250 m do seu meio
   const porPedaco = new Map(), lista = (k) => { let l = porPedaco.get(k); if (!l) porPedaco.set(k, (l = { tris: [], bordas: [] })); return l; };
@@ -153,36 +153,66 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
     }
     return out;
   };
+  // vértice para o recorte: [x, y, z, sobe, f, h, ponte, f1, f2, aberta, O] (f1 e f2: limites do asfalto da boca) e, à
+  // parte, a distância à prova (dd) e o metro da passagem mais perto (s)
+  const reg = (c, i) => {
+    const v = [c.X[i], c.Y[i], c.Z[i], c.DY[i], c.F[i], c.H[i], c.ponte, c.B[i] ? Math.max(c.DD[i] - BEIRA, c.G[i]) : c.F[i], c.B[i] ? c.DD[i] - MEIA : c.F[i], c.AB ? c.AB[i] : 1e3, c.O[i]];
+    v.dd = c.DD[i]; v.s = c.PS[i]; return v;
+  };
+  // meio de uma aresta: tudo pela média, menos a distância à prova, medida de novo (os limites f, f1 e f2 andam junto)
+  const meio = (p, q) => {
+    const v = p.map((a, k) => (a + q[k]) / 2), pp = perto(v[0], v[2]), e = pp.d - (p.dd + q.dd) / 2;
+    v[4] += e; v[7] += e; v[8] += e; v.dd = pp.d; v.s = pp.i >= 0 ? pp.s : NaN; return v;
+  };
+  // triângulo com vértices em passagens diferentes da prova (ida e volta, canteiro entre elas): a distância à prova é
+  // a da mais perto e tem uma quina no meio do canteiro, que a interpolação linear não vê (o canteiro sumia ou ficava
+  // serrilhado, 10K, 0,49 km). Ele é dividido em quatro até as arestas terem ~1 m ou caírem numa passagem só
+  const outraEm = (V) => { const s = V.map((v) => v.s); return s.every((x) => x === x) && Math.max(...s) - Math.min(...s) > 40 && Math.min(...V.map((v) => v.dd)) < 30; };
+  const dividir = (V, fazer, n = 0) => {
+    const [a, b, q] = V, maior = Math.max(Math.hypot(a[0] - b[0], a[2] - b[2]), Math.hypot(b[0] - q[0], b[2] - q[2]), Math.hypot(q[0] - a[0], q[2] - a[2]));
+    if (n >= 7 || maior < 1.2 || !outraEm(V)) { fazer(V); return; }
+    const ab = meio(a, b), bq = meio(b, q), qa = meio(q, a);
+    dividir([a, ab, qa], fazer, n + 1); dividir([ab, b, bq], fazer, n + 1); dividir([qa, bq, q], fazer, n + 1); dividir([ab, bq, qa], fazer, n + 1);
+  };
   const escrever = (k, tri, parede) => {
     const l = porPedaco.get(k); if (!l) return 0;
     let n = 0;
     for (let j = 0; j < l.tris.length; j += 2) {
-      const c = camadas[l.tris[j]], kk = l.tris[j + 1], vert = (i) => [c.X[i], c.Y[i], c.Z[i], c.DY[i], c.F[i], c.H[i], c.ponte];
+      const c = camadas[l.tris[j]], kk = l.tris[j + 1], ids = [c.t[kk], c.t[kk + 1], c.t[kk + 2]];
       // asfalto que vem até a beira do asfalto da prova, perto da calçada dela: recorte exato em vez da linha f = 0
       // (o f de definirBocas junta três limites num só e, num triângulo de 4 m, errava a beira da boca em até 2 m)
-      const ids = [c.t[kk], c.t[kk + 1], c.t[kk + 2]];
-      if (c.AB && ids.some((i) => c.B[i] && c.DD[i] < BEIRA + 6)) {
-        const vx = (i) => [...vert(i), c.B[i] ? Math.max(c.DD[i] - BEIRA, c.G[i]) : c.F[i], c.B[i] ? c.DD[i] - MEIA : c.F[i], c.AB[i], c.O[i]];
-        const V = ids.map(vx), fan = (P) => { P = recorta(P, 10, 1); for (let q = 1; q + 1 < P.length; q++) { tri(c.cl, P[0], P[q], P[q + 1]); n++; } };
-        fan(recorta(V, 7, 1)); // depois da beira da calçada da prova (ou da linha final)
-        fan(recorta(recorta(recorta(V, 8, 1), 9, 1), 7, -1)); // debaixo da calçada da prova, só onde ela abre
-        // (e, nos dois, fora da calçada de outra passagem em outra altura: O)
-        continue;
-      }
-      const V = [vert(c.t[kk]), vert(c.t[kk + 1]), vert(c.t[kk + 2])], dentro = V.map((p) => p[4] >= 0), nd = dentro.filter(Boolean).length;
-      if (nd === 3) { tri(c.cl, ...V); n++; } else if (nd) {
-        const i0 = nd === 1 ? dentro.indexOf(true) : dentro.indexOf(false), a = V[i0], b = V[(i0 + 1) % 3], q = V[(i0 + 2) % 3];
-        const ab = mix(a, b), aq = mix(a, q);
-        if (nd === 1) { tri(c.cl, a, ab, aq); n++; } else { tri(c.cl, ab, b, q); tri(c.cl, ab, q, aq); n += 2; }
-      }
+      const boca = c.AB && ids.some((i) => c.B[i] && c.DD[i] < BEIRA + 6);
+      dividir(ids.map((i) => reg(c, i)), (V) => {
+        if (boca) {
+          const fan = (P) => { P = recorta(P, 10, 1); for (let q = 1; q + 1 < P.length; q++) { tri(c.cl, P[0], P[q], P[q + 1]); n++; } };
+          fan(recorta(V, 7, 1)); // depois da beira da calçada da prova (ou da linha final)
+          fan(recorta(recorta(recorta(V, 8, 1), 9, 1), 7, -1)); // debaixo da calçada da prova, só onde ela abre
+          // (e, nos dois, fora da calçada de outra passagem em outra altura: O)
+          return;
+        }
+        const dentro = V.map((p) => p[4] >= 0), nd = dentro.filter(Boolean).length;
+        if (nd === 3) { tri(c.cl, ...V); n++; } else if (nd) {
+          const i0 = nd === 1 ? dentro.indexOf(true) : dentro.indexOf(false), a = V[i0], b = V[(i0 + 1) % 3], q = V[(i0 + 2) % 3];
+          const ab = mix(a, b), aq = mix(a, q);
+          if (nd === 1) { tri(c.cl, a, ab, aq); n++; } else { tri(c.cl, ab, b, q); tri(c.cl, ab, q, aq); n += 2; }
+        }
+      });
     }
     for (let j = 0; j < l.bordas.length; j += 2) {
-      const c = camadas[l.bordas[j]], [a, b, guia] = c.p[l.bordas[j + 1]], vert = (i) => [c.X[i], c.Y[i], c.Z[i], c.DY[i], c.F[i], c.H[i], c.ponte];
-      let p = vert(a), q = vert(b);
-      if (p[4] < 0 && q[4] < 0) continue;
-      if (p[4] < 0) p = mix(q, p); else if (q[4] < 0) q = mix(p, q);
-      const baixo = (v) => (guia ? yAsf(v[5], perto(v[0], v[2]).d) : v[5] - S);
-      parede(c.cl === 'asfalto' || (c.cl === 'grama' && !guia) ? 'grama' : 'calcada', p, q, baixo(p), baixo(q));
+      const c = camadas[l.bordas[j]], [a, b, guia] = c.p[l.bordas[j + 1]];
+      // aresta de uma passagem à outra: em pedaços de ~1 m, como os triângulos
+      const pts = [reg(c, a), reg(c, b)];
+      for (let u = 0; u + 1 < pts.length;) {
+        const p = pts[u], q = pts[u + 1];
+        if (pts.length < 200 && Math.hypot(p[0] - q[0], p[2] - q[2]) >= 1.2 && outraEm([p, q])) pts.splice(u + 1, 0, meio(p, q)); else u++;
+      }
+      for (let u = 0; u + 1 < pts.length; u++) {
+        let p = pts[u], q = pts[u + 1];
+        if (p[4] < 0 && q[4] < 0) continue;
+        if (p[4] < 0) p = mix(q, p); else if (q[4] < 0) q = mix(p, q);
+        const baixo = (v) => (guia ? yAsf(v[5], perto(v[0], v[2]).d) : v[5] - S);
+        parede(c.cl === 'asfalto' || (c.cl === 'grama' && !guia) ? 'grama' : 'calcada', p, q, baixo(p), baixo(q));
+      }
     }
     porPedaco.delete(k);
     return n;
@@ -263,7 +293,9 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
       const den = (Z[b] - Z[q]) * (X[a] - X[q]) + (X[q] - X[b]) * (Z[a] - Z[q]); if (Math.abs(den) < 1e-9) continue;
       const la = ((Z[b] - Z[q]) * (x - X[q]) + (X[q] - X[b]) * (z - Z[q])) / den, lb = ((Z[q] - Z[a]) * (x - X[q]) + (X[a] - X[q]) * (z - Z[q])) / den, lq = 1 - la - lb;
       if (la < 0 || lb < 0 || lq < 0) continue;
-      if (F[a] * la + F[b] * lb + F[q] * lq >= 0) out.push(c.cl, Y[a] * la + Y[b] * lb + Y[q] * lq);
+      let f = F[a] * la + F[b] * lb + F[q] * lq; // (canteiro entre duas passagens: distância à prova medida no ponto, ver dividir)
+      if (outraEm([a, b, q].map((i) => ({ s: c.PS[i], dd: c.DD[i] })))) f += perto(x, z).d - (c.DD[a] * la + c.DD[b] * lb + c.DD[q] * lq);
+      if (f >= 0) out.push(c.cl, Y[a] * la + Y[b] * lb + Y[q] * lq);
     }
     return out;
   };
