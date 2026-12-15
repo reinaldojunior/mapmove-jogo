@@ -40,8 +40,9 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/mapmove-jogo). Ler nesta o
   serrilhado, calçada "aberta" por 10 km, trecho repetido, rampa olhando a volta errada, grama em retalhos, canteiro em
   degrau entre passagens em alturas diferentes). Frestas 1.817 → 228, sobrepostos 91 → 1 (viaduto), calçadas 174 → 1.
   6K continua igual à aprovada. Ver MALHA-21K.md.
-- Teste em celular real da 21K (15/12): "ficou muito bom". Aguardando a próxima decisão (aprovação formal, Etapa 5
-  ou publicar); nada disso foi autorizado ainda.
+- Teste em celular real da 21K (15/12): "ficou muito bom".
+- **Aprovada (15/12): "Aprovo a malha nas três distâncias"** (6K, 10K e 21K), como versão candidata nesta branch.
+  Aprovar não é publicar: nada vai para a `main` sem "publicar". Etapa 5 (elevado) continua não autorizada.
 - Proibido: Etapa 5 (implementação), main, publicar, mesclar.
 
 ## Comandos

@@ -1,6 +1,7 @@
 # Etapa 2 — Malha urbana unificada na 21K de Indaiatuba (15/12)
 
 Autorização: "Expandir para a 21K" (15/12). Branch `claude/malha-unificada`; nada na `main`, nada publicado.
+**Aprovada pelo usuário nas três distâncias (15/12)**, como versão candidata; não publicada.
 Sem o parâmetro (`?urbano=1` sozinho) a malha não entra. O jogo normal (sem `?urbano`) não muda em nada.
 
 Junto com a 21K veio o pedido "Igualar a altura da ida e da volta" (prints do celular na 10K, 2,75 e 2,83 km: grama
