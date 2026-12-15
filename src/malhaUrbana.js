@@ -43,7 +43,7 @@ export function reamostrar(L, passo = 3) {
 
 // fimProva (metro da linha final, só em prova que não é circuito): depois dela a prova não corta a malha (a esquina
 // da rua em que a prova termina fica inteira; a prova é desenhada só até ali, ver main.js)
-export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null }) {
+export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15 }) {
   const t0 = performance.now(), E = malha.escala || 1000;
 
   // ─── ruas: perfil (altura do meio), quanto sobe lá longe e se corre junto da prova, a cada amostra ───
@@ -98,7 +98,7 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
   for (const [cam, superf] of Object.entries(malha.camadas || {})) for (const [cl, bruta] of Object.entries(superf)) {
     const d = decodificar(bruta), nv = d.r.length;
     const X = new Float32Array(nv), Z = new Float32Array(nv), Y = new Float32Array(nv), H = new Float32Array(nv), DY = new Float32Array(nv), F = new Float32Array(nv);
-    const B = new Uint8Array(nv), DD = new Float32Array(nv), G = new Float32Array(nv).fill(-1e9);
+    const B = new Uint8Array(nv), DD = new Float32Array(nv), G = new Float32Array(nv).fill(-1e9), O = new Float32Array(nv).fill(1e3);
     for (let i = 0; i < nv; i++) {
       const [x, z] = deDados(d.v[2 * i] / E, d.v[2 * i + 1] / E), ref = d.r[i], pp = perto(x, z), dd = pp.d;
       let h, dy, f;
@@ -119,11 +119,17 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
       B[i] = cl === 'asfalto' && f === dd - MEIA ? 1 : 0; DD[i] = dd;
       // depois da linha final: G = quanto passou dela (a malha fica, ver fimProva)
       if (fimProva != null && pp.i >= 0 && pp.s > fimProva - 40) { G[i] = pp.s - fimProva; f = Math.max(f, G[i]); }
+      // dentro da calçada de OUTRA passagem da prova em outra altura (ida e volta lado a lado: o canteiro entre as duas):
+      // a malha para ali (o desenho das duas passagens manda); seguir a altura da mais perto fazia um degrau no meio
+      if (outra && cl === 'asfalto' && dd < BEIRA + 6) {
+        const o = outra(x, z);
+        if (o && o.d < BEIRA + 6 && Math.abs(o.ra - pp.ra) > DIF && (fimProva == null || o.s <= fimProva)) { O[i] = o.d - BEIRA; f = Math.min(f, O[i]); }
+      }
       X[i] = x; Z[i] = z; H[i] = h; DY[i] = dy; F[i] = f;
       Y[i] = h + (cl === 'asfalto' ? 0.02 + (A - 0.02) * liso((dd - (BEIRA + 1)) / 1.5) : C);
     }
     nVert += nv; nTri += d.t.length / 3;
-    camadas.push({ cam, cl, ponte: cam === 'ponte' ? 1 : 0, X, Z, Y, H, DY, F, B, DD, G, t: d.t, p: d.p });
+    camadas.push({ cam, cl, ponte: cam === 'ponte' ? 1 : 0, X, Z, Y, H, DY, F, B, DD, G, O, t: d.t, p: d.p });
   }
   // cada triângulo e cada borda no pedaço de 250 m do seu meio
   const porPedaco = new Map(), lista = (k) => { let l = porPedaco.get(k); if (!l) porPedaco.set(k, (l = { tris: [], bordas: [] })); return l; };
@@ -154,10 +160,11 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
       // (o f de definirBocas junta três limites num só e, num triângulo de 4 m, errava a beira da boca em até 2 m)
       const ids = [c.t[kk], c.t[kk + 1], c.t[kk + 2]];
       if (c.AB && ids.some((i) => c.B[i] && c.DD[i] < BEIRA + 6)) {
-        const vx = (i) => [...vert(i), c.B[i] ? Math.max(c.DD[i] - BEIRA, c.G[i]) : c.F[i], c.B[i] ? c.DD[i] - MEIA : c.F[i], c.AB[i]];
-        const V = ids.map(vx), fan = (P) => { for (let q = 1; q + 1 < P.length; q++) { tri(c.cl, P[0], P[q], P[q + 1]); n++; } };
+        const vx = (i) => [...vert(i), c.B[i] ? Math.max(c.DD[i] - BEIRA, c.G[i]) : c.F[i], c.B[i] ? c.DD[i] - MEIA : c.F[i], c.AB[i], c.O[i]];
+        const V = ids.map(vx), fan = (P) => { P = recorta(P, 10, 1); for (let q = 1; q + 1 < P.length; q++) { tri(c.cl, P[0], P[q], P[q + 1]); n++; } };
         fan(recorta(V, 7, 1)); // depois da beira da calçada da prova (ou da linha final)
         fan(recorta(recorta(recorta(V, 8, 1), 9, 1), 7, -1)); // debaixo da calçada da prova, só onde ela abre
+        // (e, nos dois, fora da calçada de outra passagem em outra altura: O)
         continue;
       }
       const V = [vert(c.t[kk]), vert(c.t[kk + 1]), vert(c.t[kk + 2])], dentro = V.map((p) => p[4] >= 0), nd = dentro.filter(Boolean).length;
@@ -271,7 +278,7 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
         if (c.DD[i] > BEIRA + 6) continue;
         const g = (c.AB[i] = aberta(c.X[i], c.Z[i])); // (em todos os vértices perto: o recorte interpola entre eles)
         if (!c.B[i]) continue;
-        const dd = c.DD[i], f = Math.max(dd - BEIRA, Math.min(dd - MEIA, g), c.G[i]);
+        const dd = c.DD[i], f = Math.min(Math.max(dd - BEIRA, Math.min(dd - MEIA, g), c.G[i]), c.O[i]);
         if (f !== c.F[i]) { c.F[i] = f; n++; }
       }
     }

@@ -207,7 +207,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   // ─── malha urbana unificada (?malha=unificada): asfalto, calçada e canteiro das ruas perto da prova saem prontos
   // (malhaUrbana.js) e o chão acompanha a malha. A rua antiga coberta pela malha sai (fica a pintura dela e a boca na
   // prova); a que fica de fora começa no corte reto da borda da malha, na altura do cruzamento de lá ───
-  const mu = dados.malha ? montarMalhaUnificada({ malha: dados.malha, deDados, altB, perto: mundo.perto, dyDe, BEIRA, MEIA, A, C, S,
+  const mu = dados.malha ? montarMalhaUnificada({ malha: dados.malha, deDados, altB, perto: mundo.perto, outra: mundo.outraPassagem, dyDe, BEIRA, MEIA, A, C, S,
     chaveDe: (x, z) => Math.floor(x / 250) * 100003 + Math.floor(z / 250), fimProva }) : null; // (= chaveDe dos pedaços de 250 m, abaixo)
   if (mu) {
     rede.nos.forEach((n) => { const m = mu.noDaMalha(n.x, n.z); if (m) { n.naMalha = true; n.yMalha = m.y; n.corteMalha = m.corte; } });

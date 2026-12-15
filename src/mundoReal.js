@@ -177,6 +177,23 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     // s e lat: metro da prova e afastamento (+ = direita) aproximados pela amostra mais perto (camada urbana)
     return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra, s: pista.s[bi] + ao, lat };
   };
+  // outra passagem da prova perto de (x, z): o ponto do caminho mais perto a mais de 40 m (no percurso) do mais perto de
+  // todos (ida e volta lado a lado, retorno). Mesmo formato de perto (d, ra, s); null se não houver. Só lê
+  const outraPassagem = (x, z) => {
+    const p = perto(x, z); if (p.i < 0) return null;
+    const a = Math.floor(x / CEL), b = Math.floor(z / CEL), s0 = pista.s[p.i]; let m = Infinity, bi = -1;
+    for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) {
+      const l = hash.get(chave(a + da, b + db)); if (!l) continue;
+      for (const i of l) {
+        if (Math.abs(pista.s[i] - s0) <= 40) continue;
+        const dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < m) { m = d; bi = i; }
+      }
+    }
+    if (bi < 0) return null;
+    const dx = x - PX[bi], dz = z - PZ[bi], ao = dx * FX[bi] + dz * FZ[bi], lat = -dx * FZ[bi] + dz * FX[bi];
+    const t = ao / PS, j = Math.min(N - 1, Math.max(0, bi + Math.sign(t))), ra = RA[bi] + (RA[j] - RA[bi]) * Math.min(1, Math.abs(t));
+    return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra, s: pista.s[bi] + ao };
+  };
   // córrego da ponte (definido depois, com a fazenda): canal de ~5 m que passa debaixo dela
   let ponte = null;
   const canal = (x, z) => {
@@ -831,7 +848,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       f.limpar = () => memo.clear();
       return f;
     })(),
-    perto,
+    perto, outraPassagem,
     // a ponte da fazenda (em s do percurso): abre o canal do córrego debaixo dela e refaz o chão
     definirPonte(s) {
       const p = pista.em(s), ang = p.ang;
