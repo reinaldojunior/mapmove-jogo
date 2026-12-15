@@ -166,17 +166,27 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   // das duas; o acerto some até 30 m de distância e é alisado ao longo do caminho (sem quina na entrada e na saída).
   // O relevo de 30 m dava até 2 m de diferença entre as duas e o chão da mais alta cobria a beira da outra (10K, 2,5 a
   // 2,85 km). Só o desenho: a inclinação da corrida vem do GPS (pista.inc)
+  // Com várias passagens no mesmo trecho (21K: a mesma avenida 4 vezes, 2 em cada faixa), a média é de todas, cada
+  // uma pelo seu ponto mais perto: olhar só a mais perto juntava as duas voltas da mesma faixa e deixava a outra faixa
+  // 0,7 m acima
   if (cidade) {
     const RA0 = RA.slice(), acerto = new Float32Array(N);
     for (let i = 0; i < N; i++) {
-      const a = Math.floor(PX[i] / CEL), b = Math.floor(PZ[i] / CEL); let m = Infinity, bj = -1;
-      for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) {
+      const a = Math.floor(PX[i] / CEL), b = Math.floor(PZ[i] / CEL), perto30 = [];
+      for (let da = -2; da <= 2; da++) for (let db = -2; db <= 2; db++) {
         for (const j of hash.get(chave(a + da, b + db)) || []) {
           if (Math.abs(pista.s[j] - pista.s[i]) <= 40) continue;
-          const d = (PX[j] - PX[i]) ** 2 + (PZ[j] - PZ[i]) ** 2; if (d < m) { m = d; bj = j; }
+          const d = Math.sqrt((PX[j] - PX[i]) ** 2 + (PZ[j] - PZ[i]) ** 2); if (d < 30) perto30.push([pista.s[j], d, j]);
         }
       }
-      if (bj >= 0) acerto[i] = (1 - sstep(Math.sqrt(m), 16, 30)) * ((RA0[i] + RA0[bj]) / 2 - RA0[i]);
+      if (!perto30.length) continue;
+      perto30.sort((p, q) => p[0] - q[0]);
+      let soma = RA0[i], peso = 1;
+      for (let k = 0; k < perto30.length;) { // uma passagem = amostras seguidas (sem salto de mais de 40 m em s)
+        let m = k; for (k++; k < perto30.length && perto30[k][0] - perto30[k - 1][0] <= 40; k++) if (perto30[k][1] < perto30[m][1]) m = k;
+        const w = 1 - sstep(perto30[m][1], 16, 30); soma += w * RA0[perto30[m][2]]; peso += w;
+      }
+      acerto[i] = soma / peso - RA0[i];
     }
     const P = [1, 4, 6, 4, 1];
     for (let i = 0; i < N; i++) { let s = 0; for (let k = -2; k <= 2; k++) s += acerto[Math.min(N - 1, Math.max(0, i + k))] * P[k + 2]; RA[i] = RA0[i] + s / 16; }
