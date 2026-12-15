@@ -208,13 +208,16 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   };
   // outra passagem da prova perto de (x, z): o ponto do caminho mais perto a mais de 40 m (no percurso) do mais perto de
   // todos (ida e volta lado a lado, retorno). Mesmo formato de perto (d, ra, s, x e z do ponto do eixo); null se não houver. Só lê
-  const outraPassagem = (x, z) => {
+  // aoLado: pula a passagem que corre em cima da mais perto (21K: segunda volta sobre a primeira), a menos de 6 m da linha
+  // do eixo dela; fica a de verdade ao lado (a outra pista da avenida)
+  const outraPassagem = (x, z, aoLado = false) => {
     const p = perto(x, z); if (p.i < 0) return null;
     const a = Math.floor(x / CEL), b = Math.floor(z / CEL), s0 = pista.s[p.i]; let m = Infinity, bi = -1;
     for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) {
       const l = hash.get(chave(a + da, b + db)); if (!l) continue;
       for (const i of l) {
         if (Math.abs(pista.s[i] - s0) <= 40) continue;
+        if (aoLado && Math.abs(-(PX[i] - PX[p.i]) * FZ[p.i] + (PZ[i] - PZ[p.i]) * FX[p.i]) < 6) continue; // (de lado: mesma linha)
         const dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < m) { m = d; bi = i; }
       }
     }
