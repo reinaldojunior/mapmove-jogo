@@ -64,7 +64,16 @@ grama e terra entre a estrada e o aterro, sem buraco. Antes do `--terra` eram me
 porque ali havia pedaços de calçada solta no pasto. Ficam registradas como limitação. O inspetor continua contando:
 não foi mudado para escondê-las.
 
-<!-- ROBO -->
+- Corrida completa do robô (`SLUG=10-corrida-rustica-de-indaiatuba-2027-01-10 node
+  docs/auditoria-ruas/ferramentas/corrida-objetos.mjs`, pace 5:00): 6K e 10K chegaram, **0 penalidades**, 0 erros de
+  página (1733 e 2719 objetos olhados).
+  - Na primeira rodada havia 17 objetos no asfalto da rodovia: a grade da torcida, a 8,6–8,9 m do eixo. Na segunda,
+    depois da correção, sobram 2 por distância:
+    - a placa da prova no km 0,18, com a base 0,4 m abaixo do asfalto;
+    - os cavaleiros parados numa rua que cruza a estrada (6K 5,44 km, 10K 8,64 km). O robô mede 0,3–0,9 m de folga
+      pela caixa do grupo; na foto estão apoiados.
+  - Os 2 erros de console são uma foto de perfil de um site que a rede do ambiente de teste bloqueia, não do jogo.
+- `npm test`: 400 testes, todos passam. `npm run build`: ok.
 
 **Meia de Indaiatuba e Mirim (já publicados), com estas mudanças:**
 - Meia: resumo de superfícies idêntico ao da Etapa 5 (`etapa5/inspetor.json`) nas 3 distâncias. Os demais trechos são os
