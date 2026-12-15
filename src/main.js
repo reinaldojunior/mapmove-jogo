@@ -64,7 +64,7 @@ const SUPABASE_KEY = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
 const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média', n: 2 }, dificil: { nome: 'Difícil', n: 3 } };
 const PROVAS = [
   { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/percurso.json', elevados: true, nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media' }, // retornos e subidas
-  { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', mundo: '/mundo/corrida-upar-2026-11-28/', nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
+  { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', mundo: '/mundo/corrida-upar-2026-11-28/', urbano: '/urbano/corrida-upar-2026-11-28/percurso.json', beiraDagua: true, nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
     dificuldade: 'facil', // plano, sem carros e sem retorno
     // prova dentro do parque (caminhos do parque, represa de captação): sem carros e sem pintura de rua
     // o 10K são duas voltas do circuito do 5K (o GPX de 10K do Portal veio errado: outro começo e o fim cortado)
@@ -1421,6 +1421,7 @@ function construirVisual() {
   visual.userData.amostras = amostras;
   const bocasUrbanas = urbano && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null;
   visual.userData.grama = [];
+  const vaosBeira = mundo ? vaosDoParque() : []; // ponte do parque com o relevo real: sem beira boiando fora do guarda-corpo
   const abertos = { 1: [], [-1]: [] }; // trechos sem calçada da prova (boca de rua ou cedeu a vez a outro trecho), por lado
   const desenharFita = (amo, acimaRua = 0) => {
     const amoRua = acimaRua ? amo.map((q) => ({ ...q, y: q.y + acimaRua })) : amo;
@@ -1428,7 +1429,7 @@ function construirVisual() {
       if (mundo && (prova?.terra || tipo === 'grama')) continue; // Mundo Real: estrada de terra, beira e pasto são do mundo (src/mundoReal.js); na cidade ficam rua e calçada
       if (tipo === 'rua') { ruaComBorda(amoRua, visual, opts); continue; } // relevo real: a beira e o pasto são o chão do mundo
       // reconstrução urbana: a calçada da prova abre onde uma rua de verdade chega (o asfalto dela vem até a pista)
-      const bo = tipo === 'calcada' && typeof d0 === 'number' && bocasUrbanas?.[Math.sign(d0 + d1)];
+      const bo = tipo === 'calcada' && typeof d0 === 'number' && [...(bocasUrbanas?.[Math.sign(d0 + d1)] || []), ...vaosBeira];
       const pula = bo?.length ? (a, b) => bo.some(([s0, s1]) => b > s0 && a < s1) : null;
       const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts);
       if (tipo === 'calcada' && typeof d0 === 'number') {
@@ -4538,6 +4539,25 @@ function mostrarHuh() {
   clearTimeout(mostrarHuh.t); mostrarHuh.t = setTimeout(() => { el.hidden = true; }, 700);
 }
 
+// cada passagem do percurso a até 25 m de um ponto do parque (ponte, barragem): [{ s, d }] no ponto mais perto
+function passagensPor(px, pz) {
+  const passagens = [];
+  for (let s = 0; s < pista.total; s += 2) {
+    const q = pista.em(s), d = Math.hypot(q.x - px, q.z - pz);
+    if (d > 25) continue;
+    const ult = passagens[passagens.length - 1];
+    if (ult && s - ult.s < 150) { if (d < ult.d) Object.assign(ult, { s, d }); } else passagens.push({ s, d });
+  }
+  return passagens;
+}
+// vãos da ponte do parque ([s0, s1] do percurso): com o relevo real, o chão ali não é nivelado (a represa passa embaixo)
+// e a beira do caminho não é desenhada (ficaria boiando do lado de fora do guarda-corpo)
+function vaosDoParque() {
+  const cfg = prova?.parque && PROVAS.find((p) => p.slug === PROVA_SLUG);
+  if (!cfg?.ponte || !Number.isFinite(pista?.total)) return [];
+  const { x, z } = pista.paraLocal(...cfg.ponte);
+  return passagensPor(x, z).map(({ s }) => [s - 40, s + 40]);
+}
 function marcosDoParque() {
   const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG) || {};
   const concreto = mat(0xbdbcb4), face = mat(0xa3a39a), espuma = mat(0xeef6fb), aguaM = mat(0x3f9fd6);
@@ -4550,26 +4570,22 @@ function marcosDoParque() {
   if (cfg.ponte) {
     const { x: px, z: pz } = pista.paraLocal(...cfg.ponte), ponte = new THREE.Group();
     const madeira = mat(0x8a5a32), tabua = mat(0x9c6a3c), escura = mat(0x6b4426), agua = mat(0x3f9fd6);
-    const passagens = [], piso = new THREE.Group(); // tábuas e água: desenhadas por cima do caminho (ver abaixo)
-    for (let s = 0; s < pista.total; s += 2) {
-      const q = pista.em(s), d = Math.hypot(q.x - px, q.z - pz);
-      if (d > 25) continue;
-      const ult = passagens[passagens.length - 1];
-      if (ult && s - ult.s < 150) { if (d < ult.d) Object.assign(ult, { s, d }); } else passagens.push({ s, d });
-    }
+    const passagens = passagensPor(px, pz), piso = new THREE.Group(); // tábuas e água: desenhadas por cima do caminho (ver abaixo)
     for (const { s } of passagens) {
       trechosAgua.push([s - 42, s + 42]);
       for (let ds = -40; ds <= 40; ds += 2) {
         const q = pista.em(s + ds), g = new THREE.Group(); g.position.set(q.x, q.y, q.z); g.rotation.y = -q.ang;
         const gp = new THREE.Group(); gp.position.copy(g.position); gp.rotation.copy(g.rotation);
         caixa(gp, tabua, 0, 0.05, -0.5, 7.4, 0.1, 0.95); caixa(gp, madeira, 0, 0.05, 0.5, 7.4, 0.1, 0.95); // tábuas (ponte estreita)
-        for (const k of [-1, 1]) caixa(gp, agua, k * 15.9, 0.0, 0, 24, 0.06, 2.6); // água dos dois lados (cobre a grama da beira)
+        // água dos dois lados (cobre a grama da beira); com o relevo real a represa de verdade passa por baixo
+        if (!mundo) for (const k of [-1, 1]) caixa(gp, agua, k * 15.9, 0.0, 0, 24, 0.06, 2.6);
         piso.add(gp);
         for (const k of [-1, 1]) {
           caixa(g, escura, k * 3.75, 1.0, 0, 0.18, 0.18, 2.6);        // corrimão
           caixa(g, escura, k * 3.75, 0.5, 0, 0.12, 0.12, 2.6);        // travessa do meio
           caixa(g, madeira, k * 3.75, 0.55, 1, 0.2, 1.1, 0.2);        // montante
-          caixa(g, madeira, k * 3.3, -1.2, 0, 0.35, 2.4, 0.35);      // pilar dentro d'água
+          if (mundo) caixa(g, madeira, k * 3.3, -2.6, 0, 0.35, 5.2, 0.35); // pilar até o fundo da represa de verdade
+          else caixa(g, madeira, k * 3.3, -1.2, 0, 0.35, 2.4, 0.35);      // pilar dentro d'água
         }
         ponte.add(g);
       }
@@ -4588,13 +4604,7 @@ function marcosDoParque() {
     for (const a of osm.areas) if (a.tipo === 'agua' && a.pts.length > maior) { maior = a.pts.length; lago = a.pts; }
     const cx = lago ? lago.reduce((t, p) => t + p[0], 0) / lago.length : bx + 100, cz = lago ? lago.reduce((t, p) => t + p[1], 0) / lago.length : bz;
     // cada passagem do percurso pela barragem
-    const passagens = [];
-    for (let s = 0; s < pista.total; s += 2) {
-      const q = pista.em(s), d = Math.hypot(q.x - bx, q.z - bz);
-      if (d > 25) continue;
-      const ult = passagens[passagens.length - 1];
-      if (ult && s - ult.s < 150) { if (d < ult.d) Object.assign(ult, { s, d }); } else passagens.push({ s, d });
-    }
+    const passagens = passagensPor(bx, bz);
     for (const { s } of passagens) {
       trechosAgua.push([s - 26, s + 26]);
       // muro e face da barragem em pedaços de 4 m que seguem o caminho (na curva antes dela o muro não cruza a pista)
@@ -4608,10 +4618,11 @@ function marcosDoParque() {
         caixa(g, concreto, lado * 10.6, 0.03, 0, 5.2, 0.1, Z);
         caixa(g, face, lado * (13.2 + W / 2), -H / 2, 0, comp, 0.6, Z, lado * ang);
         if (Math.abs(ds) <= 8) caixa(g, espuma, lado * (13.2 + W / 2), -H / 2 + 0.35, 0, comp, 0.2, Z, lado * ang); // vertedouro
-        const rio = malha(G.caixa, aguaM, lado * 35, -H - 0.1, 0); rio.scale.set(26, 0.1, Z); g.add(rio);
+        // rio embaixo e represa encostada no muro: com o relevo real a água vem dos dados (WorldCover)
+        if (!mundo) { const rio = malha(G.caixa, aguaM, lado * 35, -H - 0.1, 0); rio.scale.set(26, 0.1, Z); g.add(rio); }
         if (Math.abs(ds) <= 8) { const o = malha(G.caixa, espuma, lado * 24, -H, 0); o.scale.set(5, 0.12, Z); g.add(o); }
         // do outro lado, a represa encostada no muro, na altura do caminho
-        const represa = malha(G.caixa, aguaM, -lado * 26, 0.02, 0); represa.scale.set(36, 0.06, Z); g.add(represa);
+        if (!mundo) { const represa = malha(G.caixa, aguaM, -lado * 26, 0.02, 0); represa.scale.set(36, 0.06, Z); g.add(represa); }
         barragem.add(g);
       }
     }
@@ -5383,7 +5394,7 @@ function montarMundo(escolha) {
       const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG);
       mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? null : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
-        lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null });
+        lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);

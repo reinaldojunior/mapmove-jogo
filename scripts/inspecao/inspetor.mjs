@@ -15,6 +15,8 @@
 //                      grama) que deviam se encostar: aparece o chão no meio da rua (auditoria: 912 na largada da 6K)
 //   rua-no-muro        rua da reconstrução urbana chegando na prova onde ela está elevada (rampa do elevado): a rua
 //                      bate no muro; a rua de baixo, que passa de um lado ao outro com 4,5 m ou mais, não conta
+//   pista-debaixo-dagua  espelho d'água do Mundo Real (açude do satélite) acima do asfalto da prova: a câmera afunda
+//                      (ex.: Mirim, 4,3 km: o caminho cruza a ponta da represa 2,4 m abaixo do nível dela)
 //   asfalto-sobreposto duas peças de asfalto urbano uma sobre a outra na mesma altura (pisca no celular)
 //   calcada-sobre-asfalto  calçada urbana por cima do asfalto
 //                      (os três: vista de cima em grade de 25 cm, conta em superficies.mjs; só com --urbano, até
@@ -160,6 +162,15 @@ for (const slug of provas) {
           if (ambos && menor >= 4.5) continue;
           const q = pts.reduce((m, v) => (pista.elevacao(v.s) > pista.elevacao(m.s) ? v : m));
           achados.push({ tipo: 'rua-no-muro', s: q.s, d: q.d, mais: pista.elevacao(q.s) });
+        }
+      }
+      // espelho d'água do Mundo Real por cima da pista (eixo e as duas beiras do asfalto)
+      const M = J.mundo();
+      if (M?.aguaEm) for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += PASSO) {
+        const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
+        for (const d of [-3.5, 0, 3.5]) {
+          const n = M.aguaEm(q.x + rx * d, q.z + rz * d) - q.y;
+          if (n > -0.05) { achados.push({ tipo: 'pista-debaixo-dagua', s, d, mais: n }); break; }
         }
       }
       return { total: pista.total, alem: ALEM, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
