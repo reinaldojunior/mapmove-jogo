@@ -122,7 +122,8 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
       // entre duas passagens da prova (ida e volta lado a lado, curva em U) com alturas que não cabem numa rampa de
       // até 12% de uma calçada à outra: a malha não liga as duas (fica o desenho da prova e o chão, como sem a malha).
       // Seguir a altura da mais perto fazia degrau no canteiro (10K, 2,5 km) ou rampa de 28% com guias (10K, 2,86 km)
-      if (outra && dd < 25) {
+      // (só asfalto e calçada: o canteiro de grama pode ser barranco; cortado, ficava em retalhos com o chão, 21K 0,7 km)
+      if (outra && dd < 25 && cl !== 'grama') {
         const o = outra(x, z), dh = o ? Math.abs(o.ra - pp.ra) : 0;
         if (o && o.d < 40 && dh > DIF && (fimProva == null || o.s <= fimProva) && (o.x - x) * (pp.x - x) + (o.z - z) * (pp.z - z) < 0 &&
           dh > RAMPA * Math.max(0, dd + o.d - 2 * BEIRA)) { O[i] = RAMPA * Math.max(0, dd + o.d - 2 * BEIRA) - dh; f = Math.min(f, O[i]); }
