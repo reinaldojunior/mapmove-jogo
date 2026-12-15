@@ -1,6 +1,6 @@
 # Parque do Mirim realista (Mundo Real, camada urbana e malha)
 
-**Situação: na branch `claude/passagem-markdown-file-8tylqv`, não publicado.** Pedido em 15/12: "Vamos deixar todas
+**Situação: publicado (main, 15/12, "Publicar").** Antes de publicar, o inspetor da Meia (6K, 10K, 21K) saiu idêntico à lista da Etapa 5 e o da Rústica com os mesmos 23 e 50 trechos antigos. Pedido em 15/12: "Vamos deixar todas
 realistas, fazer o mesmo processo das ruas no mirim sendo a primeira". O processo é o da Meia de Indaiatuba: Mundo Real
 (chão do satélite e relevo), camada urbana (casas, prédios, ruas, lagos) e malha unificada de ruas, com o inspetor antes
 de publicar.
