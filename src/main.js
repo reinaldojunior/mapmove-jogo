@@ -48,7 +48,7 @@ import * as AM from './americana.js';
 import * as AMM from './americanaModelos.js';
 import * as CP from './campinas.js';
 import * as CPM from './campinasModelos.js';
-import { pistasDuplas, duplaEm, viadutosDoPercurso } from './osm.js';
+import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './osm.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
@@ -63,7 +63,7 @@ const SUPABASE_KEY = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
 // dificuldade: selo na escolha da prova (só informação; não muda nada na corrida)
 const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média', n: 2 }, dificil: { nome: 'Difícil', n: 3 } };
 const PROVAS = [
-  { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/percurso.json', nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media' }, // retornos e subidas
+  { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/percurso.json', elevados: true, nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media' }, // retornos e subidas
   { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
     dificuldade: 'facil', // plano, sem carros e sem retorno
     // prova dentro do parque (caminhos do parque, represa de captação): sem carros e sem pintura de rua
@@ -1371,6 +1371,20 @@ function descartarGrupo(grupo) {
   grupo.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
 }
 
+// metros da prova (entre a e b) onde uma rua da reconstrução urbana chega na calçada dela (elevado: onde a rampa acaba)
+function ruasQueChegam(p, a, b) {
+  if (!urbano || !Number.isFinite(p.total)) return [];
+  const amo = [], r = [];
+  for (let s = Math.max(0, a); s <= Math.min(p.total, b); s += 4) { const q = p.em(s); amo.push([q.x, q.z]); }
+  for (const boca of urbano.bocas(amo)) {
+    for (const [x, z] of boca) {
+      const q0 = p.pertoDe(x, z, 30); if (!(q0.dist < 30)) continue;
+      const q = p.projetar(x, z, q0.s, 30, 30);
+      if (Math.abs(q.d) <= R.LIMITE_CALCADA + 2.5 && q.s >= a && q.s <= b) r.push(q.s);
+    }
+  }
+  return r;
+}
 // bocas das ruas da reconstrução urbana na calçada da prova: { 1: [[s0, s1], ...], -1: [...] } (lado direito e esquerdo)
 function bocasDaCalcada(amostras) {
   const r = { 1: [], [-1]: [] };
@@ -1380,6 +1394,7 @@ function bocasDaCalcada(amostras) {
       const p = pista.pertoDe(x, z, 30); if (!(p.dist < 30)) continue;
       const q = pista.projetar(x, z, p.s, 30, 30);
       if (Math.abs(q.d) > R.LIMITE_CALCADA + 2.5) continue;
+      if (pista.elevacao?.(q.s) > 0.3) continue; // elevado: a rua passa por baixo, a calçada de cima não abre
       pts.push(q);
     }
     // um trecho por passagem: onde a prova passa duas vezes no mesmo lugar (21K, voltas), pontos da mesma boca caem
@@ -5054,6 +5069,14 @@ async function carregarOSM(distancia, pistaAlvo) {
   // viaduto: o trecho que passa por cima de outro trecho do percurso sobe (rampas suaves); o resto fica no chão
   // percurso ajustado (modo de teste): sem o viaduto falso de duas voltas sobrepostas (ver viadutosDoPercurso)
   const viadutos = viadutosDoPercurso(osm, pistaAlvo, { mesmaPassagem: !!distancia.ajustado });
+  // elevado sobre rua (Etapa 5; só nas provas com `elevados`, hoje a Meia de Indaiatuba): a prova sobe na ponte do mapa
+  // que passa por cima de uma rua, 6 m sobre ela, e o corredor sente a subida e a descida
+  if (prova?.elevados && !distancia.ajustado) {
+    // a rampa acaba antes da primeira rua que chega na prova (do mapa ou da camada urbana): ali a prova está no chão
+    const cruz = encontrarTravessas(pistaAlvo, osm.vias).map((t) => t.s);
+    viadutos.push(...elevadosSobreRuas(osm, pistaAlvo, cruz).map((t) => ({ ...t, altura: 6, rampaMax: 150, margem: 12,
+      limites: [...cruz, ...ruasQueChegam(pistaAlvo, t.s0 - 200, t.s1 + 200)] })));
+  }
   if (viadutos.length) {
     pistaAlvo.elevar(viadutos, { altura: 7 });
     construirVisual();
@@ -5307,6 +5330,7 @@ function* passosDoPercurso(escolha) {
       retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
       americana: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.americana,
       campinas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.campinas,
+      elevados: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.elevados,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
       ruasOSM: ruas && Math.abs(ruas.pistaTotal - pista.total) < 0.5 ? ruas : null };
     montarMundo(escolha);
@@ -5360,7 +5384,8 @@ function montarMundo(escolha) {
       mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? null : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null });
-      pista.y = mundo.alturasPista; pista.yChao = pista.y;
+      // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
+      pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;

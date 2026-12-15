@@ -252,22 +252,10 @@ export function duplaEm(duplas, s) {
 // exatamente no mesmo lugar e a esquina da volta 2, logo depois de uma ponte baixa, passava a < 4 m da volta 1 em
 // ângulo e virava um viaduto falso (42K de Sorocaba, Rua Ubirajara). Uma rua que cruza por baixo de verdade só
 // encosta no caminho num ponto; os pontos 10 m antes e depois dela ficam longe. Sem a opção, nada muda.
-export function viadutosDoPercurso(osm, pista, { mesmaPassagem = false } = {}) {
-  const pontes = osm?.pontes || [];
-  if (!pontes.length) return [];
+// amostras do percurso em cima de uma ponte (a menos de 8 m do eixo dela e andando junto): índice da ponte ou -1
+function amostrasNaPonte(pontes, pista) {
   const { x, z, s } = pista, n = s.length;
-  const pertoDoCaminho = (px, pz, sRef) => {
-    for (let k = 0; k < n - 1; k++) {
-      if (Math.abs(s[k] - sRef) > 60) continue;
-      const dx = x[k + 1] - x[k], dz = z[k + 1] - z[k], l2 = dx * dx + dz * dz || 1;
-      const t = Math.max(0, Math.min(1, ((px - x[k]) * dx + (pz - z[k]) * dz) / l2));
-      if (Math.hypot(px - x[k] - dx * t, pz - z[k] - dz * t) < 4) return true;
-    }
-    return false;
-  };
-  const passo = n > 1 ? (s[n - 1] - s[0]) / (n - 1) : 5, viz = Math.max(1, Math.round(10 / passo));
   const dirEm = (i) => { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); const dx = x[b] - x[a], dz = z[b] - z[a], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
-  // amostras do percurso em cima de uma ponte (a menos de 8 m do eixo dela e andando junto)
   const naPonte = new Int16Array(n).fill(-1);
   for (let i = 0; i < n; i++) {
     const [fx, fz] = dirEm(i);
@@ -283,6 +271,48 @@ export function viadutosDoPercurso(osm, pista, { mesmaPassagem = false } = {}) {
       }
     }
   }
+  return naPonte;
+}
+
+// elevado sobre rua (Etapa 5, só nas provas com `elevados`): a prova passa numa ponte do mapa e uma rua cruza por
+// baixo dela (cruzamentos = metros s das ruas que cruzam a prova, de encontrarTravessas). Cada ponte assim vira um
+// trecho elevado como os de viadutosDoPercurso, com `sentir`: a subida entra na inclinação da corrida
+export function elevadosSobreRuas(osm, pista, cruzamentos) {
+  const pontes = osm?.pontes || [];
+  if (!pontes.length || !cruzamentos.length) return [];
+  const { s } = pista, n = s.length, passo = n > 1 ? (s[n - 1] - s[0]) / (n - 1) : 5;
+  const naPonte = amostrasNaPonte(pontes, pista), trechos = [];
+  for (const c of [...cruzamentos].sort((a, b) => a - b)) {
+    const i = Math.max(0, Math.min(n - 1, Math.round(c / passo)));
+    // (a rua de baixo cruza no meio da ponte: a amostra dela ou a vizinha está em cima da ponte)
+    const k = [i, i - 1, i + 1].find((j) => j >= 0 && j < n && naPonte[j] >= 0);
+    if (k === undefined) continue;
+    let a = k, b = k;
+    while (a > 0 && naPonte[a - 1] >= 0) a--;
+    while (b < n - 1 && naPonte[b + 1] >= 0) b++;
+    const ult = trechos[trechos.length - 1];
+    if (ult && s[a] <= ult.s1) { ult.cruz.push(c); continue; }
+    trechos.push({ s0: s[a], s1: s[b], cruz: [c], sob: [], sobreRua: true, sentir: true });
+  }
+  return trechos;
+}
+
+export function viadutosDoPercurso(osm, pista, { mesmaPassagem = false } = {}) {
+  const pontes = osm?.pontes || [];
+  if (!pontes.length) return [];
+  const { x, z, s } = pista, n = s.length;
+  const pertoDoCaminho = (px, pz, sRef) => {
+    for (let k = 0; k < n - 1; k++) {
+      if (Math.abs(s[k] - sRef) > 60) continue;
+      const dx = x[k + 1] - x[k], dz = z[k + 1] - z[k], l2 = dx * dx + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((px - x[k]) * dx + (pz - z[k]) * dz) / l2));
+      if (Math.hypot(px - x[k] - dx * t, pz - z[k] - dz * t) < 4) return true;
+    }
+    return false;
+  };
+  const passo = n > 1 ? (s[n - 1] - s[0]) / (n - 1) : 5, viz = Math.max(1, Math.round(10 / passo));
+  const dirEm = (i) => { const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1); const dx = x[b] - x[a], dz = z[b] - z[a], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
+  const naPonte = amostrasNaPonte(pontes, pista);
   // cruzamentos: amostra na ponte com outro trecho (|Δs| > 60 m, fora da ponte) passando por baixo em ângulo
   const trechos = [];
   for (let i = 0; i < n; i++) {

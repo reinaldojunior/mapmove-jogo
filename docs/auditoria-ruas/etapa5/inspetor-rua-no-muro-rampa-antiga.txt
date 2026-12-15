@@ -1,0 +1,20 @@
+
+1-meia-maratona-de-indaiatuba-2026-12-13 21K (urbano): 20.72 km (+ 0 m depois da chegada), 31 trecho(s) com defeito
+  rua-no-muro         17.521–17.521 km  direita  até 2.22 m
+  rua-no-muro         17.560–17.560 km  esquerda  até 0.34 m
+  fresta-urbana         0.7–0.8 km  5 mancha(s), 22.6 m²
+  fresta-urbana         16.3–16.4 km  5 mancha(s), 20.3 m²
+  fresta-urbana         10.9–11.0 km  41 mancha(s), 18.3 m²
+  fresta-urbana         18.2–18.3 km  1 mancha(s), 4.4 m²
+  fresta-urbana         5.1–5.2 km  3 mancha(s), 3.9 m²
+  fresta-urbana         17.4–17.5 km  25 mancha(s), 2.4 m²
+  fresta-urbana         5.5–5.6 km  3 mancha(s), 2.3 m²
+  fresta-urbana         0.6–0.7 km  5 mancha(s), 1.4 m²
+  fresta-urbana         … mais 19 trecho(s) de 100 m
+  asfalto-sobreposto    17.4–17.5 km  1 mancha(s), 89.9 m²
+  calcada-sobre-asfalto 17.4–17.5 km  1 mancha(s), 21.1 m²
+  superfícies urbanas (até 200 m da prova): 142 frestas (80.6 m²), 1 sobreposições (89.9 m²), 1 calçadas sobre asfalto (21.1 m²); 45 ilhas cercadas de 40 a 400 m² (8076.3 m², só informativo); 415172 triângulos medidos em 13.2 s
+  malha unificada: {"vertices":293391,"triangulos":328461,"ruas":1422,"cruzamentos":1007,"ms":597}
+  resumo: {"asfalto-sobreposto":1,"calcada-sobre-asfalto":1,"fresta-urbana":27,"rua-no-muro":2}
+
+31 trecho(s) com defeito no total

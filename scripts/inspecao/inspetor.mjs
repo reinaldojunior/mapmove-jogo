@@ -13,6 +13,8 @@
 //                      (ex.: buracos na rodovia perto do 6K, 240 m: o chão pegava a altura de outro ponto da rua em rampa)
 //   fresta-urbana      buraco pequeno (< 40 m²) entre as superfícies da reconstrução urbana (asfalto, esquina, calçada,
 //                      grama) que deviam se encostar: aparece o chão no meio da rua (auditoria: 912 na largada da 6K)
+//   rua-no-muro        rua da reconstrução urbana chegando na prova onde ela está elevada (rampa do elevado): a rua
+//                      bate no muro; a rua de baixo, que passa de um lado ao outro com 4,5 m ou mais, não conta
 //   asfalto-sobreposto duas peças de asfalto urbano uma sobre a outra na mesma altura (pisca no celular)
 //   calcada-sobre-asfalto  calçada urbana por cima do asfalto
 //                      (os três: vista de cima em grade de 25 cm, conta em superficies.mjs; só com --urbano, até
@@ -137,6 +139,27 @@ for (const slug of provas) {
               if (Math.abs(dy) < 0.05) { achados.push({ tipo: 'urbano-rente-calcada', s, d, mais: dy, mat: hit.object.material.name }); break; }
             }
           }
+        }
+      }
+      // elevado (pista.elevar): rua da reconstrução urbana que chega na prova onde ela está no alto bate no muro da
+      // rampa (ex.: Meia 21K, 17,52 km: a alça encostava na descida a 2 m de altura). A que passa por baixo de um lado
+      // ao outro com 4,5 m ou mais de altura é a rua de baixo do elevado e não conta
+      const U = J.urbano?.();
+      if (U && pista.elev) {
+        const amo = [];
+        for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += 4) if (pista.elevacao(s) > 0.3) { const q = pista.em(s); amo.push([q.x, q.z]); }
+        if (amo.length) for (const boca of U.bocas(amo)) {
+          const pts = [];
+          for (const [x, z] of boca) {
+            const o = pista.pertoDe(x, z, 30); if (!(o.dist < 30)) continue;
+            const q = pista.projetar(x, z, o.s, 30, 30);
+            if (Math.abs(q.d) <= LIM + 2.7 && pista.elevacao(q.s) > 0.3) pts.push(q);
+          }
+          if (!pts.length) continue;
+          const ambos = pts.some((q) => q.d < 0) && pts.some((q) => q.d > 0), menor = Math.min(...pts.map((q) => pista.elevacao(q.s)));
+          if (ambos && menor >= 4.5) continue;
+          const q = pts.reduce((m, v) => (pista.elevacao(v.s) > pista.elevacao(m.s) ? v : m));
+          achados.push({ tipo: 'rua-no-muro', s: q.s, d: q.d, mais: pista.elevacao(q.s) });
         }
       }
       return { total: pista.total, alem: ALEM, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };

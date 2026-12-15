@@ -549,9 +549,15 @@ export class PistaReal {
   // trechos que passam por cima de outro trecho do percurso (viadutosDoPercurso): sobem `altura` metros no cruzamento,
   // com rampas suaves (até `rampaMax` m de cada lado) só onde não há outro trecho do percurso ao lado — a rampa nunca
   // começa em cima de uma avenida por onde o percurso também passa no chão. A altura do terreno (pertoDe) não muda.
+  // Trecho com `sentir` (elevado sobre rua, Etapa 5): a subida e a descida entram na inclinação da corrida (inc), além
+  // do desenho; `altura`, `rampaMax` e `margem` do trecho, quando dados, valem no lugar dos de fora.
   elevar(trechos, { altura = 6, rampaMax = 100, margem = 14 } = {}) {
-    const n = this.s.length, elev = new Float32Array(n), passo = this.s[1] - this.s[0];
+    const n = this.s.length, elev = new Float32Array(n), sentido = new Float32Array(n), passo = this.s[1] - this.s[0];
     const suave = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    // rampa de inclinação uniforme (elevado sobre rua, sentido na corrida): a inclinação cresce no primeiro quarto, fica
+    // constante e diminui no último; o pico é 1,25 vez a média (na suave, 1,5 vez)
+    const uniforme = (t) => { t = Math.max(0, Math.min(1, t)); const f = 0.2, k = 1 / (1 - f);
+      return t < f ? (k * t * t) / (2 * f) : t > 1 - f ? 1 - (k * (1 - t) * (1 - t)) / (2 * f) : k * (t - f / 2); };
     const sobs = trechos.flatMap((t) => t.sob);
     // outro trecho desenhado (que não é o de baixo no cruzamento) a menos de 12 m do ponto i
     const vizinho = (i) => {
@@ -567,17 +573,24 @@ export class PistaReal {
     for (const t of trechos) {
       // passagem repetida (2ª volta colada na 1ª) não tem rampa própria: copia a altura de baixo (logo abaixo)
       if (t.cruz.every((v) => this.dup[Math.round(v / passo)])) continue;
-      const c0 = Math.min(...t.cruz) - margem, c1 = Math.max(...t.cruz) + margem;
+      const mg = t.margem ?? margem, c0 = Math.min(...t.cruz) - mg, c1 = Math.max(...t.cruz) + mg;
       let i0 = this.indice(Math.max(0, c0)), i1 = Math.min(n - 1, this.indice(c1) + 1);
       let a = i0, b = i1;
-      while (a > 0 && this.s[i0] - this.s[a - 1] <= rampaMax && !vizinho(a - 1)) a--;
-      while (b < n - 1 && this.s[b + 1] - this.s[i1] <= rampaMax && !vizinho(b + 1)) b++;
+      const rm = t.rampaMax ?? rampaMax, alt = t.altura ?? altura;
+      // `limites` (elevado sobre rua): metros onde outra rua chega na prova; a rampa acaba 6 m antes deles, no chão
+      const lim = t.limites || [];
+      const aMin = Math.min(i0, Math.max(0, ...lim.filter((v) => v < c0).map((v) => this.indice(v + 6) + 1)));
+      const bMax = Math.max(i1, Math.min(n - 1, ...lim.filter((v) => v > c1).map((v) => this.indice(v - 6))));
+      while (a > aMin && this.s[i0] - this.s[a - 1] <= rm && !vizinho(a - 1)) a--;
+      while (b < bMax && this.s[b + 1] - this.s[i1] <= rm && !vizinho(b + 1)) b++;
       const antes = Math.max(passo, this.s[i0] - this.s[a]), depois = Math.max(passo, this.s[b] - this.s[i1]);
       this.rampas.push({ s0: this.s[a], topo0: this.s[i0], topo1: this.s[i1], s1: this.s[b] });
+      const perfil = t.sentir ? uniforme : suave;
       for (let i = a; i <= b; i++) {
         const v = this.s[i];
-        const h = i < i0 ? suave((v - this.s[a]) / antes) : i > i1 ? suave((this.s[b] - v) / depois) : 1;
-        elev[i] = Math.max(elev[i], altura * h);
+        const h = i < i0 ? perfil((v - this.s[a]) / antes) : i > i1 ? perfil((this.s[b] - v) / depois) : 1;
+        elev[i] = Math.max(elev[i], alt * h);
+        if (t.sentir) sentido[i] = Math.max(sentido[i], alt * h);
       }
     }
     // trecho repetido (colado em cima de outro): mesma altura do desenho embaixo dele
@@ -598,6 +611,15 @@ export class PistaReal {
     }
     this.elev = elev;
     this.viadutos = trechos;
+    // elevado sobre rua: a inclinação da corrida soma a da rampa (mesma janela de ~40 m e mesmo limite de ±12% do GPS)
+    if (!this.incGPS) this.incGPS = this.inc.slice();
+    if (sentido.some((v) => v > 0)) {
+      const k = Math.max(1, Math.round(20 / passo));
+      this.inc = this.incGPS.map((v, i) => {
+        const a = Math.max(0, i - k), b = Math.min(n - 1, i + k), ds = this.s[b] - this.s[a];
+        return ds > 0 ? Math.max(-0.12, Math.min(0.12, v + (sentido[b] - sentido[a]) / ds)) : v;
+      });
+    } else this.inc = this.incGPS.slice();
     this.y = this.yChao.map((v, i) => v + elev[i]);
     Object.assign(this, folgaLateral(this.x, this.z, this.s, this.dup, 40, elev));
   }

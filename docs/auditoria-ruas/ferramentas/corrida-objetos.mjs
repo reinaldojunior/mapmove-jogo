@@ -47,7 +47,7 @@ const r = await p.evaluate(async (pace) => {
     return Math.max(-1, Math.min(1, dif(a, s.ang) * 3 - ((s.d || 0) - alvoD) * 0.35));
   };
   // objetos em volta: filhos da cena, pequenos (até 14 m), fora da faixa da prova, a até 45 m do corredor
-  const ray = new T.Raycaster(), baixo = new T.Vector3(0, -1, 0), caixa = new T.Box3(), vistos = new Map();
+  const ray = new T.Raycaster(), baixo = new T.Vector3(0, -1, 0), caixa = new T.Box3(), tmp = new T.Box3(), vistos = new Map();
   const nomeDe = (o) => {
     let n = o.name || o.userData?.tipo || '';
     if (!n) o.traverse((c) => { if (!n && c.isMesh) n = (c.material?.name || c.geometry?.type || 'malha'); });
@@ -58,7 +58,14 @@ const r = await p.evaluate(async (pace) => {
     urb.updateMatrixWorld(true);
     for (const o of cena.children) {
       if (!o.visible || o === urb || o.isLight || o.isCamera || o.name === 'construcoesUrbanas') continue;
-      caixa.setFromObject(o); if (caixa.isEmpty()) continue;
+      // só o que aparece: uma placa escondida (ex.: na rampa do elevado) dentro de um grupo visível não conta
+      caixa.makeEmpty(); o.updateMatrixWorld(true);
+      o.traverseVisible((c) => {
+        if (!c.isMesh) return;
+        if (c.isInstancedMesh) { c.computeBoundingBox(); tmp.copy(c.boundingBox); } else { c.geometry.boundingBox || c.geometry.computeBoundingBox(); tmp.copy(c.geometry.boundingBox); }
+        caixa.union(tmp.applyMatrix4(c.matrixWorld));
+      });
+      if (caixa.isEmpty()) continue;
       const sx = caixa.max.x - caixa.min.x, sz = caixa.max.z - caixa.min.z;
       if (sx > 14 || sz > 14 || sx < 0.05 && sz < 0.05) continue;
       const x = (caixa.min.x + caixa.max.x) / 2, z = (caixa.min.z + caixa.max.z) / 2;
