@@ -869,10 +869,13 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     definirBocas(abertos) {
       if (!mu) return 0;
       esperaBocas = false; if (!abertos) return 0;
+      const naPassagem = (p) => { let g = -99; for (const [a, b] of abertos[p.lat < 0 ? -1 : 1] || []) g = Math.max(g, Math.min(p.s - a, b - p.s)); return g; };
       const aberta = (x, z) => {
         const p = mundo.perto(x, z); if (p.i < 0) return -99;
-        let g = -99; for (const [a, b] of abertos[p.lat < 0 ? -1 : 1] || []) g = Math.max(g, Math.min(p.s - a, b - p.s));
-        return g;
+        // trecho repetido (21K, segunda volta em cima da primeira): só uma das passagens desenha a calçada e a outra
+        // conta como aberta inteira; vale a que desenha (a menor das duas)
+        const o = mundo.outraPassagem?.(x, z);
+        return o && Math.hypot(o.x - p.x, o.z - p.z) < 6 ? Math.min(naPassagem(p), naPassagem(o)) : naPassagem(p);
       };
       return mu.definirBocas(aberta);
     },

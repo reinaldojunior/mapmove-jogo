@@ -1374,14 +1374,22 @@ function descartarGrupo(grupo) {
 function bocasDaCalcada(amostras) {
   const r = { 1: [], [-1]: [] };
   for (const b of urbano.bocas(amostras.map((q) => [q.x, q.z]))) {
-    let s0 = Infinity, s1 = -Infinity, soma = 0;
+    const pts = [];
     for (const [x, z] of b) {
       const p = pista.pertoDe(x, z, 30); if (!(p.dist < 30)) continue;
       const q = pista.projetar(x, z, p.s, 30, 30);
       if (Math.abs(q.d) > R.LIMITE_CALCADA + 2.5) continue;
-      s0 = Math.min(s0, q.s); s1 = Math.max(s1, q.s); soma += Math.sign(q.d);
+      pts.push(q);
     }
-    if (s1 > s0 && soma) r[Math.sign(soma)].push([s0 - 0.3, s1 + 0.3]);
+    // um trecho por passagem: onde a prova passa duas vezes no mesmo lugar (21K, voltas), pontos da mesma boca caem
+    // em voltas diferentes, e juntar tudo abria a calçada de 1,06 a 10,87 km
+    pts.sort((p, q) => p.s - q.s);
+    for (let i = 0; i < pts.length;) {
+      let j = i + 1; while (j < pts.length && pts[j].s - pts[j - 1].s <= 40) j++;
+      const s0 = pts[i].s, s1 = pts[j - 1].s, soma = pts.slice(i, j).reduce((t, q) => t + Math.sign(q.d), 0);
+      if (s1 > s0 && soma) r[Math.sign(soma)].push([s0 - 0.3, s1 + 0.3]);
+      i = j;
+    }
   }
   return r;
 }

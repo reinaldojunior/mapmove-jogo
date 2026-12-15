@@ -124,6 +124,8 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
       // Seguir a altura da mais perto fazia degrau no canteiro (10K, 2,5 km) ou rampa de 28% com guias (10K, 2,86 km)
       if (outra && dd < 25) {
         const o = outra(x, z), dh = o ? Math.abs(o.ra - pp.ra) : 0;
+        // passagem repetida em cima desta (21K, voltas): as duas são uma só para dividir os triângulos (ver dividir)
+        if (o && Math.hypot(o.x - pp.x, o.z - pp.z) < 6) PS[i] = Math.min(PS[i], o.s);
         if (o && o.d < 40 && dh > DIF && (fimProva == null || o.s <= fimProva) && (o.x - x) * (pp.x - x) + (o.z - z) * (pp.z - z) < 0 &&
           dh > RAMPA * Math.max(0, dd + o.d - 2 * BEIRA)) { O[i] = RAMPA * Math.max(0, dd + o.d - 2 * BEIRA) - dh; f = Math.min(f, O[i]); }
       }
@@ -162,7 +164,9 @@ export function montarMalhaUnificada({ malha, deDados, altB, perto, dyDe = () =>
   // meio de uma aresta: tudo pela média, menos a distância à prova, medida de novo (os limites f, f1 e f2 andam junto)
   const meio = (p, q) => {
     const v = p.map((a, k) => (a + q[k]) / 2), pp = perto(v[0], v[2]), e = pp.d - (p.dd + q.dd) / 2;
-    v[4] += e; v[7] += e; v[8] += e; v.dd = pp.d; v.s = pp.i >= 0 ? pp.s : NaN; return v;
+    v[4] += e; v[7] += e; v[8] += e; v.dd = pp.d; v.s = pp.i >= 0 ? pp.s : NaN;
+    const o = outra && pp.d < 25 ? outra(v[0], v[2]) : null; if (o && Math.hypot(o.x - pp.x, o.z - pp.z) < 6) v.s = Math.min(v.s, o.s);
+    return v;
   };
   // triângulo com vértices em passagens diferentes da prova (ida e volta, canteiro entre elas): a distância à prova é
   // a da mais perto e tem uma quina no meio do canteiro, que a interpolação linear não vê (o canteiro sumia ou ficava
