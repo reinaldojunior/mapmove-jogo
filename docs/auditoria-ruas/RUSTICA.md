@@ -1,6 +1,6 @@
 # Corrida Rústica de Indaiatuba realista (camada urbana, malha e chão)
 
-**Situação: na branch `claude/passagem-markdown-file-8tylqv`, para teste. Publicar só com "publicar".** Segunda prova do
+**Situação: na branch `claude/passagem-markdown-file-8tylqv`, para teste. Publicar só com "publicar". Inclui a correção das árvores em rua da Meia e do Mirim.** Segunda prova do
 pedido de 15/12 ("Vamos deixar todas realistas, fazer o mesmo processo das ruas no mirim sendo a primeira"). A Rústica
 já tinha o Mundo Real de terra (`/rustica-nova/`); faltavam a camada urbana, a malha e a passada do inspetor.
 
@@ -79,14 +79,16 @@ não foi mudado para escondê-las.
 - Meia: resumo de superfícies idêntico ao da Etapa 5 (`etapa5/inspetor.json`) nas 3 distâncias. Os demais trechos são os
   mesmos; só variou o valor de um `boca-solta` antigo, que oscila de uma rodada para outra.
 - Mirim: os mesmos 5 frestas de 0,3 m².
-- O item novo acha árvores antigas em ruas da malha das duas, todas já publicadas assim: Meia 24 (6K), 25 (10K) e 37
-  (21K); Mirim 3 (5K e 10K, km 4,27–4,36, de 120 a 160 m da prova). Não é defeito novo: o filtro da cidade (`semArvoreNaCidade`) nunca olhou
-  o asfalto da malha. Ver pendências.
+- **Árvore em rua da malha na Meia e no Mirim**: o item novo achou árvores antigas no asfalto da malha das duas, todas
+  já publicadas assim. Eram Meia 24 (6K), 25 (10K) e 37 (21K) e Mirim 3 (5K e 10K, km 4,27–4,36, de 120 a 160 m da
+  prova). O filtro da cidade (`semArvoreNaCidade`) nunca olhava o asfalto da malha. Corrigido com aprovação ("Sim",
+  15/12): ele passou a usar a mesma checagem da terra (`arvoreNaRuaDaMalha`). Exemplo: Meia 6K, km 4,42, árvore no
+  meio de uma rua a 14 m da prova.
+- Nova rodada depois disso: 0 árvores em rua nas três provas. O resto continua igual: Meia igual à Etapa 5 nas 3
+  distâncias, Mirim com as mesmas 5 frestas, Rústica com os mesmos números da tabela acima.
 
 ## Limitações e pendências
 
-- **Árvore em rua da malha na Meia e no Mirim** (achado pelo item novo): ligar a mesma checagem de `semArvoreNaTerra`
-  em `semArvoreNaCidade` e passar o inspetor nas duas. Muda o cenário de provas publicadas, por isso fica para aprovação.
 - A rodovia em aterro mostra a lateral escura (a saia da malha) onde está 2–4 m abaixo da estrada de terra.
 - Uma placa da prova (km 0,18) fica no acostamento da rodovia, com a base 0,4 m abaixo do asfalto.
 - Frestas da beira da rodovia: ver acima.

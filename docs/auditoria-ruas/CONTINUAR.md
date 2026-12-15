@@ -62,8 +62,7 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/mapmove-jogo). Ler nesta o
     "chão sobre a pista" acima foram resolvidos lá: eram 73 falsos (medida até 7,4 m na terra) e 5 de verdade (degrau
     entre a ida e a volta).
   - Próximas: Americana, Campinas, Sorocaba, Vikings…
-  - Pendente (precisa aprovação, muda provas publicadas): árvore em rua da malha na Meia e no Mirim, achada pelo item
-    novo `arvore-na-rua-urbana` do inspetor.
+  - Árvore em rua da malha na Meia e no Mirim: corrigida na branch (aprovado, "Sim"), vai junto com a Rústica.
 - Proibido sem a palavra "publicar": main, publicar, mesclar.
 
 ## Comandos
