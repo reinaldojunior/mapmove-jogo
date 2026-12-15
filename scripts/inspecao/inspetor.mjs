@@ -83,7 +83,8 @@ for (const slug of provas) {
       const urb = cena.getObjectByName('construcoesUrbanas');
       const bocas = J.travessas().flatMap((t) => (t.objs || []).flatMap((o) => { const a = []; o.updateMatrixWorld(true); o.traverse((c) => { if (c.isMesh) a.push(c); }); return a; }));
       const ray = new T.Raycaster(), baixo = new T.Vector3(0, -1, 0), achados = [];
-      const LIM = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
+      // beira da calçada da prova (LIMITE_CALCADA = 7,6); na terra, a beira da estrada (10 m; além dela é o barranco)
+      const LIM = m.cidade === false ? 5 : 7.4;
       // desenho da prova (rua e calçada): até onde ele vai depois da linha final (no máximo 50 m)
       const visual = cena.children.find((o) => o.userData?.amostras), fimDesenho = visual ? visual.userData.amostras.at(-1).s : pista.total;
       const ALEM = Math.max(0, Math.min(50, fimDesenho - pista.total));

@@ -199,14 +199,15 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     }
     if (bi >= 0 && m < 4) RA[i] = RA[bi];
   }
-  // cidade: ida e volta lado a lado (outra passagem a até ~16 m, os desenhos se encostam) ficam no mesmo nível, a média
+  // ida e volta lado a lado (outra passagem a até ~16 m, os desenhos se encostam) ficam no mesmo nível, a média
   // das duas; o acerto some até 30 m de distância e é alisado ao longo do caminho (sem quina na entrada e na saída).
   // O relevo de 30 m dava até 2 m de diferença entre as duas e o chão da mais alta cobria a beira da outra (10K, 2,5 a
   // 2,85 km). Só o desenho: a inclinação da corrida vem do GPS (pista.inc)
   // Com várias passagens no mesmo trecho (21K: a mesma avenida 4 vezes, 2 em cada faixa), a média é de todas, cada
   // uma pelo seu ponto mais perto: olhar só a mais perto juntava as duas voltas da mesma faixa e deixava a outra faixa
   // 0,7 m acima
-  if (cidade) {
+  // Na terra também (Rústica: a volta da largada e da chegada a 5–17 m da ida, até 1,8 m de degrau no chão entre as duas)
+  {
     const RA0 = RA.slice(), acerto = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       const a = Math.floor(PX[i] / CEL), b = Math.floor(PZ[i] / CEL), perto30 = [];
@@ -896,7 +897,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   }
   usarNivel(nivel);
   const mundo = {
-    Y0, erroAjuste: erroMax, alturasPista, altura,
+    Y0, erroAjuste: erroMax, alturasPista, altura, cidade, // cidade = false: estrada de terra de 10 m (inspetor)
     // ponto dos dados (plano local do gerador, X leste, Z sul) → jogo; usado só para ler (camada urbana)
     deDados: (X, Z) => T.de(X, Z),
     // altura do chão sem o canal do córrego (para a água dele)

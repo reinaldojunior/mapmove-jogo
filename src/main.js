@@ -82,7 +82,7 @@ const PROVAS = [
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
   // relevo: 0 = desenho plano (o 10K sobe 168 m: com o relevo desenhado a estrada e as árvores ficavam no ar, acima do
   // chão de fundo, e aparecia céu no lugar do pasto). A subida continua valendo no ritmo e no aviso da tela.
-  { slug: '10-corrida-rustica-de-indaiatuba-2027-01-10', cidade: 'Indaiatuba', relevo: 0, mundo: '/rustica-nova/', nome: 'Corrida Rústica de Indaiatuba', curto: 'Rústica de Indaiatuba',
+  { slug: '10-corrida-rustica-de-indaiatuba-2027-01-10', cidade: 'Indaiatuba', relevo: 0, mundo: '/rustica-nova/', urbano: '/urbano/10-corrida-rustica-de-indaiatuba-2027-01-10/percurso.json', nome: 'Corrida Rústica de Indaiatuba', curto: 'Rústica de Indaiatuba',
     // largada e chegada pelo mesmo caminho ao lado da rodovia, mas o GPS desenhou a volta a 15–40 m da ida (duas
     // estradas com grama no meio): os últimos metros encostam no traçado da largada
     chegadaNaLargada: { '6K': 600, '10K': 520 },
