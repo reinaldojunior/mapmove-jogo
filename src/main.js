@@ -5419,15 +5419,17 @@ function urbanoNaProva() {
 // Mundo Real na terra (Rústica): nenhuma árvore nem capim no lote da reconstrução urbana nem no asfalto da malha unificada
 // (a mata do satélite chega até a rodovia ao lado da largada e da chegada: havia árvore no meio do asfalto, 6K 6,1 km).
 // O tronco e mais `folga` metros em cruz
+const arvoreNaRuaDaMalha = (x, z, folga = 0) => !!urbano?.comMalha
+  && [[0, 0], [folga, 0], [-folga, 0], [0, folga], [0, -folga]].some(([dx, dz]) => urbano.noLeitoDaMalha(x + dx, z + dz));
 function semArvoreNaTerra(x, z, folga = 0) {
   if (!urbano) return false;
-  if (urbano.ocupa(x, z, folga)) return true;
-  return [[0, 0], [folga, 0], [-folga, 0], [0, folga], [0, -folga]].some(([dx, dz]) => urbano.noLeitoDaMalha(x + dx, z + dz));
+  return urbano.ocupa(x, z, folga) || arvoreNaRuaDaMalha(x, z, folga);
 }
 // Mundo Real na cidade: nenhuma árvore dentro de prédio do mapa nem na boca das ruas que cruzam a prova
 let idxPredios = null;
 function semArvoreNaCidade(x, z, folga = 0) {
   if (urbano?.ocupa(x, z, folga)) return true; // lote da reconstrução urbana: nada de árvore em cima (as casinhas saem pela área toda, em semCasa)
+  if (arvoreNaRuaDaMalha(x, z, folga)) return true; // nem no asfalto da malha unificada (Meia 6K, 4,42 km: árvores no meio da rua)
   if (!osm) return false;
   if (idxPredios?.osm !== osm) {
     const g = new Map();
