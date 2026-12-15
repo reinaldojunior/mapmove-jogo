@@ -241,4 +241,4 @@ node docs/auditoria-ruas/ferramentas/fotos-jogo.mjs fotos/depois 'urbano=1&malha
 - **Costura da borda (250–320 m)**: 4 sobrepostos e 12 calçadas pequenas onde a malha encontra as ruas antigas.
 - **Bocas soltas (11,87 e 13,95 km)**: altitude da própria prova, iguais sem malha.
 - **Medição até 320 m**: a tabela é da rodada anterior às correções 6 e 7 (até 200 m está atualizado).
-- **Teste em celular real da 21K**: não executado.
+- **Teste em celular real da 21K**: feito pelo usuário (15/12), "ficou muito bom". Quadros por segundo e memória não foram medidos.
