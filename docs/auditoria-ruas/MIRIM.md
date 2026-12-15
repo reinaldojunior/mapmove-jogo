@@ -53,9 +53,29 @@ Ligada na Meia de Indaiatuba, a regra (1) subiria o caminho em até 1,6 m em 23 
 aprovada e publicada; fica para quando ela passar de novo pelo processo (pendência abaixo). O Mundo Real da Rústica não
 muda (nenhum ponto).
 
+## Curvas fechadas em ladeira (`curvasFechadas`)
+
+A primeira rodada do inspetor acusou **chão sobre a pista** na beira de dentro (−7,4 m) em 3,070 e 3,380 km, até 7 cm,
+nas duas distâncias. Já existia antes destas mudanças (aparece igual com `beiraDagua` desligado e sem a camada urbana):
+são curvas de ~40° em 10 m numa ladeira de ~7%; na beira de dentro, o ponto do caminho mais perto é outro, mais alto, e o
+chão pegava a altura dele. Agora, com `curvasFechadas` (só no Mirim), até 9 m do eixo o chão fica na altura do ponto mais
+baixo do caminho a ±15 m (e volta ao normal até 14 m). Segunda rodada: nenhum chão sobre a pista.
+
 ## Testes
 
-(preenchido abaixo com os números da rodada)
+Inspetor (`node scripts/inspecao/inspetor.mjs --prova corrida-upar-2026-11-28`, camada urbana e malha):
+
+| | 5K | 10K |
+|---|---|---|
+| chão sobre a pista | 0 (antes: 2, de 7 cm) | 0 (antes: 2, de 8 cm) |
+| pista debaixo d'água (item novo) | 0 (sem a correção: 4,36–4,50 km, até 1,9 m) | 0 |
+| urbano sobre a pista, bocas soltas, rua no muro | 0 | 0 |
+| frestas urbanas | 5 (0,3 m²) | 5 (0,3 m²) |
+| sobreposições, calçada sobre asfalto | 0 | 0 |
+
+- As 5 frestas são de uma célula de 25 cm cada, no estacionamento ao lado do km 3,9 (a 30 e a 67 m do caminho; na 10K,
+  as mesmas na segunda volta). Mesmo tipo das frestas da Meia já publicada.
+- `npm test`: 400 testes, todos passam.
 
 ## Limitações e pendências
 
