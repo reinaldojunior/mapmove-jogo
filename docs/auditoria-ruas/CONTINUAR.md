@@ -53,7 +53,8 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/mapmove-jogo). Ler nesta o
 - **Etapa 5 autorizada (15/12)**: elevado do km 3,9 (6K) / 7,7 (10K) / 17,4 (21K), com a prova subindo de verdade,
   **cenário e inclinação** (o corredor sente a subida: muda `pista.inc` só nesse trecho, por autorização expressa).
 - **Etapa 5 feita na branch (15/12)**, relatório em [`ETAPA-5-ELEVADO.md`](ETAPA-5-ELEVADO.md): a prova sobe 6 m no
-  elevado nas três distâncias, rampas até a primeira rua que chega na prova, inclinação sentida. Aguarda teste e aprovação.
+  elevado nas três distâncias, rampas até a primeira rua que chega na prova, inclinação sentida. **Testada no celular
+  e aprovada (15/12)**; não publicada.
 - Proibido sem a palavra "publicar": main, publicar, mesclar.
 
 ## Comandos

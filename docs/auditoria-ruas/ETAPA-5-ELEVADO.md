@@ -1,7 +1,8 @@
 # Etapa 5 — a prova sobe no elevado (cenário e inclinação)
 
 **Situação: feito na branch `claude/malha-unificada`, não publicado.** Autorizado em 15/12 ("E começar etapa 5", opção
-"Cenário e inclinação"). Plano de origem: [`PROPOSTA-VIADUTO-KM39.md`](PROPOSTA-VIADUTO-KM39.md).
+"Cenário e inclinação"). **Testado no celular e aprovado pelo usuário (15/12: "Testei, ficou bom").** Aprovar não
+é publicar: vai para a `main` só com "publicar". Plano de origem: [`PROPOSTA-VIADUTO-KM39.md`](PROPOSTA-VIADUTO-KM39.md).
 
 ## O que mudou para quem corre
 
