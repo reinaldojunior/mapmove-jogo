@@ -55,6 +55,15 @@ Branch: `claude/malha-unificada` (repo reinaldojunior/mapmove-jogo). Ler nesta o
 - **Etapa 5 feita na branch (15/12)**, relatório em [`ETAPA-5-ELEVADO.md`](ETAPA-5-ELEVADO.md): a prova sobe 6 m no
   elevado nas três distâncias, rampas até a primeira rua que chega na prova, inclinação sentida. **Testada no celular
   e aprovada (15/12)**; **publicada em 15/12**.
+- **Todas realistas (15/12)**: "fazer o mesmo processo das ruas no mirim sendo a primeira". Branch atual:
+  `claude/passagem-markdown-file-8tylqv`.
+  - **Mirim**: publicado em 15/12 ([`MIRIM.md`](MIRIM.md)).
+  - **Rústica**: pronta na branch, aguardando teste e "publicar" ([`RUSTICA.md`](RUSTICA.md)). Os 23/50 trechos de
+    "chão sobre a pista" acima foram resolvidos lá: eram 73 falsos (medida até 7,4 m na terra) e 5 de verdade (degrau
+    entre a ida e a volta).
+  - Próximas: Americana, Campinas, Sorocaba, Vikings…
+  - Pendente (precisa aprovação, muda provas publicadas): árvore em rua da malha na Meia e no Mirim, achada pelo item
+    novo `arvore-na-rua-urbana` do inspetor.
 - Proibido sem a palavra "publicar": main, publicar, mesclar.
 
 ## Comandos
