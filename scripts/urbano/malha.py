@@ -221,7 +221,7 @@ def pegada_antiga(rede, tocos, sel, ate=30.0):
     return pecas
 
 
-def gerar(rede, regiao, faixa=None):
+def gerar(rede, regiao, faixa=None, terra=False):
     A, N = rede['arestas'], rede['nos']
     sel, tocos = selecionar(rede, regiao)
     ruas = {}
@@ -372,7 +372,9 @@ def gerar(rede, regiao, faixa=None):
     # o que encosta mais na ponte que na calçada vira grama, como talude)
     # a faixa da prova (calçada dela inclusa, 7,4 m do eixo) também é vizinha: a ponta de quadra presa entre ela e a
     # malha vira buraco pequeno e é fechada (o jogo corta o que ficar debaixo da prova)
-    S0, G0 = preencher_vaos(A0, S0, G0, A1.union(S1).union(ALEM), faixa)
+    # Na terra (--terra) não: entre a ida e a volta da estrada de terra a 12–15 m uma da outra sobrava uma tira estreita
+    # de pasto que virava calçada solta (Rústica, 10K, 1,1 km)
+    S0, G0 = preencher_vaos(A0, S0, G0, A1.union(S1).union(ALEM), None if terra else faixa)
     superf = {('chao', 'asfalto'): prec(A0), ('chao', 'calcada'): prec(S0), ('chao', 'grama'): prec(G0),
               ('ponte', 'asfalto'): prec(A1), ('ponte', 'calcada'): prec(S1)}
     return ruas, zona, superf, tocos, ALEM
@@ -578,6 +580,7 @@ def main():
     ap.add_argument('--caixa', help='X0,Z0,X1,Z1: ruas que encostam nesta caixa (coordenadas dos dados)')
     ap.add_argument('--eixo', help='eixo da prova (scripts/urbano/eixo-prova.mjs): ruas a até --raio m dele')
     ap.add_argument('--raio', type=float, default=250.0)
+    ap.add_argument('--terra', action='store_true', help='prova na estrada de terra: a faixa da prova não fecha vãos com calçada')
     o = ap.parse_args()
     if o.eixo:
         e = json.load(open(o.eixo)); eixo = LineString(e['eixo']); regiao = eixo.buffer(o.raio)
@@ -586,7 +589,7 @@ def main():
         eixo = None; regiao = box(*[float(v) for v in o.caixa.split(',')]); origem = {'caixa': [float(v) for v in o.caixa.split(',')]}
     aqui = os.path.dirname(os.path.abspath(__file__))
     rede = json.loads(subprocess.run(['node', os.path.join(aqui, 'rede-dados.mjs'), o.percurso], check=True, capture_output=True).stdout)
-    ruas, zona, superf, tocos, alem = gerar(rede, regiao, eixo.buffer(7.4) if eixo is not None else None)
+    ruas, zona, superf, tocos, alem = gerar(rede, regiao, eixo.buffer(7.4) if eixo is not None else None, o.terra)
     usadas = sorted(e for e in ruas if not isinstance(e, tuple)); novo = {e: i for i, e in enumerate(usadas)}
     nos_usados = sorted({n for e in usadas for n in ruas[e]['nos'] if n >= 0}); novoNo = {n: i for i, n in enumerate(nos_usados)}
     tudo = unary_union([g for g in superf.values() if not g.is_empty])
