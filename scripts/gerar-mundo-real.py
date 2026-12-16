@@ -62,7 +62,10 @@ def recorta(url, passo, metodo, tipo, bandas=None):
     return arr
 
 # 1) relevo
-DEM = 'https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_S24_00_W048_00_DEM/Copernicus_DSM_COG_10_S24_00_W048_00_DEM.tif'
+# o recorte de 1° do Copernicus é o do canto sudoeste (Indaiatuba, -23,07: S24; Americana, -22,75: S23)
+_la, _lo = math.floor(lat0), math.floor(lon0)
+_T = f"Copernicus_DSM_COG_10_{'S' if _la < 0 else 'N'}{abs(_la):02d}_00_{'W' if _lo < 0 else 'E'}{abs(_lo):03d}_00_DEM"
+DEM = f'https://copernicus-dem-30m.s3.amazonaws.com/{_T}/{_T}.tif'
 PASSO = 20
 alt = recorta('/vsicurl/' + DEM, PASSO, Resampling.cubic, np.float32, [1])[0]
 print('relevo', alt.shape, 'de', alt.min(), 'a', alt.max())

@@ -149,7 +149,8 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
 
 // rustico: prova na terra (Rústica): as casas viram casas de madeira da roça (tábua, telha de barro, sem laje, caixa
 // d'água, muro e portão de garagem; o terreiro é de terra batida)
-export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false }) {
+// evitar(x, z, folga): área reservada (as surpresas de Americana: fábrica, lago, trilho); casa com lote ali não entra
+export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, evitar = null }) {
   const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
@@ -454,7 +455,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   const sorte = (k, i) => { const x = Math.sin(k * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
   const LIVRE_PROVA = 7.4; // lote inteiro fora da prova e da calçada dela (a frente continua com 8 m, como antes)
-  let afastadas = 0, removidas = 0;
+  let afastadas = 0, removidas = 0, reservadas = 0;
   const casas = dados.casas.map(([cl, X, Z, giro, larg, fundo0, andares, sem, livre]) => {
     let classe = dados.classes[cl];
     if (rustico && classe !== 'galpao') classe = 'casa_telha'; // na roça: casa de madeira com telha de barro
@@ -479,6 +480,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       if (folga() < LIVRE_PROVA) { removidas++; return null; }
       afastadas++;
     }
+    if (evitar) for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) if (evitar(x + ux * a * larg / 2 + fx * b * fundo / 2, z + uz * a * larg / 2 + fz * b * fundo / 2, 2)) { reservadas++; return null; }
     // recuo da garagem na frente quando o lote é fundo; a casa ocupa o resto
     const recuo = real ? livre : fundo > 15 ? 3.5 + r(1) * 1.5 : 0, prof = real ? fundo0 : Math.max(5, fundo - recuo);
     const cz = (fundo / 2) - recuo - prof / 2; // centro do corpo, medido do centro do lote para a frente
@@ -953,7 +955,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       ultimo = { x: px, z: pz, t: agora }; uSobe.uCentro.value.set(px, pz); refazer(px, pz);
     },
     definirNivel(n) { lods = LODS[Math.max(0, Math.min(2, n))]; faixaDe(n); ultimo.x = 1e9; },
-    info: () => ({ malha: mu?.info || null, casas: casas.length, casasAfastadas: afastadas, casasRemovidas: removidas, predios: predios.length, montagem, tempos, aosPoucos: { ms: Math.round(tAos), pedacos: nAos, de: pedacos.size }, ...contagem,
+    info: () => ({ malha: mu?.info || null, casas: casas.length, casasAfastadas: afastadas, casasRemovidas: removidas, casasReservadas: reservadas, predios: predios.length, montagem, tempos, aosPoucos: { ms: Math.round(tAos), pedacos: nAos, de: pedacos.size }, ...contagem,
       chamadas: Object.values(P).filter((m) => m.count).length + predios.length * 2 + [...pedacos.values()].reduce((t, p) => t + (p.malhas || []).filter((m) => m.visible).length, 0),
       triangulos: Object.values(P).reduce((t, m) => t + m.count * (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0) }),
     descartar() { scene.remove(grupo); for (const m of Object.values(P)) m.dispose(); for (const d of descartaveis) d.dispose?.(); }

@@ -91,6 +91,7 @@ const PROVAS = [
   // circuito de rua no centro de Americana (prefeitura, Smart Mall, Jardim Botânico): 5K, 10K e 21K; desenho plano
   // (com o relevo desenhado aparecia céu no lugar do chão no km 14 do 21K)
   { slug: 'circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14', cidade: 'Americana', relevo: 0, nome: 'Corrida de Americana',
+    mundo: '/mundo/circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14/', urbano: '/urbano/circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14/percurso.json',
     curto: 'Corrida de Americana', dificuldade: 'media', // o 21K sobe 119 m
     retornoGuiado: true, // retorno em U na mesma rua (10K km 2,2; 21K km 8,3): vira curva automática, como na fazenda
     americana: true }, // três surpresas: fábrica de tecidos, lago com patos e garças, maria-fumaça (src/americana.js)
@@ -5411,15 +5412,19 @@ function montarMundo(escolha) {
   if (dados) {
     try {
       const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG);
+      // Corrida de Americana: fábrica, lago e trilho (as faixas de prepararAmericana, calculadas já aqui): nada da
+      // reconstrução (casa, casinha do satélite, árvore da mata) em cima delas
+      const faixasAm = cfg?.americana ? AM.faixasDasSurpresas(AM.surpresasDaProva(pista, escolha.distancia.rotulo)) : null;
+      const naSurpresa = (x, z, folga = 0) => !!faixasAm?.length && AM.ocupado(pista, faixasAm, x, z, folga + 3);
       mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
-        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
+        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, evitar: faixasAm ? naSurpresa : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);

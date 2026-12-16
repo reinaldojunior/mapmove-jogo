@@ -22,6 +22,9 @@
 //   casa-sobre-pista   casa da reconstrução urbana (corpo, muro, telhado; peças instanciadas) a mais de 0,5 m acima da
 //                      prova, até a beira da calçada (7,4 m) (ex.: Rústica 6K, 2,40 km: a casa dava os fundos para a
 //                      prova, o filtro olhava só a frente do lote e ela ficou no meio da estrada)
+//   chao-longe-acima   o chão de longe do Mundo Real (a malha grossa da área toda, que aparece onde a de perto acaba, a
+//                      ~400 m do corredor) acima do chão de perto, na faixa nivelada da prova (até ~50 m): na emenda abre
+//                      uma fresta e aparece o fundo (a câmera fica sempre do lado de dentro: abaixo não abre) (ex.: Americana 5K, 2,9 km: a prova num corte de 5 m, a de longe seguia o relevo cru)
 //   asfalto-sobreposto duas peças de asfalto urbano uma sobre a outra na mesma altura (pisca no celular)
 //   calcada-sobre-asfalto  calçada urbana por cima do asfalto
 //                      (os três: vista de cima em grade de 25 cm, conta em superficies.mjs; só com --urbano, até
@@ -51,7 +54,8 @@ const arg = (k, pad) => { const i = process.argv.indexOf(k); return i < 0 ? pad 
 const tem = (k) => process.argv.includes(k);
 const PORTA = process.env.PORTA || 5191, PASSO = +arg('--passo', 2), ATE = +arg('--ate', 1e9), DE = +arg('--de', 0), FOTOS = arg('--fotos', null), SEM_URBANO = tem('--sem-urbano'), URBANO = !SEM_URBANO, MALHA = !SEM_URBANO && !tem('--urbano');
 const src = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8');
-const comMundo = [...src.matchAll(/\{ slug: '([^']+)'[^\n]*?mundo: '/g)].map((m) => m[1]);
+// (a entrada da prova pode ocupar várias linhas: vale o `mundo:` antes do próximo `slug:`)
+const comMundo = [...src.matchAll(/\{ slug: '([^']+)'(?:(?!\{ slug:)[\s\S])*?mundo: '/g)].map((m) => m[1]);
 const provas = arg('--prova', null) ? [arg('--prova')] : comMundo;
 const distFiltro = arg('--dist', null)?.split(',');
 const VISTA = +arg('--vista', 200), JSON_SAIDA = arg('--json', null), registro = [];
@@ -185,6 +189,22 @@ for (const slug of provas) {
         for (const d of [-3.5, 0, 3.5]) {
           const n = M.aguaEm(q.x + rx * d, q.z + rz * d) - q.y;
           if (n > -0.05) { achados.push({ tipo: 'pista-debaixo-dagua', s, d, mais: n }); break; }
+        }
+      }
+      // chão de longe acima do de perto na faixa nivelada da prova (onde o Mundo Real acha a prova, até ~50 m; a cada 50 m
+      // da prova e 10 m para o lado; um achado por metro). Mais longe é o relevo cru nas duas (diferença de até ~1 m em
+      // valas estreitas, a 400 m, na neblina: fica fora)
+      const longe = []; cena.getObjectByName('mundoReal')?.children.forEach((o) => { if (o.isMesh && o.renderOrder === -3) longe.push(o); });
+      if (longe.length) for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += 50) {
+        const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
+        for (let d = -60; d <= 60; d += 10) {
+          const x = q.x + rx * d, z = q.z + rz * d;
+          if (!(M.perto(x, z).i >= 0)) continue;
+          if (pista.pertoDe(x, z, 100).dist < Math.abs(d) - 1) continue; // mais perto de outro trecho: ele que conta
+          ray.set(new T.Vector3(x, q.y + 300, z), baixo);
+          const h = ray.intersectObjects(longe, false)[0]; if (!h) continue;
+          const dy = h.point.y - M.altura(x, z);
+          if (dy > 0.25) { achados.push({ tipo: 'chao-longe-acima', s, d, mais: dy, x: +x.toFixed(1), z: +z.toFixed(1) }); break; }
         }
       }
       // árvore do Mundo Real com o tronco no asfalto da malha unificada (até VISTA metros da prova; um achado por árvore)

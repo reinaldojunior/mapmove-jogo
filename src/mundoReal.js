@@ -366,6 +366,28 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       pos[v * 3 + 1] = REL[ii * RW + jj] * 0.1 - copa[v] - 0.6 - 2.4 * AG[Math.min(CHh - 1, ii * 2 + 1) * CW + Math.min(CW - 1, jj * 2 + 1)] - Y0;
       uv[v * 2] = x / 3; uv[v * 2 + 1] = z / 3;
     }
+    // perto da prova o chão de perto é nivelado com a rua (alturaMalha). Onde a malha de perto acaba (a ~400 m do
+    // corredor; a câmera fica sempre do lado de dentro) a de longe tem de ficar abaixo da borda dela: com o relevo cru,
+    // a prova num corte de 5 m deixava a de longe acima e abria uma fresta com o fundo aparecendo (Americana 5K, 2,9 km).
+    // Na faixa nivelada (onde `perto` acha a prova, até ~50 m dela) e no ponto vizinho, a de longe pega o chão de perto, o
+    // menor valor dele em volta (um passo para cada lado: os triângulos de 20 m não cortam por cima o pé do morro ao lado
+    // da faixa plana), 60 cm abaixo. O resto continua com o relevo cru, como antes
+    {
+      const achou = new Uint8Array(w * h), hm = new Float32Array(w * h).fill(NaN);
+      for (let v = 0; v < w * h; v++) if (perto(pos[v * 3], pos[v * 3 + 2]).i >= 0) achou[v] = 1;
+      const viz = (i, j, f) => { for (let a = Math.max(0, i - 1); a <= Math.min(h - 1, i + 1); a++) for (let b = Math.max(0, j - 1); b <= Math.min(w - 1, j + 1); b++) f(a * w + b); };
+      for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) {
+        const v = i * w + j; if (!achou[v]) continue;
+        viz(i, j, (u) => { if (Number.isNaN(hm[u])) hm[u] = alturaMalha(pos[u * 3], pos[u * 3 + 2]); });
+      }
+      const novo = new Float32Array(w * h).fill(NaN);
+      for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) {
+        const v = i * w + j; if (Number.isNaN(hm[v])) continue;
+        let m = Infinity; viz(i, j, (u) => { m = Math.min(m, Number.isNaN(hm[u]) ? pos[u * 3 + 1] + copa[u] + 0.6 : hm[u]); });
+        novo[v] = Math.min(pos[v * 3 + 1] + copa[v], m - 0.6) - copa[v];
+      }
+      for (let v = 0; v < w * h; v++) if (!Number.isNaN(novo[v])) pos[v * 3 + 1] = novo[v];
+    }
     for (let i = 0; i < h - 1; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j, b = a + 1, c = a + w, e = c + 1; idx.push(a, c, b, b, c, e); }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
