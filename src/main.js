@@ -886,7 +886,9 @@ function prepararPelotao() {
 // corrida de conscientização (prova no parque): cachorro correndo junto, preso na cintura por uma guia
 const matGuiaCao = new THREE.LineBasicMaterial({ color: 0xe53935 });
 const CORES_CAO = [0xffffff, 0x3a3a3a, 0xd9a066, 0x9a6a40, 0xb8b8b8]; // mesmo modelo, pelagens diferentes (reserva)
-// raças da corrida do parque (Meshy, reduzidas a ~10 mil triângulos com a textura refeita); só baixam na prova do parque
+// raças da corrida do parque (Meshy, reduzidas a ~10 mil triângulos com a textura refeita). Na prova do parque a largada
+// espera por elas (corredores com cachorro); nas outras (menos o autódromo) baixam ao fundo, sem segurar a largada, e
+// variam o cachorro que cruza a rua
 const RACAS_CAO = [
   { id: 'border-collie', nome: 'Border Collie', mesmoDoJogo: true }, // o cachorro 3D principal do jogo (cao-meshy.glb)
   { id: 'cao-1', nome: 'Caramelo', altura: 0.88 },
@@ -895,14 +897,15 @@ const RACAS_CAO = [
   { id: 'cao-4', nome: 'Weimaraner', altura: 1.0 }
 ];
 const racasModelo = {}; // id -> malha com esqueleto do jogo
-let racasPedidas = false;
-function carregarRacas() {
-  if (racasPedidas) return;
-  racasPedidas = true;
-  for (const r of RACAS_CAO) emPreparo(r.mesmoDoJogo ? caoPronto.then(() => { if (caoModelo) racasModelo[r.id] = caoModelo; }) : gltfLoader.loadAsync(`/modelos/${r.id}.glb`).then((g) => {
+let racasPedidas = null; // promessas do download (uma por raça)
+function carregarRacas(prender = true) {
+  // já pedidas ao fundo e agora a prova do parque: a largada passa a esperar pelas que ainda estão chegando
+  if (racasPedidas) { if (prender) racasPedidas.forEach(emPreparo); return; }
+  racasPedidas = RACAS_CAO.map((r) => r.mesmoDoJogo ? caoPronto.then(() => { if (caoModelo) racasModelo[r.id] = caoModelo; }) : gltfLoader.loadAsync(`/modelos/${r.id}.glb`).then((g) => {
     prepararMalhaAtleta(g.scene);
     racasModelo[r.id] = rigarQuadrupede(g.scene, r.altura, { inverter: !!r.inverter });
   }).catch((e) => console.warn('cachorro', r.id, e)));
+  if (prender) racasPedidas.forEach(emPreparo);
 }
 const racasProntas = () => RACAS_CAO.filter((r) => racasModelo[r.id]).map((r) => r.id);
 // parceiro de corrida (prova do parque): um id de RACAS_CAO ou 'nenhum'; começa com o border collie
@@ -1900,7 +1903,9 @@ const caoPronto = emPreparo(gltfLoader.loadAsync('/modelos/cao-meshy.glb').catch
 let capivaraModelo = null, capivaraPedida = false;
 function carregarCapivara(slug) {
   carregarFazenda(slug); // prova na terra: cavalo e vaca do Meshy, se existirem
-  if (capivaraPedida || !PROVAS.find((p) => p.slug === slug)?.parque) return;
+  const pv = PROVAS.find((p) => p.slug === slug);
+  if (pv && !pv.parque && !pv.autodromo) carregarRacas(false); // raças do cachorro que cruza a rua, ao fundo
+  if (capivaraPedida || !pv?.parque) return;
   capivaraPedida = true;
   carregarRacas();
   emPreparo(gltfLoader.loadAsync('/modelos/capivara.glb').then((g) => {
@@ -1981,8 +1986,10 @@ function pneuRolando(s) {
 function cachorro(s) {
   if (prova?.parque) return capivara(s);
   if (prova?.autodromo) return pneuRolando(s);
-  if (caoModelo) {
-    const malha = clonarComOssos(caoModelo);
+  // raça sorteada entre as que já chegaram (border collie, caramelo, dobermann, labrador, weimaraner); sem elas, o collie
+  const prontas = racasProntas(), modeloCao = prontas.length ? racasModelo[prontas[Math.floor(Math.random() * prontas.length)]] : caoModelo;
+  if (modeloCao) {
+    const malha = clonarComOssos(modeloCao);
     const g = new THREE.Group(); g.add(malha, sombraContato(1.15, 0.5));
     const lado = Math.random() < 0.5 ? -1 : 1;
     return addEntidade({
