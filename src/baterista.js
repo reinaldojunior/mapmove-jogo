@@ -81,7 +81,7 @@ export const ESPERA_MAX = (APICE - INICIO - 0.5) / 0.9;
 // ─── jatos de CO₂ (como o do DJ na balada) ───
 // sequência a partir do ápice, em batidas: um jato longo e dois curtos, no ritmo da música
 export const RAJADAS = [[0, 4], [6, 8], [10, 12]];
-const JATO = { porSeg: 120, vel: 22, arrasto: 2.1, vida: [1.6, 2.4], tam: [0.45, 4.2], alfa: 0.8 };
+const JATO = { porSeg: 130, vel: 15, arrasto: 3.2, vida: [1.3, 1.9], tam: [0.4, 2.8], alfa: 0.85 }; // coluna de ~4–5 m
 const MAX_PARTICULAS = 1500;
 
 let texJato = null;
@@ -309,7 +309,7 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
       q.t += dt;
       const k = q.t / q.vida;
       if (k >= 1) { q.vivo = false; continue; }
-      q.vx *= freio; q.vy = q.vy * freio + 0.5 * dt; q.vz *= freio; // freia no ar; a nuvem sobe devagar
+      q.vx *= freio; q.vy = q.vy * freio + 0.25 * dt; q.vz *= freio; // freia no ar; a nuvem sobe devagar
       q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
       pos[m * 3] = q.x; pos[m * 3 + 1] = q.y; pos[m * 3 + 2] = q.z;
       tam[m] = q.t0 + (q.t1 - q.t0) * Math.pow(k, 0.7);

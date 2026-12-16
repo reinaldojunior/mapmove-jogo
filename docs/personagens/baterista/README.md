@@ -92,7 +92,7 @@ meio da rua, como o original" (o baterista da prova tocou no meio da pista, com 
   até 10% (sem mudar o tom) para acertar se o ritmo muda. Depois de passar, ela baixa e some em 300 m e a do jogo volta.
   Com o som desligado, nada toca.
 - **Jatos de CO₂** (como o do DJ na balada; pedido de 16/12: "a fumaça ficou muito fraca... um jato bem forte e com
-  efeito sonoro"): quatro colunas brancas de ~10 m (os dois canhões do palco e um em cima de cada caixa de som), em
+  efeito sonoro"): quatro colunas brancas de ~4–5 m (eram ~10 m; "só ficou muito alta") (os dois canhões do palco e um em cima de cada caixa de som), em
   sequência no ritmo a partir do ápice (2:36): um jato longo de 4 batidas e dois curtos de 2, com névoa rolando no chão
   do palco. Cada jato tem o "PSSSHHH" sintetizado no jogo (pancada grave de pressão e chiado forte que corta seco),
   mais alto perto. Só subindo; sem música (ou se o ápice já passou), quando o corredor chega a 8 m. As partículas são
