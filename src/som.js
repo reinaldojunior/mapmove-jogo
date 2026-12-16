@@ -456,6 +456,32 @@ export function criarSom() {
     if (sim) S.ctx.suspend().catch(() => {}); else S.ctx.resume().catch(() => {});
   }
 
+  // jato de CO₂ do palco (como o do DJ na balada): pancada grave de pressão e um chiado forte e contínuo ("PSSSHHH")
+  // por `dur` segundos, que corta seco no fim
+  function jatoCO2(dur = 1.5, vol = 1) {
+    if (!pronto()) return;
+    const c = S.ctx, t = c.currentTime;
+    if (!S.ruidoLongo) { // 2,5 s de ruído branco
+      const n = Math.floor(c.sampleRate * 2.5); S.ruidoLongo = c.createBuffer(1, n, c.sampleRate);
+      const d = S.ruidoLongo.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const src = c.createBufferSource(); src.buffer = S.ruidoLongo; src.loop = true;
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 900;
+    const pico = c.createBiquadFilter(); pico.type = 'peaking'; pico.frequency.value = 5200; pico.Q.value = 0.8; pico.gain.value = 9;
+    const g = c.createGain(), V = 0.55 * vol;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(V, t + 0.03);
+    g.gain.setValueAtTime(V, t + 0.12); g.gain.linearRampToValueAtTime(V * 0.75, t + Math.max(0.15, dur - 0.08));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);
+    hp.frequency.setValueAtTime(900, t); hp.frequency.linearRampToValueAtTime(1500, t + dur); // o jato vai "afinando"
+    src.connect(hp).connect(pico).connect(g).connect(S.master); src.start(t); src.stop(t + dur + 0.2);
+    // pancada de pressão na abertura da válvula
+    const b = c.createBufferSource(); b.buffer = S.ruidoLongo;
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+    const gb = c.createGain(); gb.gain.setValueAtTime(0.0001, t); gb.gain.exponentialRampToValueAtTime(0.9 * vol, t + 0.01); gb.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    b.connect(lp).connect(gb).connect(S.master); b.start(t); b.stop(t + 0.3);
+    nota(t, 'sine', 95, 45, 0.25, 0.45 * vol);
+  }
+
   // elemento <audio> tocando pelo mesmo contexto (volume por GainNode: no iPhone o `volume` do elemento não muda nada)
   function conectarElemento(el) {
     if (!S.ctx) return null;
@@ -469,7 +495,7 @@ export function criarSom() {
     if (S.master) S.master.gain.setTargetAtTime(sim ? 1 : 0, S.ctx.currentTime, 0.05);
   }
 
-  return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, conectarElemento, carro, sirene,
+  return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, conectarElemento, jatoCO2, carro, sirene,
     cascos, trator, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego,
     apitoTrem, apitoFabrica, tremVapor, quack,
     sinoBonde, banda, ganso, aeromodelo, gol,

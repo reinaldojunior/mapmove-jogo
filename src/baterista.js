@@ -21,6 +21,9 @@ const ESCALA = 1.7; // palco de ~3,2 m × 2,4 m, baterista com ~2,8 m: dá para 
 // Com as caixas de som, ocupa ~4,6 m dos 8 m da rua
 const CAIXA = { x: 1.98, z: 0.95, larg: 0.62, alt: 1.5, prof: 0.55 }; // caixas de som dos lados, na frente do palco
 export const OBSTACULO = { larg: 2 * (CAIXA.x + CAIXA.larg / 2), prof: 2.4, h: 3 };
+// bocas dos jatos de CO₂ em metros (referencial do palco): os dois canhões da frente e o alto das duas caixas de som
+const BOCAS = [[-0.79 * ESCALA, 0.66 * ESCALA, 0.64 * ESCALA], [0.84 * ESCALA, 0.66 * ESCALA, 0.64 * ESCALA],
+  [-CAIXA.x, CAIXA.alt + 0.1, CAIXA.z], [CAIXA.x, CAIXA.alt + 0.1, CAIXA.z]];
 
 const VOLUME_MAX = 0.85; // da música do baterista em cima dele (a do jogo toca a 0,4)
 
@@ -75,19 +78,48 @@ export const inicioParaChegar = (falta) => Math.max(INICIO + 0.5, APICE - falta)
 // o mais longe (em segundos) que a música consegue começar e ainda acertar o ápice, freando 10%
 export const ESPERA_MAX = (APICE - INICIO - 0.5) / 0.9;
 
-let texFumaca = null;
-function texturaFumaca() {
-  if (texFumaca) return texFumaca;
+// ─── jatos de CO₂ (como o do DJ na balada) ───
+// sequência a partir do ápice, em batidas: um jato longo e dois curtos, no ritmo da música
+export const RAJADAS = [[0, 4], [6, 8], [10, 12]];
+const JATO = { porSeg: 120, vel: 22, arrasto: 2.1, vida: [1.6, 2.4], tam: [0.45, 4.2], alfa: 0.8 };
+const MAX_PARTICULAS = 1500;
+
+let texJato = null;
+function texturaJato() {
+  if (texJato) return texJato;
   const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 2, 32, 32, 31);
-  r.addColorStop(0, 'rgba(255,255,255,0.9)'); r.addColorStop(0.45, 'rgba(240,242,245,0.45)'); r.addColorStop(1, 'rgba(230,232,236,0)');
+  const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 1, 32, 32, 31);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.4, 'rgba(255,255,255,0.6)'); r.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-  texFumaca = new THREE.CanvasTexture(c); texFumaca.colorSpace = THREE.SRGBColorSpace;
-  return texFumaca;
+  texJato = new THREE.CanvasTexture(c);
+  return texJato;
 }
 
-// bocas dos dois canhões de fumaça da frente do palco (referencial do modelo, antes da escala) e para onde apontam
-const CANHOES = [{ p: [-0.79, 0.66, 0.64], dir: [-0.12, 1, 0.08] }, { p: [0.84, 0.66, 0.64], dir: [0.12, 1, 0.08] }];
+// todas as partículas num só desenho (THREE.Points com tamanho e transparência por partícula): leve no celular
+function criarParticulas() {
+  const n = MAX_PARTICULAS, geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(n * 3), tam = new Float32Array(n), alfa = new Float32Array(n);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('tam', new THREE.BufferAttribute(tam, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('alfa', new THREE.BufferAttribute(alfa, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setDrawRange(0, 0);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { mapa: { value: texturaJato() }, escala: { value: 800 }, cor: { value: new THREE.Color(0xf4f7fb) } },
+    vertexShader: `attribute float tam; attribute float alfa; varying float vA; uniform float escala;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vA = alfa;
+        gl_PointSize = tam * escala / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform sampler2D mapa; uniform vec3 cor; varying float vA;
+      void main() { float a = texture2D(mapa, gl_PointCoord).a * vA; if (a < 0.01) discard; gl_FragColor = vec4(cor, a); }`,
+    transparent: true, depthWrite: false
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false; pts.renderOrder = 3; pts.name = 'jatosCO2';
+  // tamanho em metros: escala = altura da tela em pixels / (2·tan(fov/2))
+  pts.onBeforeRender = (r, _c, cam) => { mat.uniforms.escala.value = r.getDrawingBufferSize(_v2).y / (2 * Math.tan((cam.fov * Math.PI) / 360)); };
+  const P = Array.from({ length: n }, () => ({ vivo: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, vida: 1, t0: 0.3, t1: 3, a: 0.5 }));
+  return { pts, geo, P, prox: 0 };
+}
+const _v2 = new THREE.Vector2();
 
 // pele da frente do bumbo (referencial do modelo, antes da escala): vermelha com "21K INDAIATUBA" e a silhueta da
 // cidade, como a da prova, sem as marcas de patrocinador. Centro, raio e inclinação medidos no modelo
@@ -132,6 +164,8 @@ function caixasDeSom() {
     }
     const fita = new THREE.Mesh(new THREE.BoxGeometry(CAIXA.larg + 0.01, 0.03, CAIXA.prof + 0.01), led); fita.position.y = CAIXA.alt * 0.77 + 0.06; c.add(fita);
     for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const pe = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.08), aro); pe.position.set(px * (CAIXA.larg / 2 - 0.06), 0.03, pz * (CAIXA.prof / 2 - 0.06)); c.add(pe); }
+    // canhão de CO₂ em cima da caixa
+    const bico = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.22, 12), aro); bico.position.y = CAIXA.alt + 0.06 + 0.11; c.add(bico);
     c.position.set(lado * CAIXA.x, 0, CAIXA.z); c.rotation.y = -lado * 0.18; // viradas um pouco para quem chega
     c.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     g.add(c);
@@ -143,7 +177,7 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
   const B = {
     raiz: null, modelo: null, partes: null, s: null, pista: null, ativo: false, pedido: false,
     el: null, saida: null, ganhoEl: false, tocando: false, disparou: false, passou: false, relogio: 0,
-    fumaca: [], jatos: 0, proxJato: 0, tf: 0
+    part: null, rajada: null, tf: 0
   };
 
   function pedir() {
@@ -191,8 +225,8 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
     parar();
     if (B.raiz) { scene.remove(B.raiz); if (B.modelo) B.raiz.remove(B.modelo); }
     if (B.ent) { B.ent.pego = true; B.ent = null; } // sai da lista de obstáculos no próximo quadro
-    for (const f of B.fumaca) f.parent?.remove(f);
-    B.fumaca = []; B.raiz = null; B.ativo = false; B.s = null; B.disparou = false; B.passou = false; B.jatos = 0;
+    if (B.part) { for (const q of B.part.P) q.vivo = false; B.part.pts.parent?.remove(B.part.pts); }
+    B.raiz = null; B.ativo = false; B.s = null; B.disparou = false; B.passou = false; B.rajada = null;
   }
 
   // ─── música ───
@@ -227,35 +261,63 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
   }
   const faixa = () => (B.el ? B.el.currentTime + INICIO : 0);
 
-  // ─── fumaça ───
-  function jato(t) {
-    if (!B.raiz) return;
-    const tex = texturaFumaca();
-    for (const c of CANHOES) {
-      for (let i = 0; i < 5; i++) {
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.95, color: 0xffffff }));
-        sp.position.set(c.p[0] * ESCALA, c.p[1] * ESCALA, c.p[2] * ESCALA);
-        const v = new THREE.Vector3(c.dir[0] + (Math.random() - 0.5) * 0.18, c.dir[1], c.dir[2] + (Math.random() - 0.5) * 0.18).normalize().multiplyScalar(7 + Math.random() * 3);
-        sp.userData = { v, t0: t, vida: 2.4 + Math.random() * 1, tam: 0.5 + Math.random() * 0.3 };
-        sp.scale.setScalar(sp.userData.tam);
-        B.raiz.add(sp); B.fumaca.push(sp);
-      }
-    }
+  // ─── jatos de CO₂ ───
+  function emitir(base, vx, vy, vz, vida, t0, t1, a) {
+    const pa = B.part, q = pa.P[pa.prox]; pa.prox = (pa.prox + 1) % pa.P.length;
+    Object.assign(q, { vivo: true, x: base[0], y: base[1], z: base[2], vx, vy, vz, t: 0, vida, t0, t1, a });
   }
-  function soltarFumaca() { B.jatos = 9; B.proxJato = B.tf; } // 9 jatos, um a cada meia batida (~2 s)
-
+  const sorteio = (a, b) => a + Math.random() * (b - a);
+  // começa a sequência: a cada rajada, coluna dos dois canhões e o "PSSSH" (mais alto perto)
+  function soltarFumaca(dist = 0) {
+    if (!B.raiz) return;
+    if (!B.part) B.part = criarParticulas();
+    if (B.part.pts.parent !== B.raiz) B.raiz.add(B.part.pts);
+    B.rajada = { t0: B.tf, i: -1, vol: Math.max(0.35, Math.min(1, 1 - (dist - 10) / 120)) };
+  }
   function animarFumaca(dt) {
     B.tf += dt;
-    if (B.jatos > 0 && B.tf >= B.proxJato) { jato(B.tf); B.jatos--; B.proxJato = B.tf + BATIDA / 2; }
-    B.fumaca = B.fumaca.filter((f) => {
-      const u = f.userData, k = (B.tf - u.t0) / u.vida;
-      if (k >= 1) { f.parent?.remove(f); f.material.dispose(); return false; }
-      u.v.multiplyScalar(Math.exp(-dt * 1.4)); u.v.y += dt * 0.4; // coluna que freia no ar e se abre em nuvem
-      f.position.addScaledVector(u.v, dt);
-      f.scale.setScalar(u.tam + k * 3.8);
-      f.material.opacity = 0.95 * Math.pow(1 - k, 1.3) * Math.min(1, k * 12 + 0.4);
-      return true;
-    });
+    const pa = B.part;
+    if (!pa) return;
+    const R = B.rajada;
+    if (R) {
+      const bat = (B.tf - R.t0) / BATIDA, i = RAJADAS.findIndex(([a, b]) => bat >= a && bat < b);
+      if (i >= 0 && i !== R.i) { // rajada nova: som e névoa no chão do palco
+        R.i = i;
+        const dur = (RAJADAS[i][1] - RAJADAS[i][0]) * BATIDA;
+        som?.jatoCO2?.(dur, R.vol);
+        for (const c of BOCAS) for (let k = 0; k < 6; k++) {
+          const ang = Math.random() * Math.PI * 2, v = sorteio(2, 4);
+          emitir([c[0], 0.25, c[2]], Math.cos(ang) * v, 0.3, Math.sin(ang) * v, sorteio(2.2, 3), 0.8, 3, 0.45);
+        }
+      }
+      if (i >= 0) { // colunas: muitas partículas por segundo, bem rápidas para cima
+        const n = Math.floor(JATO.porSeg * dt + Math.random());
+        for (const c of BOCAS) for (let k = 0; k < n; k++) {
+          const ab = 0.05, v = JATO.vel * sorteio(0.85, 1.15);
+          emitir([c[0] + sorteio(-0.05, 0.05), c[1], c[2] + sorteio(-0.05, 0.05)],
+            sorteio(-ab, ab) * v, v, sorteio(-ab, ab) * v, sorteio(...JATO.vida), JATO.tam[0], JATO.tam[1], JATO.alfa);
+        }
+      }
+      if (bat > RAJADAS.at(-1)[1] + 8) B.rajada = null;
+    }
+    // move, cresce e some
+    const pos = pa.geo.attributes.position.array, tam = pa.geo.attributes.tam.array, alfa = pa.geo.attributes.alfa.array;
+    let m = 0;
+    const freio = Math.exp(-JATO.arrasto * dt);
+    for (const q of pa.P) {
+      if (!q.vivo) continue;
+      q.t += dt;
+      const k = q.t / q.vida;
+      if (k >= 1) { q.vivo = false; continue; }
+      q.vx *= freio; q.vy = q.vy * freio + 0.5 * dt; q.vz *= freio; // freia no ar; a nuvem sobe devagar
+      q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt;
+      pos[m * 3] = q.x; pos[m * 3 + 1] = q.y; pos[m * 3 + 2] = q.z;
+      tam[m] = q.t0 + (q.t1 - q.t0) * Math.pow(k, 0.7);
+      alfa[m] = q.a * Math.pow(1 - k, 1.4) * Math.min(1, k * 25 + 0.2);
+      m++;
+    }
+    pa.geo.setDrawRange(0, m);
+    pa.geo.attributes.position.needsUpdate = pa.geo.attributes.tam.needsUpdate = pa.geo.attributes.alfa.needsUpdate = true;
   }
 
   // ─── animação no ritmo ───
@@ -333,7 +395,7 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
     if (jogando && !B.disparou && dist < 150 && dist > -20) {
       const cruzou = tAgora != null && B.faixaAnt != null && B.faixaAnt < APICE && tAgora >= APICE && tAgora - B.faixaAnt < 1;
       const perto = B.tocando && tAgora < APICE ? 0 : 8; // com a música chegando no ápice, espera por ele
-      if (cruzou || dist < perto) { B.disparou = true; soltarFumaca(); }
+      if (cruzou || dist < perto) { B.disparou = true; soltarFumaca(dist); }
     }
     B.faixaAnt = tAgora;
     if (dist > ZONA) B.disparou = false;
