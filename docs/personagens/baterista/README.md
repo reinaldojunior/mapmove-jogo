@@ -1,0 +1,60 @@
+# Baterista do elevado (pedido de 16/12/2026)
+
+Referência: no elevado da Meia de Indaiatuba havia um baterista tocando para animar quem passava. No jogo **não é o
+baterista real**: é um personagem anônimo (robô), com a bateria gerada à parte. Fica no alto do elevado (6K 3,9 km,
+10K 7,7 km, 21K 17,4 km), na faixa da direita, encostado no muro, **fora da pista**. É só cenário e som: não muda ritmo,
+energia, obstáculo nem ranking.
+
+Dois modelos separados no Meshy:
+
+## 1. Bateria (objeto parado, sem esqueleto)
+
+Imagem primeiro (Higgsfield ou outro), uma só, vista de 3/4 pela frente, depois Meshy **Image to 3D**.
+
+> Complete acoustic drum kit, 3D game asset, three-quarter front view: red bass drum with a plain solid red front
+> head (no text, no logo, no hole), black shell toms and snare with chrome hoops, floor tom, hi-hat, two crash cymbals
+> and one ride cymbal on chrome stands, drum throne (stool) behind the kit, all standing on a black square rug. Clean
+> stylized 3D cartoon style, slightly chunky proportions so thin parts read well, solid neutral light gray background,
+> studio lighting, sharp focus, whole kit in frame. No logos, no brand marks, no text.
+
+Depois do 3D: remesh **~8.000 polígonos**, textura **1024**, **sem rigging**. Exportar GLB.
+
+- O texto do bumbo ("21K INDAIATUBA", sem patrocinadores) eu ponho no jogo, numa textura em cima do bumbo liso
+  (o gerador estraga letras).
+- Pratos e pedestais finos às vezes saem grossos ou derretidos. Se sair assim, refaço os pratos no código e fico
+  com o resto do modelo.
+- As duas caixas de som pretas e os cabos eu faço no código (formas simples).
+
+## 2. Robô baterista (personagem, com esqueleto)
+
+Segue o CLAUDE.md: **pose A**, três vistas (frente primeiro, depois lateral direita e costas usando a frente como
+referência), rosto simpático e sorrindo, sem marcas. Gera em pé; quem senta e toca é o jogo.
+
+Personagem:
+
+> Friendly cartoon robot drummer, humanoid body with rounded glossy white and dark gray panels, round head with a
+> black screen face showing two happy glowing cyan LED eyes and a big LED smile, small antenna on top, flexible dark
+> joints at elbows and knees, wearing a plain black short-sleeve T-shirt over the robot torso, dark gray robot legs,
+> rounded robot feet. Stylized 3D animated movie character, appealing and friendly, clean smooth hand-painted textures,
+> vibrant colors, original character not resembling any real person.
+
+Bloco de pose (obrigatório, colar depois do personagem):
+
+> Full body, standing in a clean symmetrical A-pose. Arms held away from the body at a 45-degree angle with clear
+> visible empty space between arms and torso/legs, hands relaxed and fingers distinct not touching hips. Legs straight
+> and feet shoulder-width apart with gap between thighs. Solid neutral clean light gray background, studio lighting,
+> sharp focus, full body completely in frame from head to toe, character concept sheet style. No logos, no brand
+> marks, plain clothing and shoes.
+
+Vistas: `Front view.` / `Exact 90-degree right side profile view of the same character and outfit, smiling.` /
+`Back view seen directly from behind, same character and outfit.`
+
+Depois do 3D: remesh **~10.000 polígonos**, textura **1024**, **rigging humanoide (~1,75 m)**, um GLB com o esqueleto.
+Se a biblioteca de animações do Meshy tiver uma de **tocar bateria sentado** (drumming / playing drums), exportar
+também esse GLB. Se não tiver, não precisa: eu sento o robô e mexo os braços e a cabeça no código, no ritmo do som.
+
+## Comigo, depois de receber
+
+- Bateria e robô juntos no alto do elevado, nas três distâncias, com sombra e fora da pista (nada na altura da cabeça).
+- Batida de "balada" que aumenta quando o corredor chega perto e some depois; olhos de LED piscando na batida.
+- Conferir no inspetor (cenário da Meia) e com fotos na câmera do jogo antes de publicar.
