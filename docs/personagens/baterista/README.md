@@ -74,3 +74,34 @@ O Meshy entregou a capivara com a cabeça e os braços soltos no chão do palco 
 
 Nós para animar no código: `bateria` (fixo), `cabeca`, `bracoD` e `bracoE` (grupos com o pivô no pescoço e nos ombros).
 Scripts em `scripts/modelos/capivara-baterista/` (caminhos de rascunho; servem de referência para repetir a montagem).
+
+## No jogo (src/baterista.js)
+
+Pedido do dono do site (16/12): "no elevado, no meio, na parte mais alta, virado para quem está subindo", "colocar no
+meio da rua, como o original" (o baterista da prova tocou no meio da pista, com duas caixas de som dos lados).
+
+- **Onde**: Meia de Indaiatuba, no meio da rua, no meio do trecho mais alto do elevado (6K 3,893 km; 10K e 21K no
+  mesmo elevado), de frente para quem sobe. Palco 1,7× (capivara com ~2,8 m), duas caixas de som altas dos lados (sem
+  marca) e pele vermelha no bumbo com "21K INDAIATUBA" e a silhueta da cidade (sem patrocinadores).
+- **Obstáculo**: ocupa ~4,6 m dos 8 m da rua; quem esbarra tropeça (como num cone) e é empurrado para o lado mais
+  perto. Não dá para pular (é alto). Os corredores do pelotão desviam; a moto e o carro do cronômetro passam pela
+  direita dela. Nenhum obstáculo é sorteado de 100 m antes a 40 m depois.
+- **Música** (`public/som/baterista.mp3`): começa 600 m antes; a do jogo desce na mesma curva em que a do baterista
+  sobe (degradê de mesma potência, as duas pelo mesmo mixer Web Audio, que também funciona no iPhone). O ápice (2:36)
+  cai em cima da capivara em qualquer pace: o ponto de início sai da velocidade na hora e a música acelera ou freia
+  até 10% (sem mudar o tom) para acertar se o ritmo muda. Depois de passar, ela baixa e some em 300 m e a do jogo volta.
+  Com o som desligado, nada toca.
+- **Fumaça**: os dois canhões da frente do palco soltam colunas de fumaça no instante do ápice (2:36), só subindo.
+  Sem música (ou se o ápice já passou), quando o corredor chega a 8 m.
+- **Pace**: a velocidade de chegada é medida no relógio de verdade (num celular lento, abaixo de 20 quadros/s, o jogo
+  anda mais devagar que a música). Quem vem muito devagar (mais de ~95 s para os últimos 600 m, pace acima de
+  ~15 min/km) ouve a música começar mais perto, no ponto em que ainda dá para acertar o ápice.
+
+### Teste da sincronia (16/12, 6K, jogo no tempo real)
+
+Corredor solto 650 m antes, no ritmo normal (~14 m/s no jogo, ~11 m/s na rampa): a música começou em ~600 m, chegou
+na capivara com a faixa em **2:35,9** (ápice 2:36) e a fumaça saiu junto; a do jogo foi a zero em cima dela e voltou
+aos poucos; a do baterista sumiu 300 m depois. Sem mexer no corredor, ele esbarra na bateria (tropeça e é empurrado
+para a direita).
+- **Movimento**: as baquetas descem nas batidas da própria música (golpes detectados no áudio, numa grade de colcheias a
+  135 batidas por minuto; nos acentos, as duas juntas) e a cabeça balança no tempo.

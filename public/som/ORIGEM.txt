@@ -7,3 +7,6 @@ Sons copiados do simulador de percurso do Portal (assets/som):
 Os passos são sintetizados no próprio jogo (Web Audio), sem arquivo.
 
 carro-drift.mp3: efeito de pneu cantando enviado pelo usuário (convertido para mono 64 kbps).
+
+baterista.mp3: "Bateria em Fúria", feita no Suno e enviada pelo dono do site (16/12/2026) para a capivara baterista do
+elevado da Meia de Indaiatuba. Trecho de 1:10 a 3:06 da faixa (o ápice, 2:36, fica em 1:26 do arquivo), 128 kbps.

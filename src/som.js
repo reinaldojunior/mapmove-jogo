@@ -456,12 +456,20 @@ export function criarSom() {
     if (sim) S.ctx.suspend().catch(() => {}); else S.ctx.resume().catch(() => {});
   }
 
+  // elemento <audio> tocando pelo mesmo contexto (volume por GainNode: no iPhone o `volume` do elemento não muda nada)
+  function conectarElemento(el) {
+    if (!S.ctx) return null;
+    const src = S.ctx.createMediaElementSource(el), g = S.ctx.createGain();
+    g.gain.value = 0; src.connect(g).connect(S.master);
+    return { gain: g.gain, ctx: S.ctx };
+  }
+
   function ligar(sim) {
     S.ligado = sim;
     if (S.master) S.master.gain.setTargetAtTime(sim ? 1 : 0, S.ctx.currentTime, 0.05);
   }
 
-  return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, carro, sirene,
+  return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, conectarElemento, carro, sirene,
     cascos, trator, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego,
     apitoTrem, apitoFabrica, tremVapor, quack,
     sinoBonde, banda, ganso, aeromodelo, gol,

@@ -49,6 +49,7 @@ import * as AMM from './americanaModelos.js';
 import * as CP from './campinas.js';
 import * as CPM from './campinasModelos.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './osm.js';
+import { criarBaterista } from './baterista.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
@@ -1062,7 +1063,9 @@ function desenharLideres() {
   }
   const pos = (obj, sAlvo, giro) => {
     const e = emEst(sAlvo), [rx, rz] = direita(e.ang);
-    obj.position.set(e.x + rx * 0.6, e.y, e.z + rz * 0.6); obj.rotation.y = -e.ang + giro;
+    // capivara baterista no meio da rua (elevado da Meia): passam pela direita dela, abrindo aos poucos
+    const db = baterista.s == null ? 99 : Math.abs(sAlvo - baterista.s), k = Math.max(0, Math.min(1, (30 - db) / 22)), d = 0.6 + 2.9 * k * k * (3 - 2 * k);
+    obj.position.set(e.x + rx * d, e.y, e.z + rz * d); obj.rotation.y = -e.ang + giro;
     obj.visible = ativo && sAlvo > s.s - 15 && sAlvo < s.s + 220;
   };
   // a moto batedora abre caminho bem na sua frente (ou na frente do líder, se você estiver lá na ponta)
@@ -1800,7 +1803,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { THREE, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { THREE, baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
@@ -5080,6 +5083,7 @@ async function carregarOSM(distancia, pistaAlvo) {
     osmDados = dados ? prepararOSM(dados, pistaAlvo.paraLocal) : null;
   }
   if (pista !== pistaAlvo) return;
+  baterista.limpar();
   if (!osmDados) return carregarTravessas(distancia, pistaAlvo);
   osm = osmDados;
   // viaduto: o trecho que passa por cima de outro trecho do percurso sobe (rampas suaves); o resto fica no chão
@@ -5098,6 +5102,9 @@ async function carregarOSM(distancia, pistaAlvo) {
     construirVisual();
     for (const e of entidades) colocar(e);
   }
+  // capivara baterista no alto do primeiro elevado sobre rua (Meia de Indaiatuba)
+  const elevado = viadutos.find((v) => v.sobreRua);
+  if (elevado) baterista.posicionar(pistaAlvo, emEst, elevado.s0 - 150, elevado.s1 + 150);
   zonas = zonasDoPercurso(osm, pistaAlvo);
   duplas = pistasDuplas(osm, pistaAlvo);
   construirOSM();
@@ -5914,7 +5921,7 @@ function mostrar(tela) {
 // ─── MÚSICA DE FUNDO (as mesmas faixas do simulador de percurso do Portal) ───
 const som = criarSom();
 const MUSICAS = (() => { const a = ['musica-2', 'musica-3', 'musica-4']; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
-const musica = { el: null, faixa: 0, ligada: (() => { try { return localStorage.getItem('mapmove-musica') !== '0'; } catch { return true; } })() };
+const musica = { el: null, saida: null, fator: 1, faixa: 0, ligada: (() => { try { return localStorage.getItem('mapmove-musica') !== '0'; } catch { return true; } })() };
 som.ligar(musica.ligada);
 function iconeSom() { $('#btnMusica use').setAttribute('href', musica.ligada ? '#i-som' : '#i-mudo'); }
 function tocarMusica(tocar) {
@@ -5924,8 +5931,34 @@ function tocarMusica(tocar) {
     a.addEventListener('ended', () => { musica.faixa = (musica.faixa + 1) % MUSICAS.length; a.src = `/som/${MUSICAS[musica.faixa]}.mp3`; a.play().catch(() => {}); });
     musica.el = a;
   }
+  // pelo mesmo mixer dos efeitos (Web Audio), quando já existe: o volume muda até no iPhone, onde o `volume` do <audio>
+  // não faz nada; é o que deixa o degradê com a música do baterista do elevado perfeito
+  if (!musica.saida && tocar) {
+    try { musica.saida = som.conectarElemento(musica.el); } catch { musica.saida = null; }
+    if (musica.saida) { musica.el.volume = 1; musica.saida.gain.setValueAtTime(0.4 * musica.fator, musica.saida.ctx.currentTime); }
+  }
   if (tocar && musica.ligada) musica.el.play().catch(() => {}); else musica.el.pause();
 }
+// volume da música do jogo no degradê com a do baterista do elevado (fator 1 = normal, 0 = some)
+function abafarMusica(fator) {
+  musica.fator = fator;
+  if (musica.saida) musica.saida.gain.setTargetAtTime(0.4 * fator, musica.saida.ctx.currentTime, 0.12);
+  else if (musica.el) musica.el.volume = 0.4 * fator; // sem Web Audio (raro)
+}
+// capivara baterista no alto do elevado da Meia de Indaiatuba (src/baterista.js): só cenário e som
+// No meio da rua, como o baterista da prova: é obstáculo (esbarrou, tropeça e é empurrado para o lado mais perto)
+const baterista = criarBaterista({ scene, carregar: (u) => gltfLoader.loadAsync(u), preparar: prepararMalhaAtleta, som, musicaDoJogo: abafarMusica,
+  obstaculo: (o) => addEntidade({ tipo: 'baterista', motivo: 'Esbarrou na bateria', fixo: true, obj: new THREE.Group(), ...o, empurrar: 0, lado: 1,
+    aoBater() { this.lado = Math.sign(estado.d - this.d) || 1; this.empurrar = 0.6; },
+    passo(dt) {
+      if (!(this.empurrar > 0)) return;
+      this.empurrar -= dt;
+      const falta = this.d + this.lado * (this.larg / 2 + 0.6) - estado.d, mv = Math.sign(falta) * Math.min(Math.abs(falta), 7 * dt);
+      const [rx, rz] = direita(emEst(estado.s).ang);
+      estado.x += rx * mv; estado.z += rz * mv;
+      if (this.empurrar <= 0) this.atingido = false; // pode esbarrar de novo se voltar para cima dela
+    } }) });
+
 function alternarMusica() {
   musica.ligada = !musica.ligada;
   try { localStorage.setItem('mapmove-musica', musica.ligada ? '1' : '0'); } catch { /* sem storage */ }
@@ -6093,6 +6126,7 @@ function iniciar(escolha, clima, { jaMontado = false } = {}) {
   som.pararLoops();
   som.pausar(false);
   tocarMusica(true);
+  baterista.destravar(); // iPhone: a música do baterista só toca depois de liberada dentro de um toque
   if (escolha) ultimaEscolha = escolha;
   reiniciar(jaMontado);
   preencherJogadorHud();
@@ -6856,7 +6890,9 @@ function passo(dt) {
     let extra = 0;
     // fazenda: nada sorteado a menos de 60 m dos elementos fixos (poça, trator, vaca, bichos, ponte)
     const longeDaFazenda = !prova?.terra || (FZ.livreDeFixos(fazenda.els, s.proximoSpawn) && FZ.livreDeFixos(fazenda.els, s.proximoSpawn + 40));
-    if (dentro && livre(s.proximoSpawn, 40) && longeDeTravessa && longeDeCurva && longeDaFazenda) extra = gerarPadrao(s.proximoSpawn, nivel);
+    // nada sorteado em volta da capivara baterista do elevado (ela já ocupa o meio da rua)
+    const longeDoBaterista = baterista.s == null || s.proximoSpawn < baterista.s - 100 || s.proximoSpawn > baterista.s + 40;
+    if (dentro && livre(s.proximoSpawn, 40) && longeDeTravessa && longeDeCurva && longeDaFazenda && longeDoBaterista) extra = gerarPadrao(s.proximoSpawn, nivel);
     s.proximoSpawn += extra + aleat(75, 120) - nivel * 15;
   }
   if (!prova) {
@@ -7099,6 +7135,7 @@ function loop() {
   if (mostradorFps) atualizarMostradorFps(dtReal);
   if (estado.modo === 'contagem') passoContagem(dt);
   if (estado.modo === 'jogando') passo(dt);
+  baterista.quadro(dt, { modo: estado.modo, s: estado.s, velocidadeMundo: (estado.v || 0) * escalaTempo(), musicaLigada: musica.ligada });
   if (estado.modo === 'jogando' || estado.modo === 'contagem') desenharMinimapa(); // gira junto: a cada quadro
   atualizarGota(dt);
   desenhar(dt);
