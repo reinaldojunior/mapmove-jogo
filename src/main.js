@@ -5412,7 +5412,7 @@ function montarMundo(escolha) {
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);

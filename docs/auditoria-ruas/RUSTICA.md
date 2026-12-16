@@ -87,8 +87,57 @@ não foi mudado para escondê-las.
 - Nova rodada depois disso: 0 árvores em rua nas três provas. O resto continua igual: Meia igual à Etapa 5 nas 3
   distâncias, Mirim com as mesmas 5 frestas, Rústica com os mesmos números da tabela acima.
 
+## Teste no celular de 16/12: casa no meio da pista, casa de madeira e rodovia deformada
+
+Pedido: "um pouco antes dessa quilometragem [2,40 km] tem uma casa bem no meio da pista", "na largada tem uma casa branca
+de alvenaria... se der pra mudar pra uma casa de madeira, pra deixar um negócio mais rústico" e "a pista ao lado, logo
+no começo da corrida, está muito deformada".
+
+![Depois: largada (casa de madeira), 120 m e 240 m (rodovia lisa), 2,37 km (sem casa na estrada)](rustica-casas-rodovia-depois.jpg)
+
+- **Casa no meio da pista (6K, 2,40 km).** Era uma casa do Google Open Buildings. O filtro de segurança da camada urbana
+  (`src/construcoesUrbanas.js`) só olhava a **frente** do lote (o lado virado para a rua mais perto no mapa). Essa casa
+  dá a frente para uma rua a 20 m, do outro lado; o fundo, onde fica a casa, caía em cima da prova.
+  - Correção: além da regra antiga (frente a 8 m, sem mudança), agora o **lote inteiro** (cantos, meios e o centro) fica
+    fora da calçada da prova (7,4 m do eixo). Invadindo pouco (a rua do jogo é mais larga que a de verdade), o lote se
+    afasta da prova até 6 m; mais que isso, a casa sai.
+  - Efeito em todas as provas com camada urbana:
+
+    | Prova | Casas afastadas | Casas tiradas |
+    |---|---|---|
+    | Rústica 6K / 10K | 1 / 2 | 1 (a do km 2,40) / 0 |
+    | Meia 6K / 10K / 21K | 3 / 4 / 4 | 0 |
+    | Mirim 5K e 10K | 1 | 1 |
+
+    As da Meia e do Mirim também invadiam a calçada da prova (já publicadas assim).
+- **Inspetor, item novo `casa-sobre-pista`**: peça de casa (instanciada) a mais de 0,5 m acima da prova até 7,4 m do eixo.
+  Com o filtro antigo acusa a casa do km 2,396–2,400; com o novo, zero em todas as provas. O inspetor também passou a
+  zerar a esfera envolvente das peças instanciadas a cada trecho (sem isso, o raio não achava as casas).
+- **Casas de madeira** (prova na terra, `rustico`): as casas da camada urbana da Rústica viram casa de madeira da roça:
+  tábuas em pé com mata-junta, porta de tábua e janela de duas folhas, telha de barro, térrea, sem laje, caixa d'água,
+  muro e portão; o quintal é de terra batida. A casa branca de laje da largada (que encostava na estrada, a 4,3 m do eixo
+  da chegada da 10K) virou de madeira e foi afastada.
+- **Rodovia deformada (largada, até ~500 m)**: a rodovia da malha corre a 9–27 m da estrada de terra. Na terra, o chão
+  passa do nível da estrada ao relevo real entre 4,8 e 22 m do eixo, e a rodovia pegava a altura dessa transição: subia e
+  descia conforme a distância até a prova. Além disso, a regra das bocas (rua que cruza a prova encosta no nível dela)
+  puxava a beira da rodovia para baixo: o asfalto tombava 1,1 m para o lado da prova (240 m), e o chão, com o asfalto de
+  verdade da foto de satélite, ficava por cima da beira (a "rampa escura").
+  - Correção (`src/malhaUrbana.js`, só com `altR`, que é passado só na terra): a rua que corre junto da prova segue o
+    **relevo real** (`mundo.alturaRelevo`), alisado ao longo dela, e não é mais puxada para o nível da prova. O relevo
+    tem grade de 20–30 m e não vê o aterro, então a diferença para a estrada de terra fica limitada a um talude de 1:2
+    (da beira da estrada, 5 m do eixo, até a beira do asfalto). As ruas que cruzam a prova continuam como antes.
+  - Resultado aos 240 m: o asfalto ficou nivelado de um lado ao outro (antes −0,25 a +0,85 m; agora 0,75–0,82 m) e o chão
+    não passa mais por cima dele.
+  - Meia e Mirim não mudam (sem `altR`): superfícies do inspetor idênticas às publicadas.
+
+Inspetor completo (todas as provas com Mundo Real, todas as distâncias): Meia com as superfícies idênticas às da
+publicação (`inspetor-publicacao-2026-12-15.json`: 109/153/272 frestas, mesma sobreposição e calçada sobre asfalto) e os
+mesmos tipos de achado de antes; Mirim com as mesmas 5 frestas; Rústica 6K 39 frestas (4,1 m²) e 10K 62 (56,8 m²), antes
+40 e 63; nenhum defeito novo; `casa-sobre-pista` zero em todas. `npm test` e `npm run build`: ok.
+
 ## Limitações e pendências
 
-- A rodovia em aterro mostra a lateral escura (a saia da malha) onde está 2–4 m abaixo da estrada de terra.
+- A rodovia mostra uma borda escura fina (a saia da malha) na beira de fora; de longe, onde a malha sobe acima do chão
+  grosso, ela aparece mais.
 - Uma placa da prova (km 0,18) fica no acostamento da rodovia, com a base 0,4 m abaixo do asfalto.
 - Frestas da beira da rodovia: ver acima.

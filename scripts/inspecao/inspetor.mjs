@@ -19,6 +19,9 @@
 //                      (ex.: Mirim, 4,3 km: o caminho cruza a ponta da represa 2,4 m abaixo do nível dela)
 //   arvore-na-rua-urbana  árvore da mata do Mundo Real com o tronco no asfalto da malha unificada (até --vista metros)
 //                      (ex.: Rústica 6K, 6,1 km: a mata do satélite chegava até a rodovia e nascia árvore no meio dela)
+//   casa-sobre-pista   casa da reconstrução urbana (corpo, muro, telhado; peças instanciadas) a mais de 0,5 m acima da
+//                      prova, até a beira da calçada (7,4 m) (ex.: Rústica 6K, 2,40 km: a casa dava os fundos para a
+//                      prova, o filtro olhava só a frente do lote e ela ficou no meio da estrada)
 //   asfalto-sobreposto duas peças de asfalto urbano uma sobre a outra na mesma altura (pisca no celular)
 //   calcada-sobre-asfalto  calçada urbana por cima do asfalto
 //                      (os três: vista de cima em grade de 25 cm, conta em superficies.mjs; só com --urbano, até
@@ -99,6 +102,8 @@ for (const slug of provas) {
         // urbano: monta o que fica em volta deste ponto (a camada só mostra os pedaços perto do corredor)
         if (urb && s % 100 < PASSO) {
           J.urbano()?.atualizar(q.x, q.z, 1e12, true); urb.updateMatrixWorld(true);
+          // casas (peças instanciadas): a esfera envolvente fica guardada de quando havia outras casas; sem zerar, o raio não as acha
+          urb.traverse((o) => { if (o.isInstancedMesh) { o.boundingSphere = null; o.boundingBox = null; } });
           // chão por cima do asfalto das ruas urbanas em volta (100 × 240 m em volta, a cada 6 m)
           for (let a = -50; a < 50; a += 6) for (let d = -120; d <= 120; d += 6) {
             if (Math.abs(d) < 10) continue;
@@ -132,6 +137,12 @@ for (const slug of provas) {
             for (const hit of ray.intersectObject(urb, true).filter((h) => !h.object.isInstancedMesh).slice(0, 1)) {
               if (hit.point.y - y > 0.15) achados.push({ tipo: 'urbano-sobre-pista', s, d, mais: hit.point.y - y, mat: hit.object.material.name });
             }
+          }
+          // casa da reconstrução urbana por cima da prova (as peças das casas são instanciadas)
+          if (urb && Math.abs(d) <= 7.4 && (Math.round(d / 0.8) % 2 === 0)) {
+            ray.set(new T.Vector3(x, y + 40, z), baixo);
+            const casa = ray.intersectObject(urb, true).find((h) => h.object.isInstancedMesh && h.point.y - y > 0.5);
+            if (casa) achados.push({ tipo: 'casa-sobre-pista', s, d, mais: casa.point.y - y, x: +x.toFixed(1), z: +z.toFixed(1) });
           }
           // calçada da prova com superfície urbana rente (< 5 cm por cima ou por baixo): briga na tela. Só no meio da
           // calçada (a beira de fora, 7,4 a 7,6 m, encosta na calçada e no asfalto das ruas que correm junto)
@@ -270,6 +281,8 @@ for (const slug of provas) {
       console.log(`  superfícies urbanas (até ${VISTA} m da prova): ${rs.frestas} frestas (${rs.frestasM2} m²), ${rs.sobreposto} sobreposições (${rs.sobrepostoM2} m²), ${rs.invasao} calçadas sobre asfalto (${rs.invasaoM2} m²); ${rs.ilhas} ilhas cercadas de 40 a 400 m² (${rs.ilhasM2} m², só informativo); ${sup.tris} triângulos medidos em ${(sup.ms / 1000).toFixed(1)} s`);
       const infoMalha = await p.evaluate(() => window.__jogo.urbano?.()?.info?.().malha || null);
       if (MALHA) console.log('  malha unificada:', JSON.stringify(infoMalha));
+      const infoCasas = await p.evaluate(() => { const i = window.__jogo.urbano?.()?.info?.(); return i && { casas: i.casas, afastadas: i.casasAfastadas, removidas: i.casasRemovidas }; });
+      if (infoCasas) console.log('  casas da reconstrução:', JSON.stringify(infoCasas), '(afastadas/removidas: invadiam a prova)');
       registro.push({ slug, dist, malha: infoMalha, outros: trechos.filter((t) => !t.area).map((t) => ({ ...t, lados: [...t.lados] })), pontos: r.achados.filter((a) => !a.m2), resumo: rs, frestas: sup.frestas, sobreposto: sup.sobreposto, invasao: sup.invasao, ilhas: sup.ilhas });
     }
     if (trechos.length) console.log('  resumo:', JSON.stringify(porTipo));

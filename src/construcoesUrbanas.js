@@ -64,6 +64,33 @@ function texFachada() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
+function texMadeira() {
+  // casa de madeira da roça (prova na terra): o mesmo arranjo do atlas da casa (metade esquerda = frente de 4 m com
+  // porta e janela de tramela; metade direita = parede lisa), com tábuas em pé, mata-junta e a madeira desbotada
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let x = 0; x < 256; x += 8) { // tábua de ~25 cm (8 px de 32 px/m na largura)
+    const t = 0.86 + rnd() * 0.14; g.fillStyle = `rgb(${Math.round(150 * t)},${Math.round(104 * t)},${Math.round(66 * t)})`; g.fillRect(x, 0, 8, 256);
+    for (let k = 0; k < 14; k++) { g.fillStyle = `rgba(60,36,20,${0.08 + rnd() * 0.12})`; g.fillRect(x + 1 + rnd() * 6, rnd() * 256, 1, 10 + rnd() * 40); } // veio
+    g.fillStyle = 'rgba(40,24,12,0.55)'; g.fillRect(x, 0, 1.4, 256); // fresta
+    g.fillStyle = 'rgba(255,230,200,0.10)'; g.fillRect(x + 1.4, 0, 1, 256);
+  }
+  const janela = (x, y, w, h) => { // janela de duas folhas de madeira, aberta: vão escuro e as folhas dos lados
+    g.fillStyle = '#5b3a22'; g.fillRect(x - 4, y - 4, w + 8, h + 8);
+    g.fillStyle = '#20180f'; g.fillRect(x, y, w, h);
+    g.fillStyle = '#3f6b4f'; g.fillRect(x - 4 - w / 2, y, w / 2 - 2, h); g.fillRect(x + w + 6, y, w / 2 - 2, h); // folhas verdes
+    g.fillStyle = 'rgba(0,0,0,0.25)'; for (const fx of [x - 4 - w / 2, x + w + 6]) for (let k = 1; k < 4; k++) g.fillRect(fx, y + (h * k) / 4, w / 2 - 2, 1.5);
+    g.fillStyle = '#5b3a22'; g.fillRect(x - 6, y + h + 4, w + 12, 4); // peitoril
+  };
+  janela(46, 30, 36, 44);                              // andar de cima (quase nunca: casa térrea)
+  janela(78, 156, 30, 40);                             // térreo: janela
+  g.fillStyle = '#4a2f1b'; g.fillRect(14, 140, 34, 116); g.fillStyle = '#6b4528'; g.fillRect(17, 143, 28, 113); // porta de tábua
+  for (let x = 24; x < 45; x += 7) { g.fillStyle = 'rgba(0,0,0,0.3)'; g.fillRect(x, 143, 1, 113); }
+  g.fillStyle = '#3a2615'; g.fillRect(19, 170, 24, 4); g.fillRect(19, 226, 24, 4);  // travessas da porta
+  g.fillStyle = 'rgba(70,40,20,0.35)'; g.fillRect(0, 238, 256, 18);                // barro respingado embaixo
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+
 function texComercio() {
   // mesmo arranjo do atlas da casa, com o térreo de loja: porta de aço de enrolar quase na largura toda, faixa de
   // letreiro lisa em cima (sem nome nem marca) e janela no andar de cima; metade direita = parede lisa
@@ -120,14 +147,17 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
   g.computeVertexNormals(); return g;
 }
 
-export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [], fimProva = null }) {
+// rustico: prova na terra (Rústica): as casas viram casas de madeira da roça (tábua, telha de barro, sem laje, caixa
+// d'água, muro e portão de garagem; o terreiro é de terra batida)
+export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false }) {
   const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
   const deDados = (X, Z) => mundo.deDados(X, Z);
   // ─── materiais (compartilhados) ───
   const tFach = texFachada(); descartaveis.push(tFach);
-  const matCorpo = new THREE.MeshStandardMaterial({ map: tFach, roughness: 0.92 });
+  const tMad = rustico ? texMadeira() : null; if (tMad) descartaveis.push(tMad);
+  const matCorpo = new THREE.MeshStandardMaterial({ map: tMad || tFach, roughness: 0.92 });
   const fachada = (sh) => {
     // UV pela posição em metros: módulo de 4 m na largura e andar de 3 m; frente/fundo com janela, laterais lisas
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vFach;')
@@ -208,7 +238,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   // ─── malha urbana unificada (?malha=unificada): asfalto, calçada e canteiro das ruas perto da prova saem prontos
   // (malhaUrbana.js) e o chão acompanha a malha. A rua antiga coberta pela malha sai (fica a pintura dela e a boca na
   // prova); a que fica de fora começa no corte reto da borda da malha, na altura do cruzamento de lá ───
-  const mu = dados.malha ? montarMalhaUnificada({ malha: dados.malha, deDados, altB, perto: mundo.perto, outra: (x, z) => mundo.outraPassagem(x, z, true), dyDe, BEIRA, MEIA, A, C, S,
+  const mu = dados.malha ? montarMalhaUnificada({ malha: dados.malha, deDados, altB, altR: rustico ? mundo.alturaRelevo : null, perto: mundo.perto, outra: (x, z) => mundo.outraPassagem(x, z, true), dyDe, BEIRA, MEIA, A, C, S,
     chaveDe: (x, z) => Math.floor(x / 250) * 100003 + Math.floor(z / 250), fimProva }) : null; // (= chaveDe dos pedaços de 250 m, abaixo)
   if (mu) {
     rede.nos.forEach((n) => { const m = mu.noDaMalha(n.x, n.z); if (m) { n.naMalha = true; n.yMalha = m.y; n.corteMalha = m.corte; } });
@@ -423,17 +453,32 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   // monta a lista de peças de cada casa uma vez (posição no jogo, giro, escalas e cores)
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), e = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
   const sorte = (k, i) => { const x = Math.sin(k * 12.9898 + i * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const LIVRE_PROVA = 7.4; // lote inteiro fora da prova e da calçada dela (a frente continua com 8 m, como antes)
+  let afastadas = 0, removidas = 0;
   const casas = dados.casas.map(([cl, X, Z, giro, larg, fundo0, andares, sem, livre]) => {
-    const classe = dados.classes[cl];
+    let classe = dados.classes[cl];
+    if (rustico && classe !== 'galpao') classe = 'casa_telha'; // na roça: casa de madeira com telha de barro
     // giro dos dados → giro no jogo (a conversão dados → jogo pode girar e espelhar)
     // casa do Open Buildings (9º campo): o tamanho é o contorno real e "livre" é o espaço até a calçada;
     // o lote vai da casa até a calçada (lá fica o muro). Sem ele, o recuo da frente é estimado.
     const real = livre !== undefined, fundo = real ? fundo0 + livre : fundo0;
     const [xc, zc] = deDados(X, Z), [xf, zf] = deDados(X + Math.sin(giro), Z + Math.cos(giro));
-    const fx = xf - xc, fz = zf - zc, x = xc + fx * (real ? livre / 2 : 0), z = zc + fz * (real ? livre / 2 : 0), g = Math.atan2(fx, fz), ux = Math.cos(g), uz = -Math.sin(g);
+    const fx = xf - xc, fz = zf - zc, g = Math.atan2(fx, fz), ux = Math.cos(g), uz = -Math.sin(g);
+    let x = xc + fx * (real ? livre / 2 : 0), z = zc + fz * (real ? livre / 2 : 0);
     const r = (i) => sorte(sem, i);
-    // segurança: nada de casa em cima da rua da prova (o jogo desenha a rua com a largura dele, não a do OSM)
+    // segurança: nada de casa em cima da rua da prova (o jogo desenha a rua com a largura dele, não a do OSM). Vale o
+    // lote inteiro, com a casa: antes só a frente do lote era olhada, e a casa que dava os fundos para a prova (a frente
+    // virada para outra rua) ficava no meio dela (Rústica 6K, 2,40 km). Agora o lote inteiro fica fora da calçada da
+    // prova (7,4 m): invadindo pouco (a rua do jogo é mais larga que a de verdade), ele se afasta até 6 m; mais, a casa sai
     for (const [a, b] of [[-1, 1], [1, 1], [0, 1], [0, 0]]) if (mundo.perto(x + ux * a * larg / 2 + fx * b * fundo / 2, z + uz * a * larg / 2 + fz * b * fundo / 2).d < 8) return null;
+    const folga = () => { let m = Infinity; for (const a of [-1, 0, 1]) for (const b of [-1, -0.5, 0, 0.5, 1]) m = Math.min(m, mundo.perto(x + ux * a * larg / 2 + fx * b * fundo / 2, z + uz * a * larg / 2 + fz * b * fundo / 2).d); return m; };
+    if (folga() < LIVRE_PROVA) {
+      const o = mundo.perto(x, z), dx = x - (o.x ?? x), dz = z - (o.z ?? z), L = Math.hypot(dx, dz);
+      if (!(L > 0.5)) { removidas++; return null; }
+      let k = 0; for (; k < 6 && folga() < LIVRE_PROVA; k += 0.5) { x += (dx / L) * 0.5; z += (dz / L) * 0.5; }
+      if (folga() < LIVRE_PROVA) { removidas++; return null; }
+      afastadas++;
+    }
     // recuo da garagem na frente quando o lote é fundo; a casa ocupa o resto
     const recuo = real ? livre : fundo > 15 ? 3.5 + r(1) * 1.5 : 0, prof = real ? fundo0 : Math.max(5, fundo - recuo);
     const cz = (fundo / 2) - recuo - prof / 2; // centro do corpo, medido do centro do lote para a frente
@@ -442,7 +487,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
     for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) y = Math.min(y, mundo.altura(x + ux * a * larg / 2 + fx * b * fundo / 2, z + uz * a * larg / 2 + fz * b * fundo / 2));
     const loja = classe === 'comercio', galpao = classe === 'galpao';
     const laje = classe === 'casa_laje' || loja, fibro = classe === 'casa_simples';
-    const hCorpo = galpao ? 7 + r(1) * 3 : andares * 3 + (laje ? 0.6 : 0.25) + 0.4; // + platibanda + 0,4 enterrado (terreno inclinado)
+    const hCorpo = galpao ? 7 + r(1) * 3 : (rustico ? 1 : andares) * 3 + (laje ? 0.6 : 0.25) + 0.4; // + platibanda + 0,4 enterrado (terreno inclinado)
     const larg0 = larg - 0.15; // fresta entre geminadas para não piscar
     const pecas = { y0: y - 0.4, x, z, g, ux, uz, fx, fz, loja };
     if (galpao) {
@@ -454,13 +499,13 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       pecas.lote = { larg: larg / 2, fundo: fundo / 2 };
       return pecas;
     }
-    pecas.corpo = { px: ox, pz: oz, py: y - 0.4, sx: larg0, sy: hCorpo, sz: prof, cor: c.setHex(PAREDES[Math.floor(r(2) * PAREDES.length)]).multiplyScalar(0.94 + r(3) * 0.08).getHex() };
+    pecas.corpo = { px: ox, pz: oz, py: y - 0.4, sx: larg0, sy: hCorpo, sz: prof, cor: rustico ? c.setHex(0xffffff).multiplyScalar(0.8 + r(3) * 0.2).getHex() : c.setHex(PAREDES[Math.floor(r(2) * PAREDES.length)]).multiplyScalar(0.94 + r(3) * 0.08).getHex() };
     const topo = y - 0.4 + hCorpo;
     if (laje) pecas.laje = { px: ox, pz: oz, py: topo - 0.5, sx: larg0 - 0.3, sy: 0.08, sz: prof - 0.3, cor: LAJES[Math.floor(r(4) * LAJES.length)] };
     else if (fibro) pecas.fibro = { px: ox, pz: oz, py: topo, sx: larg0 + 0.3, sy: 0.7, sz: prof + 0.5, cor: FIBRO[Math.floor(r(4) * FIBRO.length)] };
     else pecas.telha = { px: ox, pz: oz, py: topo, sx: larg0 + 0.5, sy: larg * 0.17 + 0.3, sz: prof + 0.6, cor: TELHAS[Math.floor(r(4) * TELHAS.length)] };
     if (laje && r(5) < 0.8) { const fz2 = -prof / 2 + 1.2; pecas.caixa = { px: ox + fx * fz2 + ux * (r(6) - 0.5) * (larg - 2), pz: oz + fz * fz2 + uz * (r(6) - 0.5) * (larg - 2), py: topo - 0.5, sx: 1.4, sy: 1.1, sz: 1.4, cor: r(7) < 0.5 ? 0x4c7fb3 : 0xe8e8e8 }; }
-    if (classe !== 'comercio' && classe !== 'galpao' && (!real || livre > 1.5)) {
+    if (!rustico && classe !== 'comercio' && classe !== 'galpao' && (!real || livre > 1.5)) {
       // muro na frente do lote (1,8 m) e portão de garagem num dos lados
       const fr = fundo / 2 - 0.1, mx = x + fx * fr, mz = z + fz * fr;
       pecas.muro = { px: mx, pz: mz, py: y - 0.4, sx: larg0, sy: 2.2, sz: 0.16, cor: c.setHex(PAREDES[Math.floor(r(8) * PAREDES.length)]).multiplyScalar(0.9).getHex() };
@@ -468,7 +513,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       pecas.portao = { px: mx + ux * off + fx * 0.06, pz: mz + uz * off + fz * 0.06, py: y - 0.3, sx: wp, sy: 2.25, sz: 0.1, cor: PORTOES[Math.floor(r(10) * PORTOES.length)] };
     }
     // piso do lote (garagem, quintal cimentado): tira o gramado de dentro do lote
-    pecas.piso = { px: x, pz: z, py: y - 0.3, sx: larg0 + 0.1, sy: 0.38, sz: fundo, cor: c.setHex(0xb3aea4).multiplyScalar(0.9 + r(11) * 0.12).getHex() };
+    pecas.piso = { px: x, pz: z, py: y - 0.3, sx: larg0 + 0.1, sy: 0.38, sz: fundo, cor: c.setHex(rustico ? 0x9a7656 : 0xb3aea4).multiplyScalar(0.9 + r(11) * 0.12).getHex() }; // na roça, terreiro de terra batida
     // LOD2: um volume só, com o telhado embutido na altura
     pecas.longe = { px: ox, pz: oz, py: y - 0.4, sx: larg0, sy: hCorpo + (pecas.telha ? pecas.telha.sy * 0.5 : 0.3), sz: prof, cor: pecas.corpo.cor };
     pecas.lote = { larg: larg / 2, fundo: fundo / 2 };
@@ -908,7 +953,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       ultimo = { x: px, z: pz, t: agora }; uSobe.uCentro.value.set(px, pz); refazer(px, pz);
     },
     definirNivel(n) { lods = LODS[Math.max(0, Math.min(2, n))]; faixaDe(n); ultimo.x = 1e9; },
-    info: () => ({ malha: mu?.info || null, casas: casas.length, predios: predios.length, montagem, tempos, aosPoucos: { ms: Math.round(tAos), pedacos: nAos, de: pedacos.size }, ...contagem,
+    info: () => ({ malha: mu?.info || null, casas: casas.length, casasAfastadas: afastadas, casasRemovidas: removidas, predios: predios.length, montagem, tempos, aosPoucos: { ms: Math.round(tAos), pedacos: nAos, de: pedacos.size }, ...contagem,
       chamadas: Object.values(P).filter((m) => m.count).length + predios.length * 2 + [...pedacos.values()].reduce((t, p) => t + (p.malhas || []).filter((m) => m.visible).length, 0),
       triangulos: Object.values(P).reduce((t, m) => t + m.count * (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3, 0) }),
     descartar() { scene.remove(grupo); for (const m of Object.values(P)) m.dispose(); for (const d of descartaveis) d.dispose?.(); }

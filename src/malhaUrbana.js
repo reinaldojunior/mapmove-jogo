@@ -43,7 +43,11 @@ export function reamostrar(L, passo = 3) {
 
 // fimProva (metro da linha final, só em prova que não é circuito): depois dela a prova não corta a malha (a esquina
 // da rua em que a prova termina fica inteira; a prova é desenhada só até ali, ver main.js)
-export function montarMalhaUnificada({ malha, deDados, altB: altB0, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15, RAMPA = 0.12 }) {
+// altR (prova na terra): relevo real sem o nivelamento em volta da prova. A rua que corre junto da prova (a rodovia ao
+// lado da estrada de terra da Rústica, a 9–27 m dela) segue o relevo, alisado, e não é puxada para o nível da prova:
+// antes ela pegava a altura da faixa onde o chão passa do nível da estrada ao relevo (4,8 a 22 m do eixo), subia e
+// descia com a distância até a prova e tombava para o lado dela (Rústica 6K, 240 m: 1,1 m de um lado ao outro)
+export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15, RAMPA = 0.12 }) {
   const t0 = performance.now(), E = malha.escala || 1000;
 
   // ─── ruas: perfil (altura do meio), quanto sobe lá longe e se corre junto da prova, a cada amostra ───
@@ -73,29 +77,46 @@ export function montarMalhaUnificada({ malha, deDados, altB: altB0, perto, dyDe 
   });
   for (const r of ruas) {
     const { P, n, acc } = r;
-    const ds = P.map(([x, z]) => perto(x, z).d), cru = P.map(([x, z]) => altB(x, z));
-    const ya = r.nos[0] >= 0 ? yNos[r.nos[0]].y : null, yb = r.nos[1] >= 0 ? yNos[r.nos[1]].y : null;
-    const Ra = r.nos[0] >= 0 ? malha.nos[r.nos[0]].R || 0 : 0, Rb = r.nos[1] >= 0 ? malha.nos[r.nos[1]].R || 0 : 0;
-    let v;
-    if (r.ponte) { const a0 = ya ?? cru[0], b0 = yb ?? cru[n - 1]; v = acc.map((t) => a0 + (b0 - a0) * (t / (acc[n - 1] || 1))); } else {
-      v = cru.slice();
-      for (let k = 0; k < 3; k++) { const o = v.slice(); for (let i = 0; i < n; i++) { let s1 = 0, c1 = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { s1 += o[j]; c1++; } v[i] = s1 / c1; } }
-      for (let i = 0; i < n; i++) {
-        // presa na altura do cruzamento até a beira da área dele (R), e volta ao perfil em 15 m: sem degrau na emenda
-        if (ya != null) v[i] = ya + (v[i] - ya) * liso((acc[i] - Ra) / 15);
-        if (yb != null) v[i] = yb + (v[i] - yb) * liso((acc[n - 1] - acc[i] - Rb) / 15);
-        if (ds[i] < 16) v[i] = cru[i] + (v[i] - cru[i]) * liso((ds[i] - 10) / 6); // perto da prova: o nível dela
-      }
-    }
-    // quanto subir lá longe (malha grossa do chão): o maior valor em ~±10 m, alisado (igual às ruas de antes)
-    const bruto = P.map(([x, z], i) => dyDe(x, z, v[i])), sobe = bruto.map((_, i) => Math.max(...bruto.slice(Math.max(0, i - 3), i + 4)));
-    for (let k = 0; k < 2; k++) { const o = sobe.slice(); for (let i = 0; i < n; i++) { const f = o.slice(Math.max(0, i - 2), i + 3); sobe[i] = f.reduce((t, x) => t + x, 0) / f.length; } }
+    const ds = P.map(([x, z]) => perto(x, z).d);
     // corre junto da prova (seno do ângulo entre a rua e a prova pequeno)
     r.para = ds.map((d, i) => {
       if (d > 24) return 0;
       const j = Math.min(n - 1, i + 2), k = Math.max(0, i - 2), l = Math.hypot(P[j][0] - P[k][0], P[j][1] - P[k][1]) || 1;
       return Math.abs(ds[j] - ds[k]) / l < 0.45 ? 1 : 0;
     });
+    // na terra: peso do relevo real (rua junto da prova e longe da beira dela), espalhado e alisado ao longo da rua
+    let wR = null;
+    if (altR) {
+      wR = r.para.map((p, i) => (p && ds[i] > BEIRA + 1 ? 1 : 0));
+      for (let k = 0; k < 6; k++) { const o = wR.slice(); for (let i = 0; i < n; i++) wR[i] = Math.max(o[i], (o[Math.max(0, i - 1)] + o[Math.min(n - 1, i + 1)]) / 2); }
+      for (let k = 0; k < 6; k++) { const o = wR.slice(); for (let i = 0; i < n; i++) { let s1 = 0, c1 = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { s1 += o[j]; c1++; } wR[i] = s1 / c1; } }
+      // longe da prova (mais de 22 m) o chão já é o relevo: a mistura não muda nada
+      for (let i = 0; i < n; i++) if (ds[i] > 22) wR[i] = 1;
+    }
+    r.wR = wR || new Array(n).fill(0);
+    // o relevo (grade de 20–30 m) não vê o aterro: a rodovia fica no máximo num talude de 1:2 acima ou abaixo da beira
+    // da estrada de terra (5 m do eixo) até a beira de asfalto mais perto (a ~6 m do meio da rodovia, nunca antes de 7,4 m)
+    const relevo = (x, z, i) => {
+      const pp = perto(x, z), lvl = pp.i >= 0 ? altB(pp.x, pp.z) : altB(x, z), lim = 0.5 * Math.max(0, Math.max(BEIRA, ds[i] - 6) - 5);
+      return Math.max(lvl - lim, Math.min(lvl + lim, altR(x, z)));
+    };
+    const cru = P.map(([x, z], i) => (wR && wR[i] > 0 ? altB(x, z) + (relevo(x, z, i) - altB(x, z)) * wR[i] : altB(x, z)));
+    const ya = r.nos[0] >= 0 ? yNos[r.nos[0]].y : null, yb = r.nos[1] >= 0 ? yNos[r.nos[1]].y : null;
+    const Ra = r.nos[0] >= 0 ? malha.nos[r.nos[0]].R || 0 : 0, Rb = r.nos[1] >= 0 ? malha.nos[r.nos[1]].R || 0 : 0;
+    let v;
+    if (r.ponte) { const a0 = ya ?? cru[0], b0 = yb ?? cru[n - 1]; v = acc.map((t) => a0 + (b0 - a0) * (t / (acc[n - 1] || 1))); } else {
+      v = cru.slice();
+      for (let k = 0; k < (altR ? 8 : 3); k++) { const o = v.slice(); for (let i = 0; i < n; i++) { let s1 = 0, c1 = 0; for (let j = Math.max(0, i - 2); j <= Math.min(n - 1, i + 2); j++) { s1 += o[j]; c1++; } v[i] = s1 / c1; } }
+      for (let i = 0; i < n; i++) {
+        // presa na altura do cruzamento até a beira da área dele (R), e volta ao perfil em 15 m: sem degrau na emenda
+        if (ya != null) v[i] = ya + (v[i] - ya) * liso((acc[i] - Ra) / 15);
+        if (yb != null) v[i] = yb + (v[i] - yb) * liso((acc[n - 1] - acc[i] - Rb) / 15);
+        if (ds[i] < 16) v[i] = cru[i] + (v[i] - cru[i]) * Math.max(liso((ds[i] - 10) / 6), r.wR[i]); // perto da prova: o nível dela
+      }
+    }
+    // quanto subir lá longe (malha grossa do chão): o maior valor em ~±10 m, alisado (igual às ruas de antes)
+    const bruto = P.map(([x, z], i) => dyDe(x, z, v[i])), sobe = bruto.map((_, i) => Math.max(...bruto.slice(Math.max(0, i - 3), i + 4)));
+    for (let k = 0; k < 2; k++) { const o = sobe.slice(); for (let i = 0; i < n; i++) { const f = o.slice(Math.max(0, i - 2), i + 3); sobe[i] = f.reduce((t, x) => t + x, 0) / f.length; } }
     r.perfil = v; r.sobe = sobe;
   }
   const naRua = (r, s, campo) => { // valor do campo da rua na distância s (interpolado entre as amostras)
@@ -125,7 +146,7 @@ export function montarMalhaUnificada({ malha, deDados, altB: altB0, perto, dyDe 
         f = dd - (cl === 'asfalto' && naRua(r, s, 'para') < 0.5 ? MEIA : BEIRA);
         // a boca encosta no nível da prova; no canteiro entre duas passagens, a rampa de uma à outra (o perfil da rua ali
         // é o da outra passagem, e a mistura em 4 m fazia rampa de 57%)
-        if (!r.ponte) { const e = comEntre(x, z), b = altB0(x, z) + e.w * e.dh; h = b + (h - b) * liso((dd - (BEIRA + 2)) / 4) * (1 - e.w); }
+        if (!r.ponte) { const e = comEntre(x, z), b = altB0(x, z) + e.w * e.dh, w = naRua(r, s, 'wR'); h = b + (h - b) * Math.max(liso((dd - (BEIRA + 2)) / 4) * (1 - e.w), w); }
       } else {
         const no = yNos[-1 - ref]; h = no.y; dy = sobeNo[-1 - ref];
         f = dd - (cl === 'asfalto' ? MEIA : BEIRA);

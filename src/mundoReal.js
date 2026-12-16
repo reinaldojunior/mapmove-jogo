@@ -299,6 +299,8 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   let ajuste = null;
   const altura = (x, z) => { const h = alturaAbs(x, z) - Y0; return ajuste ? ajuste(x, z, h) : h; };
   const alturaBase = (x, z) => alturaAbs(x, z) - Y0;
+  // relevo real, sem o nivelamento em volta do caminho (rodovia ao lado da estrada de terra: segue o terreno dela)
+  const alturaRelevo = (x, z) => chao(x, z) - 2.4 * agua(x, z) - canal(x, z) - Y0;
   // o chão debaixo da estrada fica 30 cm mais baixo (a estrada do jogo passa por cima sem o capim furar)
   // (cidade: mais 15 cm em toda a faixa plana, para calçada, travessa e avenida não brigarem com o chão)
   const alturaMalha = (x, z) => { const { d } = perto(x, z); return altura(x, z) - 0.3 * (1 - sstep(d, 4.5, 5.4)) - (cidade ? 0.15 * (1 - sstep(d, 38, 45)) : 0); };
@@ -903,7 +905,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     // altura do chão sem o canal do córrego (para a água dele)
     alturaSemCanal: (x, z) => alturaAbs(x, z, false) - Y0,
     // altura do chão sem o ajuste das ruas da reconstrução urbana (o perfil das ruas sai daqui)
-    alturaBase,
+    alturaBase, alturaRelevo,
     // ajuste(x, z, h) → nova altura do chão (o chão acompanha as ruas da reconstrução urbana); refaz o chão já montado
     definirAjuste(f) { ajuste = f; mundo.alturaVista.limpar(); mundo.refazer(); },
     // altura da malha do chão perto do corredor (o que aparece na tela); usado pelo inspetor (scripts/inspecao)
