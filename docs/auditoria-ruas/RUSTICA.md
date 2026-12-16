@@ -1,6 +1,6 @@
 # Corrida Rústica de Indaiatuba realista (camada urbana, malha e chão)
 
-**Situação: na branch `claude/passagem-markdown-file-8tylqv`, para teste. Publicar só com "publicar". Inclui a correção das árvores em rua da Meia e do Mirim.** Segunda prova do
+**Situação: PUBLICADA em 16/12 (com a correção das árvores em rua da Meia e do Mirim, a capivara baterista e os cachorros de raças variadas).** Segunda prova do
 pedido de 15/12 ("Vamos deixar todas realistas, fazer o mesmo processo das ruas no mirim sendo a primeira"). A Rústica
 já tinha o Mundo Real de terra (`/rustica-nova/`); faltavam a camada urbana, a malha e a passada do inspetor.
 
