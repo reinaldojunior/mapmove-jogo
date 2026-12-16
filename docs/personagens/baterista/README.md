@@ -58,3 +58,19 @@ também esse GLB. Se não tiver, não precisa: eu sento o robô e mexo os braço
 - Bateria e robô juntos no alto do elevado, nas três distâncias, com sombra e fora da pista (nada na altura da cabeça).
 - Batida de "balada" que aumenta quando o corredor chega perto e some depois; olhos de LED piscando na batida.
 - Conferir no inspetor (cenário da Meia) e com fotos na câmera do jogo antes de publicar.
+
+## Capivara baterista (gerada no Meshy, montada aqui)
+
+O Meshy entregou a capivara com a cabeça e os braços soltos no chão do palco e um par de pernas a mais
+(`capybara_drummer_split-v1-v1.glb`, 1,65 milhão de triângulos). Montagem em `public/modelos/capivara-baterista.glb`
+(0,7 MB, Draco, ~37 mil triângulos):
+
+- peças separadas por componente conectado (`comp.py`); pernas e tênis extras tirados por cor e região (`tira2.py`);
+- cada peça reduzida à parte (`partes.mjs`, `ERRO=0.01`): palco/bateria/corpo 21 mil, cabeça 8 mil, braços 4 mil cada;
+- cabeça no pescoço olhando para a frente (inclinada 32°) e braços nos ombros com as baquetas nos tambores
+  (`exportar.mjs` com `final3.json`);
+- tampa escura logo abaixo do piso do palco, que só aparece nos furos onde estavam as pernas extras (`remendo.mjs`);
+- normais, solda e Draco (`final.mjs`).
+
+Nós para animar no código: `bateria` (fixo), `cabeca`, `bracoD` e `bracoE` (grupos com o pivô no pescoço e nos ombros).
+Scripts em `scripts/modelos/capivara-baterista/` (caminhos de rascunho; servem de referência para repetir a montagem).

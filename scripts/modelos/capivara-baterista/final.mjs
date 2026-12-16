@@ -1,0 +1,12 @@
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, KHRDracoMeshCompression } from '@gltf-transform/extensions';
+import { normals, weld, prune, dedup } from '@gltf-transform/functions';
+import draco3d from 'draco3dgltf';
+import fs from 'node:fs';
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule(), 'draco3d.encoder': await draco3d.createEncoderModule() });
+const doc = await io.read(process.argv[2]);
+await doc.transform(prune(), dedup()); for (const p of doc.getRoot().listMeshes().flatMap(m=>m.listPrimitives())) console.log("antes", !!p.getIndices()); await doc.transform(normals({ overwrite: true }), weld()); for (const p of doc.getRoot().listMeshes().flatMap(m=>m.listPrimitives())) console.log("depois", !!p.getIndices());
+const m = doc.getRoot().listMaterials()[0]; m.setDoubleSided(false);
+doc.createExtension(KHRDracoMeshCompression).setRequired(true).setEncoderOptions({ method: KHRDracoMeshCompression.EncoderMethod.EDGEBREAKER, quantizationBits: { POSITION: 14, NORMAL: 10, TEX_COORD: 12 } });
+await io.write(process.argv[3], doc);
+console.log('ok', fs.statSync(process.argv[3]).size);
