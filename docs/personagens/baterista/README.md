@@ -105,3 +105,11 @@ aos poucos; a do baterista sumiu 300 m depois. Sem mexer no corredor, ele esbarr
 para a direita).
 - **Movimento**: as baquetas descem nas batidas da própria música (golpes detectados no áudio, numa grade de colcheias a
   135 batidas por minuto; nos acentos, as duas juntas) e a cabeça balança no tempo.
+
+### Validação (16/12)
+
+- Inspetor da Meia (6K, 10K, 21K): resumo e lista de defeitos idênticos aos publicados
+  (`docs/auditoria-ruas/etapa5/inspetor.json`); nenhum defeito novo.
+- Corrida completa da 6K com o robô (desvia dos obstáculos): chegou, 0 penalidades, 0 erros da página.
+- `npm test` e `npm run build`: ok.
+- Limitação: num pace muito lento (acima de ~15 min/km nos últimos 600 m) a música começa mais perto da capivara.
