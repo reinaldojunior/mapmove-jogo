@@ -89,13 +89,19 @@ meio da rua, como o original" (o baterista da prova tocou no meio da pista, com 
 - **Música** (`public/som/baterista.mp3`): começa 600 m antes; a do jogo desce na mesma curva em que a do baterista
   sobe (degradê de mesma potência, as duas pelo mesmo mixer Web Audio, que também funciona no iPhone). O ápice (2:36)
   cai em cima da capivara em qualquer pace: o ponto de início sai da velocidade na hora e a música acelera ou freia
-  até 10% (sem mudar o tom) para acertar se o ritmo muda. Depois de passar, ela baixa e some em 300 m e a do jogo volta.
+  até 15% (sem mudar o tom) para acertar se o ritmo muda. Ela já começa **muda 750 m antes** (150 m antes de ser
+  ouvida): no celular a música leva alguns segundos para carregar e começar a andar, e assim chega no compasso. Muda,
+  ela pula para o ponto certo a cada meio segundo de erro; já ouvida, só pula com erro acima de 2,5 s e a mais de
+  120 m da capivara (o resto o ritmo corrige). Enquanto o celular ainda está carregando, não mede erro. Depois de passar, ela baixa e some em 300 m e a do jogo volta.
   Com o som desligado, nada toca.
 - **Jatos de CO₂** (como o do DJ na balada; pedido de 16/12: "a fumaça ficou muito fraca... um jato bem forte e com
   efeito sonoro"): quatro colunas brancas de ~4–5 m (eram ~10 m; "só ficou muito alta") (os dois canhões do palco e um em cima de cada caixa de som), em
   sequência no ritmo a partir do ápice (2:36): um jato longo de 4 batidas e dois curtos de 2, com névoa rolando no chão
   do palco. Cada jato tem o "PSSSHHH" sintetizado no jogo (pancada grave de pressão e chiado forte que corta seco),
-  mais alto perto. Só subindo; sem música (ou se o ápice já passou), quando o corredor chega a 8 m. As partículas são
+  mais alto perto. Só subindo. O jato sai **pela posição do corredor, ~1 s antes de ele chegar** (a 8 m no mínimo),
+  ou antes, se a música passar pelo ápice até 60 m antes. Antes ele esperava a música chegar em 2:36; no celular a
+  música atrasou e o jato saiu depois de o corredor passar (teste de 16/12: "o jato soltou eu já tinha passado do
+  baterista"). Agora o atraso da música não segura mais o jato. As partículas são
   um só desenho (THREE.Points), leve no celular.
 - **Pace**: a velocidade de chegada é medida no relógio de verdade (num celular lento, abaixo de 20 quadros/s, o jogo
   anda mais devagar que a música). Quem vem muito devagar (mais de ~95 s para os últimos 600 m, pace acima de
@@ -109,6 +115,16 @@ aos poucos; a do baterista sumiu 300 m depois. Sem mexer no corredor, ele esbarr
 para a direita).
 - **Movimento**: as baquetas descem nas batidas da própria música (golpes detectados no áudio, numa grade de colcheias a
   135 batidas por minuto; nos acentos, as duas juntas) e a cabeça balança no tempo.
+
+### Teste do jato (16/12, depois do "o jato soltou eu já tinha passado")
+
+Jogo no tempo real, 6K, corredor solto 650 m antes:
+
+| Cenário | Jato saiu | Faixa na chegada |
+|---|---|---|
+| Normal | 9 m antes da capivara | 2:36,6 |
+| Música atrasada 5 s aos 450 m (celular carregando) | 10 m antes | 2:36,7 (recuperou) |
+| Música atrasada 4 s aos 90 m (pior caso) | 10 m antes | 2:34,6 (o jato não esperou) |
 
 ### Validação (16/12)
 

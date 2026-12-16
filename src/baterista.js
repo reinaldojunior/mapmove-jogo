@@ -68,15 +68,23 @@ export function levantar(lista, t) {
 }
 
 // velocidade da música para o ápice cair na chegada: `faixa` = segundo da faixa agora, `falta` = segundos até chegar
+export const RITMO = 0.15; // a música acelera ou freia no máximo 15% (pouco perceptível nessa bateria)
 export function ritmoParaChegar(faixa, falta) {
   if (!(falta > 0.5)) return 1;
-  return Math.max(0.9, Math.min(1.1, (APICE - faixa) / falta));
+  return Math.max(1 - RITMO, Math.min(1 + RITMO, (APICE - faixa) / falta));
 }
 
 // segundo da faixa em que começar para chegar no ápice (nunca antes do começo do arquivo)
 export const inicioParaChegar = (falta) => Math.max(INICIO + 0.5, APICE - falta);
-// o mais longe (em segundos) que a música consegue começar e ainda acertar o ápice, freando 10%
-export const ESPERA_MAX = (APICE - INICIO - 0.5) / 0.9;
+// o mais longe (em segundos) que a música consegue começar e ainda acertar o ápice, freando o máximo
+export const ESPERA_MAX = (APICE - INICIO - 0.5) / (1 - RITMO);
+// a música começa muda este tanto antes da zona audível: no celular ela leva alguns segundos para carregar e
+// começar a andar, e assim já chega no compasso quando passa a ser ouvida
+export const PRE = 150;
+// o jato sai este tanto (em segundos) antes do corredor chegar na capivara: na hora em que ele passa, já está alto
+export const ANTECEDENCIA = 1;
+// o jato sai quando o corredor está a esta distância (m), ou antes, se a música passar pelo ápice (2:36) até 60 m antes
+export const distanciaDoJato = (vChega) => Math.max(8, vChega * ANTECEDENCIA);
 
 // ─── jatos de CO₂ (como o do DJ na balada) ───
 // sequência a partir do ápice, em batidas: um jato longo e dois curtos, no ritmo da música
@@ -356,10 +364,11 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
     if (B.raiz?.visible) animarFumaca(jogando ? dt : 0);
 
     const x = mistura(dist), [vb, vj] = volumes(x), vol = vb * VOLUME_MAX;
+    const naZona = dist < ZONA + PRE && dist > -DEPOIS; // de 750 m antes (muda até 600 m) a 300 m depois
     // quem vem muito devagar (mais de ~95 s até a capivara, pace acima de ~15 min/km nos 600 m): a música espera para
     // começar, senão o ápice chegaria antes dele. O trecho acabou: não recomeça do zero
     const cedoDemais = !B.iniciado && dist > 0 && dist / vChega > ESPERA_MAX;
-    const querTocar = jogando && musicaLigada && x > 0 && !B.acabou && !cedoDemais;
+    const querTocar = jogando && musicaLigada && naZona && !B.acabou && !cedoDemais;
     if (querTocar && !B.tocando) {
       const a = audio();
       const falta = dist / vChega;
@@ -370,35 +379,41 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
       volume(0); volume(vol);
       a.playbackRate = 1;
       a.play().catch(() => {});
-      B.tocando = true;
+      B.tocando = true; B.pulou = B.relogio;
     } else if (!querTocar && B.tocando) {
       B.el.pause(); B.tocando = false;
       musicaDoJogo(1);
     }
     if (B.tocando) {
       volume(vol);
+      if (!B.saida) B.el.muted = x === 0; // sem o ganho do Web Audio (o volume do elemento não vale no iPhone)
       musicaDoJogo(vj); // a do jogo desce na mesma medida em que a do baterista sobe
-      if (dist > 25) {
-        const falta = dist / vChega, t = faixa();
-        if (dist > 250 && Math.abs(t + falta - APICE) > 6 && falta <= ESPERA_MAX) B.el.currentTime = Math.max(0.5, inicioParaChegar(falta) - INICIO);
-        else B.el.playbackRate += (ritmoParaChegar(t, falta) - B.el.playbackRate) * Math.min(1, dt * 1.5);
+      // ainda carregando (celular): o tempo da faixa está parado, não dá para medir o atraso
+      const pronta = !(B.el.readyState < 3) && !B.el.seeking;
+      if (dist > 25 && pronta) {
+        const falta = dist / vChega, t = faixa(), erro = t + falta - APICE;
+        // fora do compasso: pula para o ponto certo. Muda (antes dos 600 m) qualquer meio segundo; já tocando, só
+        // erros grandes (o pulo se ouve) e longe da capivara. O resto o ritmo corrige (até 15%)
+        const limite = x === 0 ? 0.5 : dist > 120 ? 2.5 : Infinity;
+        if (Math.abs(erro) > limite && falta <= ESPERA_MAX && B.relogio - B.pulou > 1.5) {
+          B.el.currentTime = Math.max(0.5, inicioParaChegar(falta) - INICIO); B.pulou = B.relogio;
+        } else B.el.playbackRate += (ritmoParaChegar(t, falta) - B.el.playbackRate) * Math.min(1, dt * 1.5);
       } else if (dist < 0) B.el.playbackRate += (1 - B.el.playbackRate) * Math.min(1, dt * 2);
       if (B.el.ended || faixa() > INICIO + 115.5) { parar(); B.acabou = true; }
     }
     if (dist < -DEPOIS && B.tocando) { parar(); }
     if (dist < 0) B.passou = true;
-    if (dist > ZONA) { B.passou = false; B.iniciado = false; B.acabou = false; }
+    if (dist > ZONA + PRE + 50) { B.passou = false; B.iniciado = false; B.acabou = false; }
 
-    // fumaça: no instante em que a música passa pelo ápice (2:36), só subindo (até 150 m antes); sem música, ou se o
-    // ápice já passou, quando o corredor chega a ~8 m
+    // jato: pela posição do corredor, ~1 s antes de ele chegar (nunca depois de passar, mesmo com a música atrasada
+    // no celular); se a música passar pelo ápice (2:36) um pouco antes, sai junto com ela. Só subindo
     const tAgora = B.tocando ? faixa() : null;
-    if (jogando && !B.disparou && dist < 150 && dist > -20) {
+    if (jogando && !B.disparou && dist < 60 && dist > -20) {
       const cruzou = tAgora != null && B.faixaAnt != null && B.faixaAnt < APICE && tAgora >= APICE && tAgora - B.faixaAnt < 1;
-      const perto = B.tocando && tAgora < APICE ? 0 : 8; // com a música chegando no ápice, espera por ele
-      if (cruzou || dist < perto) { B.disparou = true; soltarFumaca(dist); }
+      if (cruzou || dist <= distanciaDoJato(vChega)) { B.disparou = true; soltarFumaca(dist); }
     }
     B.faixaAnt = tAgora;
-    if (dist > ZONA) B.disparou = false;
+    if (dist > ZONA + PRE + 50) B.disparou = false;
 
     const tF = B.tocando ? faixa() : INICIO + (B.relogio % 115); // sem a música: os mesmos golpes, no próprio relógio
     if (B.raiz?.visible) animar(tF, tF >= APICE - 0.2 && tF < APICE + 22);

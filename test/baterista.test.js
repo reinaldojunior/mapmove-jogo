@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mistura, volumes, ritmoParaChegar, inicioParaChegar, golpesDoBraco, levantar, APICE, INICIO, ZONA, DEPOIS, BATIDA } from '../src/baterista.js';
+import { mistura, volumes, ritmoParaChegar, inicioParaChegar, golpesDoBraco, levantar, APICE, INICIO, ZONA, DEPOIS, BATIDA, distanciaDoJato, ESPERA_MAX, PRE } from '../src/baterista.js';
 
 test('degradê: só a música do jogo longe, só a do baterista nele, de volta depois', () => {
   assert.equal(mistura(ZONA + 1), 0);
@@ -19,9 +19,19 @@ test('o ápice (2:36) cai na chegada ao baterista', () => {
   assert.equal(inicioParaChegar(40), APICE - 40);
   assert.equal(inicioParaChegar(500), INICIO + 0.5); // longe demais: começa no começo do arquivo
   assert.equal(ritmoParaChegar(APICE - 20, 20), 1);
-  assert.equal(ritmoParaChegar(APICE - 30, 20), 1.1); // atrasada: acelera no máximo 10%
-  assert.equal(ritmoParaChegar(APICE - 10, 20), 0.9);
+  assert.equal(ritmoParaChegar(APICE - 30, 20), 1.15); // atrasada: acelera no máximo 15%
+  assert.equal(ritmoParaChegar(APICE - 10, 20), 0.85);
   assert.equal(ritmoParaChegar(APICE, 0), 1);
+});
+
+test('jato: sai antes do corredor chegar, pela posição dele', () => {
+  // ~1 s antes da chegada, em qualquer pace; nunca a menos de 8 m
+  assert.equal(distanciaDoJato(14), 14);
+  assert.equal(distanciaDoJato(11), 11);
+  assert.equal(distanciaDoJato(3), 8);
+  assert.ok(distanciaDoJato(0) > 0);
+  // a música começa muda antes da zona em que se ouve, e um pace lento ainda acerta o ápice
+  assert.ok(PRE > 0 && ESPERA_MAX > (ZONA + PRE) / 9);
 });
 
 test('baquetas: descem no golpe e sobem entre os golpes', () => {
