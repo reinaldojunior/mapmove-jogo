@@ -4,8 +4,8 @@
 // - Modelo: /modelos/capivara-baterista.glb (Meshy, montado em docs/personagens/baterista/): nós `cabeca`, `bracoD` e
 //   `bracoE` com o pivô no pescoço e nos ombros, animados aqui no ritmo da música (135 batidas por minuto).
 // - Música: /som/baterista.mp3 ("Bateria em Fúria", Suno, enviada pelo dono do site), trecho de 1:10 a 3:06 da
-//   faixa. Começa baixinho ~600 m antes do baterista e sobe até o máximo nele; o ápice (2:36 da faixa) cai quando o
-//   corredor passa: a velocidade da música varia um pouco (±10%, sem mudar o tom) para acertar a chegada. Depois de
+//   faixa. Começa baixinho ~600 m antes do baterista e sobe até o máximo nele; o ápice (2:36 da faixa) cai 2 s antes
+//   de o corredor passar (pedido do dono, 17/12: antes caía na passagem): a velocidade da música varia um pouco (±10%, sem mudar o tom) para acertar a chegada. Depois de
 //   passar, baixa e some; a música do jogo abaixa enquanto ela toca e volta ao normal.
 // - Fumaça: os dois canhões da frente do palco soltam fumaça no ápice (ou, sem música, quando o corredor chega).
 
@@ -13,7 +13,9 @@ import * as THREE from 'three';
 
 export const BATIDA = 60 / 135; // s por batida
 export const INICIO = 70; // s da faixa original em que começa o trecho do arquivo
-export const APICE = 156; // s da faixa original (2:36): quando o corredor passa pelo baterista
+export const APICE = 156; // s da faixa original (2:36): o ápice da música e do baterista
+export const ANTES = 2; // s antes de o corredor passar pelo baterista em que o ápice cai
+export const CHEGADA = APICE + ANTES; // s da faixa quando o corredor passa por ele
 export const ZONA = 600; // m antes do baterista em que a música começa
 export const DEPOIS = 300; // m depois dele em que ela acaba
 const ESCALA = 1.7; // palco de ~3,2 m × 2,4 m, baterista com ~2,8 m: dá para ver de longe
@@ -67,22 +69,22 @@ export function levantar(lista, t) {
   return A * g;
 }
 
-// velocidade da música para o ápice cair na chegada: `faixa` = segundo da faixa agora, `falta` = segundos até chegar
+// velocidade da música para o ápice cair ANTES s antes da chegada: `faixa` = segundo da faixa agora, `falta` = segundos até chegar
 export const RITMO = 0.15; // a música acelera ou freia no máximo 15% (pouco perceptível nessa bateria)
 export function ritmoParaChegar(faixa, falta) {
   if (!(falta > 0.5)) return 1;
-  return Math.max(1 - RITMO, Math.min(1 + RITMO, (APICE - faixa) / falta));
+  return Math.max(1 - RITMO, Math.min(1 + RITMO, (CHEGADA - faixa) / falta));
 }
 
-// segundo da faixa em que começar para chegar no ápice (nunca antes do começo do arquivo)
-export const inicioParaChegar = (falta) => Math.max(INICIO + 0.5, APICE - falta);
+// segundo da faixa em que começar para o ápice cair ANTES s antes da chegada (nunca antes do começo do arquivo)
+export const inicioParaChegar = (falta) => Math.max(INICIO + 0.5, CHEGADA - falta);
 // o mais longe (em segundos) que a música consegue começar e ainda acertar o ápice, freando o máximo
-export const ESPERA_MAX = (APICE - INICIO - 0.5) / (1 - RITMO);
+export const ESPERA_MAX = (CHEGADA - INICIO - 0.5) / (1 - RITMO);
 // a música começa muda este tanto antes da zona audível: no celular ela leva alguns segundos para carregar e
 // começar a andar, e assim já chega no compasso quando passa a ser ouvida
 export const PRE = 150;
-// o jato sai este tanto (em segundos) antes do corredor chegar na capivara: na hora em que ele passa, já está alto
-export const ANTECEDENCIA = 1;
+// o jato sai este tanto (em segundos) antes do corredor chegar na capivara: junto com o ápice da música
+export const ANTECEDENCIA = ANTES;
 // o jato sai quando o corredor está a esta distância (m), ou antes, se a música passar pelo ápice (2:36) até 60 m antes
 export const distanciaDoJato = (vChega) => Math.max(8, vChega * ANTECEDENCIA);
 
@@ -373,7 +375,7 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
       const a = audio();
       const falta = dist / vChega;
       // começa no ponto certo (ou volta da pausa fora do compasso): o ápice cai na chegada
-      if (!B.passou && dist > 0 && (!B.iniciado || Math.abs(faixa() + falta - APICE) > 3)) a.currentTime = Math.max(0.5, inicioParaChegar(falta) - INICIO);
+      if (!B.passou && dist > 0 && (!B.iniciado || Math.abs(faixa() + falta - CHEGADA) > 3)) a.currentTime = Math.max(0.5, inicioParaChegar(falta) - INICIO);
       B.iniciado = true;
       ligarSaida();
       volume(0); volume(vol);
@@ -391,7 +393,7 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
       // ainda carregando (celular): o tempo da faixa está parado, não dá para medir o atraso
       const pronta = !(B.el.readyState < 3) && !B.el.seeking;
       if (dist > 25 && pronta) {
-        const falta = dist / vChega, t = faixa(), erro = t + falta - APICE;
+        const falta = dist / vChega, t = faixa(), erro = t + falta - CHEGADA;
         // fora do compasso: pula para o ponto certo. Muda (antes dos 600 m) qualquer meio segundo; já tocando, só
         // erros grandes (o pulo se ouve) e longe da capivara. O resto o ritmo corrige (até 15%)
         const limite = x === 0 ? 0.5 : dist > 120 ? 2.5 : Infinity;
@@ -405,7 +407,7 @@ export function criarBaterista({ scene, carregar, preparar = () => {}, som, musi
     if (dist < 0) B.passou = true;
     if (dist > ZONA + PRE + 50) { B.passou = false; B.iniciado = false; B.acabou = false; }
 
-    // jato: pela posição do corredor, ~1 s antes de ele chegar (nunca depois de passar, mesmo com a música atrasada
+    // jato: pela posição do corredor, ~ANTES s antes de ele chegar (com o ápice) (nunca depois de passar, mesmo com a música atrasada
     // no celular); se a música passar pelo ápice (2:36) um pouco antes, sai junto com ela. Só subindo
     const tAgora = B.tocando ? faixa() : null;
     if (jogando && !B.disparou && dist < 60 && dist > -20) {

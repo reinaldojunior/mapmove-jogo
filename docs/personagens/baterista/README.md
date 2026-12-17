@@ -107,6 +107,13 @@ meio da rua, como o original" (o baterista da prova tocou no meio da pista, com 
   anda mais devagar que a música). Quem vem muito devagar (mais de ~95 s para os últimos 600 m, pace acima de
   ~15 min/km) ouve a música começar mais perto, no ponto em que ainda dá para acertar o ápice.
 
+### Ápice 2 s antes da passagem (17/12, pedido do dono)
+
+O ápice (2:36) e o jato passaram a cair **2 s antes** de o corredor chegar na capivara (antes: na passagem).
+`ANTES = 2` e `CHEGADA = APICE + ANTES` em `src/baterista.js`: a música é sincronizada para estar em 2:38 na
+passagem, e o jato sai 2 s antes pela posição (`ANTECEDENCIA = ANTES`). Teste no navegador (6K, 650 m antes, jogo no
+tempo real sem desenhar a tela): ápice 1,5 s e jato 1,9 s antes da passagem, faixa em 2:37,7 na capivara.
+
 ### Teste da sincronia (16/12, 6K, jogo no tempo real)
 
 Corredor solto 650 m antes, no ritmo normal (~14 m/s no jogo, ~11 m/s na rampa): a música começou em ~600 m, chegou

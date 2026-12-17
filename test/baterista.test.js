@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mistura, volumes, ritmoParaChegar, inicioParaChegar, golpesDoBraco, levantar, APICE, INICIO, ZONA, DEPOIS, BATIDA, distanciaDoJato, ESPERA_MAX, PRE } from '../src/baterista.js';
+import { mistura, volumes, ritmoParaChegar, inicioParaChegar, golpesDoBraco, levantar, APICE, ANTES, CHEGADA, INICIO, ZONA, DEPOIS, BATIDA, distanciaDoJato, ESPERA_MAX, PRE } from '../src/baterista.js';
 
 test('degradê: só a música do jogo longe, só a do baterista nele, de volta depois', () => {
   assert.equal(mistura(ZONA + 1), 0);
@@ -15,19 +15,23 @@ test('degradê: só a música do jogo longe, só a do baterista nele, de volta d
   assert.deepEqual(volumes(1).map((v) => +v.toFixed(6)), [1, 0]);
 });
 
-test('o ápice (2:36) cai na chegada ao baterista', () => {
-  assert.equal(inicioParaChegar(40), APICE - 40);
+test('o ápice (2:36) cai 2 s antes da chegada ao baterista', () => {
+  assert.equal(ANTES, 2);
+  assert.equal(CHEGADA, APICE + 2);
+  assert.equal(inicioParaChegar(40), APICE + 2 - 40); // 38 s até o ápice, mais 2 s até a capivara
   assert.equal(inicioParaChegar(500), INICIO + 0.5); // longe demais: começa no começo do arquivo
-  assert.equal(ritmoParaChegar(APICE - 20, 20), 1);
-  assert.equal(ritmoParaChegar(APICE - 30, 20), 1.15); // atrasada: acelera no máximo 15%
-  assert.equal(ritmoParaChegar(APICE - 10, 20), 0.85);
-  assert.equal(ritmoParaChegar(APICE, 0), 1);
+  assert.equal(ritmoParaChegar(CHEGADA - 20, 20), 1);
+  assert.equal(ritmoParaChegar(APICE - 18, 20), 1); // ápice em 18 s, chegada em 20 s: no ritmo
+  assert.equal(ritmoParaChegar(CHEGADA - 30, 20), 1.15); // atrasada: acelera no máximo 15%
+  assert.equal(ritmoParaChegar(CHEGADA - 10, 20), 0.85);
+  assert.equal(ritmoParaChegar(CHEGADA, 0), 1);
 });
 
 test('jato: sai antes do corredor chegar, pela posição dele', () => {
-  // ~1 s antes da chegada, em qualquer pace; nunca a menos de 8 m
-  assert.equal(distanciaDoJato(14), 14);
-  assert.equal(distanciaDoJato(11), 11);
+  // ~2 s antes da chegada (junto com o ápice), em qualquer pace; nunca a menos de 8 m
+  assert.equal(distanciaDoJato(14), 28);
+  assert.equal(distanciaDoJato(11), 22);
+  assert.ok(distanciaDoJato(29) < 60); // até o turbo, ainda dentro da janela de 60 m do jato
   assert.equal(distanciaDoJato(3), 8);
   assert.ok(distanciaDoJato(0) > 0);
   // a música começa muda antes da zona em que se ouve, e um pace lento ainda acerta o ápice
