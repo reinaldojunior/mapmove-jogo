@@ -66,7 +66,16 @@ export const CICLO = ['leve', 'forte', 'leve', 'longo', 'regen', 'forte', 'leve'
 
 export const XP_TREINO_BASE = 60;
 export const xpTreino = (indiceDegrau) => Math.round(XP_TREINO_BASE * 1.08 ** indiceDegrau);
-export const PRECO_TREINO = 90; // Move$: ~3 provas de 10K
+export const PRECO_TREINO = 90; // Move$ do treino comprado no Iniciante 1, o primeiro do dia: ~3 provas de 10K
+// o preço sobe com o degrau (5% cada: Iniciante 90, Intermediário 115, Avançado 145, Sub-elite 195, Elite 290, topo do
+// Elite 450; o XP do treino sobe 8%) e dobra a cada treino comprado no mesmo dia (90, 180, 360…; volta à meia-noite).
+// Arredondado de 5 em 5
+export const PRECO_POR_DEGRAU = 1.05;
+export function precoTreino(indiceDegrau, compradosHoje = 0) {
+  return 5 * Math.round((PRECO_TREINO * PRECO_POR_DEGRAU ** Math.max(0, indiceDegrau) * 2 ** Math.max(0, compradosHoje)) / 5);
+}
+// quantos treinos já foram comprados hoje (o grátis não conta)
+export const compradosHoje = (perfil, agora = Date.now()) => (perfil.treinosHoje?.dia === diaLocal(agora) ? perfil.treinosHoje.c || 0 : 0);
 export const BONUS_SEQUENCIA = { 3: 10, 7: 30, 14: 60, 30: 150 }; // Move$ ao completar N dias seguidos
 
 // dia local no formato AAAA-MM-DD (o treino grátis libera à meia-noite)
@@ -92,9 +101,10 @@ export const treinoGratisDisponivel = (perfil, agora = Date.now()) => perfil.tre
 // executa o treino: XP, Move$ (compra e sequência), histórico e atividade para a perda de forma
 export function executarTreino(perfil, { comprado = false, agora = Date.now(), aleatorio = Math.random } = {}) {
   const hoje = diaLocal(agora);
-  if (comprado && perfil.moves < PRECO_TREINO) return { erro: 'Move$ insuficientes' };
-  if (!comprado && !treinoGratisDisponivel(perfil, agora)) return { erro: 'O treino grátis de hoje já foi feito' };
   const antes = situacao(perfil.xp);
+  const preco = comprado ? precoTreino(antes.indice, compradosHoje(perfil, agora)) : 0;
+  if (comprado && perfil.moves < preco) return { erro: 'Move$ insuficientes' };
+  if (!comprado && !treinoGratisDisponivel(perfil, agora)) return { erro: 'O treino grátis de hoje já foi feito' };
   const feitosHoje = perfil.treinosHoje?.dia === hoje ? perfil.treinosHoje.n : 0;
   const treino = prescrever(antes.nivel, hoje, feitosHoje);
   const xp = xpTreino(antes.indice);
@@ -108,12 +118,12 @@ export function executarTreino(perfil, { comprado = false, agora = Date.now(), a
   const novo = {
     ...perfil,
     xp: perfil.xp + xp,
-    moves: perfil.moves - (comprado ? PRECO_TREINO : 0) + bonus,
+    moves: perfil.moves - preco + bonus,
     ultimaCorrida: agora,
     treinoGratisEm: comprado ? perfil.treinoGratisEm : hoje,
     // o que foi feito no grátis de hoje, para a home mostrar "Treino feito" com o XP ganho
     ...(comprado ? {} : { treinoDoDia: { dia: hoje, id: treino.id, xp } }),
-    treinosHoje: { dia: hoje, n: feitosHoje + 1 },
+    treinosHoje: { dia: hoje, n: feitosHoje + 1, c: compradosHoje(perfil, agora) + (comprado ? 1 : 0) },
     sequencia: seq, ultimoDiaTreino: hoje,
     ...(folgas ? { folgasUsadas: [...(perfil.folgasUsadas || []), ...folgas.usadas].slice(-8), folgasExtras: (perfil.folgasExtras || 0) - folgas.extras } : {}),
     treinos: (perfil.treinos || 0) + 1
@@ -122,7 +132,7 @@ export function executarTreino(perfil, { comprado = false, agora = Date.now(), a
   // pace executado: o do treino no seu nível, com a variação natural do dia (±2%)
   const paceExecutado = Math.round(antes.pace * treino.fator * (0.98 + aleatorio() * 0.04));
   return {
-    perfil: novo, treino, xp, bonus, sequencia: seq, comprado, paceExecutado, antes, depois,
+    perfil: novo, treino, xp, bonus, sequencia: seq, comprado, preco, paceExecutado, antes, depois,
     folgas: folgas ? folgas.usadas.length + folgas.extras : 0,
     subiuDegrau: depois.indice > antes.indice, subiuNivel: depois.nivel > antes.nivel
   };
@@ -191,7 +201,7 @@ export function treinoDoDia(perfil, { agora = Date.now(), xp = perfil.xp } = {})
   const sequencia = sequenciaAtual(perfil, agora);
   return {
     hoje, gratis: treinoGratisDisponivel(perfil, agora), treino,
-    xp: xpTreino(st.indice), intensidade: INTENSIDADE[treino.tipo], pace: Math.round(st.pace * treino.fator),
+    xp: xpTreino(st.indice), preco: precoTreino(st.indice, compradosHoje(perfil, agora)), intensidade: INTENSIDADE[treino.tipo], pace: Math.round(st.pace * treino.fator),
     feito: perfil.treinoDoDia?.dia === hoje ? perfil.treinoDoDia : null, // conta antiga: sem o registro, só "feito"
     amanha: prescrever(st.nivel, diaSeguinte(hoje), 0),
     sequencia, treinouHoje: perfil.ultimoDiaTreino === hoje, meta: proximaMetaSequencia(sequencia),

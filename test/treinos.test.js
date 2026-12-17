@@ -44,6 +44,26 @@ test('treino grátis uma vez por dia; comprado sem limite com Move$', () => {
   assert.ok(!T.executarTreino(r1.perfil, { agora: meioDia('2026-12-11') - 11 * 3600000 }).erro);
 });
 
+test('treino comprado: mais caro a cada degrau e dobra a cada compra no mesmo dia', () => {
+  // pelo degrau (5% cada): Iniciante 1, Intermediário 1, Avançado 1, Sub-elite 1, Elite 1, topo do Elite
+  assert.deepEqual([0, 5, 10, 16, 24, 33].map((i) => T.precoTreino(i)), [90, 115, 145, 195, 290, 450]);
+  assert.deepEqual([0, 1, 2, 3].map((n) => T.precoTreino(0, n)), [90, 180, 360, 720]);
+  assert.equal(T.precoTreino(10, 1), 295);
+  const agora = meioDia('2026-12-10');
+  let p = { ...T.executarTreino(perfilNovo(), { agora, aleatorio: () => 0.5 }).perfil, moves: 1000 };
+  assert.equal(T.treinoDoDia(p, { agora }).preco, 90); // o grátis não conta como compra
+  const pagos = [];
+  for (let k = 0; k < 3; k++) { const r = T.executarTreino({ ...p, xp: 0 }, { agora, comprado: true }); pagos.push(r.preco); p = r.perfil; }
+  assert.deepEqual(pagos, [90, 180, 360]);
+  assert.equal(p.moves, 1000 - 630);
+  assert.equal(T.treinoDoDia({ ...p, xp: 0 }, { agora }).preco, 720);
+  assert.ok(T.executarTreino({ ...p, xp: 0 }, { agora, comprado: true }).erro); // 370 Move$ não pagam 720
+  // à meia-noite volta ao preço do degrau
+  assert.equal(T.treinoDoDia({ ...p, xp: 0 }, { agora: meioDia('2026-12-11') }).preco, 90);
+  // conta antiga, sem a contagem de compras: começa em zero
+  assert.equal(T.compradosHoje({ treinosHoje: { dia: '2026-12-10', n: 2 } }, agora), 0);
+});
+
 test('sequência de dias dá bônus de Move$ em 3 e 7 dias; falhar um dia zera', () => {
   let p = perfilNovo(), bonus = [];
   for (let d = 0; d < 7; d++) {

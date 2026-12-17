@@ -23,6 +23,12 @@ Supabase. Esta etapa não muda o banco nem as regras do treino.
 Regras sem mudança: um grátis por dia que libera à meia-noite, extra por 90 Move$, XP 60·1,08^degrau, bônus da
 sequência 3/7/14/30 dias, ciclo da semana sem dois fortes seguidos. O treino extra continua fora do pop-up.
 
+**Preço do treino extra (17/12, pedido do dono: "a compra de treino tem que ficar cada vez mais caro")**:
+`precoTreino(degrau, compradosHoje)` em `src/treinos.js` = 90 × 1,05^degrau × 2^(comprados hoje), de 5 em 5. Pelo
+nível: Iniciante 90, Intermediário 115, Avançado 145, Sub-elite 195, Elite 290, topo do Elite 450 (o XP do treino
+sobe 8% por degrau, o preço 5%). No mesmo dia cada compra dobra (90, 180, 360…); volta à meia-noite. O grátis não
+conta como compra. Contagem em `perfil.treinosHoje.c` (conta antiga sem o campo começa em zero).
+
 ## Dados
 
 Dois campos novos no perfil (JSON, aparelho e nuvem), pequenos e opcionais:

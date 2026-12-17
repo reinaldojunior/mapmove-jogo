@@ -7826,14 +7826,14 @@ function mostrarTreinoDoDia() {
   $('#btnTreinoDia').hidden = !gratis;
   $('#btnTreinoDia').textContent = 'Fazer treino grátis';
   // comprar fica sempre à vista: com o grátis ainda disponível, é um treino extra
-  const comprar = $('#btnComprarTreino'), temMoves = perfil.moves >= TR.PRECO_TREINO;
+  const comprar = $('#btnComprarTreino'), preco = d.preco, temMoves = perfil.moves >= preco;
   comprar.hidden = false;
   comprar.disabled = !temMoves;
   // com saldo, comprar é a ação principal (amarelo) quando o grátis já foi feito; senão fica como secundário
   comprar.classList.toggle('secundario', gratis || !temMoves);
   comprar.textContent = temMoves
-    ? `${gratis ? 'Treino extra' : 'Comprar treino'} · ${TR.PRECO_TREINO} Move$`
-    : `${gratis ? 'Treino extra' : 'Próximo grátis à meia-noite'} · faltam ${TR.PRECO_TREINO - perfil.moves} Move$`;
+    ? `${gratis ? 'Treino extra' : 'Comprar treino'} · ${preco} Move$`
+    : `${gratis ? 'Treino extra' : 'Próximo grátis à meia-noite'} · faltam ${preco - perfil.moves} Move$`;
   const prox = d.meta;
   $('#treinoSeq').textContent = `${txtSeq(d.sequencia)}${prox ? ` · bônus de ${prox.bonus} Move$ com ${prox.dias} dias` : ''}${d.folgasPendentes ? ' · 🛡️ a folga segura a sequência: treine hoje' : ''}`;
   mostrarEixos();
@@ -7914,7 +7914,7 @@ function concluirTreino(r, premios, reduzido) {
     </div>
     <div class="bloco"><small>Pace executado</small><span class="grande">${fmtPace(r.paceExecutado)}</span></div>
     <div class="bloco"><small>Para que serve</small><span>${r.treino.serve}</span></div>
-    <div class="sequencia-treino"><span class="chama">🔥</span><span>${r.sequencia} ${r.sequencia === 1 ? 'dia seguido' : 'dias seguidos'}${r.bonus ? ` · bônus +${r.bonus} Move$!` : ''}${r.comprado ? ` · −${TR.PRECO_TREINO} Move$` : ''}</span></div>`;
+    <div class="sequencia-treino"><span class="chama">🔥</span><span>${r.sequencia} ${r.sequencia === 1 ? 'dia seguido' : 'dias seguidos'}${r.bonus ? ` · bônus +${r.bonus} Move$!` : ''}${r.comprado ? ` · −${r.preco} Move$` : ''}</span></div>`;
   el.classList.toggle('animar', !reduzido);
   $('#btnTreinoOk').hidden = false;
   if (reduzido) return;
