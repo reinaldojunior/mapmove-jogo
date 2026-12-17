@@ -97,6 +97,7 @@ const PROVAS = [
     americana: true }, // três surpresas: fábrica de tecidos, lago com patos e garças, maria-fumaça (src/americana.js)
   // volta na Lagoa do Taquaral (Parque Portugal), largada e chegada no mesmo ponto: 5K e 10K; desenho plano, como Americana
   { slug: 'circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18', cidade: 'Campinas', relevo: 0, nome: 'Corrida de Campinas',
+    mundo: '/mundo/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/', urbano: '/urbano/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/percurso.json',
     curto: 'Corrida de Campinas', dificuldade: 'facil', // em volta da lagoa: o 10K sobe 84 m
     campinas: true }, // surpresas: caravela, bondinho, planetário, concha, chafariz e mais (src/campinas.js)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
@@ -5412,9 +5413,11 @@ function montarMundo(escolha) {
   if (dados) {
     try {
       const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG);
-      // Corrida de Americana: fábrica, lago e trilho (as faixas de prepararAmericana, calculadas já aqui): nada da
-      // reconstrução (casa, casinha do satélite, árvore da mata) em cima delas
-      const faixasAm = cfg?.americana ? AM.faixasDasSurpresas(AM.surpresasDaProva(pista, escolha.distancia.rotulo)) : null;
+      // surpresas de Americana (fábrica, lago, trilho) e de Campinas (concha, planetário, bonde, lagoa...): as faixas de
+      // prepararAmericana / prepararCampinas, calculadas já aqui; nada da reconstrução (casa, casinha do satélite, árvore
+      // da mata) em cima delas
+      const faixasAm = cfg?.americana ? AM.faixasDasSurpresas(AM.surpresasDaProva(pista, escolha.distancia.rotulo))
+        : cfg?.campinas ? CP.faixasDasSurpresas(CP.surpresasDaProva(pista, escolha.distancia.rotulo)) : null;
       const naSurpresa = (x, z, folga = 0) => !!faixasAm?.length && AM.ocupado(pista, faixasAm, x, z, folga + 3);
       mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
