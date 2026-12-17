@@ -512,7 +512,7 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   Planetário do 10K passou a pico de 2,9% da tela sem nada sob o HUD; aviões agora aparecem nas duas distâncias.
   Lago do Café no 5K segue de relance (a avenida dupla fica no meio). Robô 0 penalidade nas quatro; `npm test` 374.
   Medição: `scripts/teste/medir-surpresas.mjs`; tabela e fotos na seção "Ajuste de visibilidade" do CONSTRUCAO.md.
-- **Realista (pronta, não publicada, 17/12)**: Mundo Real (a lagoa de verdade aparece), camada urbana (~4 mil casas) e
+- **Realista (publicada em 17/12)**: Mundo Real (a lagoa de verdade aparece), camada urbana (~4 mil casas) e
   malha unificada no 5K e no 10K, sem casa, casinha ou árvore em cima das surpresas. Pendência: viaduto da Júlio
   Prestes / Miguel Burnier desenhado rente à outra pista da avenida (asfalto sobreposto, como o da Meia).
   `docs/auditoria-ruas/CAMPINAS.md`.

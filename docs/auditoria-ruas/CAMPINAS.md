@@ -1,6 +1,6 @@
 # Corrida de Campinas realista (Mundo Real, camada urbana e malha)
 
-**Situação: pronta para revisão, não publicada.** Quarta prova do pedido de 15/12 ("Vamos deixar todas realistas"),
+**Situação: PUBLICADA em 17/12, com o viaduto pendente (aprovado pelo dono).** Quarta prova do pedido de 15/12 ("Vamos deixar todas realistas"),
 depois de Mirim, Rústica e Americana ("Vamos para a próxima, Campinas", 17/12). Antes, Campinas tinha só o desenho do
 jogo: chão verde liso, ruas transversais e prédios do mapa, mais as surpresas do Taquaral.
 
