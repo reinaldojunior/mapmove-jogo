@@ -77,7 +77,7 @@ const PROVAS = [
   // a rua ficava em barrancos e com placas flutuando). A subida/descida continua valendo no jogo e no HUD.
   // dentro do autódromo de Piracicaba (Esporte Clube Piracicabano de Automobilismo): volta na pista grande, trecho no
   // kartódromo e outra volta na pista grande; as voltas passam pelo mesmo asfalto (relevo plano, como no parque)
-  { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, nome: 'Vikings Run', curto: 'Vikings Run',
+  { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, vikings: true, nome: 'Vikings Run', curto: 'Vikings Run',
     dificuldade: 'dificil' }, // curvas fechadas e meias-voltas do autódromo e do kartódromo
   // na Fazenda Espírito Santo, perto da Rodovia João Ceccon: estradas de terra da fazenda e a Rota dos Cavaleiros (o antigo
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
@@ -100,6 +100,10 @@ const PROVAS = [
     mundo: '/mundo/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/', urbano: '/urbano/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/percurso.json',
     curto: 'Corrida de Campinas', dificuldade: 'facil', // em volta da lagoa: o 10K sobe 84 m
     campinas: true }, // surpresas: caravela, bondinho, planetário, concha, chafariz e mais (src/campinas.js)
+  // pista do Autódromo de Interlagos, no sentido da Fórmula 1, largada e chegada na reta dos boxes: 1, 2 e 3 voltas.
+  // A prova não tem GPS no Portal: o percurso vem da pista do OpenStreetMap (gerado pelo volta-interlagos.py, na pasta de scripts de percurso)
+  { slug: 'corrida-em-interlagos', cidade: 'São Paulo', relevo: 0, autodromo: true, interlagos: true, local: '/locais/corrida-em-interlagos.json',
+    nome: 'Corrida em Interlagos', curto: 'Interlagos', dificuldade: 'media' }, // sobe e desce: a volta tem 43 m de desnível
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)
@@ -866,7 +870,7 @@ const _vA = new THREE.Vector3(), _vB = new THREE.Vector3(), _vC = new THREE.Vect
 function vestirViking(p) {
   const v = p.viking;
   if (!v) return;
-  const on = !!prova?.autodromo && p.holder.visible;
+  const on = !!prova?.vikings && p.holder.visible;
   v.capacete.visible = v.escudo.visible = on;
   if (!on) return;
   p.holder.updateMatrixWorld(true);
@@ -4202,7 +4206,7 @@ function construirOSM() {
   if (mir) { const { x, z } = posMirante(mir); areasSemArvore.push([x, z, 14]); }
   if (prova?.parque) pistasForaDoPercurso(); // antes das árvores: nenhuma nasce em cima da pista
   if (predios) grupoOSM.add(predios);
-  barcoViking = prova?.autodromo ? montarBarcoViking() : null; // antes das árvores: abre a vista do barco
+  barcoViking = prova?.vikings ? montarBarcoViking() : null; // antes das árvores: abre a vista do barco
   if (!mundo) plantarArvores(); // relevo real: a mata vem dos dados
   colocarPedalinhos();
   // com o mapa real, a faixa de grama da beira fica estreita para os parques e lagos aparecerem
@@ -5358,6 +5362,8 @@ function* passosDoPercurso(escolha) {
     prova = { nome: dadosProva.nome, rotulo: escolha.distancia.rotulo, total: pista.total, ajustado: !!escolha.distancia.ajustado,
       parque: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.parque,
       autodromo: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.autodromo,
+      vikings: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.vikings,
+      interlagos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.interlagos,
       terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
       retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
       americana: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.americana,
@@ -7203,8 +7209,10 @@ async function carregarProva() {
   const url = `${SUPABASE_URL}/rest/v1/corridas?slug=eq.${PROVA_SLUG}&select=nome,cidade,percurso_3d,corrida_distancias(rotulo,km,subida_m,percurso)`;
   const box = $('#provaDistancias');
   try {
-    const r = await fetch(url, { headers: { apikey: SUPABASE_KEY } });
-    const [c] = await r.json();
+    // prova sem GPS no Portal (ex.: Interlagos): percurso num arquivo do próprio jogo, no mesmo formato do Portal
+    const local = PROVAS.find((p) => p.slug === PROVA_SLUG)?.local;
+    const r = local ? await fetch(local) : await fetch(url, { headers: { apikey: SUPABASE_KEY } });
+    const c = local ? await r.json() : (await r.json())[0];
     // rótulos padronizados em maiúsculas (21k → 21K): XP, medalhas e recordes usam esse rótulo
     const brutas = (c?.corrida_distancias || []).filter((d) => Array.isArray(d.percurso) && d.percurso.length > 10 && !/caminhada/i.test(d.rotulo || '')) // caminhada não é corrida.sort((a, b) => a.km - b.km).map((d) => ({ ...d, rotulo: d.rotulo.toUpperCase() }));
     // GPS espaçado (ex.: 42K = 2 voltas do 21K com metade dos pontos) é encaixado na distância mais detalhada da
