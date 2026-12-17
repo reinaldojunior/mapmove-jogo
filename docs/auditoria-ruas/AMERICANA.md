@@ -1,6 +1,6 @@
 # Corrida de Americana realista (Mundo Real, camada urbana e malha)
 
-**Situação: em prévia (branch `claude/passagem-markdown-file-8tylqv`), aguardando "publicar".** Terceira prova do pedido
+**Situação: PUBLICADA em 17/12.** Terceira prova do pedido
 de 15/12 ("Vamos deixar todas realistas, fazer o mesmo processo das ruas no mirim sendo a primeira"), depois do Mirim e
 da Rústica. Antes, Americana tinha só o desenho do jogo: chão verde liso, ruas transversais e prédios do mapa.
 

@@ -469,7 +469,7 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
     soltando vapor e apitando (5K s 2741, 10K 7590, 21K 18336).
   - Pior trecho +17 desenhos e +19,6 mil triângulos; 0 prédios do mapa removidos; descarte ao sair da prova.
     `npm test` 353. Detalhes em `docs/percursos/americana/CONSTRUCAO.md`.
-- **Realista (16/12, prévia)**: Mundo Real, camada urbana (~11 mil casas) e malha unificada por distância, sem casa,
+- **Realista (publicada em 17/12)**: Mundo Real, camada urbana (~11 mil casas) e malha unificada por distância, sem casa,
   casinha ou árvore em cima das surpresas. Junto, correção do chão de longe do Mundo Real (fresta na emenda, vale para
   todas) e item novo do inspetor `chao-longe-acima`. `docs/auditoria-ruas/AMERICANA.md`.
 
