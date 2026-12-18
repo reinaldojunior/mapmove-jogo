@@ -227,7 +227,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   const BEIRA = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
   const MEIA = 4.3; // por baixo da beira do asfalto da prova (MEIA_RUA = 5,4; a linha azul vai até 3,72): no retorno em V a
   // beira de fora do asfalto da prova recua e a rua parava antes dela
-  const A = 0.08, C = autodromo ? 0.03 : 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
+  const A = 0.08, C = 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
   const altB = mundo.alturaBase || mundo.altura; // chão sem o ajuste das ruas: o perfil das ruas sai daqui
   const ch2 = (i, j) => i * 100003 + j;
   const rede = montarRede((dados.ruas || []).map(([w, linha, tipo, ponte, mao = 0, fx = 0]) => ({ w, pts: linha.map(([X, Z]) => deDados(X, Z)), tipo, ponte, mao, fx })),
@@ -585,6 +585,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   const matGrama = new THREE.MeshStandardMaterial({ map: tG.cor, normalMap: tG.normal, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   // autódromo: nas ruas internas (boxes, kartódromo) não há calçada de concreto; a beira é grama rente ao asfalto
   const matBeiraAut = autodromo ? new THREE.MeshStandardMaterial({ map: tG.cor, color: 0x9bb585, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }) : null;
+  if (matBeiraAut) matBeiraAut.name = 'urbano-calcada'; // o inspetor identifica as superfícies pelo nome
   const tinta = (cor) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
   const matTintaB = tinta(0xdedbd2), matTintaA = tinta(0xd9a21e);
   matGrama.name = 'urbano-grama'; matTintaB.name = matTintaA.name = 'urbano-tinta';
