@@ -4274,7 +4274,7 @@ function construirOSM() {
     const T = IE.TRECHOS; // muro e alambrado das retas: nada do cenário genérico nasce em cima deles
     plano.ocupadas.push({ s0: T.retaInicio, s1: T.retaFim, lado: 1, dMin: 7.8, dMax: 11 }, { s0: T.retaInicio, s1: T.boxes[0], lado: -1, dMin: 7.8, dMax: 11 },
       { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: 1, dMin: 10, dMax: 14 }, { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: -1, dMin: 10, dMax: 14 });
-    interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true, retas: true }); interlagos.plano = plano;
+    interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true, retas: true, grid: true }); interlagos.plano = plano;
     grupoOSM.add(interlagos.grupo);
   }
   aguasCenario = []; trechosAgua = [];

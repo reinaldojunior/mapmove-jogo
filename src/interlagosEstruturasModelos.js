@@ -106,12 +106,12 @@ class Malha {
 }
 const BR = [0.5, ATLAS.branco];
 
-export function montarInterlagos(pista, plano, { altura = null, soArquibancadas = false, retas = false } = {}) {
+export function montarInterlagos(pista, plano, { altura = null, soArquibancadas = false, retas = false, grid = false } = {}) {
   const V = plano.volta;
   const em = (s) => pista.em(Math.min(pista.total, Math.max(0, mod(s, V))));
   const alt = altura || ((s) => em(s).y);
   // ponto no mundo: s na volta, d afastamento (+ direita), h acima do chão
-  const P = (s, d, h = 0) => { const e = em(s), c = Math.cos(e.ang), n = Math.sin(e.ang); return [e.x + c * d, alt(s, d) + h, e.z + n * d]; };
+  const P = (s, d, h = 0) => { const e = em(s), c = Math.cos(e.ang), n = Math.sin(e.ang); return [e.x + c * d, alt(mod(s, V), d) + h, e.z + n * d]; }; // s < 0 (grid): altura do fim da volta
   const XZ = (s, d) => { const e = em(s); return [e.x + Math.cos(e.ang) * d, e.z + Math.sin(e.ang) * d]; };
   const livre = (s, d, raio) => { const [x, z] = XZ(s, d); return !pertoDeOutroTrecho(pista, V, x, z, s, raio); };
 
@@ -127,7 +127,9 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
       const s0 = ss[i], s1 = ss[i + 1];
       if (filtro && !filtro((s0 + s1) / 2)) continue;
       const D0 = typeof d0 === 'function' ? d0 : () => d0, D1 = typeof d1 === 'function' ? d1 : () => d1;
-      pedaco(s0).pint.quad(P(s0, D0(s0), h), P(s1, D0(s1), h), P(s1, D1(s1), h), P(s0, D1(s0), h), k);
+      // face para cima: com d crescendo da esquerda para a direita, a volta a-b-c-d precisa ir do d maior para o menor
+      const [E0, E1] = D0(s0) < D1(s0) ? [D1, D0] : [D0, D1];
+      pedaco(s0).pint.quad(P(s0, E0(s0), h), P(s1, E0(s1), h), P(s1, E1(s1), h), P(s0, E1(s0), h), k);
     }
   }
   // parede vertical ao longo da pista em d, de h0 a h1 (uv opcional: faixa do atlas, repetida a cada `rep` m)
@@ -174,6 +176,25 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
     parede(a, b, d + sd * 0.35, base, h, kConc, { filtro });
     faixa(a, b, d, d + sd * 0.35, kCinzaClaro, 5, h, filtro);
   }
+  // linha de largada/chegada quadriculada em s = 0 (só no asfalto, 8 m) e o grid atrás dela: 20 posições de 8 em 8 m,
+  // alternadas dos dois lados, com colchete branco, número da posição e a barra amarela do meio
+  // a 10 cm do chão: perto da largada a malha da pista fica até 9 cm acima da altura do percurso
+  function gridDeLargada() {
+    const A = 4, kP = cor(0x1b1b1b), N = 10, larg = (2 * A) / N;
+    for (let j = 0; j < N; j++) for (let r = 0; r < 3; r++) {
+      const d0 = -A + j * larg, d1 = d0 + larg, s0 = -3.6 + r * 0.8, s1 = s0 + 0.8; // logo antes do tapete de chip do pórtico (que cobre a linha em s = 0)
+      pedaco(s0).pint.quad(P(s0, d1, 0.25), P(s1, d1, 0.25), P(s1, d0, 0.25), P(s0, d0, 0.25), (j + r) % 2 ? kP : kBranco); // face para cima
+    }
+    const kAm = cor(COR.amarelo);
+    for (let i = 0; i < 20; i++) {
+      const sf = -12 - 8 * i, dc = i % 2 ? 1.9 : -1.9, m = pedaco(sf).pint;
+      const ret = (a, b, d0, d1, k) => m.quad(P(a, d1, 0.1), P(b, d1, 0.1), P(b, d0, 0.1), P(a, d0, 0.1), k); // face para cima
+      ret(sf - 0.18, sf, dc - 1.1, dc + 1.1, kBranco); // linha da frente
+      ret(sf - 1.4, sf, dc - 1.1, dc - 0.94, kBranco); // pernas do colchete
+      ret(sf - 1.4, sf, dc + 0.94, dc + 1.1, kBranco);
+      ret(sf - 1.9, sf - 0.3, dc - 0.07, dc + 0.07, kAm); // barra amarela
+    }
+  }
   if (!soArquibancadas) { // chão, muros e alambrados (fora quando só as arquibancadas)
   // ─── chão: faixas brancas da beira, zebras, grama pintada de verde da reta, pit lane, escapes, largada e grid ───
   const zebraEm = (s, lado) => plano.zebras.some((z) => z.lado === lado && noTrecho(s, z.s0, z.s1, V));
@@ -202,23 +223,7 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
     faixa(e.s0, e.s1, e.lado * (BEIRA - 0.05), e.lado * e.d1, cor(e.tipo === 'brita' ? COR.brita : COR.asfalto), 4, 0.008,
       (s) => livre(s, e.lado * e.d1, 9) && livre(s, e.lado * (e.d1 + BEIRA) / 2, 9));
   }
-  // linha de largada/chegada quadriculada em s = 0 e o grid de largada atrás dela (20 posições, de 8 em 8 m)
-  {
-    const pint = pedaco(0).pint, kP = cor(0x1b1b1b), N = 19, larg = (2 * BEIRA) / N;
-    for (let j = 0; j < N; j++) for (let r = 0; r < 2; r++) {
-      const d0 = -BEIRA + j * larg, d1 = d0 + larg, s0 = -0.8 + r * 0.8, s1 = s0 + 0.8;
-      pint.quad(P(s0, d0, 0.02), P(s1, d0, 0.02), P(s1, d1, 0.02), P(s0, d1, 0.02), (j + r) % 2 ? kP : kBranco);
-    }
-    const kAm = cor(COR.amarelo);
-    for (let i = 0; i < 20; i++) {
-      const sf = -14 - 8 * i, dc = i % 2 ? 3.1 : -3.1, m = pedaco(sf).pint;
-      const ret = (a, b, d0, d1, k) => m.quad(P(a, d0, 0.02), P(b, d0, 0.02), P(b, d1, 0.02), P(a, d1, 0.02), k);
-      ret(sf - 0.16, sf, dc - 1.25, dc + 1.25, kBranco); // linha da frente
-      ret(sf - 1.3, sf, dc - 1.25, dc - 1.1, kBranco); // pernas do colchete
-      ret(sf - 1.3, sf, dc + 1.1, dc + 1.25, kBranco);
-      ret(sf - 1.7, sf - 0.2, dc - 0.08, dc + 0.08, kAm); // barra amarela
-    }
-  }
+  gridDeLargada();
 
   muro(TRECHOS.retaInicio, TRECHOS.retaFim, MURO_RETA, 1.1, kVerde);
   alambrado(TRECHOS.retaInicio, TRECHOS.retaFim, MURO_RETA);
@@ -402,6 +407,7 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
   }
 
   // ─── muro e alambrado das retas (no modo só das arquibancadas; o modo completo já tem os seus) ───
+  if (soArquibancadas && grid) gridDeLargada();
   if (soArquibancadas && retas) {
     // reta dos boxes: muro verde com alambrado à direita; à esquerda, até os boxes, o mesmo muro e, nos boxes, o
     // alambrado em cima do muro da pit lane
