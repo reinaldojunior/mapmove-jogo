@@ -1908,7 +1908,9 @@ let campinas = { els: [], faixas: [], texturas: [], grupos: [] };
 // Corrida em Interlagos: arquibancadas azuis cobertas da reta dos boxes (src/interlagosEstruturasModelos.js)
 let interlagos = null;
 // Corrida em Interlagos: telões ao vivo mostrando o corredor (src/telao.js; montados com o mapa, só em Interlagos)
-const teloes = criarTeloes({ scene, renderer, emEst: (s) => emEst(s), pista: () => pista, estado: () => estado, nivel: () => nivel });
+const teloes = criarTeloes({ scene, renderer, emEst: (s) => emEst(s), pista: () => pista, estado: () => estado, nivel: () => nivel,
+  // gráficos da transmissão no telão: posição, tempo, distância e pace do corredor
+  placar: () => { const f = Math.min(estado.sMax, pista.total); return { pos: estado.posicao?.posicao, tempo: R.formatarTempo(estado.tempoReal), pace: R.formatarPace(estado.v), km: f < 1000 ? `${Math.round(f)} m` : `${(f / 1000).toFixed(2).replace('.', ',')} km` }; } });
 
 function addEntidade(e) {
   e.rot = e.rot || 0;

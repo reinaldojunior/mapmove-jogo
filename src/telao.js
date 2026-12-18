@@ -3,16 +3,20 @@
 // por segundo para não pesar no celular). Na qualidade baixa a tela mostra um cartaz parado ("a corrida ao vivo").
 // Veio do trabalho de surpresas de Interlagos (docs/agentes); aqui só o telão, encaixado na Interlagos realista.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { frente, direita } from './pista.js';
 
 // metros da volta do OpenStreetMap (4.313 m) onde cada reta acaba: reta dos boxes (antes do S), Reta Oposta (antes da
 // Descida do Lago) e Subida dos Boxes (saída do Café)
 export const VOLTA_OSM = 4313;
 export const TELOES = [['reta', 556], ['oposta', 1637], ['subida', 3700]];
+// telões numa torre mais alta (base da tela em m): o da reta fica atrás da passarela antes do S, então a tela sobe
+// acima dela para quem vem pela reta
+export const BASE_ALTA = { reta: 15 };
 // tela larg × alt com a base a `base` m do chão; procura lugar a `dist` m à frente do fim da reta, a mais de `folga` m
 // da pista; imagem rt (pixels) a `fps` quadros por segundo; aparece a menos de `raioVer` m e só desenha a imagem com o
 // corredor a menos de `raioRender` m de algum telão
-export const TELAO = { larg: 16, alt: 9, base: 5.5, folga: 30, dist: [50, 220], rt: [256, 144], fps: 6, raioVer: 330, raioRender: 260 };
+export const TELAO = { larg: 16, alt: 9, base: 5.5, folga: 30, dist: [50, 220], rt: [256, 144], fps: 6, raioVer: 420, raioRender: 400, rtAlto: [400, 225] };
 
 // planos da câmera de TV, trocando a cada `PLANO_MS`: lateral (moto de TV ao lado), aérea (helicóptero) e lateral
 // do outro lado. [lado, frente, altura] em m a partir do corredor, campo de visão e altura para onde olha
@@ -28,7 +32,7 @@ export const voltasDe = (total) => Math.max(1, Math.round(total / VOLTA_OSM));
 // s (m da primeira volta do jogo) de cada telão
 export const teloesDaProva = (total) => {
   const volta = total / voltasDe(total);
-  return TELOES.map(([nome, m]) => ({ nome, sAlvo: (m / VOLTA_OSM) * volta }));
+  return TELOES.map(([nome, m]) => ({ nome, sAlvo: (m / VOLTA_OSM) * volta, base: BASE_ALTA[nome] ?? TELAO.base }));
 };
 
 // ctx: scene, renderer, emEst(s), pista(), estado(), nivel()
@@ -38,7 +42,7 @@ export function criarTeloes(ctx) {
 
   function recursosTv() {
     if (tv) return tv;
-    const [w, h] = TELAO.rt;
+    const [w, h] = ctx.nivel() === 0 ? TELAO.rtAlto : TELAO.rt; // qualidade alta: imagem mais nítida
     const rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: true });
     rt.texture.colorSpace = THREE.SRGBColorSpace;
     const cam = new THREE.PerspectiveCamera(42, w / h, 0.5, 140);
@@ -53,8 +57,23 @@ export function criarTeloes(ctx) {
     const gf = cf.getContext('2d'); gf.fillStyle = '#c4161c'; gf.fillRect(0, 0, 256, 32); gf.fillStyle = '#fff'; gf.font = fonte(800, 22);
     gf.textAlign = 'center'; gf.textBaseline = 'middle'; gf.fillText('●  AO VIVO', 128, 17);
     const texF = new THREE.CanvasTexture(cf); texF.colorSpace = THREE.SRGBColorSpace;
+    // divisões dos módulos de LED (placas de 0,5 m) e a grade fina dos pixels, por cima da imagem
+    const cl = document.createElement('canvas'); cl.width = 512; cl.height = 288;
+    const gl = cl.getContext('2d');
+    gl.fillStyle = 'rgba(0,0,0,0.07)'; for (let y = 0; y < 288; y += 3) gl.fillRect(0, y, 512, 1);
+    gl.fillStyle = 'rgba(0,0,0,0.28)';
+    for (let i = 0; i <= 32; i++) gl.fillRect(Math.round((i * 512) / 32), 0, 1, 288);
+    for (let j = 0; j <= 18; j++) gl.fillRect(0, Math.round((j * 288) / 18), 512, 1);
+    const texLed = new THREE.CanvasTexture(cl); texLed.colorSpace = THREE.SRGBColorSpace;
+    // gráficos da transmissão (posição, tempo, distância, pace, AO VIVO), redesenhados duas vezes por segundo
+    const cg = document.createElement('canvas'); cg.width = 512; cg.height = 288;
+    const texGraf = new THREE.CanvasTexture(cg); texGraf.colorSpace = THREE.SRGBColorSpace;
     tv = {
-      rt, cam, estatica, texF, prox: 0, quadros: 0,
+      rt, cam, estatica, texF, texLed, cg, texGraf, fonte, prox: 0, proxGraf: 0, quadros: 0,
+      matLed: new THREE.MeshBasicMaterial({ map: texLed, transparent: true, toneMapped: false, depthWrite: false }),
+      matGraf: new THREE.MeshBasicMaterial({ map: texGraf, transparent: true, toneMapped: false, depthWrite: false }),
+      matAco: new THREE.MeshStandardMaterial({ color: 0x8b9298, roughness: 0.45, metalness: 0.6 }),
+      matConcreto: new THREE.MeshStandardMaterial({ color: 0xb9b4a8, roughness: 0.9 }),
       matTela: new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: false }),
       matFaixa: new THREE.MeshBasicMaterial({ map: texF, toneMapped: false }),
       matArmacao: new THREE.MeshStandardMaterial({ color: 0x30353c, roughness: 0.6, metalness: 0.3 }),
@@ -63,19 +82,69 @@ export function criarTeloes(ctx) {
     return tv;
   }
 
-  // armação (moldura preta + duas colunas) olhando para +z
-  function modeloTelao() {
-    const { larg, alt, base } = TELAO, t = recursosTv();
+  // telão de autódromo olhando para +z: caixa de LED preta com a tela, as divisões dos módulos e os gráficos da
+  // transmissão por cima; atrás, duas torres de treliça de aço sobre sapatas de concreto, ligadas por vigas
+  function modeloTelao(base = TELAO.base) {
+    const { larg, alt } = TELAO, t = recursosTv(), topo = base + alt;
     const g = new THREE.Group();
     const caixa = (mat, x, y, z, sx, sy, sz) => { const geo = new THREE.BoxGeometry(sx, sy, sz); geos.push(geo); const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); };
-    caixa(t.matMoldura, 0, base + alt / 2, -0.05, larg + 0.5, alt + 0.5, 0.35);
-    caixa(t.matArmacao, -larg * 0.3, base / 2, -0.3, 0.45, base, 0.45);
-    caixa(t.matArmacao, larg * 0.3, base / 2, -0.3, 0.45, base, 0.45);
+    caixa(t.matMoldura, 0, base + alt / 2, -0.5, larg + 0.6, alt + 0.6, 1.0); // caixa de LED
+    caixa(t.matMoldura, 0, topo + 0.45, -0.3, larg + 1.0, 0.3, 1.6); // aba no alto
+    // aço: torres de treliça (4 montantes, anéis a cada 1,5 m e diagonais) e vigas atrás da caixa, numa malha só
+    const pecas = [];
+    const barra = (a, b, e = 0.12) => {
+      const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b), L = va.distanceTo(vb);
+      const geo = new THREE.BoxGeometry(e, L, e);
+      const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), vb.clone().sub(va).normalize());
+      geo.applyMatrix4(new THREE.Matrix4().compose(va.clone().add(vb).multiplyScalar(0.5), q, new THREE.Vector3(1, 1, 1)));
+      pecas.push(geo);
+    };
+    const zT = -2.2, l = 0.7; // centro das torres atrás da tela e meia largura delas
+    for (const xc of [-larg * 0.3, larg * 0.3]) {
+      const cantos = [[-l, -l], [l, -l], [l, l], [-l, l]];
+      for (const [dx, dz] of cantos) barra([xc + dx, 0, zT + dz], [xc + dx, topo, zT + dz], 0.18);
+      for (let y = 0; y <= topo; y += 1.5) for (let k = 0; k < 4; k++) {
+        const [ax, az] = cantos[k], [bx, bz] = cantos[(k + 1) % 4];
+        barra([xc + ax, y, zT + az], [xc + bx, y, zT + bz]);
+        if (y + 1.5 <= topo) barra([xc + ax, y, zT + az], [xc + bx, y + 1.5, zT + bz], 0.08);
+      }
+      caixa(t.matConcreto, xc, 0.25, zT, 2.4, 0.5, 2.4); // sapata
+    }
+    for (const y of [base + 0.4, base + alt / 2, topo - 0.4]) { // vigas da torre até a caixa
+      barra([-larg * 0.3 - l, y, zT + l], [larg * 0.3 + l, y, zT + l], 0.22);
+      for (const x of [-larg * 0.3, larg * 0.3]) barra([x, y, zT + l], [x, y, -1.0], 0.2);
+    }
+    const aco = mergeGeometries(pecas); for (const p of pecas) p.dispose(); geos.push(aco);
+    const malhaAco = new THREE.Mesh(aco, t.matAco); malhaAco.castShadow = true; g.add(malhaAco);
     const geoT = new THREE.PlaneGeometry(larg, alt), geoF = new THREE.PlaneGeometry(larg * 0.6, 0.7); geos.push(geoT, geoF);
-    const tela = new THREE.Mesh(geoT, t.matTela); tela.position.set(0, base + alt / 2, 0.13);
+    const tela = new THREE.Mesh(geoT, t.matTela); tela.position.set(0, base + alt / 2, 0.02);
+    const led = new THREE.Mesh(geoT, t.matLed); led.position.set(0, base + alt / 2, 0.04);
+    const graf = new THREE.Mesh(geoT, t.matGraf); graf.position.set(0, base + alt / 2, 0.06);
     const faixa = new THREE.Mesh(geoF, t.matFaixa); faixa.position.set(0, base - 0.55, 0.11);
-    g.add(tela, faixa);
-    return { g, tela };
+    g.add(tela, led, graf, faixa);
+    return { g, tela, extras: [led, graf] };
+  }
+
+  // gráficos da transmissão, no estilo da TV: torre de posição e tempo no alto à esquerda, AO VIVO à direita e a
+  // tarja de baixo com distância e pace
+  function desenharGraficos() {
+    const t = tv, g = t.cg.getContext('2d'), p = ctx.placar ? ctx.placar() : {};
+    g.clearRect(0, 0, 512, 288);
+    const caixa = (x, y, w, h, cor) => { g.fillStyle = cor; g.fillRect(x, y, w, h); };
+    g.textBaseline = 'middle';
+    // posição e tempo
+    caixa(16, 14, 150, 44, 'rgba(10,16,30,0.86)'); caixa(16, 14, 44, 44, '#d61f26');
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = t.fonte(800, 24); g.fillText(p.pos ? `P${p.pos}` : 'P–', 38, 37);
+    g.textAlign = 'left'; g.font = t.fonte(800, 20); g.fillText('VOCÊ', 70, 28);
+    g.fillStyle = '#f2c230'; g.font = t.fonte(700, 17); g.fillText(p.tempo || '0:00', 70, 47);
+    // ao vivo
+    caixa(392, 16, 104, 28, '#d61f26'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = t.fonte(800, 17); g.fillText('● AO VIVO', 444, 31);
+    // tarja de baixo
+    caixa(16, 236, 480, 36, 'rgba(10,16,30,0.86)'); caixa(16, 236, 6, 36, '#1fae5b');
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = t.fonte(800, 19); g.fillText('INTERLAGOS', 32, 255);
+    g.font = t.fonte(700, 17); g.fillStyle = '#cfd8e6';
+    g.fillText(`${p.km || ''}   ·   pace ${p.pace || '–'}`, 168, 255);
+    t.texGraf.needsUpdate = true;
   }
 
   // em linha reta à frente do fim da reta, o primeiro ponto a mais de `folga` m de qualquer trecho da pista
@@ -99,13 +168,13 @@ export function criarTeloes(ctx) {
     limpar();
     const total = ctx.pista().total;
     grupo = new THREE.Group(); grupo.name = 'teloes'; ctx.scene.add(grupo);
-    const lista = lugares || teloesDaProva(total).map((t) => ({ nome: t.nome, ...lugarDoTelao(t.sAlvo) })).filter((t) => t.x != null);
+    const lista = lugares || teloesDaProva(total).map((t) => ({ nome: t.nome, base: t.base, ...lugarDoTelao(t.sAlvo) })).filter((t) => t.x != null);
     for (const l of lista) {
-      const { g, tela } = modeloTelao();
+      const { g, tela, extras } = modeloTelao(l.base ?? TELAO.base);
       g.position.set(l.x, l.y ?? ctx.pista().pertoDe(l.x, l.z).y, l.z);
       g.rotation.y = Math.atan2(l.alvo[0] - l.x, l.alvo[1] - l.z);
       grupo.add(g);
-      telas.push({ ...l, grupo: g, tela });
+      telas.push({ ...l, grupo: g, tela, extras });
     }
     return telas.map((t) => ({ nome: t.nome, x: Math.round(t.x), z: Math.round(t.z) }));
   }
@@ -123,6 +192,7 @@ export function criarTeloes(ctx) {
     const estatico = nivel >= 2;
     const mapa = estatico ? t.estatica : t.rt.texture;
     if (t.matTela.map !== mapa) { t.matTela.map = mapa; t.matTela.needsUpdate = true; }
+    t.matGraf.visible = !estatico;
     if (!perto || estatico) return;
     const agora = performance.now();
     if (agora < t.prox) return;
@@ -133,11 +203,12 @@ export function criarTeloes(ctx) {
     if (t.cam.fov !== pl.fov) { t.cam.fov = pl.fov; t.cam.updateProjectionMatrix(); }
     t.cam.lookAt(s.x + fx * 0.5, y0 + pl.olha, s.z + fz * 0.5);
     const r = ctx.renderer, sombra = r.shadowMap.autoUpdate, alvo = r.getRenderTarget();
-    for (const tl of telas) tl.tela.visible = false; // a tela não pode aparecer na própria imagem
+    if (agora >= t.proxGraf) { t.proxGraf = agora + 500; desenharGraficos(); }
+    for (const tl of telas) { tl.tela.visible = false; for (const e of tl.extras) e.visible = false; } // a tela não pode aparecer na própria imagem
     r.shadowMap.autoUpdate = false;
     r.setRenderTarget(t.rt); r.render(ctx.scene, t.cam);
     r.setRenderTarget(alvo); r.shadowMap.autoUpdate = sombra;
-    for (const tl of telas) tl.tela.visible = true;
+    for (const tl of telas) { tl.tela.visible = true; for (const e of tl.extras) e.visible = true; }
     t.quadros++;
     if (camera) camera.updateMatrixWorld();
   }
@@ -147,7 +218,7 @@ export function criarTeloes(ctx) {
     if (!tv) return null;
     tv.forcar = PLANOS.find((p) => p.nome === plano) || null;
     tv.prox = 0; const nv = ctx.nivel; ctx.nivel = () => 0; desenhar(null); ctx.nivel = nv; tv.forcar = null;
-    const [w, h] = TELAO.rt, px = new Uint8Array(w * h * 4);
+    const w = tv.rt.width, h = tv.rt.height, px = new Uint8Array(w * h * 4);
     ctx.renderer.readRenderTargetPixels(tv.rt, 0, 0, w, h, px);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'), im = g.createImageData(w, h);
