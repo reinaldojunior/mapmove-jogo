@@ -52,6 +52,8 @@ import * as BN from './bonecos.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './osm.js';
 import { criarBaterista } from './baterista.js';
 import { criarTeloes } from './telao.js';
+import * as IE from './interlagosEstruturas.js';
+import { montarInterlagos } from './interlagosEstruturasModelos.js';
 import * as OBJ from './objetos.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
@@ -1817,7 +1819,7 @@ function posicionarCenario(item, s) {
   const torcidaNaTerra = !!prova?.terra && !!item.molde.torcida, fx = Math.sin(p.ang), fz = -Math.cos(p.ang), sd = Math.sign(item.d);
   const naRuaMalha = !!urbano && !fora && (!!item.molde.foraDaRua ? urbano.noLeitoDaMalha(x, z)
     : torcidaNaTerra && [-3, 0, 3].some((a) => urbano.noLeitoDaMalha(x + rx * sd * 1.2 + fx * a, z + rz * sd * 1.2 + fz * a)));
-  item.obj.visible = !fora && !invade && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
+  item.obj.visible = !fora && !invade && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !(prova?.interlagos && IE.ocupado(interlagos?.plano, s, item.d)) && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
     && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo) && !(prova?.interlagos && item.molde.semInterlagos)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
@@ -1857,7 +1859,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { THREE, teloes: () => teloes.info(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { THREE, teloes: () => teloes.info(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, interlagos: () => interlagos, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
@@ -1868,6 +1870,8 @@ let cavaloGLB = null, vacaGLB = null, fazendaPedida = false; // modelos do Meshy
 let americana = { els: [], faixas: [], texturas: [] };
 // Corrida de Campinas: as surpresas em volta da Lagoa do Taquaral (montadas em prepararCampinas e montarCampinas)
 let campinas = { els: [], faixas: [], texturas: [], grupos: [] };
+// Corrida em Interlagos: arquibancadas azuis cobertas da reta dos boxes (src/interlagosEstruturasModelos.js)
+let interlagos = null;
 // Corrida em Interlagos: telões ao vivo mostrando o corredor (src/telao.js; montados com o mapa, só em Interlagos)
 const teloes = criarTeloes({ scene, renderer, emEst: (s) => emEst(s), pista: () => pista, estado: () => estado, nivel: () => nivel });
 
@@ -4221,11 +4225,19 @@ function colocarPedalinhos() {
 function construirOSM() {
   limparAmericana(); // texturas e estado das surpresas de Americana (a geometria sai com o grupo)
   limparCampinas(); // idem, Campinas
+  interlagos?.descartar(); interlagos = null;
   descartarGrupo(grupoOSM);
   scene.remove(grupoOSM);
   grupoOSM = new THREE.Group();
   chunksArvores = []; pedalinhos = [];
   scene.add(grupoOSM);
+  if (prova?.interlagos && Number.isFinite(pista.total)) { // só as arquibancadas da reta dos boxes (1, 2 e Setor M)
+    const plano = IE.planoDeInterlagos(pista);
+    plano.arquibancadas = plano.arquibancadas.filter((a) => a.tipo === 'principal');
+    plano.ocupadas = plano.arquibancadas.map((a) => ({ s0: a.s0 - 4, s1: a.s1 + 4, lado: a.lado, dMin: 0, dMax: a.d1 + 8 }));
+    interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true }); interlagos.plano = plano;
+    grupoOSM.add(interlagos.grupo);
+  }
   aguasCenario = []; trechosAgua = [];
   if (!osm) return;
   const porTipo = {};
@@ -7149,6 +7161,7 @@ function desenhar(dt) {
   // câmera livre só para os testes automáticos (fotos aéreas)
   if (s.camTeste) { camera.position.set(...s.camTeste.pos); camera.lookAt(...s.camTeste.alvo); scene.fog.far = 2000; }
   ceu.position.copy(camera.position);
+  interlagos?.atualizar(camera.position, performance.now() / 1000, nivel, scene.fog.far + 30);
   animarChuva(Math.min(dt || 0.016, 0.05));
   desenharPelotao(Math.min(dt || 0.016, 0.05));
   desenharStaffs(Math.min(dt || 0.016, 0.05));
