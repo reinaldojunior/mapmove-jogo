@@ -4271,7 +4271,10 @@ function construirOSM() {
     plano.arquibancadas = plano.arquibancadas.filter((a) => a.tipo === 'principal');
     plano.ocupadas = plano.arquibancadas.map((a) => ({ s0: a.s0 - 4, s1: a.s1 + 4, lado: a.lado, dMin: 0, dMax: a.d1 + 8 }));
     plano.ocupadas.push({ s0: IE.TRECHOS.boxes[0] - 30, s1: IE.TRECHOS.boxes[1] + 4, lado: -1, dMin: 0, dMax: 50 }); // boxes, pit lane e torre
-    interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true }); interlagos.plano = plano;
+    const T = IE.TRECHOS; // muro e alambrado das retas: nada do cenário genérico nasce em cima deles
+    plano.ocupadas.push({ s0: T.retaInicio, s1: T.retaFim, lado: 1, dMin: 7.8, dMax: 11 }, { s0: T.retaInicio, s1: T.boxes[0], lado: -1, dMin: 7.8, dMax: 11 },
+      { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: 1, dMin: 10, dMax: 14 }, { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: -1, dMin: 10, dMax: 14 });
+    interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true, retas: true }); interlagos.plano = plano;
     grupoOSM.add(interlagos.grupo);
   }
   aguasCenario = []; trechosAgua = [];

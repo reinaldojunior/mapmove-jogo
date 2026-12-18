@@ -13,7 +13,7 @@ const COR = {
   zebraVerde: 0x1a9a4b, zebraBranca: 0xf2f2ee, zebraAmarela: 0xf0c419,
   branco: 0xf2f2ee, amarelo: 0xf2c21a, asfalto: 0x55585c, pit: 0x4a4d52, brita: 0xbfae8c,
   concreto: 0xcdc6b6, concretoEscuro: 0x7a7f85, cinzaClaro: 0xd9dcdf, cinzaTelhado: 0x8f969b,
-  vidro: 0x2f5f6c, vidroEscuro: 0x2b3238, poste: 0x3a3d40, guardRail: 0xb9bdc0, posteRail: 0x8d9295,
+  vidro: 0x2f5f6c, vidroEscuro: 0x2b3238, poste: 0x9da3a8, guardRail: 0xb9bdc0, posteRail: 0x8d9295,
   assento: 0xffffff, laranja: 0xf26a1b, metal: 0x8a9096
 };
 const cor = (hex) => new THREE.Color(hex);
@@ -53,8 +53,8 @@ function desenharAtlas() {
   // alambrado: losangos (alfa 0 no vão)
   const [a0, a1] = ATLAS.grade, gy0 = py(a1), gh = py(a0) - gy0;
   g.clearRect(0, gy0 - 2, W, gh + 4);
-  g.strokeStyle = 'rgba(70,74,78,1)'; g.lineWidth = 1.6;
-  for (let x = -gh; x < W + gh; x += 8) {
+  g.strokeStyle = 'rgba(196,202,208,1)'; g.lineWidth = 1.2; // arame galvanizado claro e fino: de longe some, como o de verdade
+  for (let x = -gh; x < W + gh; x += 12) {
     g.beginPath(); g.moveTo(x, gy0); g.lineTo(x + gh, gy0 + gh); g.stroke();
     g.beginPath(); g.moveTo(x + gh, gy0); g.lineTo(x, gy0 + gh); g.stroke();
   }
@@ -106,7 +106,7 @@ class Malha {
 }
 const BR = [0.5, ATLAS.branco];
 
-export function montarInterlagos(pista, plano, { altura = null, soArquibancadas = false } = {}) {
+export function montarInterlagos(pista, plano, { altura = null, soArquibancadas = false, retas = false } = {}) {
   const V = plano.volta;
   const em = (s) => pista.em(Math.min(pista.total, Math.max(0, mod(s, V))));
   const alt = altura || ((s) => em(s).y);
@@ -155,6 +155,25 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
   const kVerde = cor(COR.verde), kBranco = cor(COR.branco), kConc = cor(COR.concreto), kPoste = cor(COR.poste);
   const kCinzaClaro = cor(COR.cinzaClaro), kEscuro = cor(COR.concretoEscuro);
 
+  // ─── muros e alambrados ───
+  // alambrado: tela do atlas (alfa) de 1,1 a 4 m e a aba inclinada para a pista no alto; postes a cada 4 m
+  function alambrado(a, b, d, h0 = 1.1, h1 = 4, filtro = null) {
+    parede(a, b, d, h0, h1, kBranco, { uv: ATLAS.grade, rep: 2, filtro });
+    parede(a, b, d, h1, h1 + 0.7, kBranco, { uv: ATLAS.grade, rep: 2, filtro, inclina: 0.6 });
+    for (const s of amostras(a, b, 4)) {
+      if (filtro && !filtro(s)) continue;
+      const m = pedaco(s).estr, sd = Math.sign(d), q = 0.07;
+      m.quad(P(s - q, d, 0), P(s + q, d, 0), P(s + q, d - sd * 0.6, h1 + 0.7), P(s - q, d - sd * 0.6, h1 + 0.7), kPoste);
+      m.quad(P(s - q, d, 0), P(s + q, d, 0), P(s + q, d, h1), P(s - q, d, h1), kPoste);
+    }
+  }
+  // base < 0: o muro desce abaixo da pista até o terreno (Reta Oposta, onde o chão fica até 12 m abaixo)
+  function muro(a, b, d, h, kFrente, filtro = null, base = 0) {
+    const sd = Math.sign(d);
+    parede(a, b, d, base, h, kFrente, { filtro });
+    parede(a, b, d + sd * 0.35, base, h, kConc, { filtro });
+    faixa(a, b, d, d + sd * 0.35, kCinzaClaro, 5, h, filtro);
+  }
   if (!soArquibancadas) { // chão, muros e alambrados (fora quando só as arquibancadas)
   // ─── chão: faixas brancas da beira, zebras, grama pintada de verde da reta, pit lane, escapes, largada e grid ───
   const zebraEm = (s, lado) => plano.zebras.some((z) => z.lado === lado && noTrecho(s, z.s0, z.s1, V));
@@ -201,24 +220,6 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
     }
   }
 
-  // ─── muros e alambrados ───
-  // alambrado: tela do atlas (alfa) de 1,1 a 4 m e a aba inclinada para a pista no alto; postes a cada 4 m
-  function alambrado(a, b, d, h0 = 1.1, h1 = 4, filtro = null) {
-    parede(a, b, d, h0, h1, kBranco, { uv: ATLAS.grade, rep: 2, filtro });
-    parede(a, b, d, h1, h1 + 0.7, kBranco, { uv: ATLAS.grade, rep: 2, filtro, inclina: 0.6 });
-    for (const s of amostras(a, b, 4)) {
-      if (filtro && !filtro(s)) continue;
-      const m = pedaco(s).estr, sd = Math.sign(d), q = 0.07;
-      m.quad(P(s - q, d, 0), P(s + q, d, 0), P(s + q, d - sd * 0.6, h1 + 0.7), P(s - q, d - sd * 0.6, h1 + 0.7), kPoste);
-      m.quad(P(s - q, d, 0), P(s + q, d, 0), P(s + q, d, h1), P(s - q, d, h1), kPoste);
-    }
-  }
-  function muro(a, b, d, h, kFrente, filtro = null) {
-    const sd = Math.sign(d);
-    parede(a, b, d, 0, h, kFrente, { filtro });
-    parede(a, b, d + sd * 0.35, 0, h, kConc, { filtro });
-    faixa(a, b, d, d + sd * 0.35, kCinzaClaro, 5, h, filtro);
-  }
   muro(TRECHOS.retaInicio, TRECHOS.retaFim, MURO_RETA, 1.1, kVerde);
   alambrado(TRECHOS.retaInicio, TRECHOS.retaFim, MURO_RETA);
   muro(TRECHOS.boxes[0], TRECHOS.boxes[1], -MURO_RETA, 1.1, kVerde);
@@ -398,6 +399,24 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
       m.quad(P(s - 1.6, d0, 8.6), P(s + 1.6, d0, 8.6), P(s + 1.6, d1, 8.6), P(s - 1.6, d1, 8.6), kCinzaClaro);
     }
     for (const d of [-29, 29]) caixa(s - 2, s + 2, d - 2, d + 2, 0, 9.8, kAco, kCinzaClaro, kAco, m);
+  }
+
+  // ─── muro e alambrado das retas (no modo só das arquibancadas; o modo completo já tem os seus) ───
+  if (soArquibancadas && retas) {
+    // reta dos boxes: muro verde com alambrado à direita; à esquerda, até os boxes, o mesmo muro e, nos boxes, o
+    // alambrado em cima do muro da pit lane
+    muro(TRECHOS.retaInicio, TRECHOS.retaFim, MURO_RETA, 1.1, kVerde);
+    alambrado(TRECHOS.retaInicio, TRECHOS.retaFim, MURO_RETA);
+    muro(TRECHOS.retaInicio, TRECHOS.boxes[0], -MURO_RETA, 1.1, kVerde);
+    alambrado(TRECHOS.retaInicio, TRECHOS.boxes[0], -MURO_RETA);
+    alambrado(TRECHOS.boxes[0], TRECHOS.boxes[1], -9.4, 1.15);
+    // Reta Oposta: muro de concreto com alambrado dos dois lados, onde não passa outro trecho da pista
+    const [o0, o1] = TRECHOS.retaOposta;
+    for (const lado of [-1, 1]) {
+      const f = (s) => livre(s, lado * 12, 9);
+      muro(o0, o1, lado * 12, 1.2, kConc, f, -14);
+      alambrado(o0, o1, lado * 12.1, 1.2, 3.2, f);
+    }
   }
 
   if (!soArquibancadas) {

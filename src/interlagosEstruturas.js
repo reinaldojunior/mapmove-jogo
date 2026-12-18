@@ -28,6 +28,7 @@ export const TRECHOS = {
   retaFim: 560, // entrada do S do Senna
   boxes: [125, 556], // muro dos boxes, pit lane e prédio (à esquerda)
   predio: [150, 548], // garagens do prédio dos boxes
+  retaOposta: [1030, 1600], // da saída da Curva do Sol até a freada do Lago
   passarela: 552 // passarela sobre a pista, antes do S (OSM: bridge=yes)
 };
 
