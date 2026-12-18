@@ -1419,6 +1419,23 @@ function ondeTufo(s, d) {
   if (du && Math.sign(d) === du.lado && Math.abs(d) > du.dist - 4.8 && Math.abs(d) < du.dist + 7) return { ok: false };
   return { ok: true, x, y: p.y - 0.02, z };
 }
+// Interlagos: dentro do laço da pista ou a menos de 90 m dela é autódromo (sem casa nem prédio da cidade).
+// Número de voltas em torno do ponto (o 8K e o 12K repetem o laço: dá 2 ou 3, nunca 0 dentro)
+const memoInterlagos = new Map();
+function dentroDeInterlagos(x, z) {
+  const k = `${pista.total}|${Math.round(x / 5)}|${Math.round(z / 5)}`; // por quadrado de 5 m
+  if (!memoInterlagos.has(k)) memoInterlagos.set(k, lacoDeInterlagos(x, z));
+  return memoInterlagos.get(k);
+}
+function lacoDeInterlagos(x, z) {
+  if (pista.pertoDe(x, z, 90).dist < 90) return true;
+  let w = 0; const n = pista.x.length;
+  for (let i = 0; i < n - 1; i++) {
+    const ax = pista.x[i] - x, az = pista.z[i] - z, bx = pista.x[i + 1] - x, bz = pista.z[i + 1] - z;
+    if (az <= 0) { if (bz > 0 && ax * bz - bx * az > 0) w++; } else if (bz <= 0 && ax * bz - bx * az < 0) w--;
+  }
+  return w !== 0;
+}
 function montarTufos() { tufos.montar(mundo ? 0 : TUFOS_POR_NIVEL[nivel] || 0, estado?.s || 0, ondeTufo); } // relevo real: o capim vem do mundo
 
 function descartarGrupo(grupo) {
@@ -1536,7 +1553,25 @@ const texAsfaltoLiso = textura(512, 512, (g, w, h) => {
   for (let i = 0; i < 4000; i++) { const c = 55 + Math.random() * 50; g.fillStyle = `rgba(${c},${c},${c + 6},0.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
 });
 const matBeiraF1 = new THREE.MeshStandardMaterial({ color: 0x26a84c, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
-const matPistaF1 = new THREE.MeshStandardMaterial({ map: texAsfaltoLiso, color: 0xd0d0d0, roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+// asfalto de pista de corrida (Interlagos): cinza neutro de grão fino, sem manchas grandes; a trajetória (faixa do meio)
+// mais escura de borracha, com riscos de pneu ao comprido, e as beiradas um pouco mais claras. u atravessa a pista
+const texAsfaltoF1 = textura(512, 512, (g, w, h) => {
+  g.fillStyle = '#6e6c69'; g.fillRect(0, 0, w, h); // um pouco quente: a luz do céu puxa para o azul
+  const gr = g.createLinearGradient(0, 0, w, 0); // beiradas claras, meio escuro (borracha)
+  gr.addColorStop(0, 'rgba(255,255,255,0.10)'); gr.addColorStop(0.22, 'rgba(0,0,0,0)'); gr.addColorStop(0.38, 'rgba(20,20,22,0.22)');
+  gr.addColorStop(0.62, 'rgba(20,20,22,0.22)'); gr.addColorStop(0.78, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.10)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 25; i++) { // riscos de pneu ao comprido, mais no meio
+    const x = w * (0.5 + (Math.random() + Math.random() - 1) * 0.3), y = Math.random() * h;
+    g.fillStyle = `rgba(18,18,20,${0.03 + Math.random() * 0.04})`; g.fillRect(x, y, 2 + Math.random() * 5, 80 + Math.random() * 300);
+  }
+  for (let i = 0; i < 26000; i++) { // grão da brita
+    const c = 70 + Math.random() * 90, a = 0.18 + Math.random() * 0.3;
+    g.fillStyle = `rgba(${c},${c},${c},${a})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + (Math.random() < 0.3), 1 + (Math.random() < 0.3));
+  }
+});
+texAsfaltoF1.anisotropy = 8;
+const matPistaF1 = new THREE.MeshStandardMaterial({ map: texAsfaltoF1, color: 0xffffff, roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
 // prova no parque: pista de caminhada de asfalto avermelhado, sem faixas de rua
 // pista do parque: ciclovia de mão dupla (asfalto, tracejado amarelo no meio), faixa vermelha e branca separando a
 // pista de pedestres (asfalto mais claro); o meio-fio verde fica na borda (matMeioFio)
@@ -5487,7 +5522,7 @@ function montarMundo(escolha) {
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: faixasAm ? naSurpresa : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);

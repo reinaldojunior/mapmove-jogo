@@ -542,6 +542,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   const predios = [];
   for (const b of dados.predios) {
     const pts = b.contorno.slice(0, b.contorno.length > 3 && b.contorno[0][0] === b.contorno.at(-1)[0] && b.contorno[0][1] === b.contorno.at(-1)[1] ? -1 : undefined).map(([X, Z]) => deDados(X, Z));
+    if (evitar && pts.some(([x, z]) => evitar(x, z, 2))) continue; // área reservada (dentro do autódromo de Interlagos, por exemplo)
     const y0 = Math.min(...pts.map(([x, z]) => mundo.altura(x, z))) - 0.4, y1 = y0 + 0.4 + b.altura;
     let a2 = 0; for (let i = 0; i < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length]; a2 += x0 * z1 - x1 * z0; }
     const pos = [], uv = []; let u = 0;
