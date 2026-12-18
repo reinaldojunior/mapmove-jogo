@@ -12,7 +12,17 @@ export const TELOES = [['reta', 556], ['oposta', 1637], ['subida', 3700]];
 // tela larg × alt com a base a `base` m do chão; procura lugar a `dist` m à frente do fim da reta, a mais de `folga` m
 // da pista; imagem rt (pixels) a `fps` quadros por segundo; aparece a menos de `raioVer` m e só desenha a imagem com o
 // corredor a menos de `raioRender` m de algum telão
-export const TELAO = { larg: 9, alt: 5.06, base: 4.2, folga: 24, dist: [45, 150], rt: [192, 108], fps: 6, raioVer: 330, raioRender: 260 };
+export const TELAO = { larg: 16, alt: 9, base: 5.5, folga: 30, dist: [50, 220], rt: [256, 144], fps: 6, raioVer: 330, raioRender: 260 };
+
+// planos da câmera de TV, trocando a cada `PLANO_MS`: lateral (moto de TV ao lado), aérea (helicóptero) e lateral
+// do outro lado. [lado, frente, altura] em m a partir do corredor, campo de visão e altura para onde olha
+export const PLANO_MS = 4000;
+export const PLANOS = [
+  { nome: 'lateral', pos: [9, 2.5, 1.6], fov: 38, olha: 1.0 },
+  { nome: 'aerea', pos: [-7, -8, 13], fov: 40, olha: 0.5 },
+  { nome: 'outro-lado', pos: [-8, -1, 2.2], fov: 40, olha: 1.0 }
+];
+export const planoEm = (ms) => PLANOS[Math.floor(ms / PLANO_MS) % PLANOS.length];
 
 export const voltasDe = (total) => Math.max(1, Math.round(total / VOLTA_OSM));
 // s (m da primeira volta do jogo) de cada telão
@@ -31,7 +41,7 @@ export function criarTeloes(ctx) {
     const [w, h] = TELAO.rt;
     const rt = new THREE.WebGLRenderTarget(w, h, { depthBuffer: true });
     rt.texture.colorSpace = THREE.SRGBColorSpace;
-    const cam = new THREE.PerspectiveCamera(42, w / h, 0.5, 70);
+    const cam = new THREE.PerspectiveCamera(42, w / h, 0.5, 140);
     const fonte = (peso, px) => `${peso} ${px}px "Baloo 2", system-ui, sans-serif`;
     const c = document.createElement('canvas'); c.width = 256; c.height = 144;
     const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 144); gr.addColorStop(0, '#0f2f6e'); gr.addColorStop(1, '#0a1838');
@@ -118,9 +128,10 @@ export function criarTeloes(ctx) {
     if (agora < t.prox) return;
     t.prox = agora + 1000 / (nivel === 1 ? 4 : TELAO.fps);
     const chao = ctx.emEst(s.s).y, [fx, fz] = frente(s.ang), [rx, rz] = direita(s.ang);
-    const lado = Math.sin(agora / 5000) > 0 ? 1 : -1; // a câmera troca de lado de vez em quando (corte da TV)
-    t.cam.position.set(s.x + fx * 7.5 + rx * 2.6 * lado, chao + (s.y || 0) + 2.4, s.z + fz * 7.5 + rz * 2.6 * lado);
-    t.cam.lookAt(s.x, chao + (s.y || 0) + 1.1, s.z);
+    const pl = t.forcar || planoEm(agora), [lx, lf, ly] = pl.pos, y0 = chao + (s.y || 0);
+    t.cam.position.set(s.x + rx * lx + fx * lf, y0 + ly, s.z + rz * lx + fz * lf);
+    if (t.cam.fov !== pl.fov) { t.cam.fov = pl.fov; t.cam.updateProjectionMatrix(); }
+    t.cam.lookAt(s.x + fx * 0.5, y0 + pl.olha, s.z + fz * 0.5);
     const r = ctx.renderer, sombra = r.shadowMap.autoUpdate, alvo = r.getRenderTarget();
     for (const tl of telas) tl.tela.visible = false; // a tela não pode aparecer na própria imagem
     r.shadowMap.autoUpdate = false;
@@ -132,9 +143,10 @@ export function criarTeloes(ctx) {
   }
 
   // testes: a imagem atual da câmera de TV como data URL (força um quadro novo)
-  function imagem() {
+  function imagem(plano = null) {
     if (!tv) return null;
-    tv.prox = 0; const nv = ctx.nivel; ctx.nivel = () => 0; desenhar(null); ctx.nivel = nv;
+    tv.forcar = PLANOS.find((p) => p.nome === plano) || null;
+    tv.prox = 0; const nv = ctx.nivel; ctx.nivel = () => 0; desenhar(null); ctx.nivel = nv; tv.forcar = null;
     const [w, h] = TELAO.rt, px = new Uint8Array(w * h * 4);
     ctx.renderer.readRenderTargetPixels(tv.rt, 0, 0, w, h, px);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
