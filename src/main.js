@@ -1341,7 +1341,7 @@ function remendosDaRua(amostras, grupo) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua);
+  const m = new THREE.Mesh(geo, prova?.interlagos ? matPistaF1 : prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua); // Interlagos: asfalto da pista, não o de rua com tracejado
   m.receiveShadow = true;
   grupo.add(m);
 }
@@ -1486,7 +1486,7 @@ function construirVisual() {
   visual = new THREE.Group();
   // amostras a cada 4 m (sem o pedaço extra depois da chegada num circuito, que caía em cima da largada)
   // (malha urbana unificada: a prova termina na linha final; depois dela vem a esquina da malha)
-  const amostras = amostrasDoPercurso(pista, { ateFim: !!urbano?.comMalha && !prova?.ruasOSM });
+  const amostras = amostrasDoPercurso(pista, { ateFim: !!urbano?.comMalha && !prova?.ruasOSM, inicio: prova?.interlagos ? 0 : -60 });
   const MATS = { rua: matRua, calcada: prova?.interlagos ? matBeiraF1 : prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
   matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;

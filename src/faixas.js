@@ -36,18 +36,20 @@ function precisaFinas(a, b, lm) {
 // amostras do desenho a cada 4 m (de 60 m antes da largada até a chegada; +80 m quando não é circuito)
 // ateFim: a rua da prova termina na linha final (malha urbana unificada: depois dela vem a esquina da malha), com a
 // última amostra exatamente ali; sem ele, segue reta 80 m depois da chegada (como sempre)
-export function amostrasDoPercurso(pista, { ateFim = false } = {}) {
+// inicio: de onde a fita começa (60 m antes da largada; num circuito fechado como Interlagos, na largada: o trecho
+// reto antes dela cairia em cima do fim da volta, em outra altura)
+export function amostrasDoPercurso(pista, { ateFim = false, inicio = -60 } = {}) {
   const real = Number.isFinite(pista.total), a0 = posicaoEstendida(pista, 0), a1 = real ? posicaoEstendida(pista, pista.total) : a0;
   const circuito = real && Math.hypot(a0.x - a1.x, a0.z - a1.z) < 40;
   const fim = real ? pista.total + (circuito || ateFim ? 0 : 80) : 420;
   const amostras = [];
-  for (let s = -60; s <= fim; s += 4) amostras.push({ s, ...posicaoEstendida(pista, s), lat: null });
+  for (let s = inicio; s <= fim; s += 4) amostras.push({ s, ...posicaoEstendida(pista, s), lat: null });
   if (real && ateFim && !circuito && fim - amostras[amostras.length - 1].s > 0.05) amostras.push({ s: fim, ...posicaoEstendida(pista, fim), lat: null });
   if (!pista.lateral) return amostras;
   const medir = (s, x, z, ang) => (s >= 0 && s <= pista.total ? pista.lateral(s, x, z, ang) : pista.lateralEm(x, z, ang, s));
   // mesma direção que planoFita usa para abrir a faixa (corda de ~8 m em volta da amostra)
   const direcao = (s) => {
-    const p = posicaoEstendida(pista, Math.max(-60, s - 4)), q = posicaoEstendida(pista, Math.min(fim, s + 4));
+    const p = posicaoEstendida(pista, Math.max(inicio, s - 4)), q = posicaoEstendida(pista, Math.min(fim, s + 4));
     return Math.atan2(q.x - p.x, -(q.z - p.z));
   };
   // antes da largada / depois da chegada a rua segue reta: cede a vez a qualquer trecho do percurso que passe ali
