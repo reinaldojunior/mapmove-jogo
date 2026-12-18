@@ -1300,6 +1300,7 @@ const matRua = new THREE.MeshStandardMaterial({ map: texAsfalto, roughness: 0.95
 const BORDA_AZUL = [3.48, 3.72];
 const matBordaAzul = new THREE.MeshStandardMaterial({ color: 0x1e88ff, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
 function ruaComBorda(amostras, grupo, opts) {
+  if (prova?.interlagos) { grupo.add(fita(amostras, -R.MEIA_RUA, R.MEIA_RUA, matPistaF1, { ...opts, uDe: [-R.MEIA_RUA, R.MEIA_RUA] })); zebrasDoAutodromo(amostras, grupo); return; }
   const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, o = { ...opts, uDe: [-M, M] }, mr = prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua;
   const mb = prova?.parque ? matMeioFio : prova?.terra ? matTerra : matBordaAzul; // no parque, meio-fio verde no lugar da linha azul
   const ob = prova?.terra ? o : {}; // na terra não há linha: a faixa da borda continua a textura da estrada
@@ -1354,6 +1355,29 @@ const matBeiraParque = new THREE.MeshStandardMaterial({ map: texGrama, roughness
 // prova no autódromo: a pista de corrida é larga; no lugar da calçada, mais asfalto (um pouco mais escuro, sem pintura)
 const matPistaAutodromo = new THREE.MeshStandardMaterial({ map: texAsfalto, color: 0xb4b4b4, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const texChao = texGramado.clone(); texChao.repeat.set(9000 / 9, 9000 / 9);
+// Interlagos (pista de F1): asfalto liso, sem tracejado, sem linha azul e sem acostamento de asfalto claro; a beira é
+// grama e só há as zebras (vermelho e branco) na parte de dentro das curvas (pedido do dono: "tem é as zebras")
+const texZebraF1 = textura(64, 128, (g, w, h) => {
+  g.fillStyle = '#d8d8d4'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#d3262b'; g.fillRect(0, 0, w, h / 2);
+});
+const matZebraF1 = new THREE.MeshStandardMaterial({ map: texZebraF1, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
+// zebras (7 m de corda a cada listra de 1,5 m) do lado de dentro das curvas: curva = giro de mais de ~7° em 40 m
+function zebrasDoAutodromo(amostras, grupo) {
+  const M = R.MEIA_RUA, lados = { 1: [], [-1]: [] }, n = amostras.length, J = 5;
+  const dirv = (i) => { const q = amostras[Math.min(n - 1, i + 1)], r = amostras[Math.max(0, i - 1)]; const dx = q.x - r.x, dz = q.z - r.z, l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
+  const giro = new Array(n).fill(0), lado = new Array(n).fill(0);
+  for (let i = J; i < n - J; i++) {
+    const [ax, az] = dirv(i - J), [bx, bz] = dirv(i + J), [rx, rz] = direita(amostras[i].ang);
+    giro[i] = Math.acos(Math.max(-1, Math.min(1, ax * bx + az * bz)));
+    lado[i] = (bx - ax) * rx + (bz - az) * rz > 0 ? 1 : -1; // vira para a direita: a zebra de dentro é a da direita
+  }
+  const dentro = (i) => giro[i] > 0.2; // > ~11° em 40 m (raio < ~200 m)
+  for (const s of [1, -1]) {
+    const pula = (a, b) => { const i = amostras.findIndex((q) => q.s >= a); return !(i >= 0 && dentro(i) && lado[i] === s); };
+    grupo.add(fita(amostras, s > 0 ? M : -M - 1.2, s > 0 ? M + 1.2 : -M, matZebraF1, { vCada: 3, dy: 0.09, pula, semLimite: true }));
+  }
+}
 const matChao = new THREE.MeshStandardMaterial({ color: 0x7fc062, map: texChao, roughness: 1, depthWrite: false });
 // a grama repete a textura a cada 4 m nos dois sentidos
 texGrama.repeat.set(6, 1);
@@ -1429,7 +1453,7 @@ function construirVisual() {
   // amostras a cada 4 m (sem o pedaço extra depois da chegada num circuito, que caía em cima da largada)
   // (malha urbana unificada: a prova termina na linha final; depois dela vem a esquina da malha)
   const amostras = amostrasDoPercurso(pista, { ateFim: !!urbano?.comMalha && !prova?.ruasOSM });
-  const MATS = { rua: matRua, calcada: prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
+  const MATS = { rua: matRua, calcada: prova?.interlagos ? matBeiraF1 : prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
   matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;
   const bocasUrbanas = urbano && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null;
@@ -1494,6 +1518,8 @@ const texAsfaltoLiso = textura(512, 512, (g, w, h) => {
   for (let i = 0; i < 6; i++) manchaAsfalto(g, w, h);
   for (let i = 0; i < 4000; i++) { const c = 55 + Math.random() * 50; g.fillStyle = `rgba(${c},${c},${c + 6},0.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
 });
+const matBeiraF1 = new THREE.MeshStandardMaterial({ map: texGrama, color: 0x5f7f4e, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+const matPistaF1 = new THREE.MeshStandardMaterial({ map: texAsfaltoLiso, color: 0xd0d0d0, roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
 // prova no parque: pista de caminhada de asfalto avermelhado, sem faixas de rua
 // pista do parque: ciclovia de mão dupla (asfalto, tracejado amarelo no meio), faixa vermelha e branca separando a
 // pista de pedestres (asfalto mais claro); o meio-fio verde fica na borda (matMeioFio)
@@ -5436,7 +5462,7 @@ function montarMundo(escolha) {
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, evitar: faixasAm ? naSurpresa : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: faixasAm ? naSurpresa : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
@@ -5459,6 +5485,7 @@ function semArvoreNaTerra(x, z, folga = 0) {
 // Mundo Real na cidade: nenhuma árvore dentro de prédio do mapa nem na boca das ruas que cruzam a prova
 let idxPredios = null;
 function semArvoreNaCidade(x, z, folga = 0) {
+  if (PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos && pista?.pertoDe(x, z, 170)) return true; // Interlagos: sem árvore dentro do autódromo (pedido do dono)
   if (urbano?.ocupa(x, z, folga)) return true; // lote da reconstrução urbana: nada de árvore em cima (as casinhas saem pela área toda, em semCasa)
   if (arvoreNaRuaDaMalha(x, z, folga)) return true; // nem no asfalto da malha unificada (Meia 6K, 4,42 km: árvores no meio da rua)
   if (!osm) return false;

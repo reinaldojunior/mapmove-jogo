@@ -150,7 +150,7 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
 // rustico: prova na terra (Rústica): as casas viram casas de madeira da roça (tábua, telha de barro, sem laje, caixa
 // d'água, muro e portão de garagem; o terreiro é de terra batida)
 // evitar(x, z, folga): área reservada (as surpresas de Americana: fábrica, lago, trilho); casa com lote ali não entra
-export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, evitar = null }) {
+export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, evitar = null }) {
   const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
@@ -227,7 +227,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   const BEIRA = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
   const MEIA = 4.3; // por baixo da beira do asfalto da prova (MEIA_RUA = 5,4; a linha azul vai até 3,72): no retorno em V a
   // beira de fora do asfalto da prova recua e a rua parava antes dela
-  const A = 0.08, C = 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
+  const A = 0.08, C = autodromo ? 0.03 : 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
   const altB = mundo.alturaBase || mundo.altura; // chão sem o ajuste das ruas: o perfil das ruas sai daqui
   const ch2 = (i, j) => i * 100003 + j;
   const rede = montarRede((dados.ruas || []).map(([w, linha, tipo, ponte, mao = 0, fx = 0]) => ({ w, pts: linha.map(([X, Z]) => deDados(X, Z)), tipo, ponte, mao, fx })),
@@ -583,6 +583,8 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   // grama do canteiro e da beira da estrada; tinta branca e amarela da pintura (faixas feitas de malha, não de textura)
   const tG = TX.gramado(256); for (const t of [tG.cor, tG.normal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
   const matGrama = new THREE.MeshStandardMaterial({ map: tG.cor, normalMap: tG.normal, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  // autódromo: nas ruas internas (boxes, kartódromo) não há calçada de concreto; a beira é grama rente ao asfalto
+  const matBeiraAut = autodromo ? new THREE.MeshStandardMaterial({ map: tG.cor, color: 0x9bb585, roughness: 1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }) : null;
   const tinta = (cor) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 });
   const matTintaB = tinta(0xdedbd2), matTintaA = tinta(0xd9a21e);
   matGrama.name = 'urbano-grama'; matTintaB.name = matTintaA.name = 'urbano-tinta';
@@ -856,7 +858,7 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       quad(P, U, [a[0], a[2]], [b[0], b[2]], [a[0], a[2]], [b[0], b[2]], a[1], b[1], ya, yb, 0, l, 0, 0.6, [DY, a[3], b[3], a[3], b[3]]);
     });
     p.malhas = [];
-    for (const [[pos, uv, dys], mat] of [[p.rua, matAsfalto], [p.cruz, matCruz], [p.pas, matPasseio], [p.grama, matGrama], [p.tinta[0], matTintaB], [p.tinta[1], matTintaA], [[p.agua, p.aguaUv || []], matAguaU], [p.campo, matCampo]]) {
+    for (const [[pos, uv, dys], mat] of [[p.rua, matAsfalto], [p.cruz, matCruz], [p.pas, matBeiraAut || matPasseio], [p.grama, matGrama], [p.tinta[0], matTintaB], [p.tinta[1], matTintaA], [[p.agua, p.aguaUv || []], matAguaU], [p.campo, matCampo]]) {
       if (!pos.length) continue;
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
       // grama com a malha: luz de chão plano (canteiro em barranco ficava em facetas claras e escuras, um triângulo
