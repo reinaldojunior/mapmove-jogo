@@ -4268,9 +4268,9 @@ function construirOSM() {
   grupoOSM = new THREE.Group();
   chunksArvores = []; pedalinhos = [];
   scene.add(grupoOSM);
-  if (prova?.interlagos && Number.isFinite(pista.total)) { // arquibancadas da reta (1, 2 e Setor M), prédio dos boxes com a pit lane e a passarela
+  if (prova?.interlagos && Number.isFinite(pista.total)) { // arquibancadas, prédio dos boxes com a pit lane e a passarela
     const plano = IE.planoDeInterlagos(pista);
-    plano.arquibancadas = plano.arquibancadas.filter((a) => a.tipo === 'principal');
+    // todas as arquibancadas: as três cobertas da reta, o Setor A (concreto) e as provisórias de metal (S do Senna, Reta Oposta, Junção)
     plano.ocupadas = plano.arquibancadas.map((a) => ({ s0: a.s0 - 4, s1: a.s1 + 4, lado: a.lado, dMin: 0, dMax: a.d1 + 8 }));
     plano.ocupadas.push({ s0: IE.TRECHOS.boxes[0] - 30, s1: IE.TRECHOS.boxes[1] + 4, lado: -1, dMin: 0, dMax: 50 }); // boxes, pit lane e torre
     const T = IE.TRECHOS; // muro e alambrado das retas: nada do cenário genérico nasce em cima deles
