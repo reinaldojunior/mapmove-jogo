@@ -1556,7 +1556,7 @@ const matBeiraF1 = new THREE.MeshStandardMaterial({ color: 0x26a84c, roughness: 
 // asfalto de pista de corrida (Interlagos): cinza neutro de grão fino, sem manchas grandes; a trajetória (faixa do meio)
 // mais escura de borracha, com riscos de pneu ao comprido, e as beiradas um pouco mais claras. u atravessa a pista
 const texAsfaltoF1 = textura(512, 512, (g, w, h) => {
-  g.fillStyle = '#6e6c69'; g.fillRect(0, 0, w, h); // um pouco quente: a luz do céu puxa para o azul
+  g.fillStyle = '#6a6b6c'; g.fillRect(0, 0, w, h); // cinza neutro (quente demais fica rosado no sol)
   const gr = g.createLinearGradient(0, 0, w, 0); // beiradas claras, meio escuro (borracha)
   gr.addColorStop(0, 'rgba(255,255,255,0.10)'); gr.addColorStop(0.22, 'rgba(0,0,0,0)'); gr.addColorStop(0.38, 'rgba(20,20,22,0.22)');
   gr.addColorStop(0.62, 'rgba(20,20,22,0.22)'); gr.addColorStop(0.78, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(255,255,255,0.10)');
@@ -4266,10 +4266,11 @@ function construirOSM() {
   grupoOSM = new THREE.Group();
   chunksArvores = []; pedalinhos = [];
   scene.add(grupoOSM);
-  if (prova?.interlagos && Number.isFinite(pista.total)) { // só as arquibancadas da reta dos boxes (1, 2 e Setor M)
+  if (prova?.interlagos && Number.isFinite(pista.total)) { // arquibancadas da reta (1, 2 e Setor M), prédio dos boxes com a pit lane e a passarela
     const plano = IE.planoDeInterlagos(pista);
     plano.arquibancadas = plano.arquibancadas.filter((a) => a.tipo === 'principal');
     plano.ocupadas = plano.arquibancadas.map((a) => ({ s0: a.s0 - 4, s1: a.s1 + 4, lado: a.lado, dMin: 0, dMax: a.d1 + 8 }));
+    plano.ocupadas.push({ s0: IE.TRECHOS.boxes[0] - 30, s1: IE.TRECHOS.boxes[1] + 4, lado: -1, dMin: 0, dMax: 50 }); // boxes, pit lane e torre
     interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true }); interlagos.plano = plano;
     grupoOSM.add(interlagos.grupo);
   }

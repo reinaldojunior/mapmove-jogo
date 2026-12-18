@@ -48,7 +48,7 @@ function desenharAtlas() {
       g.beginPath(); g.arc(cx, tb - h * 0.08, 4, 0, Math.PI * 2); g.fill();
     }
   }
-  torcida(ATLAS.azul, '#5d8fcb', '#3f73b4', 0.82); // assentos azul-claros das cobertas
+  torcida(ATLAS.azul, '#4f86cf', '#2f68b8', 0.42); // assentos azul-claros das cobertas
   torcida(ATLAS.cinza, '#b9b6ae', '#9a978f', 0.9); // degraus de concreto / metal (Setor A e provisórias)
   // alambrado: losangos (alfa 0 no vão)
   const [a0, a1] = ATLAS.grade, gy0 = py(a1), gh = py(a0) - gy0;
@@ -305,7 +305,7 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
       const ss = amostras(s0, s1, 6);
       for (let i = 0; i < ss.length - 1; i++) {
         const p0 = ss[i], p1 = ss[i + 1];
-        m.quad(P(p0, L * (dS + fundo), hR), P(p1, L * (dS + fundo), hR), P(p1, L * dF, hF), P(p0, L * dF, hF), cor(COR.cinzaTelhado));
+        m.quad(P(p0, L * (dS + fundo), hR), P(p1, L * (dS + fundo), hR), P(p1, L * dF, hF), P(p0, L * dF, hF), cor(0xe9eaea));
         m.quad(P(p0, L * dF, hF - 0.9), P(p1, L * dF, hF - 0.9), P(p1, L * dF, hF), P(p0, L * dF, hF), kBranco); // testeira
       }
       for (const s of amostras(s0, s1, 12)) { // pilares atrás e treliças brancas sob a cobertura
@@ -337,7 +337,6 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
   }
   for (const a of plano.arquibancadas) arquibancada(a);
 
-  if (!soArquibancadas) {
   // ─── prédio dos boxes (garagens, camarotes envidraçados e a cobertura de membrana branca sobre a pit lane) ───
   {
     const [b0, b1] = TRECHOS.predio, dF = -22, dT = -40, m = pedaco((b0 + b1) / 2).estr;
@@ -354,13 +353,29 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
     parede(b0, b1, dF + 0.6, 9, 10, kBranco, { passo: 6 });
     faixa(b0, b1, dF + 0.6, dT, kCinzaClaro, 6, 10);
     for (const s of [b0, b1]) m.quad(P(s, dF, 0), P(s, dT, 0), P(s, dT, 10), P(s, dF, 10), kBranco);
-    // membrana: módulos de 10 m em "guarda-chuva" invertido, com as bordas recortadas e mastros brancos
-    const kMem = cor(0xf6f6f3);
-    for (let s = b0; s < b1 - 0.1; s += 10) {
-      const e = Math.min(b1, s + 10), c = (s + e) / 2;
-      const A = P(s, dF + 0.6, 11.2), B = P(e, dF + 0.6, 11.2), FA = P(s, dF + 7.2, 10.4), FB = P(e, dF + 7.2, 10.4), FM = P(c, dF + 7.6, 9.4), C = P(c, dF + 3.6, 9.6);
-      m.tri(A, B, C, kMem); m.tri(B, FB, C, kMem); m.tri(FB, FM, C, kMem); m.tri(FM, FA, C, kMem); m.tri(FA, A, C, kMem);
-      m.quad(P(s - 0.12, dF + 0.6, 10), P(s + 0.12, dF + 0.6, 10), P(s + 0.12, dF + 0.6, 13.5), P(s - 0.12, dF + 0.6, 13.5), kBranco);
+    // membrana: duas fileiras de módulos de 10 m em "guarda-chuva" invertido (como nas fotos aéreas), bordas recortadas
+    // e mastros brancos
+    const kMem = cor(0xf6f6f3), kMemS = cor(0xdedfe0);
+    for (const [r0, r1] of [[dF + 0.6, (dF + dT) / 2], [(dF + dT) / 2, dT - 1.5]]) {
+      for (let s = b0; s < b1 - 0.1; s += 10) {
+        const e = Math.min(b1, s + 10), c = (s + e) / 2, rm = (r0 + r1) / 2;
+        const A = P(s, r0, 11.6), B = P(e, r0, 11.6), FA = P(s, r1, 11.6), FB = P(e, r1, 11.6);
+        const MA = P(c, r0, 10.6), MB = P(c, r1, 10.6), LA = P(s, rm, 10.8), LB = P(e, rm, 10.8), C = P(c, rm, 13.2);
+        m.tri(A, MA, C, kMem); m.tri(MA, B, C, kMemS); m.tri(B, LB, C, kMem); m.tri(LB, FB, C, kMemS);
+        m.tri(FB, MB, C, kMem); m.tri(MB, FA, C, kMemS); m.tri(FA, LA, C, kMem); m.tri(LA, A, C, kMemS);
+        m.quad(P(c - 0.12, rm, 10), P(c + 0.12, rm, 10), P(c + 0.12, rm, 14.4), P(c - 0.12, rm, 14.4), kBranco); // mastro
+      }
+    }
+    // pit lane entre a pista e as garagens: faixa verde, muro dos boxes (baixo, fora da pista), asfalto da pit lane com
+    // a faixa verde que separa a pista rápida da área de trabalho
+    {
+      const [p0, p1] = TRECHOS.boxes, kPit = cor(COR.pit), kVerdePit = cor(0x23b07a);
+      faixa(p0, p1, -BEIRA, -9.2, kVerdePit, 5, 0.02);
+      parede(p0, p1, -9.2, 0, 1.15, kBranco, { passo: 5 }); parede(p0, p1, -9.6, 0, 1.15, kVerdePit, { passo: 5 });
+      faixa(p0, p1, -9.2, -9.6, kCinzaClaro, 5, 1.15);
+      faixa(p0, p1, -9.6, dF, kPit, 5, 0.02);
+      faixa(p0, p1, -15.4, -16.2, kVerdePit, 5, 0.03);
+      for (let s = b0 + 3; s < b1 - 3; s += 6) faixa(s - 2.2, s + 2.2, -17, -21.4, cor(0xf2c21a), 5, 0.035, null); // vagas das equipes
     }
     // torre de controle na ponta do prédio, perto da largada
     const sT = b0 - 8, kT = pedaco(sT).estr;
@@ -385,6 +400,7 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
     for (const d of [-29, 29]) caixa(s - 2, s + 2, d - 2, d + 2, 0, 9.8, kAco, kCinzaClaro, kAco, m);
   }
 
+  if (!soArquibancadas) {
   // ─── postos de fiscal (cabine branca com faixa laranja, janela para a pista) ───
   {
     const kLar = cor(COR.laranja), kJan = cor(COR.vidroEscuro);
