@@ -50,6 +50,7 @@ import * as CP from './campinas.js';
 import * as CPM from './campinasModelos.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './osm.js';
 import { criarBaterista } from './baterista.js';
+import * as OBJ from './objetos.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
@@ -642,6 +643,7 @@ async function carregarProp(nome) {
   const model = gltf.scene;
   if (cfg.balanca) model.traverse((o) => { if (o.isMesh) o.material = balancoDeArvore(o.material.clone(), { altura: cfg.altura || 7 }); });
   cfg.preparar?.(model);
+  OBJ.ajustarProp(nome, model); // materiais (rodas, vidro, faróis, pintura); não muda o tamanho
   model.updateMatrixWorld(true);
   let box = new THREE.Box3().setFromObject(model, true);
   const tam = box.getSize(new THREE.Vector3());
@@ -661,6 +663,7 @@ async function carregarProp(nome) {
   if (cfg.balanca) g.userData.balanca = true; // peças sem textura, ao serem juntadas, também balançam
   cfg.modelo = g;
   cfg.tamanho = t2.multiplyScalar(escala);
+  OBJ.sombraDoProp(nome, g, cfg.tamanho, sombraContato); // depois de medir: a sombra não entra no tamanho
 }
 
 // clone do modelo 3D, ou null enquanto não carregou (aí usa o desenho de blocos)
@@ -1155,6 +1158,7 @@ function segmentoTorcida(lado) {
   const placa = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 0.9), escolher(matsFaixa));
   placa.position.set(0, 0.7, 0); placa.rotation.y = -lado * Math.PI / 2; g.add(placa);
   const topo = malha(G.caixa, mat(0xdfe6ee), 0, 1.2, 0); topo.scale.set(0.08, 0.08, 6.6); g.add(topo);
+  g.add(OBJ.gradeTorcida()); // montantes, pés e travessa de baixo da grade (entra no achatar: nenhum desenho a mais)
   const cores = prova?.campinas ? escolher(TORCIDAS_CAMPINAS) : null;
   const modelo = cores ? null : prop('torcedor'); // em Campinas, só os de cor de time
   if (modelo) {
@@ -1620,8 +1624,8 @@ function malhasRuasOSM(dados) {
   // cones dos retornos (enfeite, sem colisão), numa instância só
   const cones = conesDosRetornos(pista, dados);
   if (cones.length) {
-    const inst = new THREE.InstancedMesh(G.cone, mat(0xff6a00), cones.length), o = new THREE.Object3D();
-    cones.forEach(([x, y, z], k) => { o.position.set(x, y + ACIMA_RUA + 0.36, z); o.scale.set(0.24, 0.72, 0.24); o.updateMatrix(); inst.setMatrixAt(k, o.matrix); });
+    const inst = new THREE.InstancedMesh(OBJ.GEO_CONE_PEQ, OBJ.matCone, cones.length), o = new THREE.Object3D();
+    cones.forEach(([x, y, z], k) => { o.position.set(x, y + ACIMA_RUA, z); o.rotation.y = k * 0.7; o.updateMatrix(); inst.setMatrixAt(k, o.matrix); inst.setColorAt(k, OBJ.corDoCone(k)); });
     inst.name = 'ruasOSM'; grupo.add(inst);
   }
   return grupo;
@@ -1660,22 +1664,23 @@ const arvoreDaBeira = () => {
 };
 // ─── CONE INSTANCIADO ─────────────────────────────────────────────────────────
 // Geometria canônica calculada uma vez; todos os cones compartilham o mesmo IM.
-const GEO_CONE_IM = (() => {
-  const g = new THREE.Group();
-  const base = malha(G.caixa, mat(0xff6a00), 0, 0.04, 0); base.scale.set(0.8, 0.08, 0.8); g.add(base);
-  const c = malha(G.cone, mat(0xff6a00), 0, 0.5, 0); c.scale.set(0.32, 0.9, 0.32); g.add(c);
-  const listra = malha(G.cilindro, mat(0xffffff), 0, 0.55, 0); listra.scale.set(0.2, 0.14, 0.2); g.add(listra);
-  return achatar(g).children[0].geometry;
-})();
+// (cone com base de borracha e faixas refletivas: src/objetos.js; a colisão continua 0,8 × 0,8 × 0,95)
+const GEO_CONE_IM = OBJ.GEO_CONE;
 const MAX_IM_CONES = 200;
+const GEO_SOMBRA_CONE = GEO_SOMBRA.clone().scale(0.95, 1, 0.95).translate(0, 0.03, 0);
 const M4_ESCALA0 = new THREE.Matrix4().makeScale(0, 0, 0);
 let imCone = null, imConeIdx = 0;
 const _imM4 = new THREE.Matrix4(), _imPos = new THREE.Vector3(), _imQuat = new THREE.Quaternion();
 const _imEixoY = new THREE.Vector3(0, 1, 0), _imS1 = new THREE.Vector3(1, 1, 1);
 function getImCone() {
   if (!imCone) {
-    imCone = new THREE.InstancedMesh(GEO_CONE_IM, matVertice, MAX_IM_CONES);
+    imCone = new THREE.InstancedMesh(GEO_CONE_IM, OBJ.matCone, MAX_IM_CONES);
     imCone.castShadow = true;
+    // cada cone com um desgaste (cor por instância) e uma sombra de contato que usa as mesmas matrizes (1 desenho a mais)
+    for (let i = 0; i < MAX_IM_CONES; i++) imCone.setColorAt(i, OBJ.corDoCone(i));
+    const sombras = new THREE.InstancedMesh(GEO_SOMBRA_CONE, matSombraContato, MAX_IM_CONES);
+    sombras.instanceMatrix = imCone.instanceMatrix; sombras.frustumCulled = false; sombras.renderOrder = 1;
+    imCone.add(sombras);
     // sem isto os cones somem longe da largada (mas a colisão continua): o three calcula a esfera de recorte da
     // instância uma vez só, no primeiro quadro, quando todos os cones ainda têm escala zero perto da origem, e depois
     // descarta a malha inteira sempre que a origem sai da tela
@@ -1897,11 +1902,8 @@ function cone(s, d) {
     return addEntidade({ tipo: 'cone', motivo: 'Tropeçou no cone', obj: null, imCone: idx, s, d, larg: 0.8, prof: 0.8, h: 0.95 });
   }
   // fallback: mais de MAX_IM_CONES cones na mesma corrida (improvável)
-  const g = new THREE.Group();
-  const base = malha(G.caixa, mat(0xff6a00), 0, 0.04, 0); base.scale.set(0.8, 0.08, 0.8); g.add(base);
-  const c = malha(G.cone, mat(0xff6a00), 0, 0.5, 0); c.scale.set(0.32, 0.9, 0.32); g.add(c);
-  const listra = malha(G.cilindro, mat(0xffffff), 0, 0.55, 0); listra.scale.set(0.2, 0.14, 0.2); g.add(listra);
-  return addEntidade({ tipo: 'cone', motivo: 'Tropeçou no cone', obj: achatar(g), s, d, larg: 0.8, prof: 0.8, h: 0.95 });
+  const g = new THREE.Group(), c = new THREE.Mesh(GEO_CONE_IM, OBJ.matCone); c.castShadow = true; g.add(c, sombraContato(0.95, 0.95));
+  return addEntidade({ tipo: 'cone', motivo: 'Tropeçou no cone', obj: g, s, d, larg: 0.8, prof: 0.8, h: 0.95 });
 }
 
 function barreira(s, d) {
@@ -1920,6 +1922,7 @@ function barreira(s, d) {
     obj = new THREE.Group();
     for (let i = 0; i < n; i++) { const c = i ? prop('barreira') : unico; c.position.x = (i - (n - 1) / 2) * (3.6 / n); obj.add(c); }
   }
+  obj.add(sombraContato(3.9, 0.85)); // só visual: a colisão segue 3,6 × 0,5
   return addEntidade({ tipo: 'barreira', motivo: 'Bateu na barreira', obj, s, d, larg: 3.6, prof: 0.5, h: 1.08 });
 }
 
@@ -2330,14 +2333,24 @@ function mesaAgua(s, lado) {
   return addEntidade({ tipo: 'mesa', mesa: true, motivo: 'Bateu na mesa de água', obj: modelo || achatar(g), s, d: lado * (4 - larg / 2 - 0.1), lado, larg, prof, h: 1.0, fixo: !!prova, tentada: false });
 }
 
+// lona do pórtico: faixa azul em cima e embaixo, ilhoses nos cantos e o texto no meio (sem marca)
+function texLonaPortico(texto, cor, corTexto) {
+  return textura(1024, 120, (g, w, h) => {
+    g.fillStyle = cor; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#1356c9'; g.fillRect(0, 0, w, 12); g.fillRect(0, h - 12, w, 12);
+    g.fillStyle = 'rgba(0,0,0,0.08)'; for (let x = 0; x < w; x += 96) g.fillRect(x, 12, 2, h - 24); // emendas da lona
+    g.fillStyle = '#c9ced4'; for (const x of [14, w - 14]) for (const y of [20, h - 20]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
+    let tam = texto.length > 10 ? 70 : 92;
+    const fonte = () => { g.font = `800 ${tam}px "Baloo 2", system-ui, sans-serif`; };
+    fonte(); while (g.measureText(texto).width > w - 80 && tam > 30) { tam -= 4; fonte(); }
+    g.fillStyle = corTexto; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(texto, w / 2, h / 2 + 5);
+  });
+}
 function portico(s, texto, { cor = '#ffd21f', corTexto = '#0b1d3a' } = {}) {
-  const g = new THREE.Group();
-  const azul = mat(0x1356c9);
-  for (const lado of [-1, 1]) { const p = malha(G.caixa, azul, lado * 4.4, 2.6, 0); p.scale.set(0.5, 5.2, 0.5); g.add(p); }
-  const tex = texTexto(texto, { w: 512, h: 96, fundo: cor, cor: corTexto, tam: texto.length > 10 ? 44 : 72 });
-  const topo = new THREE.Mesh(new THREE.BoxGeometry(9.4, 1.1, 0.5), [azul, azul, azul, azul, new THREE.MeshStandardMaterial({ map: tex }), new THREE.MeshStandardMaterial({ map: tex })]);
-  topo.position.y = 5.5; g.add(topo);
-  return addEntidade({ tipo: 'decor', fixo: true, obj: achatar(g), s, d: 0 });
+  // treliça de alumínio com a lona dos dois lados (src/objetos.js): 2 desenhos (antes 7), mesma altura e largura
+  const tex = texLonaPortico(texto, cor, corTexto);
+  return addEntidade({ tipo: 'decor', fixo: true, obj: OBJ.porticoTrelica(tex), s, d: 0 });
 }
 
 // ─── GERAÇÃO DE OBSTÁCULOS AO LONGO DO CAMINHO ────────────────────────────────
@@ -2418,9 +2431,7 @@ function adicionarPistaTravessa(t, sPista) {
     // rua fechada para a prova: cones na boca da travessa e um fiscal de colete laranja
     for (const lado of t.lados) {
       for (let k = -2; k <= 2; k++) {
-        const c = new THREE.Group();
-        const base = malha(G.caixa, mat(0xff6a00), 0, 0.04, 0); base.scale.set(0.6, 0.08, 0.6); c.add(base);
-        const cone3d = malha(G.cone, mat(0xff6a00), 0, 0.4, 0); cone3d.scale.set(0.24, 0.72, 0.24); c.add(cone3d);
+        const c = OBJ.coneDeRua(); c.rotation.y = k * 0.7; // 1 desenho por cone (antes 2)
         const q = emEst(sPista + k * 1.4), [qx, qz] = direita(q.ang);
         c.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 1.2), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 1.2));
         t.objs.push(c);
@@ -5251,20 +5262,8 @@ function criarPlaca(p) {
   return g;
 }
 
-function criarSemaforo() {
-  const g = new THREE.Group();
-  const cinza = mat(0x3b4048);
-  const poste = malha(G.cilindro, cinza, 0, 2.6, 0); poste.scale.set(0.09, 5.2, 0.09); g.add(poste);
-  const braco = malha(G.cilindro, cinza, -1.6, 5.05, 0); braco.scale.set(0.06, 3.2, 0.06); braco.rotation.z = Math.PI / 2; g.add(braco);
-  for (const [x, y] of [[-2.9, 4.45], [0.16, 2.75]]) {
-    const caixa = malha(G.caixa, mat(0x1d1f24), x, y, 0); caixa.scale.set(0.34, 1.0, 0.3); g.add(caixa);
-    [[0xff3b30, 0.3, 0.25], [0xffcc00, 0, 0.25], [0x34ff6a, -0.3, 2.4]].forEach(([cor, dy, brilho]) => {
-      const luz = malha(G.esfera, new THREE.MeshStandardMaterial({ color: cor, emissive: cor, emissiveIntensity: brilho }), x, y + dy, 0.16);
-      luz.scale.setScalar(0.11); g.add(luz);
-    });
-  }
-  return g;
-}
+// semáforo de coluna e braço com anteparo e palas (src/objetos.js): 2 desenhos, geometria compartilhada
+function criarSemaforo() { return OBJ.semaforo(); }
 
 function semaforosDoPercurso() {
   const lista = [];
@@ -5684,12 +5683,16 @@ function desenharStaffs(dt) {
   const perto = curvas.flatMap((c) => c.staffs).concat(bocas.map((b) => b.staff));
   while (staffs.length < perto.length) staffs.push(criarStaff());
   const t = relogio.elapsedTime, y0 = prova?.ruasOSM ? ACIMA_RUA : 0;
-  if (!conesCurva) { conesCurva = new THREE.InstancedMesh(G.cone, mat(0xff6a00), CONES_MAX); conesCurva.frustumCulled = false; scene.add(conesCurva); }
+  if (!conesCurva) {
+    conesCurva = new THREE.InstancedMesh(OBJ.GEO_CONE_PEQ, OBJ.matCone, CONES_MAX); conesCurva.frustumCulled = false; conesCurva.castShadow = true;
+    for (let k = 0; k < CONES_MAX; k++) conesCurva.setColorAt(k, OBJ.corDoCone(k + 7));
+    scene.add(conesCurva);
+  }
   const chave = curvas.map((c) => c.s).join(',') + '|' + bocas.map((b) => bocasParque.indexOf(b)).join(',') + '|' + y0 + '|' + pista.total;
   if (chave !== conesChave) {
     conesChave = chave;
     const lista = curvas.flatMap((c) => c.cones).concat(bocas.flatMap((b) => b.cones)).slice(0, CONES_MAX), o = new THREE.Object3D();
-    lista.forEach(([x, y, z], k) => { o.position.set(x, y + y0 + 0.36, z); o.scale.set(0.24, 0.72, 0.24); o.updateMatrix(); conesCurva.setMatrixAt(k, o.matrix); });
+    lista.forEach(([x, y, z], k) => { o.position.set(x, y + y0, z); o.rotation.y = k * 0.7; o.updateMatrix(); conesCurva.setMatrixAt(k, o.matrix); });
     conesCurva.count = lista.length; conesCurva.instanceMatrix.needsUpdate = true;
   }
   staffs.forEach((g, i) => {
