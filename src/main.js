@@ -48,6 +48,7 @@ import * as AM from './americana.js';
 import * as AMM from './americanaModelos.js';
 import * as CP from './campinas.js';
 import * as CPM from './campinasModelos.js';
+import * as BN from './bonecos.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './osm.js';
 import { criarBaterista } from './baterista.js';
 import * as OBJ from './objetos.js';
@@ -442,7 +443,6 @@ const G = {
   copa: (() => { const g = new THREE.IcosahedronGeometry(1, 1).toNonIndexed(); g.computeVertexNormals(); return g; })()
 };
 const PELES = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0x5c3a1e];
-const CAMISAS = [0xff4d4d, 0x1e88ff, 0x2ecc71, 0xffd21f, 0xff8c1a, 0xb05cff, 0xffffff, 0x14b8a6];
 const escolher = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const aleat = (a, b) => a + Math.random() * (b - a);
 
@@ -450,6 +450,7 @@ const aleat = (a, b) => a + Math.random() * (b - a);
 const matVertice = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 });
 const matVerticePiso = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 }); // piso da ponte, por cima do caminho
 const matArvore = balancoDeArvore(matVertice.clone()); // copa balançando com o vento
+const matTorcida = BN.matTorcida(matVertice); // torcida pulando e acenando (vertex shader, bonecos.js)
 function achatar(grupo) {
   grupo.updateMatrixWorld(true);
   const inv = grupo.matrixWorld.clone().invert();
@@ -584,6 +585,7 @@ async function carregarAtleta(c, id = 'portal') {
         m.needsUpdate = true;
       }
     });
+    BN.contornoDeLuz(model);
     // o modelo olha para +z; o corredor do jogo olha para -z
     const grp = new THREE.Group(); grp.add(model);
     grp.scale.setScalar(ALTURA_ATLETA / c.g.scale.x / h);
@@ -723,6 +725,7 @@ async function carregarAtletaUnico(c, pers, id, vez) {
   const box = new THREE.Box3().setFromObject(model, true), h = (box.max.y - box.min.y) || 1;
   model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
   prepararMalhaAtleta(model);
+  BN.contornoDeLuz(model); // luz de contorno leve: o corredor se destaca do asfalto
   const grp = new THREE.Group(); grp.add(model);
   grp.scale.setScalar(ALTURA_ATLETA / c.g.scale.x / h);
   grp.rotation.y = Math.PI;
@@ -814,6 +817,7 @@ emPreparo((async () => {
     try {
       const g = await gltfLoader.loadAsync(`/modelos/${arq}`);
       prepararMalhaAtleta(g.scene);
+      BN.marcarAlturas(g.scene); // cada corredor do pelotão ganha roupa e pele próprias (bonecos.js)
       g.scene.updateMatrixWorld(true);
       const clip = (clipe && g.animations.find((a) => a.name === clipe)) || g.animations[0];
       npcModelos.push({ cena: g.scene, clip, box: new THREE.Box3().setFromObject(g.scene, true) });
@@ -825,8 +829,10 @@ function criarNpc(k) {
   const model = clonarComOssos(m.cena), b = m.box, h = (b.max.y - b.min.y) || 1;
   model.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
   model.traverse((o) => { if (o.isMesh) { o.castShadow = nivel === 0; o.frustumCulled = false; } });
+  BN.vestirNpc(model); // regata, short, tênis e tom de pele sorteados (sem gêmeos no pelotão)
+  const jeito = BN.jeitoDeCorrer(); // altura, corpo e cadência de cada um
   const grp = new THREE.Group(); grp.add(model);
-  grp.scale.setScalar((ALTURA_ATLETA * aleat(0.92, 1.03)) / h); grp.rotation.y = Math.PI;
+  grp.scale.set((ALTURA_ATLETA * jeito.altura * jeito.largura) / h, (ALTURA_ATLETA * jeito.altura) / h, (ALTURA_ATLETA * jeito.altura * jeito.largura) / h); grp.rotation.y = Math.PI;
   const holder = new THREE.Group(); holder.add(grp, sombraContato(0.75, 0.95)); holder.visible = false; scene.add(holder);
   const mixer = new THREE.AnimationMixer(model), acao = mixer.clipAction(m.clip);
   acao.play(); mixer.update(Math.random() * m.clip.duration);
@@ -836,7 +842,7 @@ function criarNpc(k) {
     const ossos = {}; model.traverse((o) => { if (['Head', 'headfront', 'Spine02'].includes(o.name)) ossos[o.name] = o; });
     if (ossos.Head && ossos.headfront && ossos.Spine02) { viking = { ...ossos, ...trajeViking() }; holder.add(viking.capacete, viking.escudo); }
   }
-  return { holder, mixer, npc: null, viking };
+  return { holder, mixer, npc: null, viking, jeito };
 }
 // capacete com chifres e escudo redondo (feitos no código, sem marca); geometrias e materiais compartilhados
 const VIK = (() => {
@@ -1038,7 +1044,8 @@ function desenharPelotao(dt) {
     p.holder.rotation.y = -e.ang;
     p.holder.visible = true;
     caoDoNpc(p, npcPool.indexOf(p), dt);
-    p.mixer.update(s.modo === 'jogando' ? dt * rapidez() * (s.paceBase / c.pace) : 0);
+    // passada no mesmo critério da do jogador (antes seguia o pace base do jogador e o pelotão "patinava")
+    p.mixer.update(s.modo === 'jogando' ? dt * BN.ritmoAnimNpc({ pace: c.pace, paceRef: R.PACE_BASE, rapidez: rapidez(), fator: PL.fatorTropecoNpc(c), cadencia: p.jeito.cadencia, noAr: c.y > 0 }) : 0);
     vestirViking(p);
   }
   for (const p of npcPool) if (p.viking && !p.holder.visible) p.viking.capacete.visible = p.viking.escudo.visible = false;
@@ -1138,18 +1145,10 @@ function animarCorredor(c, fase, { noAr = false, agachado = false, parado = fals
 // Corrida de Campinas: torcida dividida, um trecho da grade alvinegro e outro alviverde (só as cores, sem escudo,
 // nome de time nem marca)
 const TORCIDAS_CAMPINAS = [[0x161616, 0xf7f7f7], [0x1f8a3c, 0xf7f7f7]];
-function torcedor(cores = null) {
-  const g = new THREE.Group();
-  const pele = mat(escolher(PELES));
-  const corpo = malha(G.capsula, mat(escolher(cores || CAMISAS)), 0, 1.0, 0); corpo.scale.set(0.5, 0.5, 0.4); g.add(corpo);
-  const cabeca = malha(G.esfera, pele, 0, 1.68, 0); cabeca.scale.setScalar(0.22); g.add(cabeca);
-  if (Math.random() < 0.55) {
-    for (const lado of [-1, 1]) {
-      const b = malha(G.capsula, pele, lado * 0.42, 1.62, 0); b.scale.set(0.11, 0.3, 0.11); b.rotation.z = -lado * 0.75; g.add(b);
-    }
-  }
-  if (Math.random() < (cores ? 0.4 : 0.25)) { const bone = malha(G.esfera, mat(escolher(cores || CAMISAS)), 0, 1.8, 0); bone.scale.set(0.24, 0.12, 0.24); g.add(bone); }
-  return g;
+// gente feita no código (bonecos.js): pernas, tronco, braços, cabelo e rosto sorrindo, em poses variadas. O primeiro
+// filho é o tronco (o fiscal e os voluntários trocam o material dele pelo colete laranja)
+function torcedor(cores = null, pose = 'baixo', colete = null) {
+  return BN.pessoa(BN.sortearPessoa(Math.random, cores), pose, { colete });
 }
 
 // grade da torcida no limite da calçada; o grupo fica na borda (d = ±7,7) e as pessoas atrás
@@ -1166,12 +1165,18 @@ function segmentoTorcida(lado) {
     modelo.rotation.y = (lado > 0 ? Math.PI : 0) + aleat(-0.4, 0.4);
     g.add(modelo);
   }
+  // a torcida se mexe (pula, balança, acena com a bandeirinha): achatarTorcida grava quem é quem para o shader
+  const pessoas = [];
   for (let i = modelo ? 1 : 0; i < (modelo ? 3 : 4); i++) {
-    const p = torcedor(cores);
-    p.position.set(lado * aleat(0.7, 2.2), 0, -2.6 + i * 1.7 + aleat(0, 0.4));
+    const pose = BN.sortearPose();
+    const p = torcedor(cores, pose);
+    // quem se apoia na grade fica colado nela
+    p.position.set(lado * (pose === 'grade' ? aleat(0.55, 0.7) : aleat(0.7, 2.2)), 0, -2.6 + i * 1.7 + aleat(0, 0.4));
     p.rotation.y = -lado * Math.PI / 2 + aleat(-0.3, 0.3);
     g.add(p);
+    pessoas.push({ grupo: p, modo: BN.modoDaPose(pose), fase: aleat(0, Math.PI * 2) });
   }
+  g.userData.pessoas = pessoas;
   return g;
 }
 
@@ -1829,7 +1834,7 @@ function construirCenario() {
       for (let i = 0; i < n; i++) {
         const criado = m.criar(lado);
         if (!criado) return; // modelo 3D ainda não carregou: esse tipo fica de fora desta vez
-        const obj = achatar(criado);
+        const obj = criado.userData.pessoas ? BN.achatarTorcida(criado, criado.userData.pessoas, matTorcida) : achatar(criado);
         scene.add(obj);
         const it = { obj, molde: m, k, d: lado * (typeof m.d === 'function' ? m.d() : m.d), rot: m.rot?.(lado), folga: m.folga, vao: m.vao, ciclo: n * m.passo };
         posicionarCenario(it, -30 + i * m.passo + aleat(0, m.passo * 0.3));
@@ -2255,7 +2260,7 @@ function gel(s, d) {
 function postoHidratacao(s, lado) {
   const g = new THREE.Group();
   for (let i = 0; i < 3; i++) {
-    const v = torcedor(); v.children[0].material = mat(0xff8c1a);
+    const v = torcedor(null, 'grade', 0xff8c1a); // voluntário de colete, braços para a frente oferecendo o copo
     v.position.set(lado * 4.6, 0, -2 - i * 5); v.rotation.y = -lado * Math.PI / 2; g.add(v);
   }
   const haste = malha(G.cilindro, mat(0xdddddd), lado * 5.6, 1.4, 4); haste.scale.set(0.06, 2.8, 0.06); g.add(haste);
@@ -2286,7 +2291,7 @@ function coposNoChao(s, lado) {
 // fotógrafo agachado na beira, com flash de vez em quando
 function fotografo(s, lado) {
   const g = new THREE.Group();
-  const p = torcedor(); p.scale.y = 0.72; p.rotation.y = -lado * Math.PI / 2; g.add(p);
+  const p = torcedor(null, 'grade'); p.scale.y *= 0.72; p.rotation.y = -lado * Math.PI / 2; g.add(p); // braços para a frente, segurando a câmera
   const camera3d = malha(G.caixa, mat(0x111111), -lado * 0.25, 1.15, 0); camera3d.scale.set(0.22, 0.16, 0.14); g.add(camera3d);
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95 }));
   flash.position.set(-lado * 0.38, 1.2, 0); flash.visible = false; g.add(flash);
@@ -2436,7 +2441,7 @@ function adicionarPistaTravessa(t, sPista) {
         c.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 1.2), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 1.2));
         t.objs.push(c);
       }
-      const fiscal = torcedor(); fiscal.children[0].material = mat(0xff8c1a);
+      const fiscal = torcedor(null, Math.random() < 0.5 ? 'baixo' : 'acena', 0xff8c1a);
       const q = emEst(sPista + 4.2), [qx, qz] = direita(q.ang);
       fiscal.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 0.4), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 0.4));
       fiscal.rotation.y = -q.ang + (lado > 0 ? -Math.PI / 2 : Math.PI / 2);
@@ -5652,16 +5657,15 @@ function proximaCurva(s0) {
 }
 // staff da organização: colete laranja com faixa refletiva, um braço apontando o sentido e acenando com a bandeirinha
 function criarStaff() {
-  const g = new THREE.Group(), pele = mat(escolher(PELES)), calca = mat(0x26324a), colete = mat(0xff7a00);
-  const corpo = new THREE.Group();
-  for (const x of [-0.11, 0.11]) { const perna = malha(G.capsula, calca, x, 0.45, 0); perna.scale.set(0.15, 0.62, 0.15); corpo.add(perna); }
-  const tronco = malha(G.capsula, colete, 0, 1.15, 0); tronco.scale.set(0.42, 0.5, 0.3); corpo.add(tronco);
-  const faixa = malha(G.caixa, mat(0xf4f4f4), 0, 1.08, 0); faixa.scale.set(0.44, 0.06, 0.32); corpo.add(faixa);
-  const cabeca = malha(G.esfera, pele, 0, 1.62, 0); cabeca.scale.setScalar(0.13); corpo.add(cabeca);
+  const v = { ...BN.sortearPessoa(), esc: 1, largura: 1, bermuda: false, calca: 0x26324a };
+  const g = new THREE.Group(), pele = mat(v.pele), colete = mat(0xff7a00);
+  // corpo de gente (bonecos.js) de colete com faixa refletiva, olhando para −z (o sentido para onde ele aponta)
+  const corpo = new THREE.Group(), gente = BN.pessoa(v, false, { colete: 0xff7a00 });
+  gente.rotation.y = Math.PI; corpo.add(gente);
   g.add(achatar(corpo));
   const braco = (lado) => {
-    const piv = new THREE.Group(); piv.position.set(lado * 0.25, 1.38, 0);
-    const b = malha(G.capsula, colete, 0, -0.3, 0); b.scale.set(0.1, 0.5, 0.1); piv.add(b);
+    const piv = new THREE.Group(); piv.position.set(lado * 0.21, 1.42, 0);
+    const b = malha(G.capsula, colete, 0, -0.3, 0); b.scale.set(0.095, 0.5, 0.095); piv.add(b);
     const mao = malha(G.esfera, pele, 0, -0.62, 0); mao.scale.setScalar(0.06); piv.add(mao);
     g.add(piv); return piv;
   };
