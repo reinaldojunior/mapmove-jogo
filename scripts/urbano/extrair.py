@@ -55,7 +55,8 @@ print('OSM:', len(predios), 'prédios,', len(ruas), 'vias,', len(outros), 'outro
 import rasterio
 from rasterio.warp import reproject, Resampling
 from rasterio.transform import from_origin
-CENA = 'https://data.inpe.br/bdc/data/CB4A-WPM-PCA-FUSED/v001/203/142/2025/9/CBERS4A_WPM_PCA_RGB321_20250901_203_142.tif'
+# outra região: CENA=<url do .tif> (ex.: São Paulo, 203/143: .../v001/203/143/2025/9/CBERS4A_WPM_PCA_RGB321_20250901_203_143.tif)
+CENA = os.environ.get('CENA') or 'https://data.inpe.br/bdc/data/CB4A-WPM-PCA-FUSED/v001/203/142/2025/9/CBERS4A_WPM_PCA_RGB321_20250901_203_142.tif'
 os.environ.setdefault('CURL_CA_BUNDLE', '/root/.ccr/ca-bundle.crt'); os.environ['GDAL_DISABLE_READDIR_ON_OPEN'] = 'EMPTY_DIR'
 P = 1.0  # reamostra a 1 m (bilinear) para o contorno não ficar em degraus de 2 m; a informação continua sendo de 2 m
 Wd, Hd = int((X1 - X0) / P), int((Z1 - Z0) / P)

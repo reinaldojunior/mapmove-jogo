@@ -103,7 +103,7 @@ const PROVAS = [
   // pista do Autódromo de Interlagos, no sentido da Fórmula 1, largada e chegada na reta dos boxes: 1, 2 e 3 voltas.
   // A prova não tem GPS no Portal: o percurso vem da pista do OpenStreetMap (gerado pelo volta-interlagos.py, na pasta de scripts de percurso)
   { slug: 'corrida-em-interlagos', cidade: 'São Paulo', relevo: 0, autodromo: true, interlagos: true, local: '/locais/corrida-em-interlagos.json',
-    mundo: '/mundo/corrida-em-interlagos/',
+    mundo: '/mundo/corrida-em-interlagos/', urbano: '/urbano/corrida-em-interlagos/percurso.json',
     nome: 'Corrida em Interlagos', curto: 'Interlagos', dificuldade: 'media' }, // sobe e desce: a volta tem 43 m de desnível
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
@@ -1672,7 +1672,7 @@ const MOLDES = [
   { passo: 6, d: 8.4, criar: () => cercaDeArame(6), folga: 8, vao: 6, terra: true, foraDaRua: true, densidade: { parque: 0.9, livre: 0.9, cidade: 0.9 }, naTerra: 0.92 },
   { passo: 11, d: () => aleat(18, 40), criar: eucaliptoDaFazenda, folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
   // autódromo: pneus empilhados na beira da pista (fora do asfalto, nunca no caminho) e eucaliptos mais longe
-  { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
+  { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, semInterlagos: true, densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
   { passo: 9, d: () => aleat(16, 34), criar: () => eucalipto(), folga: 14, vao: 6, autodromo: true, semInterlagos: true, // Interlagos não tem árvore na pista
     densidade: { parque: 1, livre: 1, cidade: 1 } }
 ];
