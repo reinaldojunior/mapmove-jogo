@@ -71,7 +71,8 @@ alt = recorta('/vsicurl/' + DEM, PASSO, Resampling.cubic, np.float32, [1])[0]
 print('relevo', alt.shape, 'de', alt.min(), 'a', alt.max())
 
 # 2) satélite (cor natural já pronta, TCI)
-TCI = f'https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/23/K/KQ/2026/{int(CENA[14:16])}/{CENA}/TCI.tif'
+# a folha (ex.: 23KKQ Campinas/Indaiatuba, 23KLP São Paulo) e o ano vêm do nome da cena
+TCI = f'https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/{CENA[4:6]}/{CENA[6]}/{CENA[7:9]}/{CENA[10:14]}/{int(CENA[14:16])}/{CENA}/TCI.tif'
 img = recorta('/vsicurl/' + TCI, 10, Resampling.bilinear, np.uint8)
 print('satélite', img.shape)
 

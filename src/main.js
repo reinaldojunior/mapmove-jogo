@@ -103,6 +103,7 @@ const PROVAS = [
   // pista do Autódromo de Interlagos, no sentido da Fórmula 1, largada e chegada na reta dos boxes: 1, 2 e 3 voltas.
   // A prova não tem GPS no Portal: o percurso vem da pista do OpenStreetMap (gerado pelo volta-interlagos.py, na pasta de scripts de percurso)
   { slug: 'corrida-em-interlagos', cidade: 'São Paulo', relevo: 0, autodromo: true, interlagos: true, local: '/locais/corrida-em-interlagos.json',
+    mundo: '/mundo/corrida-em-interlagos/',
     nome: 'Corrida em Interlagos', curto: 'Interlagos', dificuldade: 'media' }, // sobe e desce: a volta tem 43 m de desnível
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
@@ -1672,7 +1673,8 @@ const MOLDES = [
   { passo: 11, d: () => aleat(18, 40), criar: eucaliptoDaFazenda, folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
   // autódromo: pneus empilhados na beira da pista (fora do asfalto, nunca no caminho) e eucaliptos mais longe
   { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
-  { passo: 9, d: () => aleat(16, 34), criar: () => eucalipto(), folga: 14, vao: 6, autodromo: true, densidade: { parque: 1, livre: 1, cidade: 1 } }
+  { passo: 9, d: () => aleat(16, 34), criar: () => eucalipto(), folga: 14, vao: 6, autodromo: true, semInterlagos: true, // Interlagos não tem árvore na pista
+    densidade: { parque: 1, livre: 1, cidade: 1 } }
 ];
 // cerca de arame da fazenda: mourões de eucalipto a cada 3 m e três fios ao longo da estrada (eixo z)
 const GEO_MOURAO = new THREE.CylinderGeometry(0.055, 0.07, 1.35, 5).translate(0, 0.62, 0);
@@ -1774,7 +1776,7 @@ function posicionarCenario(item, s) {
   const naRuaMalha = !!urbano && !fora && (!!item.molde.foraDaRua ? urbano.noLeitoDaMalha(x, z)
     : torcidaNaTerra && [-3, 0, 3].some((a) => urbano.noLeitoDaMalha(x + rx * sd * 1.2 + fx * a, z + rz * sd * 1.2 + fz * a)));
   item.obj.visible = !fora && !invade && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
-    && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo)
+    && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo) && !(prova?.interlagos && item.molde.semInterlagos)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
   if (mundo && (item.molde.criar === arvoreDaBeira || item.molde.criar === eucaliptoDaFazenda)) item.obj.visible = false;
@@ -1790,6 +1792,7 @@ function construirCenario() {
   cenario = [];
   MOLDES.forEach((m, k) => {
     if (prova?.autodromo ? m.foraDoAutodromo : m.autodromo) return; // pneus e eucaliptos só no autódromo
+    if (prova?.interlagos && m.semInterlagos) return;
     const n = Math.ceil(JANELA / m.passo);
     for (const lado of [-1, 1]) {
       for (let i = 0; i < n; i++) {
