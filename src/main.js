@@ -54,6 +54,7 @@ import { criarBaterista } from './baterista.js';
 import { criarTeloes } from './telao.js';
 import * as IE from './interlagosEstruturas.js';
 import * as IA from './interlagosArvores.js';
+import { criarHorizonte } from './horizonte.js';
 import { montarInterlagos } from './interlagosEstruturasModelos.js';
 import * as OBJ from './objetos.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
@@ -1908,6 +1909,7 @@ let americana = { els: [], faixas: [], texturas: [] };
 let campinas = { els: [], faixas: [], texturas: [], grupos: [] };
 // Corrida em Interlagos: arquibancadas azuis cobertas da reta dos boxes (src/interlagosEstruturasModelos.js)
 let interlagos = null;
+let horizonte = null; // horizonte de São Paulo (src/horizonte.js), só em Interlagos com o Mundo Real
 // Corrida em Interlagos: telões ao vivo mostrando o corredor (src/telao.js; montados com o mapa, só em Interlagos)
 const teloes = criarTeloes({ scene, renderer, emEst: (s) => emEst(s), pista: () => pista, estado: () => estado, nivel: () => nivel,
   // gráficos da transmissão no telão: posição, tempo, distância e pace do corredor
@@ -4264,6 +4266,7 @@ function construirOSM() {
   limparAmericana(); // texturas e estado das surpresas de Americana (a geometria sai com o grupo)
   limparCampinas(); // idem, Campinas
   interlagos?.descartar(); interlagos = null;
+  horizonte?.descartar(); horizonte = null;
   descartarGrupo(grupoOSM);
   scene.remove(grupoOSM);
   grupoOSM = new THREE.Group();
@@ -4279,6 +4282,8 @@ function construirOSM() {
       { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: 1, dMin: 10, dMax: 14 }, { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: -1, dMin: 10, dMax: 14 });
     interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true, retas: true, grid: true }); interlagos.plano = plano;
     grupoOSM.add(interlagos.grupo);
+    // horizonte de São Paulo ao longe (só com o Mundo Real: sem ele a câmera não enxerga tão longe)
+    if (mundo) { horizonte = criarHorizonte(); grupoOSM.add(horizonte.malha); }
     // caixas d'água em taça do mapa, em volta do autódromo (src/interlagosArvores.js)
     for (const [la, lo] of IA.CAIXAS_DAGUA) {
       const { x, z } = pista.paraLocal(la, lo), c = IA.caixaDagua(THREE);
@@ -7228,6 +7233,7 @@ function desenhar(dt) {
   if (s.camTeste) { camera.position.set(...s.camTeste.pos); camera.lookAt(...s.camTeste.alvo); scene.fog.far = 2000; }
   ceu.position.copy(camera.position);
   interlagos?.atualizar(camera.position, performance.now() / 1000, nivel, scene.fog.far + 30);
+  horizonte?.atualizar(camera, scene.fog);
   animarChuva(Math.min(dt || 0.016, 0.05));
   desenharPelotao(Math.min(dt || 0.016, 0.05));
   desenharStaffs(Math.min(dt || 0.016, 0.05));
