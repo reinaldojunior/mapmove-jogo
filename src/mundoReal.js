@@ -74,7 +74,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false }) {
+export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, retasLisas = null }) {
   const { D, REL, imgSat, SAT, COB, CASAS } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -166,6 +166,16 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     const bruto = new Float32Array(N); for (let i = 0; i < N; i++) bruto[i] = chao(PX[i], PZ[i]);
     const sig = 20 / PS, J = Math.ceil(2.5 * sig), pesos = []; for (let k = -J; k <= J; k++) pesos.push(Math.exp(-(k * k) / (2 * sig * sig)));
     for (let i = 0; i < N; i++) { let s = 0, w = 0; for (let k = -J; k <= J; k++) { const q = Math.min(N - 1, Math.max(0, i + k)); s += bruto[q] * pesos[k + J]; w += pesos[k + J]; } RA[i] = s / w; }
+  }
+  // retas lisas ({ volta, trechos: [[a, b], ...] }, s na volta; o trecho pode passar pela largada): o leito vira uma rampa
+  // reta entre as pontas. Interlagos: o relevo de 30 m enxerga os prédios e as arquibancadas da reta dos boxes e o leito
+  // afundava 5 m perto da Arquibancada 1 e subia de novo; prédios, arquibancadas e muros, que seguem a pista, ondulavam
+  if (retasLisas?.trechos?.length) {
+    const V = retasLisas.volta, md = (v) => ((v % V) + V) % V, perto = (sv) => { let bi = 0; for (let i = 0; i < N; i++) if (Math.abs(pista.s[i] - sv) < Math.abs(pista.s[bi] - sv)) bi = i; return RA[bi]; };
+    for (const [a, b] of retasLisas.trechos) {
+      const L = md(b - a), ya = perto(a), yb = perto(b);
+      for (let i = 0; i < N; i++) { const u = md(pista.s[i] - a); if (u <= L) RA[i] = ya + (yb - ya) * (u / L); }
+    }
   }
   // caminho na beira d'água: nunca abaixo do nível do açude a até 40 m (o relevo de 30 m, menos a copa, afundava o
   // caminho que cruza a ponta da represa: no Mirim, km 4,3, 2,4 m debaixo d'água). Sobe até 0,6 m acima do nível, com
