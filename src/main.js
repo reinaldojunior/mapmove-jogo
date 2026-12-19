@@ -1631,14 +1631,44 @@ const texRastros = (() => {
   const tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.ClampToEdgeWrapping; tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8;
   return tx;
 })();
+// rastros de freada e derrapagem: nos pontos onde os carros freiam forte e escorregam, muito mais borracha, mais
+// escura, abrindo para os lados (o carro sai de traseira). Textura de 80 m (v = s / 80) que só aparece nas ZONAS
+const texRastrosFreada = (() => {
+  const W = 256, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.lineCap = 'round';
+  for (let k = 0; k < 30; k++) {
+    const x0 = W * (0.15 + Math.random() * 0.55), y0 = Math.random() * H, L = 60 + Math.random() * 420;
+    const desvio = (Math.random() - 0.5) * 90, a = 0.3 + Math.random() * 0.4, larg = 2.6 + Math.random() * 2;
+    const entre = W * (1.6 / 8), tremor = Math.random() * 3;
+    for (const lado of [0, 1]) for (const oy of [-H, 0, H]) {
+      g.beginPath();
+      for (let y = 0; y <= L; y += 6) {
+        const f = y / L, x = x0 + lado * entre + desvio * f * f + Math.sin(y / 9 + k) * tremor, py = y0 + y + oy; // abre em curva no fim (derrapagem)
+        if (y === 0) g.moveTo(x, py); else g.lineTo(x, py);
+      }
+      const gr = g.createLinearGradient(0, y0 + oy, 0, y0 + oy + L);
+      gr.addColorStop(0, `rgba(14,14,16,${a})`); gr.addColorStop(0.6, `rgba(14,14,16,${a * 0.75})`); gr.addColorStop(1, 'rgba(14,14,16,0)');
+      g.strokeStyle = gr; g.lineWidth = larg; g.stroke();
+    }
+  }
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.ClampToEdgeWrapping; tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8;
+  return tx;
+})();
+// zonas de freada [início, fim] em s da volta: da freada até a saída da curva
+const ZONAS_FREADA = [[470, 660], [1540, 1700], [2320, 2440], [2600, 2750], [2900, 3050], [3360, 3530]];
+const uVoltaF1 = { value: 4293 }; // comprimento de uma volta (as provas de 2 e 3 voltas repetem as zonas)
 const matPistaF1 = new THREE.MeshStandardMaterial({ map: texAsfaltoF1, normalMap: texAsfaltoF1Normal, normalScale: new THREE.Vector2(0.18, 0.18), color: 0xffffff, roughness: 0.9, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
 matPistaF1.onBeforeCompile = (sh) => {
   sh.uniforms.uManchas = { value: texAsfaltoF1Manchas }; sh.uniforms.uRastros = { value: texRastros };
+  sh.uniforms.uFreada = { value: texRastrosFreada }; sh.uniforms.uVolta = uVoltaF1;
   sh.vertexShader = 'varying vec2 vMundoF1;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMundoF1 = (modelMatrix * vec4(transformed, 1.0)).xz;');
-  sh.fragmentShader = 'uniform sampler2D uManchas, uRastros; varying vec2 vMundoF1;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  sh.fragmentShader = 'uniform sampler2D uManchas, uRastros, uFreada; uniform float uVolta; varying vec2 vMundoF1;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
     float mF1 = texture2D(uManchas, vMundoF1 / 70.0).r * 0.65 + texture2D(uManchas, vMundoF1 / 17.0 + 0.37).r * 0.35;
     diffuseColor.rgb *= 0.78 + 0.44 * mF1;
-    diffuseColor.rgb *= mix(1.0, texture2D(uRastros, vec2(vMapUv.x, vMapUv.y * 8.0 / 160.0)).r, 0.85);`);
+    diffuseColor.rgb *= mix(1.0, texture2D(uRastros, vec2(vMapUv.x, vMapUv.y * 8.0 / 160.0)).r, 0.85);
+    float sF1 = mod(vMapUv.y * 8.0, uVolta), zF1 = 0.0;
+    ${ZONAS_FREADA.map(([a, b]) => `zF1 = max(zF1, smoothstep(${a - 30}.0, ${a}.0, sF1) * (1.0 - smoothstep(${b}.0, ${b + 30}.0, sF1)));`).join(' ')}
+    diffuseColor.rgb *= mix(1.0, texture2D(uFreada, vec2(vMapUv.x, vMapUv.y * 8.0 / 80.0)).r, 0.9 * zF1);`);
 };
 // prova no parque: pista de caminhada de asfalto avermelhado, sem faixas de rua
 // pista do parque: ciclovia de mão dupla (asfalto, tracejado amarelo no meio), faixa vermelha e branca separando a
@@ -5530,6 +5560,7 @@ function* passosDoPercurso(escolha) {
   if (escolha.tipo === 'prova') {
     pista = new PistaReal(escolha.distancia.percurso, { exagero: PROVAS.find((p) => p.slug === PROVA_SLUG)?.relevo ?? 1.6,
       janela: escolha.distancia.ajustado ? JANELA_AJUSTADO : null }); // percurso ajustado (teste): projeção com janela curta
+    uVoltaF1.value = IE.comprimentoDaVolta(pista.total); // zonas de freada da pista de Interlagos repetem a cada volta
     const ruas = escolha.distancia.ruas;
     prova = { nome: dadosProva.nome, rotulo: escolha.distancia.rotulo, total: pista.total, ajustado: !!escolha.distancia.ajustado,
       parque: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.parque,
