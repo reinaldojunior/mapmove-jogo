@@ -74,7 +74,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, retasLisas = null }) {
+export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, retasLisas = null, matas = null, encostasSuaves = false }) {
   const { D, REL, imgSat, SAT, COB, CASAS } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -299,7 +299,18 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       // do ponto mais baixo a ±15 m (até 9 m do eixo; some até 14 m)
       let rb = ra;
       if (curvasFechadas && d < 14) { let mn = ra; for (let q = Math.max(0, i - 3); q <= Math.min(N - 1, i + 3); q++) mn = Math.min(mn, RA[q]); rb = ra - (ra - mn) * (1 - sstep(d, 9, 14)); }
-      const h = rb + (c - rb) * sstep(d, 38 - 29 * ka, 90 - 72 * ka) - k, v = vaos.length ? noVao(s) : 0;
+      let h = rb + (c - rb) * sstep(d, 38 - 29 * ka, 90 - 72 * ka) - k;
+      // encostas suaves (Interlagos): entre dois trechos da prova em alturas diferentes, cada lado ficava na altura do seu
+      // até o meio e virava um degrau de 16 m (2,4 km, entre o Pinheirinho e o Bico de Pato). Agora o chão vai de uma beira
+      // à outra numa rampa só; a 9 m de cada eixo continua na altura daquele trecho
+      if (encostasSuaves && d < 90) {
+        const o = outraPassagem(x, z, true);
+        if (o && o.d < 90) {
+          const h2 = o.ra + (c - o.ra) * sstep(o.d, 38 - 29 * ka, 90 - 72 * ka) - k, q = Math.max(0, d - 9), r = Math.max(0, o.d - 9);
+          h += (h2 - h) * (q / (q + r || 1));
+        }
+      }
+      const v = vaos.length ? noVao(s) : 0;
       return v ? h + (c + (Math.min(c, ra - 2) - c) * (1 - sstep(d, 8, 16)) - h) * v : h;
     }
     const leito = ra + 0.1 * (1 - Math.min(1, (d / MEIA) ** 2)) - 0.35 * Math.exp(-(((d - 5.6) / 0.8) ** 2));
@@ -655,7 +666,8 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   function arvoresDoPedaco(x0, z0, r) {
     const out = [];
     for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
-      const cx = x0 + b * 10, cz = z0 + a * 10, c = cob(cx + 5, cz + 5);
+      // matas (x, z): onde o mapa marca mata (Interlagos, src/interlagosArvores.js), mata fechada mesmo sem copa na foto
+      const cx = x0 + b * 10, cz = z0 + a * 10, c = matas?.(cx + 5, cz + 5) ? 10 : cob(cx + 5, cz + 5);
       let nArv = c === 10 ? 1.3 * Q.dens : c === 20 ? 0.35 * Q.dens : c === 30 ? 0.012 : 0;
       while (nArv > 0) {
         if (r() < Math.min(1, nArv)) {

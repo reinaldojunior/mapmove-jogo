@@ -53,6 +53,7 @@ import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './
 import { criarBaterista } from './baterista.js';
 import { criarTeloes } from './telao.js';
 import * as IE from './interlagosEstruturas.js';
+import * as IA from './interlagosArvores.js';
 import { montarInterlagos } from './interlagosEstruturasModelos.js';
 import * as OBJ from './objetos.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto } from './viaduto.js';
@@ -4278,6 +4279,11 @@ function construirOSM() {
       { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: 1, dMin: 10, dMax: 14 }, { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: -1, dMin: 10, dMax: 14 });
     interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true, retas: true, grid: true }); interlagos.plano = plano;
     grupoOSM.add(interlagos.grupo);
+    // caixas d'água em taça do mapa, em volta do autódromo (src/interlagosArvores.js)
+    for (const [la, lo] of IA.CAIXAS_DAGUA) {
+      const { x, z } = pista.paraLocal(la, lo), c = IA.caixaDagua(THREE);
+      c.position.set(x, (mundo ? mundo.altura(x, z) : emEst(pista.pertoDe(x, z).s).y) - 0.3, z); grupoOSM.add(c);
+    }
   }
   aguasCenario = []; trechosAgua = [];
   if (!osm) return;
@@ -5523,6 +5529,8 @@ function montarMundo(escolha) {
       mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas,
+        matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
+        encostasSuaves: !!cfg?.interlagos,
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
@@ -5551,8 +5559,24 @@ function semArvoreNaTerra(x, z, folga = 0) {
 }
 // Mundo Real na cidade: nenhuma árvore dentro de prédio do mapa nem na boca das ruas que cruzam a prova
 let idxPredios = null;
+let mapaArvInterlagos = null;
+function arvoreDeInterlagos(x, z, folga = 0) {
+  if (mapaArvInterlagos?.pista !== pista) mapaArvInterlagos = { pista, tem: IA.mapaDeArvores((la, lo) => pista.paraLocal(la, lo)) };
+  // encosta íngreme (mais de 30%) também vira mata: a foto do satélite esticada nela parecia um paredão verde liso (2,4 km)
+  const encosta = () => { if (!mundo) return false; const h = (dx, dz) => mundo.altura(x + dx, z + dz); return Math.hypot(h(4, 0) - h(-4, 0), h(0, 4) - h(0, -4)) / 8 > 0.3; };
+  if (!mapaArvInterlagos.tem(x, z) && !encosta()) return false;
+  const p = pista.pertoDe(x, z, 40);
+  if (p.dist < 20 + folga) return false;
+  if (interlagos?.plano) {
+    const e = pista.em(p.s), lado = Math.sign((x - e.x) * Math.cos(e.ang) + (z - e.z) * Math.sin(e.ang)) || 1;
+    if (IE.ocupado(interlagos.plano, IE.mod(p.s, interlagos.plano.volta), lado * (p.dist + folga))) return false;
+  }
+  return true;
+}
 function semArvoreNaCidade(x, z, folga = 0) {
-  if (PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos && pista?.pertoDe(x, z, 170)) return true; // Interlagos: sem árvore dentro do autódromo (pedido do dono)
+  // Interlagos: no autódromo só nas matas, fileiras e árvores do mapa (src/interlagosArvores.js), a 20 m ou mais da pista e
+  // fora das arquibancadas e prédios; o resto do autódromo fica sem árvore (pedido do dono)
+  if (PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos && pista?.pertoDe(x, z, 170)) return !arvoreDeInterlagos(x, z, folga);
   if (urbano?.ocupa(x, z, folga)) return true; // lote da reconstrução urbana: nada de árvore em cima (as casinhas saem pela área toda, em semCasa)
   if (arvoreNaRuaDaMalha(x, z, folga)) return true; // nem no asfalto da malha unificada (Meia 6K, 4,42 km: árvores no meio da rua)
   if (!osm) return false;

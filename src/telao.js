@@ -1,6 +1,6 @@
 // Telões ao vivo da Corrida em Interlagos (só com prova.interlagos): três telões, cada um de frente para quem chega no
 // fim de uma reta, mostrando o próprio corredor visto por uma "câmera de TV" (imagem pequena, atualizada poucas vezes
-// por segundo para não pesar no celular). Na qualidade baixa a tela mostra um cartaz parado ("a corrida ao vivo").
+// por segundo para não pesar no celular). Na qualidade baixa, 2 imagens por segundo.
 // Veio do trabalho de surpresas de Interlagos (docs/agentes); aqui só o telão, encaixado na Interlagos realista.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -22,9 +22,9 @@ export const TELAO = { larg: 16, alt: 9, base: 5.5, folga: 30, dist: [50, 220], 
 // do outro lado. [lado, frente, altura] em m a partir do corredor, campo de visão e altura para onde olha
 export const PLANO_MS = 4000;
 export const PLANOS = [
-  { nome: 'lateral', pos: [9, 2.5, 1.6], fov: 38, olha: 1.0 },
-  { nome: 'aerea', pos: [-7, -8, 13], fov: 40, olha: 0.5 },
-  { nome: 'outro-lado', pos: [-8, -1, 2.2], fov: 40, olha: 1.0 }
+  { nome: 'lateral', pos: [5.5, 2.2, 1.5], fov: 30, olha: 1.0 }, // perto: o corredor ocupa a tela, pouco fundo
+  { nome: 'aerea', pos: [-5, -6, 9], fov: 34, olha: 0.6 },
+  { nome: 'outro-lado', pos: [-5.5, -1, 1.7], fov: 32, olha: 1.0 }
 ];
 export const planoEm = (ms) => PLANOS[Math.floor(ms / PLANO_MS) % PLANOS.length];
 
@@ -47,12 +47,6 @@ export function criarTeloes(ctx) {
     rt.texture.colorSpace = THREE.SRGBColorSpace;
     const cam = new THREE.PerspectiveCamera(42, w / h, 0.5, 140);
     const fonte = (peso, px) => `${peso} ${px}px "Baloo 2", system-ui, sans-serif`;
-    const c = document.createElement('canvas'); c.width = 256; c.height = 144;
-    const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 144); gr.addColorStop(0, '#0f2f6e'); gr.addColorStop(1, '#0a1838');
-    g.fillStyle = gr; g.fillRect(0, 0, 256, 144); g.textAlign = 'center';
-    g.fillStyle = '#f2c230'; g.font = fonte(800, 40); g.fillText('INTERLAGOS', 128, 70);
-    g.fillStyle = '#fff'; g.font = fonte(700, 22); g.fillText('a corrida ao vivo', 128, 104);
-    const estatica = new THREE.CanvasTexture(c); estatica.colorSpace = THREE.SRGBColorSpace;
     const cf = document.createElement('canvas'); cf.width = 256; cf.height = 32;
     const gf = cf.getContext('2d'); gf.fillStyle = '#c4161c'; gf.fillRect(0, 0, 256, 32); gf.fillStyle = '#fff'; gf.font = fonte(800, 22);
     gf.textAlign = 'center'; gf.textBaseline = 'middle'; gf.fillText('●  AO VIVO', 128, 17);
@@ -69,12 +63,12 @@ export function criarTeloes(ctx) {
     const cg = document.createElement('canvas'); cg.width = 512; cg.height = 288;
     const texGraf = new THREE.CanvasTexture(cg); texGraf.colorSpace = THREE.SRGBColorSpace;
     tv = {
-      rt, cam, estatica, texF, texLed, cg, texGraf, fonte, prox: 0, proxGraf: 0, quadros: 0,
-      matLed: new THREE.MeshBasicMaterial({ map: texLed, transparent: true, toneMapped: false, depthWrite: false }),
-      matGraf: new THREE.MeshBasicMaterial({ map: texGraf, transparent: true, toneMapped: false, depthWrite: false }),
+      rt, cam, texF, texLed, cg, texGraf, fonte, prox: 0, proxGraf: 0, quadros: 0,
+      matLed: new THREE.MeshBasicMaterial({ map: texLed, transparent: true, toneMapped: false, depthWrite: false, fog: false }),
+      matGraf: new THREE.MeshBasicMaterial({ map: texGraf, transparent: true, toneMapped: false, depthWrite: false, fog: false }),
       matAco: new THREE.MeshStandardMaterial({ color: 0x8b9298, roughness: 0.45, metalness: 0.6 }),
       matConcreto: new THREE.MeshStandardMaterial({ color: 0xb9b4a8, roughness: 0.9 }),
-      matTela: new THREE.MeshBasicMaterial({ map: rt.texture, toneMapped: false }),
+      matTela: new THREE.MeshBasicMaterial({ map: rt.texture, color: new THREE.Color(1.35, 1.35, 1.35), toneMapped: false, fog: false }), // a tela acende: mais clara que a cena e a neblina não a apaga
       matFaixa: new THREE.MeshBasicMaterial({ map: texF, toneMapped: false }),
       matArmacao: new THREE.MeshStandardMaterial({ color: 0x30353c, roughness: 0.6, metalness: 0.3 }),
       matMoldura: new THREE.MeshStandardMaterial({ color: 0x0d0f12, roughness: 0.5 })
@@ -189,14 +183,12 @@ export function criarTeloes(ctx) {
       tl.grupo.visible = d < TELAO.raioVer;
       if (d < TELAO.raioRender) perto = true;
     }
-    const estatico = nivel >= 2;
-    const mapa = estatico ? t.estatica : t.rt.texture;
-    if (t.matTela.map !== mapa) { t.matTela.map = mapa; t.matTela.needsUpdate = true; }
-    t.matGraf.visible = !estatico;
-    if (!perto || estatico) return;
+    // ao vivo em todas as qualidades (na baixa, 2 quadros por segundo): o cartaz parado, azul-escuro, ficava preto de longe
+    if (t.matTela.map !== t.rt.texture) { t.matTela.map = t.rt.texture; t.matTela.needsUpdate = true; }
+    if (!perto) return;
     const agora = performance.now();
     if (agora < t.prox) return;
-    t.prox = agora + 1000 / (nivel === 1 ? 4 : TELAO.fps);
+    t.prox = agora + 1000 / (nivel >= 2 ? 2 : nivel === 1 ? 4 : TELAO.fps);
     const chao = ctx.emEst(s.s).y, [fx, fz] = frente(s.ang), [rx, rz] = direita(s.ang);
     const pl = t.forcar || planoEm(agora), [lx, lf, ly] = pl.pos, y0 = chao + (s.y || 0);
     t.cam.position.set(s.x + rx * lx + fx * lf, y0 + ly, s.z + rz * lx + fz * lf);
