@@ -305,7 +305,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       // à outra numa rampa só; a 9 m de cada eixo continua na altura daquele trecho
       if (encostasSuaves && d < 90) {
         const o = outraPassagem(x, z, true);
-        if (o && o.d < 90) {
+        if (o && o.d < 90 && Math.abs(o.ra - ra) > 1) { // (a mesma rua na outra volta, na mesma altura, não conta)
           const h2 = o.ra + (c - o.ra) * sstep(o.d, 38 - 29 * ka, 90 - 72 * ka) - k, q = Math.max(0, d - 9), r = Math.max(0, o.d - 9);
           h += (h2 - h) * (q / (q + r || 1));
         }
