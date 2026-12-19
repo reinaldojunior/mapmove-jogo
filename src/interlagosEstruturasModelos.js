@@ -139,7 +139,7 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
       const s0 = ss[i], s1 = ss[i + 1];
       if (filtro && !filtro((s0 + s1) / 2)) continue;
       // à direita (d > 0) quem olha da pista vê s crescer para a esquerda: u ao contrário para o texto não sair espelhado
-      const k = d > 0 ? -1 : 1, u0 = (k * s0) / rep, u1 = (k * s1) / rep, dt = d - Math.sign(d) * inclina;
+      const sg = d > 0 ? -1 : 1, u0 = (sg * s0) / rep, u1 = (sg * s1) / rep, dt = d - Math.sign(d) * inclina;
       pedaco(s0)[malha].quad(P(s0, d, h0), P(s1, d, h0), P(s1, dt, h1), P(s0, dt, h1), k,
         uv ? [[u0, uv[0]], [u1, uv[0]], [u1, uv[1]], [u0, uv[1]]] : null);
     }

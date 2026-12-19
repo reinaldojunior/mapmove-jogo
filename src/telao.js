@@ -177,18 +177,19 @@ export function criarTeloes(ctx) {
   function desenhar(camera) {
     if (!grupo || !telas.length) return;
     const s = ctx.estado(), nivel = ctx.nivel(), t = tv;
-    let perto = false;
+    let perto = false, visto = false;
     for (const tl of telas) {
       const d = Math.hypot(tl.x - s.x, tl.z - s.z);
       tl.grupo.visible = d < TELAO.raioVer;
+      if (tl.grupo.visible) visto = true;
       if (d < TELAO.raioRender) perto = true;
     }
     // ao vivo em todas as qualidades (na baixa, 2 quadros por segundo): o cartaz parado, azul-escuro, ficava preto de longe
     if (t.matTela.map !== t.rt.texture) { t.matTela.map = t.rt.texture; t.matTela.needsUpdate = true; }
-    if (!perto) return;
+    if (!visto) return; // de longe (telão à vista, mas fora do raioRender) 1 quadro por segundo: a tela nunca fica preta
     const agora = performance.now();
     if (agora < t.prox) return;
-    t.prox = agora + 1000 / (nivel >= 2 ? 2 : nivel === 1 ? 4 : TELAO.fps);
+    t.prox = agora + 1000 / (!perto ? 1 : nivel >= 2 ? 2 : nivel === 1 ? 4 : TELAO.fps);
     const chao = ctx.emEst(s.s).y, [fx, fz] = frente(s.ang), [rx, rz] = direita(s.ang);
     const pl = t.forcar || planoEm(agora), [lx, lf, ly] = pl.pos, y0 = chao + (s.y || 0);
     t.cam.position.set(s.x + rx * lx + fx * lf, y0 + ly, s.z + rz * lx + fz * lf);
