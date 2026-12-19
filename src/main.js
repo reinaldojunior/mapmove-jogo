@@ -1573,7 +1573,73 @@ const texAsfaltoF1 = textura(512, 512, (g, w, h) => {
   }
 });
 texAsfaltoF1.anisotropy = 8;
-const matPistaF1 = new THREE.MeshStandardMaterial({ map: texAsfaltoF1, color: 0xffffff, roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+// relevo do asfalto (normal map): pedrinhas da brita que pegam a luz; sem ele o asfalto parecia tinta lisa
+const texAsfaltoF1Normal = (() => {
+  const N = 512, alt = new Float32Array(N * N);
+  for (let i = 0; i < 9000; i++) { // pedrinhas: montinhos de 1 a 3 px
+    const cx = Math.random() * N, cy = Math.random() * N, r = 0.7 + Math.random() * 1.3, a = 0.4 + Math.random() * 0.6;
+    for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+      const d = Math.hypot(x - cx, y - cy) / r; if (d > 1) continue;
+      const k = ((y + N) % N) * N + ((x + N) % N); alt[k] = Math.max(alt[k], a * (1 - d * d));
+    }
+  }
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d'), im = g.createImageData(N, N), H = (x, y) => alt[((y + N) % N) * N + ((x + N) % N)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const dx = (H(x - 1, y) - H(x + 1, y)) * 1.6, dy = (H(x, y - 1) - H(x, y + 1)) * 1.6, l = Math.hypot(dx, dy, 1), o = (y * N + x) * 4;
+    im.data[o] = (dx / l * 0.5 + 0.5) * 255; im.data[o + 1] = (dy / l * 0.5 + 0.5) * 255; im.data[o + 2] = (1 / l * 0.5 + 0.5) * 255; im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8;
+  return tx;
+})();
+// manchas grandes (remendos, borracha, sol): ruído suave no espaço do mundo, para a textura não se repetir a cada 8 m
+const texAsfaltoF1Manchas = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 140; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256, r = 8 + Math.random() * 40, v = Math.random() < 0.5 ? 0 : 255;
+    for (const ox of [-256, 0, 256]) for (const oy of [-256, 0, 256]) { // repete nas bordas: emenda sem costura
+      const gr = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      gr.addColorStop(0, `rgba(${v},${v},${v},${0.05 + Math.random() * 0.07})`); gr.addColorStop(1, `rgba(${v},${v},${v},0)`);
+      g.fillStyle = gr; g.fillRect(x + ox - r, y + oy - r, 2 * r, 2 * r);
+    }
+  }
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  return tx;
+})();
+// rastros de pneu: marcas pretas de borracha em pares (as rodas de um carro, 1,6 m), serpenteando de leve ao longo
+// de 160 m de pista (v da textura = s / 160), mais na trajetória do meio; somem e voltam (freada, saída de curva)
+const texRastros = (() => {
+  const W = 256, H = 2048, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.lineCap = 'round';
+  for (let k = 0; k < 24; k++) {
+    const x0 = W * (0.5 + (Math.random() + Math.random() - 1) * 0.42), y0 = Math.random() * H, L = 120 + Math.random() * 700;
+    const amp = 4 + Math.random() * 14, fase = Math.random() * 6, onda = 200 + Math.random() * 400, a = 0.2 + Math.random() * 0.35;
+    const larg = 2.2 + Math.random() * 1.6, entre = W * (1.6 / 8);
+    for (const lado of [0, 1]) for (const oy of [-H, 0, H]) { // repete em cima e embaixo: emenda sem costura
+      g.beginPath();
+      for (let y = 0; y <= L; y += 8) {
+        const x = x0 + lado * entre + Math.sin(fase + y / onda * 6.28) * amp, py = y0 + y + oy;
+        if (y === 0) g.moveTo(x, py); else g.lineTo(x, py);
+      }
+      const gr = g.createLinearGradient(0, y0 + oy, 0, y0 + oy + L); // começa forte (freada) e vai sumindo
+      gr.addColorStop(0, `rgba(20,20,22,${a})`); gr.addColorStop(0.7, `rgba(20,20,22,${a * 0.5})`); gr.addColorStop(1, 'rgba(20,20,22,0)');
+      g.strokeStyle = gr; g.lineWidth = larg; g.stroke();
+    }
+  }
+  const tx = new THREE.CanvasTexture(c); tx.wrapS = THREE.ClampToEdgeWrapping; tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 8;
+  return tx;
+})();
+const matPistaF1 = new THREE.MeshStandardMaterial({ map: texAsfaltoF1, normalMap: texAsfaltoF1Normal, normalScale: new THREE.Vector2(0.18, 0.18), color: 0xffffff, roughness: 0.9, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+matPistaF1.onBeforeCompile = (sh) => {
+  sh.uniforms.uManchas = { value: texAsfaltoF1Manchas }; sh.uniforms.uRastros = { value: texRastros };
+  sh.vertexShader = 'varying vec2 vMundoF1;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMundoF1 = (modelMatrix * vec4(transformed, 1.0)).xz;');
+  sh.fragmentShader = 'uniform sampler2D uManchas, uRastros; varying vec2 vMundoF1;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+    float mF1 = texture2D(uManchas, vMundoF1 / 70.0).r * 0.65 + texture2D(uManchas, vMundoF1 / 17.0 + 0.37).r * 0.35;
+    diffuseColor.rgb *= 0.78 + 0.44 * mF1;
+    diffuseColor.rgb *= mix(1.0, texture2D(uRastros, vec2(vMapUv.x, vMapUv.y * 8.0 / 160.0)).r, 0.85);`);
+};
 // prova no parque: pista de caminhada de asfalto avermelhado, sem faixas de rua
 // pista do parque: ciclovia de mão dupla (asfalto, tracejado amarelo no meio), faixa vermelha e branca separando a
 // pista de pedestres (asfalto mais claro); o meio-fio verde fica na borda (matMeioFio)
