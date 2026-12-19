@@ -302,11 +302,11 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       let h = rb + (c - rb) * sstep(d, 38 - 29 * ka, 90 - 72 * ka) - k;
       // encostas suaves (Interlagos): entre dois trechos da prova em alturas diferentes, cada lado ficava na altura do seu
       // até o meio e virava um degrau de 16 m (2,4 km, entre o Pinheirinho e o Bico de Pato). Agora o chão vai de uma beira
-      // à outra numa rampa só; a 9 m de cada eixo continua na altura daquele trecho
+      // à outra numa rampa só; a 14 m de cada eixo continua na altura daquele trecho
       if (encostasSuaves && d < 90) {
         const o = outraPassagem(x, z, true);
         if (o && o.d < 90 && Math.abs(o.ra - ra) > 1) { // (a mesma rua na outra volta, na mesma altura, não conta)
-          const h2 = o.ra + (c - o.ra) * sstep(o.d, 38 - 29 * ka, 90 - 72 * ka) - k, q = Math.max(0, d - 9), r = Math.max(0, o.d - 9);
+          const h2 = o.ra + (c - o.ra) * sstep(o.d, 38 - 29 * ka, 90 - 72 * ka) - k, q = Math.max(0, d - 14), r = Math.max(0, o.d - 14);
           h += (h2 - h) * (q / (q + r || 1));
         }
       }
