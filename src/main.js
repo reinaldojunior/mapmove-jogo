@@ -135,8 +135,13 @@ const palco = $('#palco');
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.92;
+// cores mais vivas (pedido de 20/12): o ACES de sempre e, depois dele, um pouco mais de saturação. Custa uma conta
+// por pixel no mesmo passe (sem pós-processamento)
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }',
+  'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return clamp( mix( vec3( l ), c, 1.25 ), 0.0, 1.0 ); }');
+renderer.toneMapping = THREE.CustomToneMapping;
+renderer.toneMappingExposure = 0.97;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 palco.prepend(renderer.domElement);
@@ -163,7 +168,7 @@ const LUZ = { env: null, envMundo: null };
 const hemi = new THREE.HemisphereLight(0xcfe8ff, 0x55703f, 0.95);
 scene.add(hemi);
 // sol de manhã, com sombra só perto do corredor (a caixa da sombra acompanha ele)
-const sol = new THREE.DirectionalLight(0xfff1d6, 3.1);
+const sol = new THREE.DirectionalLight(0xffe9c4, 3.25); // sol um pouco mais quente
 const SOL_OFFSET = new THREE.Vector3(-14, 26, 9), SOL_PADRAO = SOL_OFFSET.clone();
 sol.castShadow = true;
 sol.shadow.mapSize.set(1024, 1024);
@@ -255,7 +260,7 @@ ceu.material.uniforms.uSol.value.copy(SOL_OFFSET).normalize(); // sol do céu no
 scene.add(ceu);
 
 // ─── CLIMA: céu, névoa, luz, asfalto molhado e chuva caindo ─────────────────────
-const CEU_PADRAO = { zen: 0x2f86f0, meio: 0x8ccaff, hor: 0xcfe9ff };
+const CEU_PADRAO = { zen: 0x1c6fe6, meio: 0x6fb6ff, hor: 0xc4e4ff }; // azul mais forte no alto
 const CEU_FECHADO = { zen: 0x76828f, meio: 0xa3adb8, hor: 0xc3cad1 };
 const chuva = (() => {
   const N = 1400, pos = new Float32Array(N * 6);
@@ -280,7 +285,7 @@ function aplicarClima(c) {
   u.uEscuro.value = c?.chuva ? 0.9 : fechado * 0.4;
   scene.fog.color.copy(u.uHorizonte.value);
   scene.fog.near = c?.chuva ? 45 : 80; scene.fog.far = c?.chuva ? 160 : 230;
-  sol.intensity = 3.1 * (1 - 0.6 * fechado);
+  sol.intensity = 3.25 * (1 - 0.6 * fechado);
   // asfalto molhado: mais escuro e brilhante
   for (const m of [matRua, matRuaFaixas, matRuaOutra]) { m.roughness = c?.chuva ? 0.38 : 0.95; m.color.setScalar(c?.chuva ? 0.78 : 1); }
   ajustarVista(c);
@@ -5792,9 +5797,9 @@ function luzDoMundo(clima) {
   } else {
     scene.environment = LUZ.env; scene.environmentIntensity = 0.3;
     hemi.color.set(0xcfe8ff); hemi.groundColor.set(0x55703f); hemi.intensity = 0.95;
-    sol.color.set(0xfff1d6); sol.intensity = 3.1 * (1 - 0.6 * fechado);
+    sol.color.set(0xffe9c4); sol.intensity = 3.25 * (1 - 0.6 * fechado);
     SOL_OFFSET.copy(SOL_PADRAO);
-    renderer.toneMappingExposure = 0.92;
+    renderer.toneMappingExposure = 0.97;
   }
   ceu.material.uniforms.uSol.value.copy(SOL_OFFSET).normalize();
 }
