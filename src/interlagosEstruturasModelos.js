@@ -82,6 +82,44 @@ function desenharBandeira() {
   return t;
 }
 
+// mural abstrato do muro do S do Senna: mosaico geométrico de triângulos em cores vivas e do Brasil, sem rosto,
+// sem marca e sem texto. Semente fixa: o mesmo desenho em toda prova
+function desenharMural() {
+  const W = 4096, H = 192, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  let sem = 7; const rnd = () => { sem = (sem * 16807) % 2147483647; return sem / 2147483647; };
+  const cores = ['#f7d117', '#169b45', '#1f4fb8', '#ff7a1a', '#e83a5c', '#20b8c9', '#8a3fc7', '#ffffff'];
+  const pega = () => cores[Math.floor(rnd() * cores.length)];
+  g.fillStyle = '#16305e'; g.fillRect(0, 0, W, H);
+  // mosaico caleidoscópico: grade de losangos cortados em triângulos, cada um de uma cor viva, com faixas de cor
+  // atravessando na diagonal (estilo de mural geométrico, sem retrato, sem texto, sem obra copiada)
+  const T = 32, cols = Math.ceil(W / T) + 1, rows = Math.ceil(H / T) + 1;
+  const faixas = Array.from({ length: 7 }, () => ({ x: rnd() * W, larg: 120 + rnd() * 260, k: cores.slice(0, 7)[Math.floor(rnd() * 7)] }));
+  for (let r = 0; r < rows; r++) for (let q = 0; q < cols; q++) {
+    const x = q * T - (r % 2) * T / 2, y = r * T;
+    const fx = faixas.find((f) => Math.abs(x + y * 0.8 - f.x) < f.larg / 2);
+    for (const [a, b, cc] of [[[x, y], [x + T, y], [x + T / 2, y + T]], [[x + T / 2, y + T], [x + T, y], [x + 1.5 * T, y + T]]]) {
+      g.fillStyle = fx && rnd() < 0.7 ? fx.k : pega(); g.globalAlpha = 0.75 + rnd() * 0.25;
+      g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.lineTo(...cc); g.closePath(); g.fill();
+    }
+  }
+  g.globalAlpha = 1;
+  // contornos finos escuros nas arestas (o desenho dos triângulos)
+  g.strokeStyle = 'rgba(10,20,40,0.55)'; g.lineWidth = 1.5;
+  for (let r = 0; r < rows; r++) { g.beginPath(); g.moveTo(0, r * T); g.lineTo(W, r * T); g.stroke(); }
+  for (let q = -rows; q < cols + rows; q++) for (const sg of [1, -1]) { g.beginPath(); g.moveTo(q * T, 0); g.lineTo(q * T + sg * H / 2, H); g.stroke(); }
+  // alguns círculos grandes de cor (pontos de luz)
+  for (let k = 0; k < 14; k++) {
+    const x = rnd() * W, y = H * (0.2 + rnd() * 0.6), rr = H * (0.18 + rnd() * 0.2);
+    for (let j = 3; j >= 1; j--) { g.fillStyle = pega(); g.globalAlpha = 0.85; g.beginPath(); g.arc(x, y, (rr * j) / 3, 0, Math.PI * 2); g.fill(); }
+  }
+  g.globalAlpha = 1;
+  // barrado verde e amarelo embaixo e em cima
+  g.fillStyle = '#169b45'; g.fillRect(0, H - 12, W, 12); g.fillStyle = '#f7d117'; g.fillRect(0, H - 16, W, 4); g.fillRect(0, 0, W, 6);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+
 // ─── acumulador de triângulos (não indexado: normais retas, cores e uv por vértice) ───
 class Malha {
   constructor() { this.p = []; this.c = []; this.uv = []; }
@@ -157,6 +195,20 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
 
   const kVerde = cor(COR.verde), kBranco = cor(COR.branco), kConc = cor(COR.concreto), kPoste = cor(COR.poste);
   const kCinzaClaro = cor(COR.cinzaClaro), kEscuro = cor(COR.concretoEscuro);
+  const mural = new Malha(), ALT_MURAL = 2.2; // muro do S do Senna com mural
+  // muro alto de concreto; o mural é uma malha à parte, logo à frente (pintura)
+  function muroComMural(w) {
+    const f = (s) => livre(s, w.lado * w.d, 9);
+    muro(w.s0, w.s1, w.lado * w.d, ALT_MURAL, kConc, f, -1);
+    const ss = amostras(w.s0, w.s1, 2), L = mod(w.s1 - w.s0, V), dm = w.lado * (w.d - 0.2);
+    const u = (s) => { const x = mod(s - w.s0, V) / L; return w.lado > 0 ? 1 - x : x; }; // à direita, s cresce para a esquerda
+    for (let i = 0; i < ss.length - 1; i++) {
+      const s0 = ss[i], s1 = ss[i + 1];
+      if (!f((s0 + s1) / 2)) continue;
+      mural.quad(P(s0, dm, 0.05), P(s1, dm, 0.05), P(s1, dm, ALT_MURAL - 0.08), P(s0, dm, ALT_MURAL - 0.08), kBranco,
+        [[u(s0), 0], [u(s1), 0], [u(s1), 1], [u(s0), 1]]);
+    }
+  }
 
   // ─── muros e alambrados ───
   // alambrado: tela do atlas (alfa) de 1,1 a 4 m e a aba inclinada para a pista no alto; postes a cada 4 m
@@ -232,6 +284,7 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
   alambrado(TRECHOS.boxes[0], TRECHOS.boxes[1], -MURO_RETA);
   for (const w of plano.muros) {
     const f = (s) => livre(s, w.lado * w.d, 9);
+    if (w.tipo === 'mural') { muroComMural(w); continue; }
     muro(w.s0, w.s1, w.lado * w.d, 1.2, kConc, f);
     alambrado(w.s0, w.s1, w.lado * (w.d + 0.1), 1.2, 3.2, f);
   }
@@ -417,6 +470,7 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
     muro(TRECHOS.retaInicio, TRECHOS.boxes[0], -MURO_RETA, 1.1, kVerde);
     alambrado(TRECHOS.retaInicio, TRECHOS.boxes[0], -MURO_RETA);
     alambrado(TRECHOS.boxes[0], TRECHOS.boxes[1], -9.4, 1.15);
+    for (const w of plano.muros) if (w.tipo === 'mural') muroComMural(w); // muro do mural do S do Senna
     // Reta Oposta: muro de concreto com alambrado dos dois lados, onde não passa outro trecho da pista
     const [o0, o1] = TRECHOS.retaOposta;
     for (const lado of [-1, 1]) {
@@ -445,6 +499,13 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
   const matEstr = new THREE.MeshLambertMaterial({ vertexColors: true, map: atlas, alphaTest: 0.5, side: THREE.DoubleSide });
   const matPint = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
   const grupo = new THREE.Group(); grupo.userData.interlagos = true; grupo.name = 'interlagos-estruturas';
+  let texMural = null, matMural = null;
+  if (!mural.vazia) {
+    texMural = desenharMural();
+    matMural = new THREE.MeshLambertMaterial({ map: texMural, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+    const m = new THREE.Mesh(mural.geometria(), matMural); m.name = 'interlagos-mural'; m.receiveShadow = true; m.matrixAutoUpdate = false;
+    grupo.add(m);
+  }
   const malhas = [];
   let tri = 0;
   for (const [k, p] of pedacos) for (const [nome, mat] of [['estr', matEstr], ['pint', matPint]]) {
@@ -524,6 +585,7 @@ export function montarInterlagos(pista, plano, { altura = null, soArquibancadas 
     for (const m of malhas) m.geometry.dispose();
     geoGente.dispose(); geoBand.dispose(); torcida.dispose(); flags.dispose();
     for (const m of [matEstr, matPint, matGente, matBand]) m.dispose();
+    matMural?.dispose(); texMural?.dispose(); grupo.getObjectByName('interlagos-mural')?.geometry.dispose();
     atlas.dispose(); texBandeira.dispose();
   }
   return { grupo, plano, atualizar, descartar, info: { pedacos: malhas.length, triangulos: Math.round(tri), gente: gente.length, bandeiras: bandeiras.length } };

@@ -127,6 +127,7 @@ export const ESCAPES = [
 
 // muros de concreto (além dos da reta) onde o mapa tem barrier=wall perto da pista
 export const MUROS = [
+  { s0: 568, s1: 668, lado: 1, d: 23, tipo: 'mural' }, // S do Senna, por fora: muro alto com mural abstrato, entre o escape e a arquibancada
   { s0: 905, s1: 1025, lado: 1, d: 12, tipo: 'concreto' }, // Curva do Sol, por fora
   { s0: 1030, s1: 1250, lado: 1, d: 12, tipo: 'concreto' }, // começo da Reta Oposta
   { s0: 3560, s1: 3850, lado: 1, d: 12, tipo: 'concreto' } // Café / Subida dos Boxes, por fora
