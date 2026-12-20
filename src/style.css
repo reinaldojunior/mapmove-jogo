@@ -1624,3 +1624,15 @@ kbd {
 #hud .medidor.energia .miolo .ico { width: 78%; height: 78%; }
 #hud .medidor.baixa { background: linear-gradient(180deg, rgba(200, 50, 40, 0.94), rgba(120, 20, 14, 0.94)); }
 #hud #mapa { border-color: rgba(150, 200, 255, 0.8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 10px rgba(60, 150, 255, 0.45), 0 3px 8px rgba(0, 0, 0, 0.25); }
+
+/* posição em destaque (pedido de 20/12): selo dourado próprio, maior; pisca verde ao ganhar e vermelho ao perder posição */
+#hud .hud-ritmo { overflow: visible; }
+#hud .hud-ritmo .hud-pos { margin: -3px -12px -3px 4px; padding: 0 10px 0 7px; height: calc(100% + 8px); gap: 4px; border-radius: 999px; border: 1.5px solid #fff3b0;
+  background: linear-gradient(180deg, #ffe680 0%, #ffc21a 55%, #e89a00 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 10px rgba(255, 200, 40, 0.55), 0 2px 5px rgba(0, 0, 0, 0.3); }
+#hud .hud-ritmo .hud-pos b { color: #3a2400; font-size: 1.3em; font-weight: 900; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); }
+#hud .hud-ritmo .hud-pos .ico { width: 16px; height: 16px; }
+#hud .hud-ritmo .hud-pos.subiu { animation: posSubiu 0.9s ease-out; }
+#hud .hud-ritmo .hud-pos.caiu { animation: posCaiu 0.9s ease-out; }
+@keyframes posSubiu { 0% { transform: scale(1.35); box-shadow: 0 0 18px 6px rgba(60, 230, 110, 0.9); } 100% { transform: scale(1); } }
+@keyframes posCaiu { 0% { transform: scale(1.2); box-shadow: 0 0 18px 6px rgba(255, 60, 50, 0.9); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #hud .hud-ritmo .hud-pos.subiu, #hud .hud-ritmo .hud-pos.caiu { animation: none; } }

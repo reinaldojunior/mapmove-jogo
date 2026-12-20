@@ -6100,7 +6100,12 @@ function atualizarHud() {
   {
     const p = estado.posicao, el = $('#hudPos');
     el.hidden = !p;
-    if (p) $('#hudPosTxt').textContent = `${p.posicao}º`;
+    if (p && el.dataset.pos !== String(p.posicao)) { // ganhou posição: pisca verde; perdeu: vermelho
+      const antes = +el.dataset.pos || 0;
+      $('#hudPosTxt').textContent = `${p.posicao}º`;
+      if (antes) { el.classList.remove('subiu', 'caiu'); void el.offsetWidth; el.classList.add(p.posicao < antes ? 'subiu' : 'caiu'); }
+      el.dataset.pos = p.posicao;
+    }
   }
   // clima: temperatura e de onde vem o vento em relação ao corredor
   const clima = estado.clima;
