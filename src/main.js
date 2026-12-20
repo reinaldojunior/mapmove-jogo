@@ -6934,7 +6934,7 @@ function acao(tipo) {
 }
 
 const controles = criarControles({ area: palco, onAcao: acao });
-for (const [id, tipo] of [['#btnGel', 'gel'], ['#btnIso', 'iso'], ['#btnGarrafa', 'garrafa'], ['#btnAgua', 'agua'], ['#btnCamera', 'camera'], ['#btnPular', 'pular']]) {
+for (const [id, tipo] of [['#btnGel', 'gel'], ['#btnIso', 'iso'], ['#btnGarrafa', 'garrafa'], ['#btnAgua', 'agua'], ['#btnCamera', 'camera'], ['#btnPular', 'pular'], ['#btnPular2', 'pular']]) {
   $(id).addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); acao(tipo); });
 }
 

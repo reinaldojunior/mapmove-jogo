@@ -79,10 +79,13 @@
         </div>
       </div>
 
-      <!-- 2º placar: distância e tempo -->
-      <div class="hud-placar painel-3d">
-        <div class="cel"><svg class="ico"><use href="#i-pino"/></svg><span class="v"><b id="hudKm">0 m</b><small id="hudKmTotal"></small></span></div>
-        <div class="cel"><svg class="ico"><use href="#i-relogio"/></svg><span class="v"><b id="hudTempo">0:00</b><small><span id="hudPace">--:--</span> /km</small></span></div>
+      <!-- 2º placar: distância e tempo numa pílula; ritmo (e colocação) numa pílula menor embaixo -->
+      <div class="hud-centro">
+        <div class="hud-placar painel-3d">
+          <div class="cel"><svg class="ico"><use href="#i-pino"/></svg><span class="v"><b id="hudKm">0 m</b><small id="hudKmTotal"></small></span></div>
+          <div class="cel"><svg class="ico"><use href="#i-relogio"/></svg><span class="v"><b id="hudTempo">0:00</b></span></div>
+        </div>
+        <div class="hud-ritmo"><b><span id="hudPace">--:--</span> /km</b><span class="hud-pos" id="hudPos" hidden><svg class="ico"><use href="#i-trofeu"/></svg><b id="hudPosTxt"></b></span></div>
       </div>
 
       <!-- 3º colocação, pontos, penalidades · um aviso do momento por vez -->
@@ -91,18 +94,14 @@
       <div class="alerta-penal" id="hudPenal" hidden><svg class="ico"><use href="#i-alerta"/></svg><b>Penalidade <span id="hudPenalTxt">0/3</span></b></div>
 
       <div class="hud-esq">
-        <div class="linha-pos">
-          <div class="hud-pos painel-3d" id="hudPos" hidden><svg class="ico"><use href="#i-trofeu"/></svg><b id="hudPosTxt"></b></div>
-        </div>
         <div class="hud-contexto inclinacao" id="hudInc" hidden><svg class="ico"><use href="#i-montanha"/></svg><b id="hudIncTxt"></b></div>
         <div class="hud-contexto relogio" id="hudRelogio" hidden><svg class="ico"><use href="#i-gota"/></svg><b id="hudRelogioTxt"></b></div>
         <div class="hud-contexto fantasma" id="hudFantasma" hidden><b id="hudFantasmaTxt"></b></div>
         <div id="ponto" hidden><span class="ico"></span><span class="txt"><small>Ponto turístico</small><b></b></span></div>
       </div>
 
-      <!-- energia e água (anéis) · minimapa -->
-      <div class="hud-dir">
-        <div class="medidores">
+      <!-- energia, água e clima em pílulas numa linha -->
+      <div class="hud-status">
           <div class="medidor energia" id="hudEnergiaBox">
             <svg class="anel" viewBox="0 0 44 44"><circle class="trilho" cx="22" cy="22" r="19"/><circle class="prog" id="hudEnergia" cx="22" cy="22" r="19" pathLength="100"/></svg>
             <span class="miolo"><svg class="ico"><use href="#i-raio"/></svg></span>
@@ -113,8 +112,11 @@
             <span class="miolo"><svg class="ico"><use href="#i-gota"/></svg></span>
             <b id="hudAguaTxt">100%</b>
           </div>
-        </div>
         <div class="hud-clima" id="hudClima" hidden><svg class="ico"><use id="hudClimaIco" href="#c-sol"/></svg><b id="hudClimaTxt"></b><span class="vento" id="hudVentoContra" hidden><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 10-3-3M3 14h15a3 3 0 11-3 3M3 19h7" fill="none" stroke="#ffb347" stroke-width="2.6" stroke-linecap="round"/></svg></span></div>
+      </div>
+
+      <!-- minimapa -->
+      <div class="hud-dir">
         <div id="mapa" hidden>
           <canvas id="minimapa" width="220" height="220" aria-label="Mapa do percurso perto de você"></canvas>
           <span class="dist-chegada" id="hudFaltam"></span>
@@ -142,6 +144,9 @@
         <span class="anel"></span><svg class="ico"><use href="#i-gota"/></svg>
       </button>
       <button id="btnPular" class="botao-jogo pular" aria-label="Pular">
+        <svg class="ico"><use href="#i-pulo"/></svg>
+      </button>
+      <button id="btnPular2" class="botao-jogo pular esq" aria-label="Pular (lado esquerdo)">
         <svg class="ico"><use href="#i-pulo"/></svg>
       </button>
       <div class="dica-gestos" id="dicaGestos">
