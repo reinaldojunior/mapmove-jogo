@@ -53,6 +53,7 @@ import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './
 import { criarBaterista } from './baterista.js';
 import { criarTeloes } from './telao.js';
 import { criarHelicoptero } from './helicoptero.js';
+import { posicaoSafetyCar, modeloSafetyCar, piscarSafetyCar } from './safetyCar.js';
 import * as IE from './interlagosEstruturas.js';
 import * as IA from './interlagosArvores.js';
 import { criarHorizonte } from './horizonte.js';
@@ -1097,6 +1098,19 @@ function desenharLideres() {
   // a moto batedora abre caminho bem na sua frente (ou na frente do líder, se você estiver lá na ponta)
   pos(L.moto, Math.min(frente + 28, s.s + 38), 0);
   pos(L.carro, frente + 52, Math.PI / 2);
+  // Interlagos: no lugar da picape do cronômetro, o safety car (entra na pit lane em cada volta e volta mais adiante)
+  if (prova?.interlagos) {
+    if (!L.sc) { L.sc = modeloSafetyCar(); L.sc.visible = false; scene.add(L.sc); L.scEst = { gap: 52 }; L.scT = s.t; }
+    if (s.t < L.scT || !ativo) L.scEst = { gap: 52 };
+    const p = posicaoSafetyCar(frente, IE.comprimentoDaVolta(pista.total), L.scEst, Math.max(0, Math.min(0.1, s.t - L.scT)));
+    L.scT = s.t;
+    const e = emEst(p.s), [rx, rz] = direita(e.ang);
+    L.sc.position.set(e.x + rx * p.d, e.y, e.z + rz * p.d);
+    L.sc.rotation.y = -e.ang;
+    L.sc.visible = ativo && p.s > s.s - 15 && p.s < s.s + 260;
+    piscarSafetyCar(L.sc, s.t);
+    L.carro.visible = false;
+  } else if (L.sc) L.sc.visible = false;
   const pisca = Math.floor(s.t * 6) % 2;
   L.luzes[0].visible = !!pisca; L.luzes[1].visible = !pisca;
   // cronômetro da prova no carro (atualiza uma vez por segundo)

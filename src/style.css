@@ -1545,16 +1545,19 @@ kbd {
 #controles .pular { right: calc(var(--m, 12px) + 4px); bottom: max(96px, calc(env(safe-area-inset-bottom) + 80px)); width: clamp(72px, 21cqw, 84px); }
 #controles .pular.esq { right: auto; left: calc(var(--m, 12px) + 4px); }
 #controles .gel { left: calc(var(--m, 12px) + 12px); bottom: max(196px, calc(env(safe-area-inset-bottom) + 180px)); width: clamp(58px, 17cqw, 66px); }
-#controles .gota { top: auto; right: auto; left: calc(var(--m, 12px) + 16px); bottom: max(282px, calc(env(safe-area-inset-bottom) + 266px)); width: clamp(54px, 15.5cqw, 60px); height: auto; aspect-ratio: 1; }
-#controles .iso, #controles .garrafa { left: calc(var(--m, 12px) + 16px + clamp(54px, 15.5cqw, 60px) + 10px); width: clamp(48px, 13.5cqw, 54px); height: auto; aspect-ratio: 1; }
-#controles .iso { bottom: max(282px, calc(env(safe-area-inset-bottom) + 266px)); }
-#controles .garrafa { bottom: max(208px, calc(env(safe-area-inset-bottom) + 192px)); left: calc(var(--m, 12px) + 12px + clamp(58px, 17cqw, 66px) + 10px); }
+/* coluna da esquerda, de baixo para cima: pulo, gel, garrafinha, isotônico; a gota do posto de água (só no posto) ao lado */
+#controles .gel b { z-index: 2; }
+#controles .gota { top: auto; right: auto; left: calc(var(--m, 12px) + 12px + clamp(58px, 17cqw, 66px) + 14px); bottom: max(200px, calc(env(safe-area-inset-bottom) + 184px)); width: clamp(54px, 15.5cqw, 60px); height: auto; aspect-ratio: 1; }
+#controles .iso, #controles .garrafa { left: calc(var(--m, 12px) + 16px); width: clamp(50px, 14cqw, 56px); height: auto; aspect-ratio: 1; }
+#controles .garrafa { bottom: max(280px, calc(env(safe-area-inset-bottom) + 264px)); }
+#controles .iso { bottom: max(350px, calc(env(safe-area-inset-bottom) + 334px)); }
 #controles .garrafa .ico, #controles .gel .ico { margin: 0; }
 #controles .garrafa b { right: -6px; bottom: -4px; display: grid; place-items: center; min-width: 22px; height: 22px; border-radius: 999px; background: #fff; color: var(--mm-noite); border: 2px solid var(--mm-noite); font-size: 12px; }
 #aviso.na-corrida { bottom: max(196px, calc(env(safe-area-inset-bottom) + 180px)); }
 @media (max-height: 640px) {
   #controles .pular { bottom: 70px; }
   #controles .gel { bottom: 150px; }
-  #controles .gota, #controles .iso { bottom: 222px; }
-  #controles .garrafa { bottom: 156px; }
+  #controles .gota { bottom: 152px; }
+  #controles .garrafa { bottom: 222px; }
+  #controles .iso { bottom: 284px; }
 }
