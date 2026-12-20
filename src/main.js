@@ -2042,7 +2042,7 @@ const teloes = criarTeloes({ scene, renderer, emEst: (s) => emEst(s), pista: () 
 // Corrida em Interlagos: helicóptero de TV que passa bem alto de vez em quando (src/helicoptero.js)
 // fiscais com bandeiras de verdade nos postos de Interlagos (src/bandeiras.js)
 const bandeiras = criarBandeiras(scene);
-const karts = criarKarts({ scene, paraLocal: (la, ln) => pista.paraLocal(la, ln), chao: (x, z) => alturaChao(x, z), longeDaPista: (x, z) => pista.pertoDe(x, z, KART.folga + 10).dist > KART.folga }); // Interlagos: karts no kartódromo (cenário)
+const karts = criarKarts({ scene, paraLocal: (la, ln) => pista.paraLocal(la, ln), chao: (x, z) => alturaChao(x, z), longeDaPista: (x, z) => { const q = pista.pertoDe(x, z, 60); return q.dist > KART.folga && !IE.ocupado(interlagos?.plano, q.s, q.dist + KART.larg / 2); }, distPista: (x, z) => pista.pertoDe(x, z, 300).dist }); // Interlagos: karts no kartódromo (cenário)
 const podio = criarPodio(scene); // Interlagos: pódio com confete para quem termina entre os 3 primeiros
 let ultimaBandeira = { tipo: null, t: -99 };
 const helicoptero = criarHelicoptero({ scene, estado: () => estado, som: () => som, chao: (s) => emEst(s).y });
