@@ -46,3 +46,22 @@ Cuidado: shader pesado derruba o FPS no celular; testar sempre no aparelho mais 
 - Garrafinha de água na loja (só hidrata, mais barata que o isotônico).
 - Ranking semanal e geral.
 - Modelos da Prefeitura e do Parque Mall; percurso dos 42K de Piracicaba.
+
+## Interlagos — surpresas aprovadas (escolhidas uma a uma em 20/12/2026)
+
+Entram (fazer uma de cada vez, sem agentes):
+1. **Helicóptero de TV**: branco e azul, sem marcas, passa bem alto de vez em quando, com barulho de rotor.
+2. **Safety car**: carro esportivo sem marcas, giroflex aceso, puxa o pelotão **em cada volta** por um trecho e
+   entra nos boxes.
+3. **Arco-íris**: quando a chuva para, **em todas as provas** (não só Interlagos).
+4. **Bandeiras com significado**: fiscais nos postos — azul quando alguém vem passar, amarela perto de obstáculo,
+   quadriculada na chegada.
+5. **Pódio**: só quando o jogador fica entre os 3 primeiros; pódio da F1 com confete.
+6. **Karts**: karts rodando no kartódromo ao lado, só cenário, fora do percurso.
+7. **Poças na chuva**: só em Interlagos; pisar espirra água e reduz um pouco o ritmo.
+
+Ficaram fora: pit stop, vácuo, placas com o nome das curvas, fiscal atravessando, pedaço de carro, mancha de óleo,
+carrinho de mecânico.
+
+Outros pendentes anotados: grama da curva depois da Reta Oposta parecendo pista (penalidade no km 1,84); gesto de
+virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de vidro; "caminho da JCL".
