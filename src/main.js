@@ -1214,6 +1214,16 @@ function segmentoTorcida(lado) {
     g.add(p);
     pessoas.push({ grupo: p, modo: BN.modoDaPose(pose), fase: aleat(0, Math.PI * 2) });
   }
+  // qualidade alta (pedido de 20/12): mais público, uma segunda fileira atrás da primeira (sem apoiar na grade).
+  // Entra no mesmo achatar da torcida: mais triângulos, nenhum desenho a mais
+  if (nivel === 0) for (let i = 0; i < 3; i++) {
+    const pose = ((q) => (q === 'grade' ? 'acena' : q))(BN.sortearPose());
+    const p = torcedor(cores, pose);
+    p.position.set(lado * aleat(2.5, 3.4), 0, -2.2 + i * 2 + aleat(-0.3, 0.3));
+    p.rotation.y = -lado * Math.PI / 2 + aleat(-0.3, 0.3);
+    g.add(p);
+    pessoas.push({ grupo: p, modo: BN.modoDaPose(pose), fase: aleat(0, Math.PI * 2) });
+  }
   g.userData.pessoas = pessoas;
   return g;
 }
