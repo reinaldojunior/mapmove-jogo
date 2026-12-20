@@ -167,7 +167,35 @@ export function porticoTrelica(tex) {
   const t = new THREE.Mesh(geoTrelica, matTrelica); t.castShadow = true; g.add(t);
   const lona = new THREE.Mesh(geoLona, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
   lona.castShadow = true; g.add(lona);
+  if (!geoExtrasPortico) montarExtrasPortico();
+  // refletores em cima da viga e bandeiras altas ao lado das torres (pedido de 20/12): 4 malhas compartilhadas
+  for (const [geo, mat] of geoExtrasPortico) { const m = new THREE.Mesh(geo, mat); m.castShadow = mat !== matLente; g.add(m); }
   return g;
+}
+// refletores (caixa escura com lente acesa dos dois lados) e bandeiras de evento (mastro curvo e pano azul alto)
+let geoExtrasPortico = null;
+const matLente = new THREE.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xfff1c0, emissiveIntensity: 1.4, roughness: 0.3 });
+const matCaixaRefletor = new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.5, metalness: 0.5 });
+const matPanoBandeira = new THREE.MeshStandardMaterial({ color: 0x1f4fd1, roughness: 0.8, side: THREE.DoubleSide });
+const matMastro = new THREE.MeshStandardMaterial({ color: 0xd5d9de, roughness: 0.4, metalness: 0.6 });
+function montarExtrasPortico() {
+  const caixas = [], lentes = [], panos = [], mastros = [];
+  for (const x of [-3.3, -1.1, 1.1, 3.3]) {
+    const c = new THREE.BoxGeometry(0.62, 0.42, 0.34); c.translate(x, 6.5, 0); caixas.push(c);
+    const sup = new THREE.BoxGeometry(0.06, 0.2, 0.06); sup.translate(x, 6.25, 0); caixas.push(sup);
+    for (const z of [0.175, -0.175]) { const l = new THREE.PlaneGeometry(0.5, 0.3); if (z < 0) l.rotateY(Math.PI); l.translate(x, 6.5, z); lentes.push(l); }
+  }
+  for (const x of [-5.5, 5.5]) {
+    const m = new THREE.CylinderGeometry(0.035, 0.045, 4.4, 6); m.translate(x, 2.2, 0); mastros.push(m);
+    const base = new THREE.CylinderGeometry(0.3, 0.34, 0.1, 10); base.translate(x, 0.05, 0); mastros.push(base);
+    // pano de "bandeira pena": mais largo em cima, curvo na ponta
+    const pano = new THREE.PlaneGeometry(0.85, 3.2, 1, 6), pos = pano.attributes.position;
+    for (let i = 0; i < pos.count; i++) { const y = pos.getY(i), t = (y + 1.6) / 3.2, xx = pos.getX(i); pos.setX(i, xx < 0 ? -0.42 : -0.42 + 0.85 * (0.55 + 0.45 * Math.sin(t * Math.PI * 0.9))); }
+    if (x < 0) pano.scale(-1, 1, 1); // de frente para quem chega, presas no mastro e abertas para fora
+    pano.translate(x + (x < 0 ? -0.44 : 0.44), 2.65, 0); pano.computeVertexNormals(); panos.push(pano);
+  }
+  geoExtrasPortico = [[mergeGeometries(caixas.map((g) => g.toNonIndexed())), matCaixaRefletor], [mergeGeometries(lentes.map((g) => g.toNonIndexed())), matLente],
+    [mergeGeometries(mastros.map((g) => g.toNonIndexed())), matMastro], [mergeGeometries(panos.map((g) => g.toNonIndexed())), matPanoBandeira]];
 }
 
 // ─── GRADE DE CONTENÇÃO DA TORCIDA ────────────────────────────────────────────
