@@ -1604,3 +1604,35 @@ kbd {
   #controles .garrafa { bottom: 250px; }
   #controles .iso { bottom: 312px; }
 }
+
+/* visual do topo como a referência de 20/12 (tamanhos iguais): painéis de vidro azul com brilho em vez da sombra dura,
+   pausa e ajustes redondos, ícones dourados no placar, raio e gota maiores, gota branca no círculo azul */
+#hud .painel-3d, #hud .hud-placar, #hud .hud-ritmo, #hud .medidor, #hud .hud-clima, #hud .dist-chegada {
+  background: linear-gradient(180deg, rgba(42, 95, 214, 0.94) 0%, rgba(18, 58, 158, 0.94) 48%, rgba(10, 38, 112, 0.94) 100%);
+  border: 1.5px solid rgba(150, 200, 255, 0.75);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 6px rgba(0, 10, 50, 0.35), 0 0 10px rgba(60, 150, 255, 0.4), 0 3px 8px rgba(0, 0, 0, 0.22);
+}
+#hud .hud-ritmo { border-top: 0; border-radius: 0 0 14px 14px; }
+#hud .hud-ritmo .tenis { width: 17px; height: 17px; flex: none; }
+#hud .hud-botoes .botao-3d { border-radius: 50%;
+  background: linear-gradient(180deg, #2f6ae0 0%, #1440a8 55%, #0b2a78 100%); border: 1.5px solid rgba(150, 200, 255, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 10px rgba(60, 150, 255, 0.45), 0 3px 8px rgba(0, 0, 0, 0.25); }
+#hud .medidor .miolo { transform: scale(0.86); }
+#hud .medidor.agua .miolo { transform: scale(0.74); border-radius: 50%; background: radial-gradient(circle at 50% 35%, #6fd0ff, #1677e0 70%); }
+#hud .medidor.agua .miolo .ico { width: 64%; height: 64%; }
+#hud .medidor.energia .miolo { transform: scale(0.74); border-radius: 50%; background: #0b2a78; }
+#hud .medidor.energia .miolo .ico { width: 78%; height: 78%; }
+#hud .medidor.baixa { background: linear-gradient(180deg, rgba(200, 50, 40, 0.94), rgba(120, 20, 14, 0.94)); }
+#hud #mapa { border-color: rgba(150, 200, 255, 0.8); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 10px rgba(60, 150, 255, 0.45), 0 3px 8px rgba(0, 0, 0, 0.25); }
+
+/* posição em destaque (pedido de 20/12): selo dourado próprio, maior; pisca verde ao ganhar e vermelho ao perder posição */
+#hud .hud-ritmo { overflow: visible; }
+#hud .hud-ritmo .hud-pos { margin: -3px -12px -3px 4px; padding: 0 10px 0 7px; height: calc(100% + 8px); gap: 4px; border-radius: 999px; border: 1.5px solid #fff3b0;
+  background: linear-gradient(180deg, #ffe680 0%, #ffc21a 55%, #e89a00 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 10px rgba(255, 200, 40, 0.55), 0 2px 5px rgba(0, 0, 0, 0.3); }
+#hud .hud-ritmo .hud-pos b { color: #3a2400; font-size: 1.3em; font-weight: 900; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5); }
+#hud .hud-ritmo .hud-pos .ico { width: 16px; height: 16px; }
+#hud .hud-ritmo .hud-pos.subiu { animation: posSubiu 0.9s ease-out; }
+#hud .hud-ritmo .hud-pos.caiu { animation: posCaiu 0.9s ease-out; }
+@keyframes posSubiu { 0% { transform: scale(1.35); box-shadow: 0 0 18px 6px rgba(60, 230, 110, 0.9); } 100% { transform: scale(1); } }
+@keyframes posCaiu { 0% { transform: scale(1.2); box-shadow: 0 0 18px 6px rgba(255, 60, 50, 0.9); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #hud .hud-ritmo .hud-pos.subiu, #hud .hud-ritmo .hud-pos.caiu { animation: none; } }

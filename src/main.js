@@ -6022,7 +6022,7 @@ function desenharMinimapa() {
   g.restore();
   g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,0.35)'; g.stroke();
   const falta = Math.max(0, total - s), rot = $('#hudFaltam');
-  const txt = falta < 1000 ? `chegada ${Math.round(falta / 10) * 10} m` : `faltam ${(falta / 1000).toFixed(1).replace('.', ',')} km`;
+  const txt = falta < 1000 ? `Chegada ${Math.round(falta / 10) * 10} m` : `Faltam ${(falta / 1000).toFixed(1).replace('.', ',')} km`;
   if (rot.textContent !== txt) rot.textContent = txt;
 }
 
@@ -6097,7 +6097,12 @@ function atualizarHud() {
   {
     const p = estado.posicao, el = $('#hudPos');
     el.hidden = !p;
-    if (p) $('#hudPosTxt').textContent = `${p.posicao}º`;
+    if (p && el.dataset.pos !== String(p.posicao)) { // ganhou posição: pisca verde; perdeu: vermelho
+      const antes = +el.dataset.pos || 0;
+      $('#hudPosTxt').textContent = `${p.posicao}º`;
+      if (antes) { el.classList.remove('subiu', 'caiu'); void el.offsetWidth; el.classList.add(p.posicao < antes ? 'subiu' : 'caiu'); }
+      el.dataset.pos = p.posicao;
+    }
   }
   // clima: temperatura e de onde vem o vento em relação ao corredor
   const clima = estado.clima;
