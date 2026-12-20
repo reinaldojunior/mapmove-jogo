@@ -32,7 +32,12 @@ test('pórtico de treliça: nada na altura da cabeça entre as colunas', () => {
   for (let i = 0; i < pos.count; i++) if (Math.abs(pos.getX(i)) < 4.0) assert.ok(pos.getY(i) > 4.8, `vértice baixo em x=${pos.getX(i)}`);
   const lona = caixa(g.children[1].geometry);
   assert.ok(lona.min.y > 4.9 && lona.max.y < 6.1);
-  assert.equal(g.children.length, 2, '2 desenhos');
+  // refletores e bandeiras (20/12): 4 malhas a mais, nenhuma na altura da cabeça entre as colunas
+  assert.equal(g.children.length, 6, '6 desenhos');
+  for (const m of g.children.slice(2)) {
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 4.6) assert.ok(p.getY(i) > 4.8, `extra baixo em x=${p.getX(i)}`);
+  }
 });
 
 test('semáforo: 2 malhas com geometria compartilhada; grade da torcida fora da rua', () => {
