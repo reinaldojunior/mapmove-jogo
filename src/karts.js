@@ -8,7 +8,7 @@ export const AREA_KART = [[-23.705617, -46.694279], [-23.705403, -46.694656], [-
 
 // traçado: `pontos` amostras, `larg` m de asfalto, a pelo menos `folga` m da pista da corrida e `margem` m dentro da área;
 // karts: quantos, velocidade (m/s) e de quão longe aparecem
-export const KART = { pontos: 160, larg: 8, folga: 45, margem: 0, karts: 6, vel: [15, 19], raioVer: 650, escala: 2.4 };
+export const KART = { pontos: 160, larg: 8, folga: 18, margem: 0, karts: 6, vel: [15, 19], raioVer: 650, escala: 2.4 };
 
 export function dentroDoPoligono(x, z, pol) {
   let dentro = false;
@@ -153,5 +153,5 @@ export function criarKarts(ctx) {
     }
   }
 
-  return { montar, limpar, atualizar, info: () => (trac ? { comp: Math.round(comp), karts: karts.map((k) => [Math.round(k.g.position.x), Math.round(k.g.position.z)]) } : null) };
+  return { montar, limpar, atualizar, info: () => (trac ? { comp: Math.round(comp), pts: trac.pts.filter((_, i) => i % 8 === 0).map(([x, z], i) => [Math.round(x), Math.round(z), +trac.ys[i * 8].toFixed(1)]), karts: karts.map((k) => [Math.round(k.g.position.x), Math.round(k.g.position.z)]) } : null) };
 }
