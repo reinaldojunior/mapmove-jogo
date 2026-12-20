@@ -8,7 +8,7 @@ export const AREA_KART = [[-23.705617, -46.694279], [-23.705403, -46.694656], [-
 
 // traçado: `pontos` amostras, `larg` m de asfalto, a pelo menos `folga` m da pista da corrida e `margem` m dentro da área;
 // karts: quantos, velocidade (m/s) e de quão longe aparecem
-export const KART = { pontos: 160, larg: 7, folga: 28, margem: 6, karts: 6, vel: [15, 19], raioVer: 650 };
+export const KART = { pontos: 160, larg: 8, folga: 20, margem: 0, karts: 6, vel: [15, 19], raioVer: 650, escala: 1.9 };
 
 export function dentroDoPoligono(x, z, pol) {
   let dentro = false;
@@ -47,9 +47,27 @@ export function tracadoDoKart(pol, livre = () => true, k = KART) {
       const u = a * esc * Math.cos(t), v = b * esc * (Math.sin(t) + 0.28 * Math.sin(3 * t)) * 0.8;
       pts.push([cx + u * ux - v * uz, cz + u * uz + v * ux]);
     }
-    if (cabe(pts)) return pts;
+    // para chegar perto da pista o traçado pode sair da área do mapa (só não pode chegar a menos da folga nem em cima
+    // das estruturas do autódromo)
+    if (cabe(pts)) return k.aproximar ? aproximar(pts, (q) => q.every(([x, z]) => livre(x, z)), k.aproximar) : pts;
   }
   return null;
+}
+
+// empurra o traçado (inteiro) na direção em que dist(x, z) diminui, de 2 em 2 m, enquanto ele ainda cabe:
+// fica o mais perto da pista que a folga deixa
+function aproximar(pts, cabe, dist) {
+  let cx = 0, cz = 0; for (const [x, z] of pts) { cx += x; cz += z; } cx /= pts.length; cz /= pts.length;
+  let atual = pts;
+  for (let it = 0; it < 120; it++) {
+    const [mx, mz] = atual.reduce((m, p) => (dist(p[0], p[1]) < dist(m[0], m[1]) ? p : m));
+    const e = 2, gx = dist(mx + e, mz) - dist(mx - e, mz), gz = dist(mx, mz + e) - dist(mx, mz - e), L = Math.hypot(gx, gz);
+    if (!L) break;
+    const novo = atual.map(([x, z]) => [x - (gx / L) * 2, z - (gz / L) * 2]);
+    if (!cabe(novo)) break;
+    atual = novo;
+  }
+  return atual;
 }
 
 const CORES = [0xe53935, 0x1e88e5, 0xfdd835, 0x43a047, 0xfb8c00, 0x8e24aa];
@@ -84,7 +102,7 @@ export function criarKarts(ctx) {
   function montar() {
     limpar();
     const pol = AREA_KART.map(([la, ln]) => { const p = ctx.paraLocal(la, ln); return [p.x, p.z]; });
-    const pts = tracadoDoKart(pol, ctx.longeDaPista);
+    const pts = tracadoDoKart(pol, ctx.longeDaPista, { ...KART, aproximar: ctx.distPista });
     if (!pts) return null;
     grupo = new THREE.Group(); grupo.name = 'karts';
     // asfalto do traçado: fita fechada colada no chão
@@ -104,7 +122,7 @@ export function criarKarts(ctx) {
     const asfalto = new THREE.Mesh(geo, matA); asfalto.receiveShadow = true; asfalto.renderOrder = -2; grupo.add(asfalto);
     trac = { pts, ys, acum };
     for (let i = 0; i < KART.karts; i++) {
-      const g = modeloKart(CORES[i % CORES.length], lixo); grupo.add(g);
+      const g = modeloKart(CORES[i % CORES.length], lixo); g.scale.setScalar(KART.escala); grupo.add(g);
       karts.push({ g, s: (i / KART.karts) * comp + Math.random() * 8, v: KART.vel[0] + Math.random() * (KART.vel[1] - KART.vel[0]), lado: (Math.random() - 0.5) * 3 });
     }
     ctx.scene.add(grupo);

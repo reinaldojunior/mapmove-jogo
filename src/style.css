@@ -1593,3 +1593,14 @@ kbd {
   #controles .garrafa { bottom: 150px; }
   #controles .iso { bottom: 212px; }
 }
+
+/* gel e água mais altos (pedido de 20/12): embaixo, o dedão que vira o corredor tocava neles sem querer */
+#controles .gel { bottom: max(240px, 29vh, calc(env(safe-area-inset-bottom) + 224px)); }
+#controles .gota { bottom: calc(max(240px, 29vh, calc(env(safe-area-inset-bottom) + 224px)) + 4px); }
+#controles .garrafa { bottom: calc(max(240px, 29vh, calc(env(safe-area-inset-bottom) + 224px)) + 84px); }
+#controles .iso { bottom: calc(max(240px, 29vh, calc(env(safe-area-inset-bottom) + 224px)) + 154px); }
+@media (max-height: 640px) {
+  #controles .gel, #controles .gota { bottom: 180px; }
+  #controles .garrafa { bottom: 250px; }
+  #controles .iso { bottom: 312px; }
+}
