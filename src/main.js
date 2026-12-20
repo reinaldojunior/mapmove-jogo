@@ -55,6 +55,7 @@ import { criarTeloes } from './telao.js';
 import { criarHelicoptero } from './helicoptero.js';
 import { criarArcoIris, fasesDoArco } from './arcoIris.js';
 import { criarBandeiras } from './bandeiras.js';
+import { criarPodio, noPodio, PODIO } from './podio.js';
 import { posicaoSafetyCar, modeloSafetyCar, piscarSafetyCar } from './safetyCar.js';
 import * as IE from './interlagosEstruturas.js';
 import * as IA from './interlagosArvores.js';
@@ -2040,6 +2041,7 @@ const teloes = criarTeloes({ scene, renderer, emEst: (s) => emEst(s), pista: () 
 // Corrida em Interlagos: helicóptero de TV que passa bem alto de vez em quando (src/helicoptero.js)
 // fiscais com bandeiras de verdade nos postos de Interlagos (src/bandeiras.js)
 const bandeiras = criarBandeiras(scene);
+const podio = criarPodio(scene); // Interlagos: pódio com confete para quem termina entre os 3 primeiros
 let ultimaBandeira = { tipo: null, t: -99 };
 const helicoptero = criarHelicoptero({ scene, estado: () => estado, som: () => som, chao: (s) => emEst(s).y });
 
@@ -6424,6 +6426,7 @@ function iniciar(escolha, clima, { jaMontado = false } = {}) {
   baterista.destravar(); // iPhone: a música do baterista só toca depois de liberada dentro de um toque
   if (escolha) ultimaEscolha = escolha;
   reiniciar(jaMontado);
+  podio.limpar();
   preencherJogadorHud();
   estado.clima = clima || CL.sortearClima();
   aplicarClima(estado.clima);
@@ -6874,7 +6877,10 @@ function terminar(titulo, concluiu = false) {
       modo: prova ? prova.rotulo : 'treino', prova: prova ? PROVA_SLUG : null, pontos, km: dist / 1000, tempo: s.tempoReal, concluiu, sessao, clienteId: nc?.id
     })).catch((e) => console.warn('ranking', e));
   }
-  setTimeout(() => { if (estado.modo === 'fim') mostrar('telaFim'); }, concluiu ? 300 : 800);
+  // Interlagos entre os 3 primeiros: sobe no pódio, com confete, antes da tela de resultado
+  const subiu = concluiu && prova?.interlagos && noPodio(s.posicao?.posicao);
+  if (subiu) { s.y = podio.mostrar(s.x, emEst(s.s).y, s.z, s.ang, s.posicao.posicao); aviso(`🏆 ${s.posicao.posicao}º lugar! Pódio em Interlagos`, '', PODIO.ms - 500); }
+  setTimeout(() => { if (estado.modo === 'fim') mostrar('telaFim'); }, subiu ? PODIO.ms : concluiu ? 300 : 800);
 }
 
 // ─── AÇÕES ────────────────────────────────────────────────────────────────────
@@ -7335,7 +7341,7 @@ function desenhar(dt) {
   const chao = emEst(s.s).y;
   corredor.g.position.set(s.x, chao + s.y, s.z);
   corredor.g.rotation.y = -s.ang;
-  corredor.sombra.position.set(s.x, chao + 0.08, s.z);
+  corredor.sombra.position.set(s.x, chao + s.y * (podio.ativo() ? 1 : 0) + 0.08, s.z);
   corredor.sombra.scale.setScalar(1 - Math.min(0.5, s.y / 4));
   const noAr = s.y > 0.05, agachado = s.agachado > 0;
   // desidratado e quase parando: anda (quem tem animação de caminhada)
@@ -7376,6 +7382,7 @@ function desenhar(dt) {
   camera.lookAt(s.x + fx * cam.olhar, (alvo.y + chao) / 2 + 1.4, s.z + fz * cam.olhar);
   // câmera livre só para os testes automáticos (fotos aéreas)
   if (s.camTeste) { camera.position.set(...s.camTeste.pos); camera.lookAt(...s.camTeste.alvo); scene.fog.far = 2000; }
+  else if (podio.ativo()) { podio.camera(camera); podio.atualizar(Math.min(dt || 0.016, 0.05), performance.now() / 1000); }
   ceu.position.copy(camera.position);
   interlagos?.atualizar(camera.position, performance.now() / 1000, nivel, scene.fog.far + 30);
   horizonte?.atualizar(camera, scene.fog);
