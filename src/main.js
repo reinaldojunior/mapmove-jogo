@@ -53,6 +53,7 @@ import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './
 import { criarBaterista } from './baterista.js';
 import { criarTeloes } from './telao.js';
 import { criarHelicoptero } from './helicoptero.js';
+import { criarArcoIris, fasesDoArco } from './arcoIris.js';
 import { posicaoSafetyCar, modeloSafetyCar, piscarSafetyCar } from './safetyCar.js';
 import * as IE from './interlagosEstruturas.js';
 import * as IA from './interlagosArvores.js';
@@ -265,6 +266,7 @@ const chuva = (() => {
   return l;
 })();
 scene.add(chuva);
+const arcoIris = criarArcoIris(scene); // arco-íris quando a chuva para, perto do fim (src/arcoIris.js)
 function aplicarClima(c) {
   const fechado = c ? Math.max(0, (c.nuvens - 0.5) / 0.5) : 0; // 0 = céu aberto, 1 = fechado
   const u = ceu.material.uniforms, mistura = (a, b) => new THREE.Color(a).lerp(new THREE.Color(b), fechado);
@@ -283,6 +285,14 @@ function aplicarClima(c) {
   chuva.geometry.setDrawRange(0, [2800, 1600, 700][nivel] || 700);
 }
 function animarChuva(dt) {
+  // provas com chuva: perto do fim ela vai parando, o céu clareia e aparece o arco-íris (a pista segue molhada)
+  if (estado?.clima?.chuva && pista && Number.isFinite(pista.total) && estado.modo !== 'menu') {
+    const { parou, arco } = fasesDoArco(Math.max(0, estado.sMax) / pista.total);
+    chuva.material.opacity = 0.45 * (1 - parou);
+    chuva.visible = parou < 0.98;
+    ceu.material.uniforms.uEscuro.value = 0.9 - 0.5 * parou;
+    arcoIris.atualizar(camera.position, frente(estado.ang), arco);
+  } else arcoIris.limpar();
   if (!chuva.visible) return;
   chuva.position.set(camera.position.x, camera.position.y - 6, camera.position.z);
   const a = chuva.geometry.attributes.position, p = a.array, queda = 24 * dt;
