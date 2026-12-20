@@ -132,6 +132,27 @@ export function criarSom() {
     if (vol <= 0.001 && S.trator) { const x = S.trator; S.trator = null; setTimeout(() => { for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }, 900); }
   }
 
+  // helicóptero de TV: "vup-vup" do rotor (ruído grave pulsando a 17 Hz) em loop; o volume segue a distância (0 desliga)
+  function helicoptero(vol) {
+    if (!pronto()) return;
+    const t = S.ctx.currentTime;
+    if (vol > 0.001 && !S.heli) {
+      const g = S.ctx.createGain(); g.gain.value = 0; g.connect(S.master);
+      const src = S.ctx.createBufferSource(); src.buffer = S.ruido; src.loop = true;
+      const f = S.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 520;
+      const am = S.ctx.createGain(); am.gain.value = 0.55;
+      const lfo = S.ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 17;
+      const prof = S.ctx.createGain(); prof.gain.value = 0.45; lfo.connect(prof).connect(am.gain);
+      const turb = S.ctx.createOscillator(); turb.type = 'sawtooth'; turb.frequency.value = 68;
+      const tg = S.ctx.createGain(); tg.gain.value = 0.05;
+      src.connect(f).connect(am).connect(g); turb.connect(tg).connect(g);
+      src.start(t); lfo.start(t); turb.start(t);
+      S.heli = { g, oscs: [src, lfo, turb] };
+    }
+    if (S.heli) S.heli.g.gain.setTargetAtTime(Math.max(0, Math.min(1, vol)) * 0.35, t, 0.25);
+    if (vol <= 0.001 && S.heli) { const x = S.heli; S.heli = null; x.g.gain.setTargetAtTime(0, t, 0.2); setTimeout(() => { for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }, 900); }
+  }
+
   function buzinaTrator() {
     if (!pronto()) return;
     const t = S.ctx.currentTime, f = S.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1200; f.connect(S.master);
@@ -395,6 +416,7 @@ export function criarSom() {
     if (S.sirene) sirene(0);
     S.cascos = null;
     if (S.trator) trator(0);
+    if (S.heli) helicoptero(0);
     if (S.corrego) corrego(0);
     S.trem = null;
     if (S.aero) { const x = S.aero; S.aero = null; x.g.gain.value = 0; for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }
@@ -496,7 +518,7 @@ export function criarSom() {
   }
 
   return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, conectarElemento, jatoCO2, carro, sirene,
-    cascos, trator, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego,
+    cascos, trator, helicoptero, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego,
     apitoTrem, apitoFabrica, tremVapor, quack,
     sinoBonde, banda, ganso, aeromodelo, gol,
     // estado dos loops da fazenda (para os testes)
