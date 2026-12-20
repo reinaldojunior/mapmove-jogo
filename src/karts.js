@@ -8,7 +8,7 @@ export const AREA_KART = [[-23.705617, -46.694279], [-23.705403, -46.694656], [-
 
 // traçado: `pontos` amostras, `larg` m de asfalto, a pelo menos `folga` m da pista da corrida e `margem` m dentro da área;
 // karts: quantos, velocidade (m/s) e de quão longe aparecem
-export const KART = { pontos: 160, larg: 8, folga: 20, margem: 0, karts: 6, vel: [15, 19], raioVer: 650, escala: 1.9 };
+export const KART = { pontos: 160, larg: 8, folga: 45, margem: 0, karts: 6, vel: [15, 19], raioVer: 650, escala: 2.4 };
 
 export function dentroDoPoligono(x, z, pol) {
   let dentro = false;
@@ -111,7 +111,8 @@ export function criarKarts(ctx) {
     for (let i = 0; i < n; i++) {
       const [ax, az] = pts[(i - 1 + n) % n], [bx, bz] = pts[(i + 1) % n], L = Math.hypot(bx - ax, bz - az) || 1;
       const nx = -(bz - az) / L, nz = (bx - ax) / L, [x, z] = pts[i], h = KART.larg / 2;
-      pos.push(x + nx * h, ys[i], z + nz * h, x - nx * h, ys[i], z - nz * h);
+      const ax2 = x + nx * h, az2 = z + nz * h, bx2 = x - nx * h, bz2 = z - nz * h; // cada borda no chão dela (encosta)
+      pos.push(ax2, ctx.chao(ax2, az2) + 0.06, az2, bx2, ctx.chao(bx2, bz2) + 0.06, bz2);
       const j = (i + 1) % n; idx.push(2 * i, 2 * j, 2 * i + 1, 2 * i + 1, 2 * j, 2 * j + 1);
       if (i) acum.push(acum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     }
