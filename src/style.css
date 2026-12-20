@@ -1580,3 +1580,16 @@ kbd {
 #hud .dist-chegada { font-size: 10.5px; line-height: 15px; padding: 0 7px; bottom: -8px; }
 #hud .hud-esq { top: calc(var(--topo) + clamp(146px, 39cqw, 160px)); }
 #hud .alerta-penal { top: calc(var(--topo) + clamp(146px, 39cqw, 160px)); }
+
+/* sem botões de pular (pedido de 20/12): pula deslizando para cima; gel e água descem para o lugar deles */
+#controles .pular { display: none; }
+#controles .gel { bottom: max(104px, calc(env(safe-area-inset-bottom) + 88px)); }
+#controles .gota { bottom: max(108px, calc(env(safe-area-inset-bottom) + 92px)); }
+#controles .garrafa { bottom: max(188px, calc(env(safe-area-inset-bottom) + 172px)); }
+#controles .iso { bottom: max(258px, calc(env(safe-area-inset-bottom) + 242px)); }
+#aviso.na-corrida { bottom: max(118px, calc(env(safe-area-inset-bottom) + 104px)); }
+@media (max-height: 640px) {
+  #controles .gel, #controles .gota { bottom: 80px; }
+  #controles .garrafa { bottom: 150px; }
+  #controles .iso { bottom: 212px; }
+}

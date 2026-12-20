@@ -8,7 +8,7 @@ export const ARCO = {
   dist: 1000, // m da câmera
   raio: 230, // m (raio de fora): o topo fica uns 8° acima do horizonte, abaixo do painel
   largura: 0.14, // fração do raio ocupada pelas cores
-  opacidade: 0.42
+  opacidade: 0.21 // bem transparente (pedido: metade da força)
 };
 
 const suave = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };

@@ -82,7 +82,7 @@ export function criarTeloes(ctx) {
     const { larg, alt } = TELAO, t = recursosTv(), topo = base + alt;
     const g = new THREE.Group();
     const caixa = (mat, x, y, z, sx, sy, sz) => { const geo = new THREE.BoxGeometry(sx, sy, sz); geos.push(geo); const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); };
-    caixa(t.matMoldura, 0, base + alt / 2, -0.5, larg + 0.6, alt + 0.6, 1.0); // caixa de LED
+    caixa(t.matMoldura, 0, base + alt / 2, -0.9, larg + 0.6, alt + 0.6, 1.0); // caixa de LED (frente 40 cm atrás da tela: com 2 cm, de longe a caixa preta vazava pela imagem em listras)
     caixa(t.matMoldura, 0, topo + 0.45, -0.3, larg + 1.0, 0.3, 1.6); // aba no alto
     // aço: torres de treliça (4 montantes, anéis a cada 1,5 m e diagonais) e vigas atrás da caixa, numa malha só
     const pecas = [];
@@ -106,15 +106,15 @@ export function criarTeloes(ctx) {
     }
     for (const y of [base + 0.4, base + alt / 2, topo - 0.4]) { // vigas da torre até a caixa
       barra([-larg * 0.3 - l, y, zT + l], [larg * 0.3 + l, y, zT + l], 0.22);
-      for (const x of [-larg * 0.3, larg * 0.3]) barra([x, y, zT + l], [x, y, -1.0], 0.2);
+      for (const x of [-larg * 0.3, larg * 0.3]) barra([x, y, zT + l], [x, y, -1.4], 0.2);
     }
     const aco = mergeGeometries(pecas); for (const p of pecas) p.dispose(); geos.push(aco);
     const malhaAco = new THREE.Mesh(aco, t.matAco); malhaAco.castShadow = true; g.add(malhaAco);
     const geoT = new THREE.PlaneGeometry(larg, alt), geoF = new THREE.PlaneGeometry(larg * 0.6, 0.7); geos.push(geoT, geoF);
-    const tela = new THREE.Mesh(geoT, t.matTela); tela.position.set(0, base + alt / 2, 0.02);
-    const led = new THREE.Mesh(geoT, t.matLed); led.position.set(0, base + alt / 2, 0.04);
-    const graf = new THREE.Mesh(geoT, t.matGraf); graf.position.set(0, base + alt / 2, 0.06);
-    const faixa = new THREE.Mesh(geoF, t.matFaixa); faixa.position.set(0, base - 0.55, 0.11);
+    const tela = new THREE.Mesh(geoT, t.matTela); tela.position.set(0, base + alt / 2, 0);
+    const led = new THREE.Mesh(geoT, t.matLed); led.position.set(0, base + alt / 2, 0.1);
+    const graf = new THREE.Mesh(geoT, t.matGraf); graf.position.set(0, base + alt / 2, 0.2);
+    const faixa = new THREE.Mesh(geoF, t.matFaixa); faixa.position.set(0, base - 0.55, 0.05);
     g.add(tela, led, graf, faixa);
     return { g, tela, extras: [led, graf] };
   }

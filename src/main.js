@@ -54,6 +54,7 @@ import { criarBaterista } from './baterista.js';
 import { criarTeloes } from './telao.js';
 import { criarHelicoptero } from './helicoptero.js';
 import { criarArcoIris, fasesDoArco } from './arcoIris.js';
+import { criarBandeiras } from './bandeiras.js';
 import { posicaoSafetyCar, modeloSafetyCar, piscarSafetyCar } from './safetyCar.js';
 import * as IE from './interlagosEstruturas.js';
 import * as IA from './interlagosArvores.js';
@@ -2037,7 +2038,24 @@ const teloes = criarTeloes({ scene, renderer, emEst: (s) => emEst(s), pista: () 
   placar: () => { const f = Math.min(estado.sMax, pista.total); return { pos: estado.posicao?.posicao, tempo: R.formatarTempo(estado.tempoReal), pace: R.formatarPace(estado.v), km: f < 1000 ? `${Math.round(f)} m` : `${(f / 1000).toFixed(2).replace('.', ',')} km` }; } });
 
 // Corrida em Interlagos: helicóptero de TV que passa bem alto de vez em quando (src/helicoptero.js)
+// fiscais com bandeiras de verdade nos postos de Interlagos (src/bandeiras.js)
+const bandeiras = criarBandeiras(scene);
+let ultimaBandeira = { tipo: null, t: -99 };
 const helicoptero = criarHelicoptero({ scene, estado: () => estado, som: () => som, chao: (s) => emEst(s).y });
+
+// fiscais de Interlagos: amarela com obstáculo depois do posto, azul com alguém chegando para te passar, quadriculada
+// na chegada; a primeira vez que cada uma aparece à frente, um aviso curto explica
+function atualizarBandeiras() {
+  const s = estado;
+  if (s.modo !== 'jogando') return;
+  const obstaculos = entidades.filter((e) => e.motivo && !e.atingido && e.s > s.s - 5 && e.s < s.s + 400).map((e) => e.s);
+  const azul = pelotao.some((c) => c.s < s.s && s.s - c.s < 14 && R.mps(c.pace) > (s.v || 0) * 1.02);
+  const tipo = bandeiras.atualizar({ s: s.s, volta: IE.comprimentoDaVolta(pista.total), total: pista.total, obstaculos, azul, t: s.t });
+  if (tipo && tipo !== 'quadriculada' && (tipo !== ultimaBandeira.tipo || s.t - ultimaBandeira.t > 25)) {
+    aviso(tipo === 'amarela' ? '🟨 Bandeira amarela: obstáculo à frente' : '🟦 Bandeira azul: vem alguém te passar', '', 1400);
+    ultimaBandeira = { tipo, t: s.t };
+  } else if (tipo === 'quadriculada' && ultimaBandeira.tipo !== 'quadriculada') { aviso('🏁 Bandeira quadriculada: reta final!', 'km', 1600); ultimaBandeira = { tipo, t: s.t }; }
+}
 
 function addEntidade(e) {
   e.rot = e.rot || 0;
@@ -4405,6 +4423,7 @@ function construirOSM() {
     plano.ocupadas.push({ s0: T.retaInicio, s1: T.retaFim, lado: 1, dMin: 7.8, dMax: 11 }, { s0: T.retaInicio, s1: T.boxes[0], lado: -1, dMin: 7.8, dMax: 11 },
       { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: 1, dMin: 10, dMax: 14 }, { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: -1, dMin: 10, dMax: 14 });
     interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true, retas: true, grid: true }); interlagos.plano = plano;
+    bandeiras.montar(plano.postos, 0, emEst, direita);
     grupoOSM.add(interlagos.grupo);
     // horizonte de São Paulo ao longe (só com o Mundo Real: sem ele a câmera não enxerga tão longe)
     if (mundo) { horizonte = criarHorizonte(); grupoOSM.add(horizonte.malha); }
@@ -4442,7 +4461,7 @@ function construirOSM() {
   marcosDaFazenda(); // ponte no córrego e asfalto da rodovia (só na prova na terra)
   montarAmericana(); // fábrica de tecidos, lago com patos e garças e o trilho da maria-fumaça (só em Americana)
   if (prova?.interlagos) teloes.montar(); else teloes.limpar(); // telões ao vivo (só em Interlagos)
-  if (prova?.interlagos) helicoptero.montar(); else helicoptero.limpar(); // helicóptero de TV (só em Interlagos)
+  if (prova?.interlagos) helicoptero.montar(); else { helicoptero.limpar(); bandeiras.limpar(); } // helicóptero de TV e fiscais (só em Interlagos)
   montarCampinas(); // caravela, bondinho, planetário, concha e as outras surpresas (só em Campinas)
   // a torre do mirante fica na beira do caminho: nenhuma árvore nasce em cima dela
   const mir = prova?.parque && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mirante;
@@ -7368,7 +7387,7 @@ function desenhar(dt) {
   if (poeira?.pontos.visible) atualizarPoeira(Math.min(dt || 0.016, 0.05));
   if (mundo) mundo.atualizar(s.x, s.z, Math.min(dt || 0.016, 0.05));
   urbano?.atualizar(s.x, s.z);
-  if (prova?.interlagos) { teloes.desenhar(camera); helicoptero.atualizar(Math.min(dt || 0.016, 0.05)); } // telões e helicóptero
+  if (prova?.interlagos) { teloes.desenhar(camera); helicoptero.atualizar(Math.min(dt || 0.016, 0.05)); atualizarBandeiras(); } // telões, helicóptero e fiscais
   renderer.render(scene, camera);
 }
 
