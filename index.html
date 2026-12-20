@@ -34,6 +34,10 @@
       <symbol id="i-relogio" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5" fill="url(#gBranco)" stroke="#061440" stroke-width="1.6"/><rect x="10" y="1.5" width="4" height="3" rx="1" fill="#061440"/><path d="M12 13.5V8.5M12 13.5l3 2" stroke="#e0241a" stroke-width="2" stroke-linecap="round"/></symbol>
       <symbol id="i-trofeu" viewBox="0 0 24 24"><path d="M6 5H3v2a4 4 0 004 4M18 5h3v2a4 4 0 01-4 4" fill="none" stroke="#061440" stroke-width="1.6"/><path d="M6 3h12v5a6 6 0 01-12 0z" fill="url(#gAmarelo)" stroke="#061440" stroke-width="1.6"/><path d="M10 14h4v3h3v4H7v-4h3z" fill="url(#gAmarelo)" stroke="#061440" stroke-width="1.6"/></symbol>
       <symbol id="i-estrela" viewBox="0 0 24 24"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21l1.5-7L2 9.3l7-.8z" fill="url(#gAmarelo)" stroke="#061440" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+      <symbol id="i-pino-ouro" viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7z" fill="url(#gAmarelo)" stroke="#7a4a00" stroke-width="1.4"/><circle cx="12" cy="9" r="2.6" fill="#0b2a78"/></symbol>
+      <symbol id="i-relogio-ouro" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="8.5" fill="url(#gAmarelo)" stroke="#7a4a00" stroke-width="1.4"/><circle cx="12" cy="13.5" r="6" fill="#0b2a78"/><rect x="10" y="1.5" width="4" height="3" rx="1" fill="#ffb000"/><path d="M12 13.5V9.5M12 13.5l2.6 1.8" stroke="#ffd21f" stroke-width="1.8" stroke-linecap="round"/></symbol>
+      <symbol id="i-gota-branca" viewBox="0 0 24 24"><path d="M12 3s6.5 7.5 6.5 12a6.5 6.5 0 01-13 0C5.5 10.5 12 3 12 3z" fill="#fff"/></symbol>
+      <symbol id="i-tenis" viewBox="0 0 24 24"><path d="M2 15c0-2 1-4 2-5l3 1 2-2 3 2c2 1 5 2 8 2 1.5 0 2 1 2 2v1H2z" fill="#fff"/><path d="M2 17h20v1.5a1 1 0 01-1 1H3a1 1 0 01-1-1z" fill="#9fc4ff"/></symbol>
       <symbol id="i-raio" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="url(#gAmarelo)" stroke="#061440" stroke-width="1.5" stroke-linejoin="round"/></symbol>
       <symbol id="i-gota" viewBox="0 0 24 24"><path d="M12 2s7 8 7 13a7 7 0 01-14 0c0-5 7-13 7-13z" fill="url(#gAzul)" stroke="#061440" stroke-width="1.5"/><path d="M9 15a3 3 0 002 3" stroke="#fff" stroke-width="1.6" stroke-linecap="round" fill="none"/></symbol>
       <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3l10 18H2z" fill="url(#gAmarelo)" stroke="#061440" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 9v6" stroke="#061440" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="18" r="1.4" fill="#061440"/></symbol>
@@ -82,10 +86,10 @@
       <!-- 2º placar: distância e tempo numa pílula; ritmo (e colocação) numa pílula menor embaixo -->
       <div class="hud-centro">
         <div class="hud-placar painel-3d">
-          <div class="cel"><svg class="ico"><use href="#i-pino"/></svg><span class="v"><b id="hudKm">0 m</b><small id="hudKmTotal"></small></span></div>
-          <div class="cel"><svg class="ico"><use href="#i-relogio"/></svg><span class="v"><b id="hudTempo">0:00</b></span></div>
+          <div class="cel"><svg class="ico"><use href="#i-pino-ouro"/></svg><span class="v"><b id="hudKm">0 m</b><small id="hudKmTotal"></small></span></div>
+          <div class="cel"><svg class="ico"><use href="#i-relogio-ouro"/></svg><span class="v"><b id="hudTempo">0:00</b></span></div>
         </div>
-        <div class="hud-ritmo"><b><span id="hudPace">--:--</span> /km</b><span class="hud-pos" id="hudPos" hidden><svg class="ico"><use href="#i-trofeu"/></svg><b id="hudPosTxt"></b></span></div>
+        <div class="hud-ritmo"><svg class="ico tenis"><use href="#i-tenis"/></svg><b><span id="hudPace">--:--</span> /km</b><span class="hud-pos" id="hudPos" hidden><svg class="ico"><use href="#i-trofeu"/></svg><b id="hudPosTxt"></b></span></div>
       </div>
 
       <!-- 3º colocação, pontos, penalidades · um aviso do momento por vez -->
@@ -109,7 +113,7 @@
           </div>
           <div class="medidor agua" id="hudAguaBox">
             <svg class="anel" viewBox="0 0 44 44"><circle class="trilho" cx="22" cy="22" r="19"/><circle class="prog" id="hudAgua" cx="22" cy="22" r="19" pathLength="100"/></svg>
-            <span class="miolo"><svg class="ico"><use href="#i-gota"/></svg></span>
+            <span class="miolo"><svg class="ico"><use href="#i-gota-branca"/></svg></span>
             <b id="hudAguaTxt">100%</b>
           </div>
         <div class="hud-clima" id="hudClima" hidden><svg class="ico"><use id="hudClimaIco" href="#c-sol"/></svg><b id="hudClimaTxt"></b><span class="vento" id="hudVentoContra" hidden><svg viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 10-3-3M3 14h15a3 3 0 11-3 3M3 19h7" fill="none" stroke="#ffb347" stroke-width="2.6" stroke-linecap="round"/></svg></span></div>
