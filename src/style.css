@@ -1636,3 +1636,11 @@ kbd {
 @keyframes posSubiu { 0% { transform: scale(1.35); box-shadow: 0 0 18px 6px rgba(60, 230, 110, 0.9); } 100% { transform: scale(1); } }
 @keyframes posCaiu { 0% { transform: scale(1.2); box-shadow: 0 0 18px 6px rgba(255, 60, 50, 0.9); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { #hud .hud-ritmo .hud-pos.subiu, #hud .hud-ritmo .hud-pos.caiu { animation: none; } }
+
+/* ponto turístico: pílula de uma linha, translúcida (nome comprido não quebra em 3 linhas nem tampa a pista) */
+#hud #ponto { max-width: min(78cqw, 300px); padding: 3px 10px 3px 6px; gap: 6px; border-radius: 999px; border-width: 1.5px;
+  background: rgba(122, 74, 34, 0.72); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2); }
+#hud #ponto .ico { font-size: 15px; }
+#hud #ponto .txt { flex-direction: row; align-items: baseline; gap: 5px; }
+#hud #ponto small { display: none; } /* o ícone já diz que é ponto turístico; sobra lugar para o nome */
+#hud #ponto b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
