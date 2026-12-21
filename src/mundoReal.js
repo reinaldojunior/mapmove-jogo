@@ -383,7 +383,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   const descartaveis = [texSat, tCapim.cor, tCapim.normal, tTerra.cor, tTerra.normal, mascara, matPerto, matLonge].filter(Boolean);
 
   // malha de longe: a área toda com o relevo de superfície (a mata vira volume)
-  let longe = null; // { g, base } para afundar debaixo das ruas da reconstrução urbana (afundarLonge)
+  let longe = null, faixaLonge = null; // { g, base } para afundar debaixo das ruas da reconstrução urbana (afundarLonge)
   {
     const k = Q.longe, w = Math.floor((RW - 1) / k) + 1, h = Math.floor((RH - 1) / k) + 1;
     const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), copa = new Float32Array(w * h), idx = [];
@@ -414,6 +414,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
         novo[v] = Math.min(pos[v * 3 + 1] + copa[v], m - 0.6) - copa[v];
       }
       for (let v = 0; v < w * h; v++) if (!Number.isNaN(novo[v])) pos[v * 3 + 1] = novo[v];
+      faixaLonge = new Uint8Array(w * h); for (let v = 0; v < w * h; v++) if (!Number.isNaN(hm[v])) faixaLonge[v] = 1;
     }
     for (let i = 0; i < h - 1; i++) for (let j = 0; j < w - 1; j++) { const a = i * w + j, b = a + 1, c = a + w, e = c + 1; idx.push(a, c, b, b, c, e); }
     const g = new THREE.BufferGeometry();
@@ -445,7 +446,10 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
         if (Math.abs(d) > 0.05) mexe = true;
         if ((!ox && !oz) || (d < -0.05 && Math.abs(ox) < L && Math.abs(oz) < L)) y = Math.min(y, ha);
       }
-      P.array[v * 3 + 1] = mexe ? y - 0.3 : B[v * 3 + 1];
+      let ny = mexe ? y - 0.3 : B[v * 3 + 1];
+      // na faixa nivelada da prova (até ~50 m) só desce: lá a de longe tem de ficar abaixo da de perto (chao-longe-acima)
+      if (faixaLonge?.[v]) ny = Math.min(B[v * 3 + 1], ny, alturaMalha(x, z) - 0.6);
+      P.array[v * 3 + 1] = ny;
     }
     P.needsUpdate = true; longe.g.computeBoundingSphere();
     longe.ms = Math.round(performance.now() - t0);
