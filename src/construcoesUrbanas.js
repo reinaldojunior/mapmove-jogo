@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import * as TX from '../teste-grafico/texturas.js';
 import { montarRede, recortar } from './redeRuas.js';
 import { montarMalhaUnificada } from './malhaUrbana.js';
+import { aoNaBase } from './gfx2.js';
 
 const cache = new Map();
 // malha urbana unificada (Etapa 2, aprovada nas três distâncias): ligada por padrão com a camada urbana desde 15/12;
@@ -150,7 +151,7 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
 // rustico: prova na terra (Rústica): as casas viram casas de madeira da roça (tábua, telha de barro, sem laje, caixa
 // d'água, muro e portão de garagem; o terreiro é de terra batida)
 // evitar(x, z, folga): área reservada (as surpresas de Americana: fábrica, lago, trilho); casa com lote ali não entra
-export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, evitar = null }) {
+export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, evitar = null }) {
   const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
@@ -194,6 +195,9 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
         vMapUv = vec2((abs(normal.z) > 0.5 ? position.x * sc.x : position.z * sc.z) / 6.0, position.y * sc.y / 6.0); }`);
   };
   descartaveis.push(matGalpaoC);
+  if (gfx2) { // ?gfx=2: base das paredes, muros e galpões escurecida (contato com o chão)
+    aoNaBase(matCorpo, 0.4); aoNaBase(matComercio, 0.4); aoNaBase(matLiso, 0.2, 0.4); aoNaBase(matGalpaoC, 0.2);
+  }
   const matLonge = new THREE.MeshLambertMaterial();
   // ruas do bairro: o mesmo asfalto gasto e a calçada de placas da rua de teste (texturas feitas por código)
   const tA = TX.asfalto(nivel >= 2 ? 256 : 512, false, true), tC = TX.calcada(256);

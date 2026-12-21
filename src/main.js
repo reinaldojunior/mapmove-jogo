@@ -57,6 +57,7 @@ import { criarArcoIris, fasesDoArco } from './arcoIris.js';
 import { criarBandeiras } from './bandeiras.js';
 import { criarPodio, noPodio, PODIO } from './podio.js';
 import { criarKarts, KART } from './karts.js';
+import { definirGfx2, gfx2, gfx2Pedido, instalarNevoaAerea, ambienteDoCeu } from './gfx2.js'; // prova de conceito gráfica (?gfx=2)
 import { posicaoSafetyCar, modeloSafetyCar, piscarSafetyCar } from './safetyCar.js';
 import * as IE from './interlagosEstruturas.js';
 import * as IA from './interlagosArvores.js';
@@ -142,6 +143,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return clamp( mix( vec3( l ), c, 1.25 ), 0.0, 1.0 ); }');
 renderer.toneMapping = THREE.CustomToneMapping;
 renderer.toneMappingExposure = 0.97;
+if (gfx2Pedido()) instalarNevoaAerea(); // ?gfx=2: névoa com perspectiva aérea (só age onde a névoa vier com near < 0)
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 palco.prepend(renderer.domElement);
@@ -5696,7 +5698,8 @@ function montarMundo(escolha) {
       const faixasAm = cfg?.americana ? AM.faixasDasSurpresas(AM.surpresasDaProva(pista, escolha.distancia.rotulo))
         : cfg?.campinas ? CP.faixasDasSurpresas(CP.surpresasDaProva(pista, escolha.distancia.rotulo)) : null;
       const naSurpresa = (x, z, folga = 0) => !!faixasAm?.length && AM.ocupado(pista, faixasAm, x, z, folga + 3);
-      mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
+      definirGfx2(PROVA_SLUG); // ?gfx=2 na Meia de Indaiatuba: prova de conceito gráfica
+      mundo = criarMundo({ gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
@@ -5707,7 +5710,7 @@ function montarMundo(escolha) {
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
@@ -5774,7 +5777,7 @@ function semArvoreNaCidade(x, z, folga = 0) {
 function ajustarVista(clima) {
   const far = mundo ? 5000 : 700;
   if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
-  if (mundo) { const chuva = !!clima?.chuva; scene.fog.near = chuva ? 90 : 220; scene.fog.far = chuva ? 700 : 2400; }
+  if (mundo) { const chuva = !!clima?.chuva; scene.fog.near = chuva ? 90 : 220; scene.fog.far = chuva ? 700 : 2400; if (gfx2()) scene.fog.near = -scene.fog.near; } // ?gfx=2: near < 0 liga a perspectiva aérea
   luzDoMundo(clima);
 }
 // relevo real: a mesma luz da prévia /rustica-nova/ (sol de janeiro às 7h20, baixo, a leste-sudeste; luz ambiente de
@@ -5803,6 +5806,14 @@ function luzDoMundo(clima) {
     hemi.color.set(0xbfd4ef); hemi.groundColor.set(0x4a4a2a); hemi.intensity = 0.3;
     sol.color.set(0xffe2c0); sol.intensity = 3.2 * (1 - 0.6 * fechado);
     SOL_OFFSET.copy(LUZ.dirSol).multiplyScalar(SOL_PADRAO.length());
+    if (gfx2()) { // ?gfx=2: a luz ambiente sai do próprio céu (cores, nuvens e sol do clima) e o sol perde cor no nublado
+      ceu.material.uniforms.uSol.value.copy(SOL_OFFSET).normalize();
+      const chave = (clima?.id || 'padrao') + ':' + fechado.toFixed(2);
+      if (LUZ.chaveCeu !== chave) { LUZ.envCeu?.dispose(); LUZ.envCeu = ambienteDoCeu(renderer, ceu); LUZ.chaveCeu = chave; }
+      scene.environment = LUZ.envCeu; scene.environmentIntensity = 1.3 - 0.2 * fechado;
+      hemi.color.set(0xeef0ea); hemi.groundColor.set(0x56583a); hemi.intensity = 0.25; // pouco hemisfério: a cor do ambiente vem do céu
+      sol.color.set(0xffe0b8).lerp(new THREE.Color(0xdde3ea), fechado);
+    }
     renderer.toneMappingExposure = 1.0;
   } else {
     scene.environment = LUZ.env; scene.environmentIntensity = 0.3;

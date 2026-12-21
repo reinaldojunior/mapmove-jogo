@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from '../teste-grafico/texturas.js';
 import * as TF from '../rustica-nova/texturas.js';
+import { aoNaBase, matMancha } from './gfx2.js';
 
 const sstep = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -74,7 +75,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, retasLisas = null, matas = null, encostasSuaves = false }) {
+export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, retasLisas = null, matas = null, encostasSuaves = false }) {
   const { D, REL, imgSat, SAT, COB, CASAS } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -520,6 +521,10 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       comFade(sh, fade);
       sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
         diffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) / ${L.toFixed(5)});`);
+      if (gfx2) { // ?gfx=2: oclusão da copa (atributo aoc do modelo)
+        sh.vertexShader = 'attribute float aoc; varying float vAoc;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAoc = aoc;');
+        sh.fragmentShader = 'varying float vAoc;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= vAoc;');
+      }
       sh.uniforms.uTempo = tempo;
       sh.vertexShader = 'uniform float uTempo;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vec3 ip = instanceMatrix[3].xyz;
@@ -560,6 +565,15 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
         pl.rotateY(r() * Math.PI).rotateX((r() - 0.5) * 1.2).rotateZ((r() - 0.5) * 0.6).translate(p.x, p.y, p.z);
         const nn = pl.attributes.normal, pp = pl.attributes.position;
         for (let i = 0; i < pp.count; i++) { const n = new THREE.Vector3(pp.getX(i), pp.getY(i), pp.getZ(i)).sub(centro).normalize(); n.y += 0.35; n.normalize(); nn.setXYZ(i, n.x, n.y, n.z); }
+        if (gfx2) { // ?gfx=2: oclusão da copa (o miolo e a parte de baixo recebem menos luz do céu)
+          const ao = new Float32Array(pp.count);
+          for (let i = 0; i < pp.count; i++) {
+            const dx = pp.getX(i) - centro.x, dy = pp.getY(i) - centro.y, dz = pp.getZ(i) - centro.z;
+            const fora = Math.min(1, Math.hypot(dx, dy * (euc ? 0.45 : 1), dz) / raioCopa), baixo = THREE.MathUtils.smoothstep(dy / raioCopa, -0.7, 0.5);
+            ao[i] = (0.64 + 0.36 * THREE.MathUtils.smoothstep(fora, 0.15, 0.95)) * (0.8 + 0.2 * baixo);
+          }
+          pl.setAttribute('aoc', new THREE.BufferAttribute(ao, 1));
+        }
         copa.push(pl);
       }
     }
@@ -568,9 +582,9 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
   const texCopa = [TX.folhas(512, 9, 0), TX.folhas(512, 15, -10), TF.folhasEucalipto(512)];
   descartaveis.push(...texCopa, tCasca.cor, tCasca.normal);
   const TIPOS = [
-    { perto: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: Q.folhas }), longe: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: 8, simples: true }), casca, copa: (f) => matFolhas(texCopa[0], 0.05, f) },
-    { perto: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: Q.folhas }), longe: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: 8, simples: true }), casca, copa: (f) => matFolhas(texCopa[1], 0.05, f) },
-    { perto: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: Math.round(Q.folhas * 1.4), euc: true }), longe: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: 10, euc: true, simples: true }), casca: cascaEuc, copa: (f) => matFolhas(texCopa[2], 0.035, f) }
+    { perto: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: Q.folhas }), longe: modeloArvore(1, { altura: 12, raioCopa: 4.8, cachos: gfx2 && nivel < 2 ? 14 : 8, simples: true }), casca, copa: (f) => matFolhas(texCopa[0], 0.05, f) },
+    { perto: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: Q.folhas }), longe: modeloArvore(2, { altura: 10, raioCopa: 4.2, cachos: gfx2 && nivel < 2 ? 14 : 8, simples: true }), casca, copa: (f) => matFolhas(texCopa[1], 0.05, f) },
+    { perto: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: Math.round(Q.folhas * 1.4), euc: true }), longe: modeloArvore(3, { altura: 22, raioCopa: 3.2, cachos: gfx2 && nivel < 2 ? 16 : 10, euc: true, simples: true }), casca: cascaEuc, copa: (f) => matFolhas(texCopa[2], 0.035, f) }
   ];
   const PALETA_NATIVA = [[0x336612, 32], [0x264f14, 20], [0x4a5c1a, 14], [0x5a7a1f, 9], [0x2c5634, 9], [0x3f6a10, 8], [0x6e5422, 2.2], [0x8a7a2a, 1.6], [0xd9ad16, 1.6], [0x9a5a8e, 0.8]].map(([h, w]) => [new THREE.Color(h), w]);
   const PALETA_EUC = [[0x3f6a3c, 40], [0x4c6e4a, 30], [0x557352, 20], [0x36603a, 10]].map(([h, w]) => [new THREE.Color(h), w]);
@@ -602,6 +616,11 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     pertoT: new Balde(t.perto.tronco, t.casca(null), 1500, true), pertoC: new Balde(t.perto.copa, t.copa(null), 1500, true),
     longeT: new Balde(t.longe.tronco, t.casca(FADE_LONGE), 6000, false), longeC: new Balde(t.longe.copa, t.copa(FADE_LONGE), 6000, false)
   }));
+  // ?gfx=2: mancha de sombra de contato sob cada árvore (perto e longe), do tamanho da copa; um desenho por espécie
+  const baldesMancha = gfx2 ? [4.8, 4.2, 3.2].map((r, t) => {
+    const m = matMancha(t === 2 ? 0.3 : 0.42); m.onBeforeCompile = (sh) => comFade(sh, FADE_LONGE); descartaveis.push(m);
+    return new Balde(new THREE.PlaneGeometry(r * 2.3, r * 2.3).rotateX(-Math.PI / 2).translate(0, 0.25, 0), m, 7500, false);
+  }) : null;
 
   // capim alto em tufos (beira da estrada) e cana (roça perto da estrada), balançando com o vento
   function matTufo(tex, fade) {
@@ -635,6 +654,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     m4.compose(vv.set(x, y, z), qq.setFromAxisAngle(EIXO, giro), ee.set(esc, escY, esc)); l.m.push(...m4.elements); l.c.push(r, g, b);
   };
   const fecha = (l) => ({ m: new Float32Array(l.m), c: new Float32Array(l.c) });
+  const acaso01 = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); }; // sorteio fixo pelo lugar
   const livre = (x, z, folga = 0) => !semArvore().some(([a, b, r]) => (x - a) ** 2 + (z - b) ** 2 < (r + folga) ** 2) && !bloqueado?.(x, z, folga);
   function geoPedaco(x0, z0, ps) {
     const n = Math.round(PED / ps) + 1;
@@ -690,7 +710,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     const x0 = OX + pi * PED, z0 = OZ + pj * PED, r = TX.sorteador(pi * 7919 + pj * 104729 + 1);
     const malha = new THREE.Mesh(geoPedaco(x0, z0, ps), matPerto); malha.receiveShadow = true; malha.renderOrder = -2; grupo.add(malha);
     const arvs = TIPOS.map(lista);
-    for (const [tipo, x, y, z, esc, giro, cr, cg, cb] of arvoresDoPedaco(x0, z0, r)) poe(arvs[tipo], x, y, z, esc, giro, cr, cg, cb);
+    for (const [tipo, x, y, z, esc, giro, cr, cg, cb] of arvoresDoPedaco(x0, z0, r)) poe(arvs[tipo], x, y, z, esc, giro, cr, cg, cb, gfx2 ? esc * (0.82 + 0.36 * acaso01(x, z)) : esc);
     const grama = lista(), cana = lista();
     for (let i = 0; i < N; i++) {
       if (PX[i] < x0 || PX[i] >= x0 + PED || PZ[i] < z0 || PZ[i] >= z0 + PED) continue;
@@ -822,6 +842,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     };
     const matTeto = new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0, side: THREE.DoubleSide });
     matTeto.onBeforeCompile = (sh) => comFade(sh, CASA_FADE);
+    if (gfx2) aoNaBase(matParede, 0.4); // ?gfx=2: base da parede escurecida (contato com o chão)
     descartaveis.push(texFach, matParede, matTeto);
     // parede: caixa de 1 × 1,4 × 1 com o chão em y = 0 e 0,4 enterrado (terreno inclinado)
     const geoParede = new THREE.BoxGeometry(1, 1.4, 1).translate(0, 0.3, 0);
@@ -898,6 +919,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
     TIPOS.forEach((_, t) => {
       const perto_ = lst.filter((p) => dist(p) < Q.perto).map((p) => p.arv[t]), longe_ = lst.filter((p) => dist(p) >= Q.perto && dist(p) < FADE_LONGE.value.y + 75).map((p) => p.arv[t]);
       baldesArv[t].pertoT.encher(perto_); baldesArv[t].pertoC.encher(perto_); baldesArv[t].longeT.encher(longe_); baldesArv[t].longeC.encher(longe_);
+      baldesMancha?.[t].encher([...perto_, ...longe_]);
     });
     baldeGrama.encher(lst.filter((p) => dist(p) < Q.perto + 40).map((p) => p.grama));
     baldeCana.encher(lst.filter((p) => dist(p) < Q.perto + 80).map((p) => p.cana));
@@ -1004,7 +1026,7 @@ export function criarMundo({ scene, dados, pista, percurso, rotulo, nivel = 0, s
       for (const [k, p] of pedacos) tirarPedaco(k, p);
       grupo.traverse((o) => { if (o.geometry && !geos.includes(o.geometry)) o.geometry.dispose(); });
       for (const g of geos) g.dispose();
-      for (const b of [...baldesArv.flatMap((b) => Object.values(b)), baldeGrama, baldeCana, baldeBola, baldeParede, baldeTeto].filter(Boolean)) b.im.dispose();
+      for (const b of [...baldesArv.flatMap((b) => Object.values(b)), ...(baldesMancha || []), baldeGrama, baldeCana, baldeBola, baldeParede, baldeTeto].filter(Boolean)) b.im.dispose();
       for (const d of descartaveis) d.dispose?.();
       scene.remove(grupo);
     }
