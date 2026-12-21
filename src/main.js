@@ -1409,6 +1409,23 @@ function ruaReal(ligar) {
     matRua.map = texRuaFoto.a.cor; matRua.normalMap = texRuaFoto.a.normal; matRua.normalScale.set(0.8, 0.8);
     matCalcada.map = texRuaFoto.c.cor; matCalcada.normalMap = texRuaFoto.c.normal; matCalcada.normalScale.set(0.6, 0.6);
     matCalcada.roughness = 0.9; matRua.color.set(0xdde3ea); matCalcada.color.set(0xe4e8ec); // fotos um pouco quentes: puxa para o cinza
+    // ruas do mapa (OSM, o começo da prova): mesma foto, repetindo a cada 8 m (asfalto) e 4 m (calçada, UV de 4 m)
+    const aR = texFoto('asfalto'), aN = texFoto('asfalto', { normal: true }), cR = texFoto('calcada'), cN = texFoto('calcada', { normal: true });
+    for (const t of [cR, cN]) t.repeat.set(4 / 4.5, 4 / 4.5);
+    for (const m of [matRuaOSM, matRuaOSMToco, matAcostamentoOSM]) { m.map = aR; m.normalMap = aN; m.normalScale.set(0.8, 0.8); m.needsUpdate = true; }
+    matRuaOSM.color.set(0xdde3ea); matRuaOSMToco.color.set(0xdde3ea);
+    // avenidas de pista dupla (3 faixas): a mesma foto com o tracejado a cada terço (e as bordas brancas na outra pista)
+    const faixas = (azul) => (g, w, h) => {
+      const px = (x) => ((x + 4) / 8) * w;
+      if (!azul) { g.fillStyle = 'rgba(255,255,255,0.8)'; for (const x of [-3.8, 3.8]) g.fillRect(px(x) - 8, 0, 16, h); }
+      g.fillStyle = 'rgba(240,240,232,0.88)';
+      for (const x of [-1.33, 1.33]) for (let y = 0; y < h; y += 512) g.fillRect(px(x) - 10, y + 60, 20, 280);
+    };
+    for (const [m, azul] of [[matRuaFaixas, true], [matRuaOutra, false]]) {
+      const t = texAsfaltoPista(faixas(azul)); t.wrapS = THREE.RepeatWrapping; t.repeat.copy(m.map.repeat);
+      m.map = t; m.normalMap = aN; m.normalScale.set(0.8, 0.8); m.color.set(0xdde3ea); m.needsUpdate = true;
+    }
+    for (const m of [matCalcadaOSM, matCalcadaOSMToco]) { m.map = cR; m.normalMap = cN; m.normalScale.set(0.6, 0.6); m.color.set(0xe4e8ec); m.roughness = 0.9; m.needsUpdate = true; }
     matRua.needsUpdate = matCalcada.needsUpdate = true;
     return;
   }
