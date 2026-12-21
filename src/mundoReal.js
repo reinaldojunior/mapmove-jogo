@@ -383,6 +383,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   const descartaveis = [texSat, tCapim.cor, tCapim.normal, tTerra.cor, tTerra.normal, mascara, matPerto, matLonge].filter(Boolean);
 
   // malha de longe: a área toda com o relevo de superfície (a mata vira volume)
+  let longe = null; // { g, base } para afundar debaixo das ruas da reconstrução urbana (afundarLonge)
   {
     const k = Q.longe, w = Math.floor((RW - 1) / k) + 1, h = Math.floor((RH - 1) / k) + 1;
     const pos = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2), copa = new Float32Array(w * h), idx = [];
@@ -420,7 +421,34 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     g.setIndex(idx);
     { const P = g.attributes.position; for (let v = 0; v < P.count; v++) P.array[v * 3 + 1] += copa[v]; g.computeVertexNormals(); for (let v = 0; v < P.count; v++) P.array[v * 3 + 1] -= copa[v]; }
     g.setAttribute('aCopa', new THREE.BufferAttribute(copa, 1));
+    longe = { g, base: Float32Array.from(pos), passo: RP * k };
     const m = new THREE.Mesh(g, matLonge); m.frustumCulled = false; m.renderOrder = -3; grupo.add(m);
+  }
+
+  // o chão de longe (grade de 20 m, relevo cru) não sabia das ruas da reconstrução urbana: a ~300 m a rua que atravessa a
+  // encosta ficava meio enterrada e a calçada no ar, até o chão de perto chegar (Meia de Indaiatuba, rua do morro a
+  // 0,7 km: "a estrada ao fundo renderizando"). Cada vértice desce o tanto que o ajuste baixa o chão em volta dele (o
+  // menor, até um passo da grade em volta: o triângulo dele chega até lá), mais 30 cm. Sobe só onde o ajuste sobe o chão em toda a volta (aterro debaixo da rua): a rua no
+  // alto do aterro deixava ver a parede de baixo
+  function afundarLonge() {
+    if (!longe) return;
+    const P = longe.g.attributes.position, B = longe.base, L = longe.passo, OF = [-L, -L / 2, 0, L / 2, L], t0 = performance.now();
+    for (let v = 0; v < P.count; v++) {
+      const x = B[v * 3], z = B[v * 3 + 2];
+      // perto das ruas (o ajuste mexe no chão em até um passo em volta), o vértice fica 30 cm abaixo do chão de perto ali
+      // (a malha grossa fica 2-3 m abaixo dele no alto do morro, e a rua parecia flutuar sobre paredes); onde a rua passa
+      // em corte a meio passo, desce até o fundo do corte (senão o triângulo de 20 m cobre a rua; um passo inteiro puxava
+      // para o fundo de qualquer corte da vizinhança e a rua do alto voltava a flutuar)
+      let mexe = false, y = Infinity;
+      if (ajuste) for (const ox of OF) for (const oz of OF) {
+        const hb = alturaBase(x + ox, z + oz), ha = ajuste(x + ox, z + oz, hb), d = ha - hb;
+        if (Math.abs(d) > 0.05) mexe = true;
+        if ((!ox && !oz) || (d < -0.05 && Math.abs(ox) < L && Math.abs(oz) < L)) y = Math.min(y, ha);
+      }
+      P.array[v * 3 + 1] = mexe ? y - 0.3 : B[v * 3 + 1];
+    }
+    P.needsUpdate = true; longe.g.computeBoundingSphere();
+    longe.ms = Math.round(performance.now() - t0);
   }
 
   // ─── açudes (WorldCover): plano no nível do açude, recortado pela máscara de água ───
@@ -977,7 +1005,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     // altura do chão sem o ajuste das ruas da reconstrução urbana (o perfil das ruas sai daqui)
     alturaBase, alturaRelevo,
     // ajuste(x, z, h) → nova altura do chão (o chão acompanha as ruas da reconstrução urbana); refaz o chão já montado
-    definirAjuste(f) { ajuste = f; mundo.alturaVista.limpar(); mundo.refazer(); },
+    definirAjuste(f) { ajuste = f; afundarLonge(); mundo.alturaVista.limpar(); mundo.refazer(); },
     // altura da malha do chão perto do corredor (o que aparece na tela); usado pelo inspetor (scripts/inspecao)
     alturaMalha,
     // nível do espelho d'água desenhado em (x, z) (o plano do açude onde a máscara não o recorta) ou -Infinity; inspetor
