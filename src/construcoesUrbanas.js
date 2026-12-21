@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import * as TX from '../teste-grafico/texturas.js';
 import { montarRede, recortar } from './redeRuas.js';
 import { montarMalhaUnificada } from './malhaUrbana.js';
-import { aoNaBase } from './gfx2.js';
+import { aoNaBase, texFoto } from './gfx2.js';
 
 const cache = new Map();
 // malha urbana unificada (Etapa 2, aprovada nas três distâncias): ligada por padrão com a camada urbana desde 15/12;
@@ -200,7 +200,10 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
   }
   const matLonge = new THREE.MeshLambertMaterial();
   // ruas do bairro: o mesmo asfalto gasto e a calçada de placas da rua de teste (texturas feitas por código)
-  const tA = TX.asfalto(nivel >= 2 ? 256 : 512, false, true), tC = TX.calcada(256);
+  // ?gfx=2: fotos de asfalto (8 m por textura, como a de código) e calçada (a foto cobre 4,5 m; a UV conta 2,25 m)
+  const tA = gfx2 ? { cor: texFoto('asfalto'), normal: texFoto('asfalto', { normal: true }) } : TX.asfalto(nivel >= 2 ? 256 : 512, false, true);
+  const tC = gfx2 ? { cor: texFoto('calcada'), normal: texFoto('calcada', { normal: true }) } : TX.calcada(256);
+  if (gfx2) for (const t of [tC.cor, tC.normal]) t.repeat.set(0.5, 0.5);
   for (const t of [tA.cor, tA.normal, tC.cor, tC.normal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; descartaveis.push(t); }
   const matAsfalto = new THREE.MeshStandardMaterial({ map: tA.cor, normalMap: tA.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const matPasseio = new THREE.MeshStandardMaterial({ map: tC.cor, normalMap: tC.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });

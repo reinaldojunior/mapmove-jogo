@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as TX from '../teste-grafico/texturas.js';
 import * as TF from '../rustica-nova/texturas.js';
-import { aoNaBase, matMancha } from './gfx2.js';
+import { aoNaBase, matMancha, texFoto, MEDIA_FOTO } from './gfx2.js';
 
 const sstep = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -331,8 +331,12 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   // ─── chão: foto do satélite (cor) × grão de capim ou de terra ───
   const texSat = new THREE.Texture(imgSat); texSat.needsUpdate = true; texSat.colorSpace = THREE.NoColorSpace; texSat.anisotropy = 8;
   texSat.generateMipmaps = true; texSat.minFilter = THREE.LinearMipmapLinearFilter;
-  const tCapim = TF.capim(), tTerra = TF.terra();
+  // ?gfx=2: grão de foto (grama e terra do Higgsfield); a cor continua vindo do satélite
+  const tCapim = gfx2 ? { cor: texFoto('grama', { cor: false }), normal: texFoto('grama', { normal: true }) } : TF.capim();
+  const tTerra = gfx2 ? { cor: texFoto('terra', { cor: false }), normal: null } : TF.terra();
   for (const t of [tCapim.cor, tTerra.cor]) t.colorSpace = THREE.NoColorSpace;
+  const v3 = (m) => `vec3(${m.map((v) => v.toFixed(3)).join(', ')})`;
+  const MC = gfx2 ? v3(MEDIA_FOTO.grama) : '0.486', MT = gfx2 ? v3(MEDIA_FOTO.terra) : '0.541', MG = gfx2 ? MEDIA_FOTO.grama[1].toFixed(3) : '0.486';
   // pedaços de 100 m na grade do jogo, cobrindo a área dos dados
   const cantos = [[A.x0, A.z0], [A.x1, A.z0], [A.x0, A.z1], [A.x1, A.z1]].map(([X, Z]) => T.de(X, Z));
   const gx0 = Math.max(...[cantos[0][0], cantos[2][0]]) + RP, gx1 = Math.min(...[cantos[1][0], cantos[3][0]]) - RP;
@@ -366,9 +370,9 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
           float l = dot(s, vec3(0.3, 0.59, 0.11));
           float dist = length(vMundo - cameraPosition.xz);
           s = mix(vec3(l), s, 1.12) * mix(1.42, 1.22, smoothstep(300.0, 1500.0, dist)) + vec3(0.035, 0.028, 0.0);
-          vec3 grao = mix(texture2D(map, vMapUv).rgb / 0.486, texture2D(uTerra, vMapUv * 0.75).rgb / 0.541, solo);
-          grao = pow(grao, vec3(1.35));
-          float macro = texture2D(map, vMapUv * 0.083).g / 0.486;
+          vec3 grao = mix(texture2D(map, vMapUv).rgb / ${MC}, texture2D(uTerra, vMapUv * 0.75).rgb / ${MT}, solo);
+          grao = pow(grao, vec3(${gfx2 ? '1.6' : '1.35'}));
+          float macro = texture2D(map, vMapUv * 0.083).g / ${MG};
           grao *= mix(1.0, macro, 0.35);
           grao = mix(grao, vec3(1.0), smoothstep(60.0, 420.0, dist));
           diffuseColor.rgb *= pow(max(s, 0.0), vec3(2.2)) * grao;`);

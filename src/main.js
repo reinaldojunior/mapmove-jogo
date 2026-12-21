@@ -57,7 +57,7 @@ import { criarArcoIris, fasesDoArco } from './arcoIris.js';
 import { criarBandeiras } from './bandeiras.js';
 import { criarPodio, noPodio, PODIO } from './podio.js';
 import { criarKarts, KART } from './karts.js';
-import { definirGfx2, gfx2, gfx2Pedido, instalarNevoaAerea, ambienteDoCeu } from './gfx2.js'; // prova de conceito gráfica (?gfx=2)
+import { definirGfx2, gfx2, gfx2Pedido, instalarNevoaAerea, ambienteDoCeu, texFoto, texAsfaltoPista } from './gfx2.js'; // prova de conceito gráfica (?gfx=2)
 import { posicaoSafetyCar, modeloSafetyCar, piscarSafetyCar } from './safetyCar.js';
 import * as IE from './interlagosEstruturas.js';
 import * as IA from './interlagosArvores.js';
@@ -1396,14 +1396,28 @@ const matCalcada = new THREE.MeshStandardMaterial({ map: texCalcada, roughness: 
 const matGrama = new THREE.MeshStandardMaterial({ map: texGrama, roughness: 1, depthWrite: false });
 // Mundo Real na cidade: o asfalto gasto (remendos, rachaduras, óleo, brita) e a calçada de placas de concreto da rua
 // de teste (teste-grafico/texturas.js), com relevo de luz (normal map). Nas outras provas voltam as texturas de sempre
-let texRuaReal = null;
+let texRuaReal = null, texRuaFoto = null;
 function ruaReal(ligar) {
+  if (ligar && gfx2()) { // ?gfx=2: fotos de asfalto e calçada (placas de ~55 cm, a foto cobre 4,5 m)
+    if (!texRuaFoto) {
+      const a = { cor: texAsfaltoPista(), normal: texFoto('asfalto', { normal: true }) }, c = { cor: texFoto('calcada'), normal: texFoto('calcada', { normal: true }) };
+      a.normal.wrapS = THREE.ClampToEdgeWrapping;
+      for (const t of [c.cor, c.normal]) t.repeat.set((R.LIMITE_CALCADA - R.MEIA_RUA) / 4.5, 4 / 4.5);
+      texRuaFoto = { a, c };
+    }
+    if (matRua.map === texRuaFoto.a.cor) return;
+    matRua.map = texRuaFoto.a.cor; matRua.normalMap = texRuaFoto.a.normal; matRua.normalScale.set(0.8, 0.8);
+    matCalcada.map = texRuaFoto.c.cor; matCalcada.normalMap = texRuaFoto.c.normal; matCalcada.normalScale.set(0.6, 0.6);
+    matCalcada.roughness = 0.9; matRua.color.set(0xdde3ea); matCalcada.color.set(0xe4e8ec); // fotos um pouco quentes: puxa para o cinza
+    matRua.needsUpdate = matCalcada.needsUpdate = true;
+    return;
+  }
   if (ligar && !texRuaReal) {
     const a = TX.asfalto(nivel >= 2 ? 512 : 1024, false), c = TX.calcada(nivel >= 2 ? 256 : 512);
     for (const t of [c.cor, c.normal]) t.repeat.set((R.LIMITE_CALCADA - R.MEIA_RUA) / 2.25, 4 / 2.25); // placas de 1,1 m
     texRuaReal = { a, c };
   }
-  if (!!matRua.normalMap === ligar) return;
+  if (!!matRua.normalMap === ligar && (!texRuaFoto || matRua.map !== texRuaFoto.a.cor)) return;
   matRua.map = ligar ? texRuaReal.a.cor : texAsfalto; matRua.normalMap = ligar ? texRuaReal.a.normal : null; matRua.normalScale.set(0.6, 0.6);
   matCalcada.map = ligar ? texRuaReal.c.cor : texCalcada; matCalcada.normalMap = ligar ? texRuaReal.c.normal : null; matCalcada.normalScale.set(0.5, 0.5);
   matCalcada.roughness = ligar ? 0.9 : 1;
@@ -5810,9 +5824,10 @@ function luzDoMundo(clima) {
       ceu.material.uniforms.uSol.value.copy(SOL_OFFSET).normalize();
       const chave = (clima?.id || 'padrao') + ':' + fechado.toFixed(2);
       if (LUZ.chaveCeu !== chave) { LUZ.envCeu?.dispose(); LUZ.envCeu = ambienteDoCeu(renderer, ceu); LUZ.chaveCeu = chave; }
-      scene.environment = LUZ.envCeu; scene.environmentIntensity = 1.3 - 0.2 * fechado;
-      hemi.color.set(0xeef0ea); hemi.groundColor.set(0x56583a); hemi.intensity = 0.25; // pouco hemisfério: a cor do ambiente vem do céu
-      sol.color.set(0xffe0b8).lerp(new THREE.Color(0xdde3ea), fechado);
+      scene.environment = LUZ.envCeu; scene.environmentIntensity = 1.35 - 0.2 * fechado;
+      hemi.color.set(0xf2f4f6); hemi.groundColor.set(0x5a5c50); hemi.intensity = 0.3;
+      renderer.toneMappingExposure = 1.08; // devolve o brilho que o ambiente mais neutro tira // pouco hemisfério: a cor do ambiente vem do céu
+      sol.color.set(0xfff0de).lerp(new THREE.Color(0xdde3ea), fechado);
     }
     renderer.toneMappingExposure = 1.0;
   } else {

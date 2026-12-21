@@ -35,7 +35,7 @@ export function instalarNevoaAerea() {
 
 // luz ambiente do céu: a cúpula do céu (com as cores, as nuvens e o brilho do sol do clima atual) e um chão escuro
 // de grama, filtrados (PMREM). Devolve a textura nova; quem chama descarta a anterior
-export function ambienteDoCeu(renderer, ceu, corChao = 0x5e604a) {
+export function ambienteDoCeu(renderer, ceu, corChao = 0x66675f) {
   const cena = new THREE.Scene();
   const mat = ceu.material.clone();
   mat.uniforms = ceu.material.uniforms; // as mesmas cores, nuvens e sol
@@ -81,4 +81,34 @@ export function matMancha(opacidade = 0.4) {
   }
   return new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: texMancha, transparent: true, opacity: opacidade, depthWrite: false,
     polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: true });
+}
+
+// ─── texturas de foto (geradas no Higgsfield, sem costura; relevo de luz tirado da própria imagem) ───
+// public/mundo/texturas/<nome>.jpg (1024, cor) e <nome>-n.jpg (512, normal map). Ficam no cache de dados da prova
+// (offline depois da primeira vez). MEDIA_FOTO = cor média de cada uma (o chão usa a foto só como grão, a cor vem do satélite)
+export const MEDIA_FOTO = { grama: [0.356, 0.465, 0.198], terra: [0.464, 0.266, 0.188], asfalto: [0.323, 0.321, 0.314], calcada: [0.714, 0.7, 0.664] };
+const carregador = new THREE.TextureLoader();
+export function texFoto(nome, { normal = false, cor = true } = {}) {
+  const t = carregador.load(`${import.meta.env?.BASE_URL || '/'}mundo/texturas/${nome}${normal ? '-n' : ''}.jpg`);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (cor && !normal) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+// asfalto da pista com a pintura do jogo por cima (bordas e tracejado do meio, como TX.asfalto): a textura cobre a
+// largura da rua (u) e 8 m ao longo dela (v)
+export function texAsfaltoPista() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  t.wrapS = THREE.ClampToEdgeWrapping; t.wrapT = THREE.RepeatWrapping;
+  const img = new Image();
+  img.onload = () => {
+    const g = c.getContext('2d'), W = 1024, H = 1024;
+    g.drawImage(img, 0, 0, W, H);
+    g.fillStyle = 'rgba(236,236,228,0.9)';
+    for (const u of [0.04, 0.96]) g.fillRect(u * W - W * 0.008, 0, W * 0.016, H);
+    g.fillRect(W * 0.5 - W * 0.007, H * 0.1, W * 0.014, H * 0.375);
+    t.needsUpdate = true;
+  };
+  img.src = `${import.meta.env?.BASE_URL || '/'}mundo/texturas/asfalto.jpg`;
+  return t;
 }
