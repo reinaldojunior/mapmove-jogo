@@ -1644,3 +1644,12 @@ kbd {
 #hud #ponto .txt { flex-direction: row; align-items: baseline; gap: 5px; }
 #hud #ponto small { display: none; } /* o ícone já diz que é ponto turístico; sobra lugar para o nome */
 #hud #ponto b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* botão "Instalar o app" da tela inicial (só aparece quando dá para instalar) */
+.instalar-app {
+  display: flex; align-items: center; justify-content: center; gap: 8px; margin: 2px auto 8px; padding: 8px 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55); border-radius: 999px; background: rgba(6, 20, 64, 0.45);
+  color: #fff; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.instalar-app[hidden] { display: none; }
+.instalar-app svg { width: 18px; height: 18px; }
