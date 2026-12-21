@@ -831,7 +831,7 @@ osmWorkerPrefetch(PROVA_SLUG);
 
 // ─── PELOTÃO: OUTROS CORREDORES (NPCs), MOTO BATEDORA E CARRO LÍDER ─────────────
 const NPC_POR_NIVEL = [14, 9, 5];
-const NPC_TOTAL = 120; // inscritos virtuais na prova (só os perto de você aparecem)
+const NPC_TOTAL = 100; // no máximo 100 inscritos virtuais na prova (só os perto de você aparecem)
 // bonecos desenhados perto do corredor
 const npcVisiveis = () => NPC_POR_NIVEL[nivel] || 3;
 const NPC_PARQUE = 40; // prova do parque: menos inscritos (mais leve e mais espalhado)
@@ -1053,10 +1053,10 @@ function escolherNoParque(s, n) {
 function desenharPelotao(dt) {
   const s = estado, n = Math.min(npcPool.length, npcVisiveis());
   // os mais perto do corredor (um pouco atrás até bem à frente) ganham um boneco
-  // quem vem à frente ganha boneco primeiro e de longe (até ~170 m), para não "brotar" perto; atrás, só os colados
+  // quem vem à frente ganha boneco primeiro e de longe (até ~240 m), para não "brotar" perto; atrás, só os colados (1 em 6 bonecos)
   const perto = prova?.parque ? escolherNoParque(s, n) : (() => {
-    const atras = pelotao.filter((c) => c.s <= s.s && c.s > s.s - 12).sort((a, b) => b.s - a.s).slice(0, Math.max(1, Math.floor(n / 4)));
-    const frente = pelotao.filter((c) => c.s > s.s && c.s < s.s + 170).sort((a, b) => a.s - b.s).slice(0, n - atras.length);
+    const atras = pelotao.filter((c) => c.s <= s.s && c.s > s.s - 12).sort((a, b) => b.s - a.s).slice(0, Math.max(1, Math.floor(n / 6)));
+    const frente = pelotao.filter((c) => c.s > s.s && c.s < s.s + 240).sort((a, b) => a.s - b.s).slice(0, n - atras.length);
     return [...frente, ...atras];
   })();
   const usados = new Set(perto);
