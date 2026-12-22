@@ -121,6 +121,11 @@ const PROVAS = [
   { slug: 'corrida-em-interlagos', cidade: 'São Paulo', relevo: 0, autodromo: true, interlagos: true, local: '/locais/corrida-em-interlagos.json',
     mundo: '/mundo/corrida-em-interlagos/', urbano: '/urbano/corrida-em-interlagos/percurso.json',
     nome: 'Corrida em Interlagos', curto: 'Interlagos', dificuldade: 'media' }, // sobe e desce: a volta tem 43 m de desnível
+  // Corrida da Virada (nome do jogo, sem a marca da prova real): 15 km no centro de São Paulo, do percurso de 2021
+  // (GPX de referência) ajustado às ruas do OpenStreetMap; prova do próprio jogo, como Interlagos (nada no Portal)
+  { slug: 'corrida-da-virada-sp', cidade: 'São Paulo', relevo: 0, local: '/locais/corrida-da-virada-sp.json',
+    mundo: '/mundo/corrida-da-virada-sp/', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6,
+    noite: true, nome: 'Corrida da Virada', curto: 'Virada SP', dificuldade: 'dificil' }, // a subida do km 12,4 ao 13,2 (+57 m)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', curvasFechadas: true, encostasSuaves: true, beiraDagua: true, passadasNivel: 6, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3): padrão em Sorocaba (PADRAO_AJUSTADO); ?percurso=ajustado / ?percurso=gps forçam (src/percursoAjustado.js)
@@ -5683,6 +5688,7 @@ function* passosDoPercurso(escolha) {
       parque: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.parque,
       autodromo: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.autodromo,
       vikings: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.vikings,
+      noite: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite,
       interlagos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.interlagos,
       terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
       retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
@@ -5871,6 +5877,37 @@ function luzDoMundo(clima) {
     renderer.toneMappingExposure = 0.97;
   }
   ceu.material.uniforms.uSol.value.copy(SOL_OFFSET).normalize();
+  luzDaNoite();
+}
+// prova à noite (`noite` em PROVAS, Corrida da Virada): céu azul-marinho com o clarão da cidade no horizonte, luar
+// frio, janelas dos prédios acesas (parte delas, quente ou fria) e uma luz de poste que acompanha o corredor, para a
+// pista continuar legível. Roda no fim de luzDoMundo (depois de aplicarClima) e é desfeita nas outras provas
+const texJanelasNoite = textura(128, 256, (g, w, h) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  let k = 11; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  for (let y = 12; y < h; y += 32) for (let x = 10; x < w; x += 30) {
+    const r = rnd(); if (r > 0.42) continue;
+    g.fillStyle = r < 0.08 ? '#9fe7ff' : r < 0.3 ? '#ffd58a' : '#fff1cf'; g.globalAlpha = 0.55 + rnd() * 0.45;
+    g.fillRect(x, y, 18, 20); g.globalAlpha = 1;
+  }
+});
+const luzPoste = new THREE.PointLight(0xffdcae, 0, 38, 1.3);
+luzPoste.position.set(0, 7.5, 0); sol.target.add(luzPoste);
+function luzDaNoite() {
+  const noite = !!prova?.noite;
+  matPredioOSM.emissiveMap = noite ? texJanelasNoite : null;
+  matPredioOSM.emissive.set(noite ? 0xffffff : 0x000000); matPredioOSM.emissiveIntensity = noite ? 1.1 : 1;
+  matPredioOSM.needsUpdate = true;
+  luzPoste.intensity = noite ? 140 : 0;
+  if (!noite) return;
+  const u = ceu.material.uniforms;
+  u.uZenite.value.set(0x020611); u.uMeio.value.set(0x0a1630); u.uHorizonte.value.set(0x2a3557);
+  u.uCobertura.value = 0.25; u.uEscuro.value = 0.85;
+  scene.fog.color.set(0x161d33); scene.fog.near = 60; scene.fog.far = 240;
+  sol.color.set(0x9db4ff); sol.intensity = 0.7; // luar
+  hemi.color.set(0x5e6f9c); hemi.groundColor.set(0x1c1a20); hemi.intensity = 0.5;
+  scene.environmentIntensity = 0.35;
+  renderer.toneMappingExposure = 1.0;
 }
 function prepararPercurso(escolha) { for (const _ of passosDoPercurso(escolha)) { /* tudo de uma vez */ } }
 

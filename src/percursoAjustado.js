@@ -13,7 +13,7 @@ export const CHAVE_MODO = 'mapmove-percurso';
 export const SUFIXO = '-ajustado';
 
 // provas em que o percurso ajustado (e o desenho das ruas do mapa) é o padrão
-export const PADRAO_AJUSTADO = new Set(['9-maratona-sorocaba-novembro-azul-2026-11-21']);
+export const PADRAO_AJUSTADO = new Set(['9-maratona-sorocaba-novembro-azul-2026-11-21', 'corrida-da-virada-sp']);
 // 'ajustado', 'gps' ou 'padrao' (nada escolhido: vale PADRAO_AJUSTADO). O parâmetro da URL vale e fica guardado; sem
 // parâmetro, vale o guardado.
 export function modoPercurso(busca = globalThis.location?.search || '', armazenamento = globalThis.localStorage) {
