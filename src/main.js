@@ -124,7 +124,7 @@ const PROVAS = [
   // Corrida da Virada (nome do jogo, sem a marca da prova real): 15 km no centro de São Paulo, do percurso de 2021
   // (GPX de referência) ajustado às ruas do OpenStreetMap; prova do próprio jogo, como Interlagos (nada no Portal)
   { slug: 'corrida-da-virada-sp', cidade: 'São Paulo', relevo: 0, local: '/locais/corrida-da-virada-sp.json',
-    mundo: '/mundo/corrida-da-virada-sp/', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6,
+    mundo: '/mundo/corrida-da-virada-sp/', urbano: '/urbano/corrida-da-virada-sp/percurso.json', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6,
     noite: true, nome: 'Corrida da Virada', curto: 'Virada SP', dificuldade: 'dificil' }, // a subida do km 12,4 ao 13,2 (+57 m)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', curvasFechadas: true, encostasSuaves: true, beiraDagua: true, passadasNivel: 6, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
