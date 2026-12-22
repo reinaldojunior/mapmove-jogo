@@ -42,17 +42,17 @@ def triangulos(pol):
     return v, earcut.triangulate_float64(v, fim).reshape(-1, 3)
 
 
-CHAO, FINO = 3.5, 3  # m: grade do chão; nas quinas da prova cada quadrado vira 3 × 3 (a calçada ali é uma rampa curta)
+CHAO, FINO = 3.5, 4  # m: grade do chão; nas quinas da prova e na emenda com o relevo antigo cada quadrado vira 4 × 4 (a calçada ali é uma rampa curta)
 FINAS = set()        # quadrados da grade do chão que caem nas quinas (marcar_quinas)
 
 
-def marcar_quinas(eixo, giro=35, raio=12):
-    """quina: o rumo da prova muda mais de `giro` graus em 16 m"""
+def marcar_quinas(eixo, area, giro=35, raio=12, emenda=32):
+    """quina: o rumo da prova muda mais de `giro` graus em 16 m; emenda: os últimos metros antes da beira da área, onde o chão novo encontra o antigo"""
     pts = []
     for k in range(0, int(eixo.length), 2):
         a, b, c = (eixo.interpolate(min(eixo.length, max(0, k + d))) for d in (-8, 0, 8)); g = math.degrees(math.atan2(c.y - b.y, c.x - b.x) - math.atan2(b.y - a.y, b.x - a.x))
         if abs((g + 180) % 360 - 180) > giro: pts.append(b.buffer(raio))
-    z = unary_union(pts); FINAS.clear()
+    z = unary_union(pts + partes(eixo.buffer(9.5).intersection(area.difference(area.buffer(-emenda))))).intersection(eixo.buffer(9.5)); FINAS.clear()
     for q in partes(z):
         x0, z0, x1, z1 = q.bounds
         FINAS.update((i, j) for i in range(math.floor(x0 / CHAO), math.floor(x1 / CHAO) + 1) for j in range(math.floor(z0 / CHAO), math.floor(z1 / CHAO) + 1) if q.intersects(box(i * CHAO, j * CHAO, (i + 1) * CHAO, (j + 1) * CHAO)))
@@ -168,8 +168,10 @@ def montar(p, bl, predios):
     # altura da guia: 7 cm rente à pista (os pés do corredor, a grade e a torcida usam a altura da pista), 15 cm na cidade
     def guia(x, z): d = p.eixo.distance(Point(x, z)); k = min(1, max(0, (d - 11) / 8)); return GUIA_PISTA + (GUIA_CIDADE - GUIA_PISTA) * k * k * (3 - 2 * k)
     giro = math.atan2(p.trecho.coords[-1][1] - p.trecho.coords[0][1], p.trecho.coords[-1][0] - p.trecho.coords[0][0])
-    marcar_quinas(p.eixo)
-    piso(bl, asfalto.difference(p.rua.buffer(-.35)), -.03, ASFALTO, (255, 255, 255, 255), giro=giro, passo=CHAO)
+    marcar_quinas(p.eixo, area)
+    # o asfalto da cidade fica 3 cm abaixo do da prova e mergulha mais 5 cm onde entra por baixo dela: na dobra em ladeira ele aparecia por cima
+    def sob(x, z): return -.03 - .05 * min(1, max(0, (3.8 - p.eixo.distance(Point(x, z))) / .5))
+    piso(bl, asfalto.difference(p.rua.buffer(-.35)), 0, ASFALTO, (255, 255, 255, 255), giro=giro, passo=CHAO, h_em=sob)
     piso(bl, calcada, 0, CALCADA, (255, 255, 255, 255), giro=giro, h_em=guia, passo=CHAO)
     piso(bl, mosaico, 0, MOSAICO, (255, 255, 255, 255), giro=giro, h_em=guia, passo=CHAO)
     piso(bl, grama, 0, GRAMA, (255, 255, 255, 255), h_em=lambda x, z: guia(x, z) + .05)
@@ -208,7 +210,7 @@ def montar(p, bl, predios):
                     a, b = o.interpolate(s), o.interpolate(s + 2); g = LineString([a, b]).buffer(.06, cap_style=2)
                     if dentro.difference(p.limite.buffer(6)).contains(g) and not any(g.distance(q) < 1 for q in tinta if q.distance(g) < 1): tinta.append(g)
                     s += 6
-    for g in tinta: piso(bl, g, .028, TINTA, (255, 255, 255, 255), passo=14)
+    for g in tinta: piso(bl, g, .028, TINTA, (255, 255, 255, 255), passo=CHAO)
     # Viaduto do Chá: tabuleiro reto no nível da rua, com guarda-corpo e pilares (o desenho de época vem com os monumentos)
     viaduto = None
     if ponte is not None:
@@ -242,7 +244,7 @@ def gerar(arq_pista, pasta_osm, saida):
     indice = dict(versao=1, origem=p.pista['origem'], area=[list(c) for c in p.area.exterior.coords[:-1]], assentos=assentos,
                   vale=dict(desce=12.5, linhas=[[[round(x, 1), round(z, 1)] for x, z in l.simplify(1).coords] for l in s['vale']]), ruas=ruas, verde=anel(s['grama']),
                   arvores=[[round(c[0], 1), round(c[1], 1)] for c, t in p.pontos if t.get('natural') == 'tree' and p.limite.distance(Point(c)) > 1.2],
-                  interferencias=relato, fonte='© colaboradores do OpenStreetMap (ODbL)')
+                  interferencias=relato, monumentos=fachadas.monumentos(lista), grades=fachadas.GRADES, fonte='© colaboradores do OpenStreetMap (ODbL)')
     json.dump(dict(blocos=blocos, indice=indice), open(saida, 'w'))
     tot = lambda g: round(g.area)
     print('prédios', len(lista), '· altura estimada em', sum(d['estimada'] for d in lista), '· monumentos', [d['nome'] for d in lista if d['monumento']])

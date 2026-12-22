@@ -15,8 +15,14 @@ const VISTAS = {
   chegando: { s: 12110 }, esquina: { s: 12170 }, flanco: { s: 12260 }, viaduto: { s: 12310 }, xavier: { s: 12400 },
   aerea: { em: [-23.545142, -46.638015], aerea: [-23.5461, -46.6388] },
   lateral: { em: [-23.545939, -46.638775], de: [-23.545939, -46.638775, 1.7], para: [-23.54562, -46.63905, 11] },
-  theatro: { em: [-23.5456, -46.6385], de: [-23.54575, -46.63822, 2.2], para: [-23.5456, -46.6388, 11] }
+  theatro: { em: [-23.5456, -46.6385], de: [-23.54575, -46.63822, 2.2], para: [-23.5456, -46.6388, 11] },
+  // etapa 2: o Theatro por todos os lados. `s` põe o corredor (a luz da prova anda com ele); uv = câmera no plano do prédio
+  // [largura, profundidade, altura sobre o piso dele] → alvo, igual nos dois cenários
+  thFundosCorrida: { s: 12118 }, thPracaCorrida: { s: 12232 },
+  thFundos: { s: 12165, uv: [[-7, 113, 2.4], [1, 84, 15]] }, thPraca: { s: 12262, uv: [[36.5, 76, 2.2], [19, 42, 10]] }, thGaleria: { s: 12276, uv: [[35, 33, 1.5], [18, 37, 9.5]] },
+  thRua: { s: 12122, uv: [[-46, 92, 3.2], [-19, 52, 11]] }, thFrente: { s: 12330, uv: [[7, -33, 2.5], [-1, 0, 12.5]] }, thTelhado: { s: 12220, uv: [[50, 118, 62], [0, 42, 20]] }, thCupula: { s: 12330, uv: [[-32, -26, 48], [1, 46, 22]] }, thQuina: { s: 12291 }
 };
+const TH = { o: [-23.5455, -46.6388], c: [-9, 10.55], u: [0.80914, 0.58761], v: [0.58761, -0.80914], y: -71.99 };
 
 async function rodar(modo) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -35,18 +41,19 @@ async function rodar(modo) {
   for (const [nome, v] of Object.entries(VISTAS)) {
     if (so && !so.split(',').includes(nome)) continue;
     await p.setViewportSize(MINI);
-    await p.evaluate((v) => {
+    await p.evaluate(([v, TH]) => {
       const J = window.__jogo, D = window.__dbg, P = J.pista(), e = J.estado, s = v.s ?? P.localizar(...v.em).s, q = P.em(s); D.clima('sol');
       window.__semente(Math.round(s)); const n = Math.abs((e.sMax || 0) - s) > 600 ? 45 : 12; Object.assign(e, { s, sMax: s, x: q.x, z: q.z, ang: q.ang, d: 0, camTeste: null });
       for (let i = 0; i < n; i++) { e.s = e.sMax = s; D.desenhar(0.1); } // o cenário reciclado alcança o corredor
       if (v.aerea) { const a = P.paraLocal(...v.em), t = P.paraLocal(...v.aerea), dx = t.x - a.x, dz = t.z - a.z, l = Math.hypot(dx, dz); e.camTeste = { pos: [a.x - dx / l * 50, q.y + 55, a.z - dz / l * 50], alvo: [a.x + dx / l * 60, q.y, a.z + dz / l * 60] }; }
       if (v.de) { const a = P.paraLocal(v.de[0], v.de[1]), t = P.paraLocal(v.para[0], v.para[1]); e.camTeste = { pos: [a.x, q.y + v.de[2], a.z], alvo: [t.x, q.y + v.para[2], t.z] }; }
-    }, v);
+      if (v.uv) { const O = P.paraLocal(...TH.o), l = ([a, b, h]) => [O.x + TH.c[0] + a * TH.u[0] + b * TH.v[0], TH.y + h, O.z + TH.c[1] + a * TH.u[1] + b * TH.v[1]]; e.camTeste = { pos: l(v.uv[0]), alvo: l(v.uv[1]) }; }
+    }, [v, TH]);
     await p.setViewportSize(TELA);
     await p.evaluate(() => { window.dispatchEvent(new Event('resize')); for (let i = 0; i < 3; i++) window.__dbg.desenhar(1 / 60); });
     saida.vistas[nome] = await p.evaluate(() => { // desenhos do quadro inteiro e só os da cidade nova
       const D = window.__dbg, R = D.renderer(), g = D.cidade()?.grupo, fn = R.renderBufferDirect; let cidade = 0, cidadeSombra = 0, cidadeTri = 0;
-      R.renderBufferDirect = function (c, s, geo, m, o) { if (g && o.parent === g) { if (m.type === 'MeshDepthMaterial') cidadeSombra++; else { cidade++; cidadeTri += ((geo.index || geo.attributes.position).count / 3) * (o.count || 1); } } return fn.apply(this, arguments); };
+      R.renderBufferDirect = function (c, s, geo, m, o) { if (g && o.parent === g) { if (m.type === 'MeshDepthMaterial') cidadeSombra++; else { cidade++; cidadeTri += (Math.min(geo.drawRange.count, (geo.index || geo.attributes.position).count) / 3) * (o.count || 1); } } return fn.apply(this, arguments); };
       R.info.autoReset = false; R.info.reset(); D.desenhar(1 / 60); const i = R.info; R.renderBufferDirect = fn; R.info.autoReset = true;
       return { desenhos: i.render.calls, triangulos: i.render.triangles, texturas: i.memory.textures, geometrias: i.memory.geometries, cidade, cidadeSombra, cidadeTri: Math.round(cidadeTri) };
     });

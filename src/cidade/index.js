@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { baixarCidade, cidadePronta, montarBlocos } from './blocos.js';
 import { materialDaCidade } from './materiais.js';
+import { montarTheatro, gradeDoEvento } from './theatro.js';
 export { baixarCidade, cidadePronta };
 
 export function modoCidade(busca = globalThis.location?.search || '') {
@@ -65,10 +66,22 @@ export function alturaJuntoDaPista({ amostras, perto }) {
   };
 }
 
+// a copa da árvore do jogo são bolas umas dentro das outras: tira os triângulos que ficam inteiros dentro de outra bola. O que se
+// vê é exatamente o mesmo
+export function semMiolo(geo) {
+  const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position, n = P.count / 3, de = new Map(), pai = Array.from({ length: n }, (_, i) => i), raiz = (i) => { while (pai[i] !== i) i = pai[i] = pai[pai[i]]; return i; };
+  for (let i = 0; i < P.count; i++) { const k = `${P.getX(i).toFixed(4)},${P.getY(i).toFixed(4)},${P.getZ(i).toFixed(4)}`, t = Math.floor(i / 3); if (de.has(k)) pai[raiz(t)] = raiz(de.get(k)); else de.set(k, t); }
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), solidos = new Map();
+  for (let t = 0; t < n; t++) { a.fromBufferAttribute(P, t * 3); b.fromBufferAttribute(P, t * 3 + 1); c.fromBufferAttribute(P, t * 3 + 2); const r = raiz(t), pl = new THREE.Plane().setFromCoplanarPoints(a, b, c); if (!solidos.has(r)) solidos.set(r, []); if (Number.isFinite(pl.constant)) solidos.get(r).push(pl); }
+  const fica = []; for (let t = 0; t < n; t++) { const r = raiz(t); let some = false; for (const [k, pls] of solidos) { if (k === r || pls.length < 12) continue; some = [0, 1, 2].every((e) => { a.fromBufferAttribute(P, t * 3 + e); return pls.every((p) => p.distanceToPoint(a) < -0.01); }); if (some) break; } if (!some) fica.push(t); }
+  const s = new THREE.BufferGeometry(); for (const [k, at] of Object.entries(g.attributes)) { const m = at.itemSize, v = new at.array.constructor(fica.length * 3 * m); fica.forEach((t, i) => { for (let e = 0; e < 3 * m; e++) v[i * 3 * m + e] = at.array[t * 3 * m + e]; }); s.setAttribute(k, new THREE.BufferAttribute(v, m, at.normalized)); }
+  return s;
+}
+
 export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 }) {
   const { indice } = dados, O = pista.paraLocal(...indice.origem), area = indice.area.map(([x, z]) => [O.x + x, O.z + z]), beira = beiraConvexa(area), cobre = (x, z) => beira(x, z) > 0;
   const noJogo = (l) => l.map(([x, z]) => [O.x + x, O.z + z]), caixa = [0, 1].map((e) => Math.min(...area.map((p) => p[e]))).concat([0, 1].map((e) => Math.max(...area.map((p) => p[e]))));
-  const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; let material = null, malhas = [], altura = null, ms = 0;
+  const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; let material = null, malhas = [], monumentos = [], arvores = null, altura = null, ms = 0;
   // o chão antigo (satélite) é recortado dentro da área por planos de corte no material dele, sem mexer em src/mundoReal.js
   const planos = beira.lados.map(([nx, nz, px, pz]) => new THREE.Plane(new THREE.Vector3(-nx, 0, -nz), px * nx + pz * nz)), casinhas = [], cortados = new Set(), corteAntes = renderer.localClippingEnabled; let procurar = 40;
   function cortarChao() {
@@ -100,11 +113,13 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
       const t0 = performance.now(), am = []; for (const [a, b] of trechos) for (let s = Math.max(0, a - 40); s <= Math.min(pista.total, b + 40); s += 1) { const q = pista.em(s); am.push([q.x, q.z, q.y, s]); }
       const naPista = alturaJuntoDaPista({ amostras: am, perto: (x, z) => { const p = mundo.perto(x, z); return { d: p.d, s: p.s, y: p.ra - mundo.Y0 }; } });
       altura = terrenoDoPiloto({ caixa, beira, alturaAntiga: mundo.altura, alturaPista: naPista, distPista: (x, z) => { const p = mundo.perto(x, z); return p.i < 0 ? 999 : p.d; }, amostrasPista: am.filter((_, i) => i % 5 === 0), ruas: indice.ruas.map(noJogo), vale: indice.vale.linhas.map(noJogo), desce: indice.vale.desce });
-      material = materialDaCidade(nivel); malhas = montarBlocos({ dados, O, altura, material }).malhas; grupo.add(...malhas); scene.add(grupo); renderer.localClippingEnabled = true; ms = Math.round(performance.now() - t0);
+      material = materialDaCidade(nivel); malhas = montarBlocos({ dados, O, altura, material }).malhas; grupo.add(...malhas);
+      monumentos = dados.monumentos.map((q) => montarTheatro({ ...q, O, altura, material, qualidade: nivel })); if (monumentos.length) grupo.add(...monumentos); for (const f of indice.grades || []) grupo.add(gradeDoEvento({ pista, altura: (x, z) => altura(x, z), ficha: f, material }));
+      scene.add(grupo); renderer.localClippingEnabled = true; ms = Math.round(performance.now() - t0);
     },
     // árvores do mapa dentro da área, num desenho só (o modelo é o do jogo)
     plantar(geometria, mat) {
-      if (!indice.arvores.length) return; const im = new THREE.InstancedMesh(geometria, mat, indice.arvores.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+      if (!indice.arvores.length) return; const im = arvores = new THREE.InstancedMesh(semMiolo(geometria), mat, indice.arvores.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
       indice.arvores.forEach(([x, z], i) => { const X = O.x + x, Z = O.z + z, k = 1.1 + ((i * 37) % 10) / 14; m4.compose(new THREE.Vector3(X, altura(X, Z), Z), q.setFromEuler(e.set(0, i * 2.4, 0)), new THREE.Vector3(k, k * 1.1, k)); im.setMatrixAt(i, m4); });
       im.castShadow = true; im.computeBoundingSphere(); grupo.add(im);
     },
@@ -113,9 +128,10 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
     // poucos: procura o material deles nos primeiros quadros
     atualizar(x, z) {
       if (!casinhas.length) scene.getObjectByName('mundoReal')?.children.forEach((o) => { if (o.isInstancedMesh && o.castShadow && o.geometry.attributes.position.count <= 36) casinhas.push(o); });
+      if (arvores) arvores.castShadow = indice.arvores.some(([a, b]) => Math.hypot(O.x + a - x, O.z + b - z) < 45); // a sombra do jogo alcança 24 m em volta do corredor
       const dentro = beira(x, z) > 30; for (const o of casinhas) o.visible = !dentro;
       if (procurar > 0 && procurar-- % 4 === 0 || !cortados.size) cortarChao(); },
-    info: () => ({ blocos: malhas.length, triangulos: Math.round(malhas.reduce((t, m) => t + m.geometry.index.count / 3, 0)), texturasMB: +(material.userData.bytes / 1048576).toFixed(1), montagemMs: ms, chaoCortado: cortados.size, trechos }),
+    info: () => ({ blocos: malhas.length, triangulos: Math.round(malhas.reduce((t, m) => t + m.geometry.index.count / 3, 0)), theatro: monumentos.map((m) => ({ chao: +m.userData.chao.toFixed(2), ...m.userData.escolha, triangulos: m.userData.triangulos() })), texturasMB: +(material.userData.bytes / 1048576).toFixed(1), montagemMs: ms, chaoCortado: cortados.size, trechos }),
     descartar() {
       scene.remove(grupo); for (const m of grupo.children) { if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); } material?.userData.descartar();
       for (const o of casinhas) o.visible = true;

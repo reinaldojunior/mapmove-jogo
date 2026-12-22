@@ -2,6 +2,8 @@
 //   node scripts/cidade/exportar.mjs pista <saida.json>   a linha da pista como o jogo a desenha (só leitura), no plano do
 //                                                         piloto: rua (±4 m) e limite da calçada (±7,6 m)
 //   node scripts/cidade/exportar.mjs glb <entrada.json> <pasta>   grava os blocos em GLB e o indice.json
+//   node scripts/cidade/exportar.mjs theatro <entrada.json> <saida.glb>   modelo do Theatro (scripts/cidade/theatro.py), com
+//                                                         compressão meshopt (npm i --no-save meshoptimizer; só na geração)
 // O percurso NUNCA é escrito aqui: a cidade se adapta à pista, não o contrário.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -75,5 +77,29 @@ function gravarBlocos(entrada, pasta) {
   console.log(`${blocos.length} blocos, ${indice.blocos.reduce((t, q) => t + q.triangulos, 0)} triângulos, ${(total / 1024).toFixed(0)} KB (sem compressão)`);
 }
 
-if (modo === 'pista') exportarPista(a);
+// um GLB com um desenho só: posições em 0,5 cm no plano do prédio (x = largura, y = altura, z = -profundidade), e em extras a
+// faixa de triângulos de cada lado e de cada nível de detalhe. O jogo usa os números como estão, sem converter
+async function gravarTheatro(entrada, saida) {
+  const { MeshoptEncoder: E } = await import(process.env.MESHOPT || 'meshoptimizer'); await E.ready;
+  const d = JSON.parse(fs.readFileSync(entrada)), b = (s) => new Uint8Array(Buffer.from(s, 'base64')), P = new Int16Array(b(d.pos).buffer), mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+  P.forEach((v, i) => { const e = i % 4; if (e < 3) { mn[e] = Math.min(mn[e], v); mx[e] = Math.max(mx[e], v); } });
+  const vistas = [], acessos = [], partes = []; let ini = 0, cheio = 0;
+  const por = (dado, passo, qtd, modo_, alvo, acesso) => {
+    const c = modo_ === 'TRIANGLES' ? E.encodeIndexBuffer(dado, qtd, 4) : E.encodeVertexBuffer(dado, qtd, passo), folga = (4 - (c.length % 4)) % 4;
+    vistas.push({ buffer: 1, byteOffset: cheio, byteLength: dado.length, ...(modo_ === 'TRIANGLES' ? {} : { byteStride: passo }), target: alvo, extensions: { EXT_meshopt_compression: { buffer: 0, byteOffset: ini, byteLength: c.length, byteStride: passo, count: qtd, mode: modo_ } } });
+    partes.push(Buffer.from(c), Buffer.alloc(folga)); ini += c.length + folga; cheio += dado.length; acessos.push({ bufferView: vistas.length - 1, count: qtd, ...acesso }); return acessos.length - 1;
+  };
+  const A = 'ATTRIBUTES', attributes = {
+    POSITION: por(b(d.pos), 8, d.n, A, 34962, { componentType: 5122, type: 'VEC3', min: mn, max: mx }), NORMAL: por(b(d.nor), 4, d.n, A, 34962, { componentType: 5120, normalized: true, type: 'VEC3' }),
+    TEXCOORD_0: por(b(d.uv), 4, d.n, A, 34962, { componentType: 5122, type: 'VEC2' }), COLOR_0: por(b(d.cor), 4, d.n, A, 34962, { componentType: 5121, normalized: true, type: 'VEC4' }), _CAMADA: por(b(d.cam), 4, d.n, A, 34962, { componentType: 5121, type: 'SCALAR' }) };
+  const I = b(d.idx), indices = por(I, 4, I.length / 4, 'TRIANGLES', 34963, { componentType: 5125, type: 'SCALAR' }), ext = ['KHR_mesh_quantization', 'EXT_meshopt_compression'];
+  const json = Buffer.from(JSON.stringify({ asset: { version: '2.0', generator: 'scripts/cidade/theatro.py', copyright: 'Modelo próprio. Planta: © colaboradores do OpenStreetMap (ODbL)' }, extensionsUsed: ext, extensionsRequired: ext, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: 'theatro' }],
+    meshes: [{ primitives: [{ attributes, indices }], extras: { faixas: d.faixas, porMetro: 200 } }], buffers: [{ byteLength: ini }, { byteLength: cheio, extensions: { EXT_meshopt_compression: { fallback: true } } }], bufferViews: vistas, accessors: acessos }));
+  const js = Buffer.concat([json, Buffer.alloc((4 - (json.length % 4)) % 4, 32)]), cab = Buffer.alloc(20), cb = Buffer.alloc(8);
+  cab.writeUInt32LE(0x46546c67, 0); cab.writeUInt32LE(2, 4); cab.writeUInt32LE(28 + js.length + ini, 8); cab.writeUInt32LE(js.length, 12); cab.writeUInt32LE(0x4e4f534a, 16); cb.writeUInt32LE(ini, 0); cb.writeUInt32LE(0x004e4942, 4);
+  fs.writeFileSync(saida, Buffer.concat([cab, js, cb, ...partes])); console.log(`theatro: ${d.n} vértices, ${(ini / 1024).toFixed(0)} KB (sem compressão seriam ${(cheio / 1024).toFixed(0)} KB)`);
+}
+
+if (modo === 'theatro') await gravarTheatro(a, b);
+else if (modo === 'pista') exportarPista(a);
 else if (modo === 'glb') gravarBlocos(a, b);

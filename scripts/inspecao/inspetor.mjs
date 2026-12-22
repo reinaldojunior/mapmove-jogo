@@ -84,11 +84,13 @@ for (const slug of provas) {
   const dists = (await p.evaluate(() => [...document.querySelectorAll('#provaDistancias button')].map((x) => x.dataset.rotulo || x.textContent.trim())))
     .filter((d) => !distFiltro || distFiltro.some((f) => d.includes(f)));
   for (const [n, dist] of dists.entries()) {
-    if (n) await abrir();
+    if (n) { await p.setViewportSize(devices['Pixel 7'].viewport); await abrir(); }
     await p.locator('#provaDistancias button', { hasText: dist }).first().click();
-    await p.click('#btnCorrer');
+    await p.click('#btnCorrer'); await p.waitForTimeout(1500);
+    // sem placa de vídeo, desenhar a tela cheia durante a contagem é o que mais demora: a conferência é só de geometria, então a tela fica mínima
+    const tela = p.viewportSize(); await p.setViewportSize({ width: 80, height: 160 });
     await p.waitForSelector('#btnLargar', { state: 'visible', timeout: 600000 });
-    await p.click('#btnLargar');
+    await p.evaluate(() => document.querySelector('#btnLargar').click());
     await p.waitForFunction(() => window.__jogo.estado.modo === 'jogando', null, { timeout: 600000 });
     // o mapa (ruas transversais, placas) chega depois da largada: espera ele montar
     await p.waitForFunction(() => window.__jogo.osm?.() && window.__jogo.travessas().length > 0, null, { timeout: 120000 }).catch(() => console.log('  (sem ruas transversais nesta prova)'));
@@ -171,13 +173,26 @@ for (const slug of provas) {
       // cidade nova (piloto): nada por cima da pista e chão em toda a calçada, dentro da área dela
       const C = D.cidade?.(), monumentos = [];
       if (C) {
-        C.grupo.updateMatrixWorld(true); const blocos = C.grupo.children.filter((o) => o.isMesh && !o.isInstancedMesh);
+        C.grupo.updateMatrixWorld(true);
+        // topo da cidade em cada ponto: triângulos virados para cima, guardados em quadrados de 2 m junto à prova (o mesmo que um raio de
+        // cima para baixo, em segundos). O Theatro é conferido sempre no nível mais detalhado, não no que a câmera desenhou por último
+        const quadros = new Map(), Q = 2, chave = (i, j) => i * 100003 + j, v = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+        for (const [a, b] of C.trechos) for (let s = a; s <= b; s++) { const q = pista.em(s), n = Math.ceil((LIM + 3) / Q); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const c = chave(Math.floor(q.x / Q) + i, Math.floor(q.z / Q) + j); if (!quadros.has(c)) quadros.set(c, []); } }
+        for (const o of C.grupo.children) if (o.isMesh && !o.isInstancedMesh) {
+          const P = o.geometry.attributes.position, I = o.geometry.index;
+          for (const [ini, n] of o.userData.faixas ? o.userData.faixas[2].slice(0, 5) : [[0, I.count]]) for (let i = ini; i < ini + n; i += 3) {
+            v.forEach((q, k) => q.fromBufferAttribute(P, I.getX(i + k)).applyMatrix4(o.matrixWorld)); const [A, B, D3] = v, det = (B.x - A.x) * (D3.z - A.z) - (D3.x - A.x) * (B.z - A.z); if (det > -1e-7) continue; // de lado ou virado para baixo
+            const t = [A.x, A.z, A.y, B.x, B.z, B.y, D3.x, D3.z, D3.y, det];
+            for (let a = Math.floor(Math.min(A.x, B.x, D3.x) / Q); a <= Math.floor(Math.max(A.x, B.x, D3.x) / Q); a++) for (let b = Math.floor(Math.min(A.z, B.z, D3.z) / Q); b <= Math.floor(Math.max(A.z, B.z, D3.z) / Q); b++) quadros.get(chave(a, b))?.push(t);
+          }
+        }
+        const topo = (x, z) => { let m = -Infinity; for (const [ax, az, ay, bx, bz, by, cx, cz, cy, det] of quadros.get(chave(Math.floor(x / Q), Math.floor(z / Q))) || []) { const p = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / det, q = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / det; if (p >= -1e-6 && q >= -1e-6 && p + q <= 1 + 1e-6) m = Math.max(m, ay + p * (by - ay) + q * (cy - ay)); } return m; };
         for (const [a, b] of C.trechos) for (let s = Math.max(DE, a); s < Math.min(ATE, b); s += Math.min(1, PASSO)) {
           const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
           for (let d = -LIM; d <= LIM + 1e-6; d += 0.4) {
             const x = q.x + rx * d, z = q.z + rz * d; if (!C.cobre(x, z)) continue;
             if (Math.abs(pista.pertoDe(x, z, 30).dist - Math.abs(d)) > 0.3) continue; // dentro da curva: outro trecho está mais perto e manda
-            ray.set(new T.Vector3(x, q.y + 150, z), baixo); const h = ray.intersectObjects(blocos, false)[0], dy = h ? h.point.y - q.y : -99;
+            const h = topo(x, z), dy = h > -1e9 ? h - q.y : -99;
             // o pé do corredor: no asfalto, a altura da pista; na calçada, a da guia e das rampas (degrau, o mesmo que o jogo desenha)
             const pe = C.degrau(x, z, d, q.y), teto = pe + (Math.abs(d) < 3.6 ? 0.04 : 0.11); // (tinta da faixa de pedestre: 3 cm)
             if (dy > teto) { if (dy > 3 && C.monumentoEm(x, z)) monumentos.push([Math.round(s), +d.toFixed(1)]); else achados.push({ tipo: 'cidade-sobre-pista', s, d, mais: dy - pe, x: +x.toFixed(1), z: +z.toFixed(1) }); }
@@ -333,7 +348,7 @@ for (const slug of provas) {
     if (trechos.length) console.log('  resumo:', JSON.stringify(porTipo));
     total += trechos.length;
     if (FOTOS && trechos.length) {
-      fs.mkdirSync(FOTOS, { recursive: true });
+      fs.mkdirSync(FOTOS, { recursive: true }); await p.setViewportSize(tela);
       for (const t of trechos.filter((t) => !t.area).slice(0, 12)) {
         const s0 = Math.max(0, t.ini - 25);
         await p.evaluate((a) => {

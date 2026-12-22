@@ -14,6 +14,9 @@ from entorno import piso, muro, LAJE, PAREDE, ASFALTO, CALCADA, LOTE, GUIA
 
 TONS = [(203, 198, 189), (190, 187, 181), (211, 203, 188), (182, 184, 186), (198, 190, 178), (214, 209, 200)]
 OCRE = (214, 192, 146)
+MODELOS = {'w46927931': dict(arquivo='theatro.glb', origem=[-9.0, 10.55], u=[.80914, .58761], v=[.58761, -.80914], desce=1.6)}  # monumento com modelo próprio (theatro.py): sai dos blocos
+# grade de evento só visual em volta da quina do Theatro que avança na calçada: metros da prova, lado (+1 = direita) e distância do eixo
+GRADES = [dict(s0=12296.5, s1=12316.5, lado=1, perto=5.45, longe=7.9)]
 FUNDO = -9  # m abaixo do piso: a parede desce até aqui para nunca abrir vão em terreno inclinado
 
 
@@ -87,6 +90,7 @@ def volumes(p, bl, lista):
     assentos = []
     for n, d in enumerate(lista):
         k = n + 1; cor = OCRE if 'Municipal' in d['nome'] and d['monumento'] else TONS[int(abs(d['g'].centroid.x * 7 + d['g'].centroid.y * 13)) % len(TONS)]
+        if d['id'] in MODELOS: d['alto'] = 39; assentos.append(assento(d)); continue
         g, h = d['g'], d['h']; cobertas = unary_union([q for q, _, m in d['partes'] if not m]) if d['partes'] else Polygon()
         if d['partes'] and cobertas.area > .8 * g.area: resto = limpo(g.difference(cobertas.buffer(.3))); alto = max(a for _, a, _ in d['partes']); h = min(h, alto)
         else: resto = g
@@ -101,9 +105,18 @@ def volumes(p, bl, lista):
             u = ((b[0] - a[0]) / l1, (b[1] - a[1]) / l1); cx, cz = c.x, c.y
             cx_ = Polygon([(cx + u[0] * w1 * i / 2 - u[1] * w2 * j / 2, cz + u[1] * w1 * i / 2 + u[0] * w2 * j / 2) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
             if g.buffer(-1).contains(cx_): corpo(bl, cx_, h - 1.05, h + 3.4, cor, k, topo=False)
-        q = list(max(partes(g), key=lambda q: q.area).simplify(1).exterior.coords)[:-1]
-        assentos.append(dict(p=[[round(x, 1), round(z, 1)] for x, z in q], ref='alto' if d['monumento'] else 'medio'))
+        assentos.append(assento(d))
     return assentos
+
+
+def assento(d):
+    q = list(max(partes(d['g']), key=lambda q: q.area).simplify(1).exterior.coords)[:-1]
+    return dict(p=[[round(x, 1), round(z, 1)] for x, z in q], ref='alto' if d['monumento'] else 'medio')
+
+
+def monumentos(lista):
+    """fichas para o jogo: onde fica cada modelo e em que chão ele assenta (o ponto mais alto em volta, menos `desce`)"""
+    return [dict(arquivo=m['arquivo'], origem=m['origem'], u=m['u'], v=m['v'], assento=dict(p=assento(d)['p'], desce=m['desce'])) for d in lista for m in [MODELOS.get(d['id'])] if m]
 
 
 def viaduto(p, bl, g, k, junto):
