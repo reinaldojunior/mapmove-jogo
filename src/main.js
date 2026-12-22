@@ -93,6 +93,7 @@ const PROVAS = [
   // dentro do autódromo de Piracicaba (Esporte Clube Piracicabano de Automobilismo): volta na pista grande, trecho no
   // kartódromo e outra volta na pista grande; as voltas passam pelo mesmo asfalto (relevo plano, como no parque)
   { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, vikings: true, nome: 'Vikings Run', curto: 'Vikings Run',
+    mundo: '/mundo/vikings-run-2027-2027-01-23/',
     dificuldade: 'dificil' }, // curvas fechadas e meias-voltas do autódromo e do kartódromo
   // na Fazenda Espírito Santo, perto da Rodovia João Ceccon: estradas de terra da fazenda e a Rota dos Cavaleiros (o antigo
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
@@ -1360,7 +1361,7 @@ const matRua = new THREE.MeshStandardMaterial({ map: texAsfalto, roughness: 0.95
 const BORDA_AZUL = [3.48, 3.72];
 const matBordaAzul = new THREE.MeshStandardMaterial({ color: 0x1e88ff, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
 function ruaComBorda(amostras, grupo, opts) {
-  if (prova?.interlagos) { grupo.add(fita(amostras, -R.MEIA_RUA, R.MEIA_RUA, matPistaF1, { ...opts, uDe: [-R.MEIA_RUA, R.MEIA_RUA] })); linhasBrancasF1(amostras, grupo); zebrasDoAutodromo(amostras, grupo); return; }
+  if (pistaDeCorrida()) { grupo.add(fita(amostras, -R.MEIA_RUA, R.MEIA_RUA, matPistaF1, { ...opts, uDe: [-R.MEIA_RUA, R.MEIA_RUA] })); linhasBrancasF1(amostras, grupo); zebrasDoAutodromo(amostras, grupo); return; }
   const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, o = { ...opts, uDe: [-M, M] }, mr = prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua;
   const mb = prova?.parque ? matMeioFio : prova?.terra ? matTerra : matBordaAzul; // no parque, meio-fio verde no lugar da linha azul
   const ob = prova?.terra ? o : {}; // na terra não há linha: a faixa da borda continua a textura da estrada
@@ -1389,7 +1390,7 @@ function remendosDaRua(amostras, grupo) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, prova?.interlagos ? matPistaF1 : prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua); // Interlagos: asfalto da pista, não o de rua com tracejado
+  const m = new THREE.Mesh(geo, pistaDeCorrida() ? matPistaF1 : prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua); // Interlagos: asfalto da pista, não o de rua com tracejado
   m.receiveShadow = true;
   grupo.add(m);
 }
@@ -1452,6 +1453,11 @@ const texZebraF1 = textura(64, 192, (g, w, h) => {
   ['#f2c81e', '#1f9e4a', '#1f5fbf'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, (i * h) / 3, w, h / 3); });
 });
 const matZebraF1 = new THREE.MeshStandardMaterial({ map: texZebraF1, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
+// Vikings Run (autódromo de Piracicaba, pista de trackday): o mesmo asfalto liso de pista, zebra vermelha e branca e grama
+// na beira (antes era rua com faixa no meio e acostamento)
+const texZebraTrackday = textura(64, 128, (g, w, h) => { g.fillStyle = '#d42a24'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#f2f2ee'; g.fillRect(0, h / 2, w, h / 2); });
+const matZebraTrackday = new THREE.MeshStandardMaterial({ map: texZebraTrackday, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
+const pistaDeCorrida = () => !!(prova?.interlagos || prova?.vikings);
 // linha branca de 25 cm na beira do asfalto, entre a pista e a faixa verde
 const matLinhaF1 = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
 function linhasBrancasF1(amostras, grupo) {
@@ -1471,7 +1477,7 @@ function zebrasDoAutodromo(amostras, grupo) {
   const dentro = (i) => giro[i] > 0.2; // > ~11° em 40 m (raio < ~200 m)
   for (const s of [1, -1]) {
     const pula = (a, b) => { const i = amostras.findIndex((q) => q.s >= a); return !(i >= 0 && dentro(i) && lado[i] === s); };
-    grupo.add(fita(amostras, s > 0 ? M : -M - 1.2, s > 0 ? M + 1.2 : -M, matZebraF1, { vCada: 3.6, dy: 0.09, pula, semLimite: true }));
+    grupo.add(fita(amostras, s > 0 ? M : -M - 1.2, s > 0 ? M + 1.2 : -M, prova?.vikings ? matZebraTrackday : matZebraF1, { vCada: prova?.vikings ? 2.4 : 3.6, dy: 0.09, pula, semLimite: true }));
   }
 }
 const matChao = new THREE.MeshStandardMaterial({ color: 0x7fc062, map: texChao, roughness: 1, depthWrite: false });
@@ -1566,7 +1572,7 @@ function construirVisual() {
   // amostras a cada 4 m (sem o pedaço extra depois da chegada num circuito, que caía em cima da largada)
   // (malha urbana unificada: a prova termina na linha final; depois dela vem a esquina da malha)
   const amostras = amostrasDoPercurso(pista, { ateFim: !!urbano?.comMalha && !prova?.ruasOSM, inicio: prova?.interlagos ? 0 : -60 });
-  const MATS = { rua: matRua, calcada: prova?.interlagos ? matBeiraF1 : prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
+  const MATS = { rua: matRua, calcada: prova?.interlagos ? matBeiraF1 : prova?.parque || prova?.vikings ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
   matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;
   const bocasUrbanas = urbano && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null;
@@ -7083,6 +7089,22 @@ function curvasGuiadas() { return !!(prova?.ajustado || prova?.autodromo || prov
 const RAIO_AUTO = 3; // m: raio máximo da curva automática, em qualquer velocidade
 const FREIO_RETORNO_AUTO = 0.85; // na curva automática mantém 85% da velocidade (a curva normal desce até 50%) // rad (~100°): acima disso, no percurso ajustado, a curva é automática
 const GIRO_POR_TOQUE = 0.22;
+// autódromo (curvas de pista de corrida): quem vem rápido tem que frear antes da curva fechada, como na vida real. O dedo
+// leva ~0,25 s para reagir e, a 3:00/km, o corredor anda 33 m por segundo na tela: a curva passava antes da reação e o
+// jogador saía da pista. Ritmo máximo na curva pelo tamanho dela (giro em ~24 m à frente) e freada até lá
+const CURVA_PISTA = { de: 0.6, ate: 2.6, vRapida: R.mps(180), vLenta: R.mps(330), olhar: 48, freioTela: 30, erro: 0.2 };
+function velocidadeNaCurva(sPos) {
+  if (!prova?.autodromo) return Infinity;
+  const C = CURVA_PISTA, vc = (c) => (c <= C.de ? Infinity : C.vRapida + (C.vLenta - C.vRapida) * Math.min(1, (c - C.de) / (C.ate - C.de)));
+  let vmax = Infinity;
+  for (let m = 0; m <= C.olhar; m += 4) {
+    const v = vc(curvaEm(sPos + m));
+    if (v === Infinity) continue;
+    const W = v * escalaTempo();
+    vmax = Math.min(vmax, Math.sqrt(W * W + 2 * C.freioTela * m) / escalaTempo());
+  }
+  return vmax;
+}
 
 function passo(dt) {
   const s = estado;
@@ -7123,7 +7145,9 @@ function passo(dt) {
     // corredor a 6:00/km. Com o giro fixo, quanto mais rápido o jogador, mais aberta a curva: no kartódromo um Elite não
     // cabia nos esses de 13–20 m de raio nem com o dedo no máximo
     const ader = Math.min(1, CL.aderencia(cl) + s.fatorAderenciaTenis) * rapidez()
-      * (curvasGuiadas() ? Math.max(1, (s.v * escalaTempo()) / (R.mps(R.PACE_REF_GIRO) * escalaTempo())) : 1);
+      * (curvasGuiadas() ? Math.min(prova?.autodromo ? 1.3 : Infinity, Math.max(1, (s.v * escalaTempo()) / (R.mps(R.PACE_REF_GIRO) * escalaTempo()))) : 1);
+    // (autódromo: no máximo 30% a mais; dobrando a 3:00/km o dedo ficava nervoso demais e o corredor ziguezagueava até sair
+    // da pista. As curvas fechadas pedem freada: velocidadeNaCurva)
     s.ang += giro * GIRO_RAD_S * ader * dt;
     if (s.giroPend) {
       const passoGiro = Math.sign(s.giroPend) * Math.min(Math.abs(s.giroPend), GIRO_RAD_S * 1.2 * ader * dt);
@@ -7132,7 +7156,7 @@ function passo(dt) {
     // sem comando, alinha sozinho só quando já está quase reto (as esquinas são com você)
     if (Math.abs(giro) < 0.1 && Math.abs(s.giroPend) < 0.01) {
       const dif = difAngulo(p.ang, s.ang);
-      if (Math.abs(dif) < 0.35) s.ang += dif * Math.min(1, 2.5 * ader * dt);
+      if (Math.abs(dif) < (prova?.autodromo ? 0.7 : 0.35)) s.ang += dif * Math.min(1, (prova?.autodromo ? 4 : 2.5) * ader * dt);
     }
     // curvas guiadas (percurso ajustado e autódromo): retorno ou curva muito fechada (> ~100°) vira sozinho, seguindo a
     // rua; o jogador ainda desvia para os lados (com comando dele, a curva automática espera)
@@ -7176,6 +7200,11 @@ function passo(dt) {
     // curvas guiadas: na curva automática (retorno) quase não freia
     if (curvasGuiadas() && (s.retornoAuto || curvaEm(s.s) > RETORNO_AUTO)) fCurva = Math.max(fCurva, FREIO_RETORNO_AUTO);
     if (s.v > alvo * fCurva) s.v = Math.max(alvo * fCurva, s.v - R.CURVA.freio * dt);
+    const vCurva = velocidadeNaCurva(s.s);
+    if (s.v > vCurva) {
+      s.v = Math.max(vCurva, s.v - (CURVA_PISTA.freioTela / escalaTempo()) * dt);
+      if (!s.curvaAvisada && !s.retornoAuto) { s.curvaAvisada = true; aviso('↪️ Curva fechada: freando', '', 900); }
+    }
     if (fCurva < 0.8 && !s.curvaAvisada && !(curvasGuiadas() && (s.retornoAuto || s.contaRetorno))) { s.curvaAvisada = true; aviso('↪️ Curva fechada: tirando o pé', '', 900); }
     if (fCurva > 0.97) s.curvaAvisada = false;
     const W = s.v * escalaTempo();
@@ -7206,7 +7235,22 @@ function passo(dt) {
         // subida e descida valem para eles como para você (o mesmo fator do seu ritmo), mudando aos poucos
         c.fSubida = c.fSubida ?? 1;
         c.fSubida += (R.fatorInclinacao(emEst(c.s).inclinacao) - c.fSubida) * Math.min(1, 1.5 * dt);
-        return CL.fatorNpc(s.clima, emEst(c.s).ang) * c.fCurva * c.fSubida * PL.fatorTropecoNpc(c); // esbarrou: mais devagar uns segundos
+        // autódromo: eles também freiam antes da curva fechada e, às vezes (20% das curvas), erram: abrem para fora e
+        // perdem tempo até retomar
+        let fPista = 1;
+        if (prova?.autodromo) {
+          const vNpc = R.mps(c.pace), vc = velocidadeNaCurva(c.s);
+          fPista = Math.min(1, vc / vNpc);
+          const naCurva = curvaEm(c.s) > 1.2;
+          if (naCurva && !c.naCurva) {
+            c.naCurva = true;
+            if (Math.random() < CURVA_PISTA.erro) { c.abriu = 1.6; c.alvoD = Math.max(-3.4, Math.min(3.4, c.d + (Math.random() < 0.5 ? -2.5 : 2.5))); }
+          } else if (!naCurva && curvaEm(c.s) < 0.5) c.naCurva = false;
+          if (c.abriu > 0) { c.abriu -= dt; fPista *= 0.6; }
+        }
+        c.fPista = c.fPista ?? 1;
+        c.fPista += (fPista - c.fPista) * Math.min(1, (fPista < c.fPista ? 4 : 1) * dt);
+        return CL.fatorNpc(s.clima, emEst(c.s).ang) * c.fCurva * c.fSubida * c.fPista * PL.fatorTropecoNpc(c); // esbarrou: mais devagar uns segundos
       }, escalaTempo());
       // obstáculos: os baixos eles pulam, os altos contornam (antes passavam por dentro)
       const obstNpc = entidades.filter((e) => !e.item && !e.mesa && !['decor', 'gel', 'moeda', 'mesa'].includes(e.tipo) && e.larg && Math.abs(e.d) < R.MEIA_RUA + 1.5
