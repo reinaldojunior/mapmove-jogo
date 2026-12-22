@@ -96,6 +96,14 @@ Na mesma leva: furos pequenos na calçada e listras mordidas nas faixas de pedes
 O inspetor também ganhou velocidade: a parte da cidade nova usa uma busca por quadrados de 2 m no lugar de um raio por ponto. Conferido
 antes de mexer no chão: acusou os mesmos cinco trechos da etapa 1.
 
+Trecho de 12.050 a 12.625 m, os três medidos com o mesmo inspetor (o número total subiu um pouco em relação ao registro antigo porque a
+carga em tela mínima mede mais pedaços da reconstrução urbana):
+
+| Defeitos | Cenário original | Etapa 1 | Etapa 2 |
+|---|---|---|---|
+| Da cidade nova | não tem | 5 | **0** |
+| Da reconstrução urbana antiga, fora da área nova | 117 | 113 | 113 |
+
 ## Desempenho
 
 Medido no próprio jogo, câmera do corredor em frente ao Theatro, mesma semente. A etapa 1 foi medida de novo no mesmo dia, com o
