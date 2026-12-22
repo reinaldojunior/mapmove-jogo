@@ -1,0 +1,96 @@
+// Cidade nova (piloto de São Paulo): só liga com ?cidade=nova, só na prova que tem `cidade` em PROVAS e só dentro da área
+// do piloto. O cenário original é o padrão e continua inteiro; aqui ele apenas deixa de ser desenhado dentro da área.
+// Nada de percurso, obstáculo, penalidade ou recorde passa por aqui. Documento: docs/graficos/arquitetura-final-piloto.md
+import * as THREE from 'three';
+import { baixarCidade, cidadePronta, montarBlocos } from './blocos.js';
+import { materialDaCidade } from './materiais.js';
+export { baixarCidade, cidadePronta };
+
+export function modoCidade(busca = globalThis.location?.search || '') {
+  try { return new URLSearchParams(busca).get('cidade') === 'nova' ? 'nova' : 'original'; } catch { return 'original'; }
+}
+const sstep = (v, a, b) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+// distância (m) até a beira de um polígono convexo: positiva dentro, negativa fora. pts no sentido do arquivo
+export function beiraConvexa(pts) {
+  let a2 = 0; pts.forEach(([x, z], i) => { const [u, v] = pts[(i + 1) % pts.length]; a2 += x * v - u * z; });
+  const s = Math.sign(a2) || 1, L = pts.map(([x, z], i) => { const [u, v] = pts[(i + 1) % pts.length], d = Math.hypot(u - x, v - z) || 1; return [-(v - z) / d * s, (u - x) / d * s, x, z]; });
+  const f = (x, z) => { let m = Infinity; for (const [nx, nz, px, pz] of L) m = Math.min(m, (x - px) * nx + (z - pz) * nz); return m; };
+  f.lados = L; return f;
+}
+// pedaços de uma linha [[x, z], ...] que ficam fora da área (corte na beira)
+export function linhaFora(pts, dentro) {
+  const saida = []; let atual = [];
+  const corte = (a, b) => { let p = a, q = b; const da = dentro(...a); for (let k = 0; k < 24; k++) { const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (dentro(...m) === da) p = m; else q = m; } return p; };
+  const fecha = () => { if (atual.length > 1) saida.push(atual); atual = []; };
+  for (let i = 0; i < pts.length; i++) {
+    if (i) { // passos curtos: a linha pode entrar e sair entre dois pontos
+      const [a, b] = [pts[i - 1], pts[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 6)); let p = a;
+      for (let k = 1; k <= n; k++) { const q = k === n ? b : [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n], dp = dentro(...p), dq = dentro(...q); if (dp !== dq) { const c = corte(p, q); if (dq) { atual.push(c); fecha(); } else atual = [c]; } p = q; }
+    }
+    if (!dentro(...pts[i])) atual.push(pts[i]);
+  }
+  fecha(); return saida;
+}
+
+// terreno do piloto: o relevo de satélite mede o topo dos prédios (morros falsos de 15 m entre as ruas). Aqui o chão é
+// preso à altura da pista, às ruas em volta e ao vale, e à beira do relevo antigo (sem degrau na emenda); entre esses
+// pontos ele é o mais liso possível (equação de Laplace numa grade de 5 m)
+export function terrenoDoPiloto({ caixa, beira, alturaAntiga, distPista, amostrasPista, ruas, vale, desce }) {
+  const PS = 5, [x0, z0, x1, z1] = caixa, W = Math.ceil((x1 - x0) / PS) + 3, H = Math.ceil((z1 - z0) / PS) + 3, X0 = x0 - PS, Z0 = z0 - PS;
+  const h = new Float32Array(W * H), fixo = new Uint8Array(W * H), tipo = new Uint8Array(W * H);
+  const idw = (x, z) => { let s = 0, w = 0; for (const [a, b, y] of amostrasPista) { const k = 1 / (((x - a) ** 2 + (z - b) ** 2) + 25) ** 2; s += y * k; w += k; } return s / w; };
+  const riscar = (linhas, t) => { for (const l of linhas) for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], [bx, bz] = l[i], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2.5)); for (let k = 0; k <= n; k++) { const j = Math.round((ax + (bx - ax) * k / n - X0) / PS), q = Math.round((az + (bz - az) * k / n - Z0) / PS); if (j >= 0 && q >= 0 && j < W && q < H) tipo[q * W + j] = t; } } };
+  riscar(ruas, 1); riscar(vale, 2);
+  for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) {
+    const k = i * W + j, x = X0 + j * PS, z = Z0 + i * PS, b = beira(x, z), d = distPista(x, z), ref = idw(x, z) - (tipo[k] === 2 ? desce : 0); h[k] = ref;
+    if (b < PS * 1.5) { h[k] = alturaAntiga(x, z); fixo[k] = 1; } else if (d < 14) { h[k] = alturaAntiga(x, z); fixo[k] = 1; }
+    else if (tipo[k]) { const t = sstep(b, 5, 45); h[k] = t >= 1 ? ref : alturaAntiga(x, z) * (1 - t) + ref * t; fixo[k] = 1; }
+  }
+  for (let it = 0; it < 260; it++) for (let i = 1; i < H - 1; i++) for (let j = 1; j < W - 1; j++) { const k = i * W + j; if (!fixo[k]) h[k] += 1.8 * ((h[k - 1] + h[k + 1] + h[k - W] + h[k + W]) / 4 - h[k]); }
+  const grade = (x, z) => { const u = Math.min(W - 1.001, Math.max(0, (x - X0) / PS)), v = Math.min(H - 1.001, Math.max(0, (z - Z0) / PS)), j = u | 0, i = v | 0, a = u - j, b = v - i, k = i * W + j; return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + W] * (1 - a) + h[k + W + 1] * a) * b; };
+  // rente à pista vale a altura exata dela
+  return (x, z) => { const w = 1 - sstep(distPista(x, z), 9, 13.5); return w <= 0 ? grade(x, z) : w >= 1 ? alturaAntiga(x, z) : alturaAntiga(x, z) * w + grade(x, z) * (1 - w); };
+}
+
+export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 }) {
+  const { indice } = dados, O = pista.paraLocal(...indice.origem), area = indice.area.map(([x, z]) => [O.x + x, O.z + z]), beira = beiraConvexa(area), cobre = (x, z) => beira(x, z) > 0;
+  const noJogo = (l) => l.map(([x, z]) => [O.x + x, O.z + z]), caixa = [0, 1].map((e) => Math.min(...area.map((p) => p[e]))).concat([0, 1].map((e) => Math.max(...area.map((p) => p[e]))));
+  const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; let material = null, malhas = [], altura = null, ms = 0;
+  // o chão antigo (satélite) é recortado dentro da área por planos de corte no material dele, sem mexer em src/mundoReal.js
+  const planos = beira.lados.map(([nx, nz, px, pz]) => new THREE.Plane(new THREE.Vector3(-nx, 0, -nz), px * nx + pz * nz)), cortados = new Set(), corteAntes = renderer.localClippingEnabled; let procurar = 40;
+  function cortarChao() {
+    scene.traverse((o) => { const m = o.material; if (o.isMesh && m?.onBeforeCompile && !cortados.has(m) && String(m.onBeforeCompile).includes('uSat')) { m.clippingPlanes = planos; m.clipIntersection = true; m.needsUpdate = true; cortados.add(m); } });
+  }
+  // trechos da pista (em s) dentro da área: ali a calçada é a da cidade nova
+  const trechos = []; if (Number.isFinite(pista.total)) for (let s = 0, a = null; s <= pista.total + 1; s += 1) { const q = pista.em(Math.min(s, pista.total)), d = cobre(q.x, q.z) && s < pista.total; if (d && a === null) a = s; if (!d && a !== null) { trechos.push([a, s]); a = null; } }
+  return {
+    cobre, trechos, grupo,
+    // prédio do mapa antigo: sai quando a média dos cantos cai na área (a mesma regra do gerador)
+    cobrePredio: (pts) => cobre(pts.reduce((t, q) => t + q[0], 0) / pts.length, pts.reduce((t, q) => t + q[1], 0) / pts.length),
+    altura: (x, z) => (altura && cobre(x, z) ? altura(x, z) : null),
+    // reconstrução urbana sem as ruas de dentro da área (cópia: os dados originais ficam como estão)
+    semAArea(urb) {
+      const dentro = (X, Z) => cobre(...mundo.deDados(X, Z)), centro = (p) => dentro(p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length);
+      return { ...urb, ruas: (urb.ruas || []).flatMap((r) => linhaFora(r[1], dentro).map((l) => [r[0], l, ...r.slice(2)])), aguas: (urb.aguas || []).filter((p) => !centro(p)), campos: (urb.campos || []).filter((p) => !centro(p)) };
+    },
+    montar() {
+      const t0 = performance.now(), am = []; for (const [a, b] of trechos) for (let s = a; s <= b; s += 12) { const q = pista.em(s); am.push([q.x, q.z, mundo.altura(q.x, q.z)]); }
+      altura = terrenoDoPiloto({ caixa, beira, alturaAntiga: mundo.altura, distPista: (x, z) => { const p = mundo.perto(x, z); return p.i < 0 ? 999 : p.d; }, amostrasPista: am, ruas: indice.ruas.map(noJogo), vale: indice.vale.linhas.map(noJogo), desce: indice.vale.desce });
+      material = materialDaCidade(nivel); malhas = montarBlocos({ dados, O, altura, material }).malhas; grupo.add(...malhas); scene.add(grupo); renderer.localClippingEnabled = true; ms = Math.round(performance.now() - t0);
+    },
+    // árvores do mapa dentro da área, num desenho só (o modelo é o do jogo)
+    plantar(geometria, mat) {
+      if (!indice.arvores.length) return; const im = new THREE.InstancedMesh(geometria, mat, indice.arvores.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+      indice.arvores.forEach(([x, z], i) => { const X = O.x + x, Z = O.z + z, k = 1.1 + ((i * 37) % 10) / 14; m4.compose(new THREE.Vector3(X, altura(X, Z), Z), q.setFromEuler(e.set(0, i * 2.4, 0)), new THREE.Vector3(k, k * 1.1, k)); im.setMatrixAt(i, m4); });
+      im.castShadow = true; im.computeBoundingSphere(); grupo.add(im);
+    },
+    // os pedaços do chão antigo aparecem aos poucos: procura o material deles nos primeiros quadros
+    atualizar() { if (procurar > 0 && procurar-- % 4 === 0 || !cortados.size) cortarChao(); },
+    info: () => ({ blocos: malhas.length, triangulos: Math.round(malhas.reduce((t, m) => t + m.geometry.index.count / 3, 0)), texturasMB: +(material.userData.bytes / 1048576).toFixed(1), montagemMs: ms, chaoCortado: cortados.size, trechos }),
+    descartar() {
+      scene.remove(grupo); for (const m of grupo.children) { if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); } material?.userData.descartar();
+      for (const m of cortados) { m.clippingPlanes = null; m.clipIntersection = false; m.needsUpdate = true; } renderer.localClippingEnabled = corteAntes;
+    }
+  };
+}

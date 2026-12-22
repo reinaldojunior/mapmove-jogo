@@ -1,0 +1,32 @@
+// Blocos da cidade nova: baixa os GLB, assenta cada vértice no terreno do piloto e monta uma malha por quarteirão.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const guardados = new Map(); // base → { dados } (não baixa de novo na mesma visita)
+
+export async function baixarCidade(base) {
+  if (guardados.has(base)) return guardados.get(base);
+  const r = await fetch(base + 'indice.json'); if (!r.ok) throw new Error(`cidade: ${r.status}`);
+  const indice = await r.json(), l = new GLTFLoader();
+  const blocos = await Promise.all(indice.blocos.map(async (b) => { let g = null; (await l.loadAsync(base + b.arquivo)).scene.traverse((o) => { if (o.isMesh) g = o.geometry; }); return { ...b, geo: g }; }));
+  const dados = { indice, blocos }; guardados.set(base, dados); return dados;
+}
+export const cidadePronta = (base) => guardados.get(base) || null;
+
+// altura(x, z): terreno do piloto em metros do jogo; O: origem do plano do piloto no jogo
+export function montarBlocos({ dados, O, altura, material }) {
+  const { indice, blocos } = dados;
+  // piso de cada prédio: o nível mais alto em volta (monumento: a frente dele não fica enterrada) ou o meio-termo
+  const pisos = indice.assentos.map((a) => { const h = a.p.map(([x, z]) => altura(O.x + x, O.z + z)), mx = Math.max(...h), mn = Math.min(...h); return a.ref === 'alto' ? mx : Math.max(mn, Math.min(mx, h.reduce((t, v) => t + v, 0) / h.length)); });
+  const malhas = blocos.map((b) => {
+    const P = b.geo.attributes.position, U = b.geo.attributes.uv, I = b.geo.attributes._info, n = P.count, pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), cam = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = O.x + b.centro[0] + P.getX(i) / 100, z = O.z + b.centro[1] + P.getZ(i) / 100, k = I.getY(i);
+      pos[i * 3] = x; pos[i * 3 + 2] = z; pos[i * 3 + 1] = P.getY(i) / 100 + (k ? pisos[k - 1] : altura(x, z)); uv[i * 2] = U.getX(i) / 100; uv[i * 2 + 1] = U.getY(i) / 100; cam[i] = I.getX(i);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', b.geo.attributes.normal); g.setAttribute('color', b.geo.attributes.color);
+    g.setAttribute('aUv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('aCamada', new THREE.BufferAttribute(cam, 1)); g.setIndex(b.geo.index); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, material); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.name = b.arquivo; return m;
+  });
+  return { malhas, pisos };
+}

@@ -1,0 +1,66 @@
+// Cidade nova (piloto de São Paulo): alternância, área, terreno, arquivos e limites. Documento: docs/graficos/arquitetura-final-piloto.md
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { modoCidade, beiraConvexa, linhaFora, terrenoDoPiloto } from '../src/cidade/index.js';
+import { PistaReal } from '../src/pista.js';
+import { JANELA } from '../src/percursoAjustado.js';
+import { LIMITE_CALCADA } from '../src/regras.js';
+
+const PASTA = 'public/cidade/corrida-da-virada-sp/', indice = JSON.parse(fs.readFileSync(PASTA + 'indice.json'));
+const percurso = Object.values(JSON.parse(fs.readFileSync('public/percursos/corrida-da-virada-sp.json')).distancias)[0].percurso;
+const pista = new PistaReal(percurso, { exagero: 0, janela: JANELA }), O = pista.paraLocal(...indice.origem);
+const lerGlb = (f) => { const b = fs.readFileSync(PASTA + f), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(28 + n); return { j, bin }; };
+
+test('o cenário original é o padrão; só ?cidade=nova liga o novo', () => {
+  for (const q of ['', '?cidade=original', '?cidade=1', '?urbano=1', '?cidade=NOVA']) assert.equal(modoCidade(q), 'original', q);
+  assert.equal(modoCidade('?cidade=nova'), 'nova');
+});
+
+test('só a Corrida da Virada tem cidade nova', () => {
+  const s = fs.readFileSync('src/main.js', 'utf8'), provas = s.slice(s.indexOf('const PROVAS'), s.indexOf('\n];', s.indexOf('const PROVAS')));
+  assert.equal((provas.match(/cidade: '\/cidade\//g) || []).length, 1);
+  assert.match(provas, /slug: 'corrida-da-virada-sp'[\s\S]{0,400}cidade: '\/cidade\/corrida-da-virada-sp\/'/);
+});
+
+test('a área fica no trecho autorizado: até 150 m da pista e uma passagem só', () => {
+  const beira = beiraConvexa(indice.area.map(([x, z]) => [O.x + x, O.z + z])), dentro = [];
+  for (let s = 0; s < pista.total; s += 5) { const q = pista.em(s); if (beira(q.x, q.z) > 0) dentro.push(s); }
+  assert.equal(dentro[dentro.length - 1] - dentro[0], (dentro.length - 1) * 5, 'a pista passa uma vez só');
+  assert.ok(dentro.length * 5 < 600 && dentro.length * 5 > 440, `${dentro.length * 5} m`);
+  for (const [x, z] of indice.area) assert.ok(pista.pertoDe(O.x + x, O.z + z).dist <= 150);
+});
+
+test('linhaFora corta na beira da área e não perde o que está fora', () => {
+  const q = beiraConvexa([[0, 0], [10, 0], [10, 10], [0, 10]]), r = linhaFora([[-20, 5], [30, 5]], (x, z) => q(x, z) > 0);
+  assert.equal(r.length, 2); assert.ok(Math.abs(r[0].at(-1)[0]) < 0.01 && Math.abs(r[1][0][0] - 10) < 0.01);
+  assert.deepEqual(linhaFora([[-20, 50], [30, 50]], (x, z) => q(x, z) > 0), [[[-20, 50], [30, 50]]]);
+});
+
+test('o terreno passa pela altura da pista, encosta no relevo antigo e não herda os morros falsos', () => {
+  const area = [[-60, -60], [60, -60], [60, 60], [-60, 60]], beira = beiraConvexa(area), antiga = (x, z) => (Math.abs(x) < 14 ? 0 : 15 * Math.sin(x / 9) ** 2);
+  const h = terrenoDoPiloto({ caixa: [-60, -60, 60, 60], beira, alturaAntiga: antiga, distPista: (x) => Math.abs(x), amostrasPista: [[0, -50, 0], [0, 0, 0], [0, 50, 0]], ruas: [], vale: [], desce: 0 });
+  assert.equal(h(0, 10), 0); assert.equal(h(5, -20), 0);
+  assert.ok(Math.abs(h(30, 0)) < 5, 'miolo liso'); assert.ok(Math.abs(h(60, 0) - antiga(60, 0)) < 1.5, 'sem degrau na emenda');
+});
+
+test('nenhum volume entra na calçada jogável, salvo monumento intacto', () => {
+  let pior = 0; const perto = [];
+  for (const b of indice.blocos) {
+    const { j, bin } = lerGlb(b.arquivo), a = j.meshes[0].primitives[0].attributes, vista = (k) => j.bufferViews[j.accessors[k].bufferView], P = vista(a.POSITION), I = vista(a._INFO);
+    for (let i = 0; i < j.accessors[a.POSITION].count; i++) {
+      const camada = bin.readUInt16LE(I.byteOffset + i * 4), predio = bin.readUInt16LE(I.byteOffset + i * 4 + 2); if (camada !== 8 || !predio) continue;
+      const x = O.x + b.centro[0] + bin.readInt16LE(P.byteOffset + i * 8) / 100, z = O.z + b.centro[1] + bin.readInt16LE(P.byteOffset + i * 8 + 4) / 100, d = pista.pertoDe(x, z, 40).dist;
+      if (d < LIMITE_CALCADA) perto.push([predio, +d.toFixed(2)]); pior = Math.max(pior, predio);
+    }
+  }
+  assert.equal(pior <= indice.assentos.length, true);
+  const donos = new Set(perto.map(([p]) => p)); for (const p of donos) assert.equal(indice.assentos[p - 1].ref, 'alto', `prédio ${p} na calçada: ${JSON.stringify(perto.find((q) => q[0] === p))}`);
+  const mon = indice.interferencias.filter((q) => q.monumento); assert.ok(mon.length <= 1 && mon.every((q) => q.recuo_m === undefined), 'monumento nunca é recuado');
+});
+
+test('limites da etapa: um desenho por bloco, triângulos e download', () => {
+  assert.ok(indice.blocos.length <= 40); assert.ok(indice.blocos.reduce((t, b) => t + b.triangulos, 0) <= 150000);
+  assert.ok(fs.readdirSync(PASTA).reduce((t, f) => t + fs.statSync(PASTA + f).size, 0) <= 6 * 1048576);
+  for (const b of indice.blocos) assert.equal(lerGlb(b.arquivo).j.meshes[0].primitives.length, 1);
+});
