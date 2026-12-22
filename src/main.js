@@ -93,7 +93,7 @@ const PROVAS = [
   // dentro do autódromo de Piracicaba (Esporte Clube Piracicabano de Automobilismo): volta na pista grande, trecho no
   // kartódromo e outra volta na pista grande; as voltas passam pelo mesmo asfalto (relevo plano, como no parque)
   { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, vikings: true, nome: 'Vikings Run', curto: 'Vikings Run',
-    mundo: '/mundo/vikings-run-2027-2027-01-23/',
+    mundo: '/mundo/vikings-run-2027-2027-01-23/', curvasFechadas: true, encostasSuaves: true, // kartódromo em ladeira
     dificuldade: 'dificil' }, // curvas fechadas e meias-voltas do autódromo e do kartódromo
   // na Fazenda Espírito Santo, perto da Rodovia João Ceccon: estradas de terra da fazenda e a Rota dos Cavaleiros (o antigo
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
@@ -121,7 +121,7 @@ const PROVAS = [
   { slug: 'corrida-em-interlagos', cidade: 'São Paulo', relevo: 0, autodromo: true, interlagos: true, local: '/locais/corrida-em-interlagos.json',
     mundo: '/mundo/corrida-em-interlagos/', urbano: '/urbano/corrida-em-interlagos/percurso.json',
     nome: 'Corrida em Interlagos', curto: 'Interlagos', dificuldade: 'media' }, // sobe e desce: a volta tem 43 m de desnível
-  { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
+  { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', curvasFechadas: true, encostasSuaves: true, beiraDagua: true, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3): padrão em Sorocaba (PADRAO_AJUSTADO); ?percurso=ajustado / ?percurso=gps forçam (src/percursoAjustado.js)
 const MODO_PERCURSO = modoPercurso();
@@ -1361,7 +1361,7 @@ const matRua = new THREE.MeshStandardMaterial({ map: texAsfalto, roughness: 0.95
 const BORDA_AZUL = [3.48, 3.72];
 const matBordaAzul = new THREE.MeshStandardMaterial({ color: 0x1e88ff, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
 function ruaComBorda(amostras, grupo, opts) {
-  if (pistaDeCorrida()) { grupo.add(fita(amostras, -R.MEIA_RUA, R.MEIA_RUA, matPistaF1, { ...opts, uDe: [-R.MEIA_RUA, R.MEIA_RUA] })); linhasBrancasF1(amostras, grupo); zebrasDoAutodromo(amostras, grupo); return; }
+  if (pistaDeCorrida()) { grupo.add(fita(amostras, -R.MEIA_RUA, R.MEIA_RUA, matPistaCorrida(), { ...opts, uDe: [-R.MEIA_RUA, R.MEIA_RUA] })); linhasBrancasF1(amostras, grupo); zebrasDoAutodromo(amostras, grupo); return; }
   const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, o = { ...opts, uDe: [-M, M] }, mr = prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua;
   const mb = prova?.parque ? matMeioFio : prova?.terra ? matTerra : matBordaAzul; // no parque, meio-fio verde no lugar da linha azul
   const ob = prova?.terra ? o : {}; // na terra não há linha: a faixa da borda continua a textura da estrada
@@ -1390,7 +1390,7 @@ function remendosDaRua(amostras, grupo) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
   geo.setIndex(idx);
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, pistaDeCorrida() ? matPistaF1 : prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua); // Interlagos: asfalto da pista, não o de rua com tracejado
+  const m = new THREE.Mesh(geo, pistaDeCorrida() ? matPistaCorrida() : prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua); // Interlagos: asfalto da pista, não o de rua com tracejado
   m.receiveShadow = true;
   grupo.add(m);
 }
@@ -1740,6 +1740,15 @@ const texRastrosFreada = (() => {
 // zonas de freada [início, fim] em s da volta: da freada até a saída da curva
 const ZONAS_FREADA = [[470, 660], [1540, 1700], [2320, 2440], [2600, 2750], [2900, 3050], [3360, 3530]];
 const uVoltaF1 = { value: 4293 }; // comprimento de uma volta (as provas de 2 e 3 voltas repetem as zonas)
+// Vikings Run (kartódromo com grampos de raio < 4 m): asfalto só com o grão, sem as listras de borracha do de F1, que
+// nos grampos viravam anéis em volta do corredor
+const texAsfaltoTrackday = textura(512, 512, (g, w, h) => {
+  g.fillStyle = '#56595d'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 6; i++) manchaAsfalto(g, w, h);
+  for (let i = 0; i < 5000; i++) { const c = 60 + Math.random() * 50; g.fillStyle = `rgba(${c},${c},${c + 4},0.5)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+});
+const matPistaTrackday = new THREE.MeshStandardMaterial({ map: texAsfaltoTrackday, color: 0xffffff, roughness: 0.92, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
+const matPistaCorrida = () => (prova?.vikings ? matPistaTrackday : matPistaF1);
 const matPistaF1 = new THREE.MeshStandardMaterial({ map: texAsfaltoF1, normalMap: texAsfaltoF1Normal, normalScale: new THREE.Vector2(0.18, 0.18), color: 0xffffff, roughness: 0.9, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
 matPistaF1.onBeforeCompile = (sh) => {
   sh.uniforms.uManchas = { value: texAsfaltoF1Manchas }; sh.uniforms.uRastros = { value: texRastros };
@@ -5741,7 +5750,7 @@ function montarMundo(escolha) {
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
-        encostasSuaves: !!cfg?.interlagos,
+        encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves,
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
