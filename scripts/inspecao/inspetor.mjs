@@ -31,6 +31,11 @@
 //                      --vista metros da prova, padrão 200; também conta, só para informação, as "ilhas": buraco de
 //                      40 a 400 m² todo cercado de piso, que pode ser ilha de verdade ou pedaço de canteiro que faltou)
 //
+//   com --cidade nova (piloto de São Paulo, src/cidade; só dentro da área dele):
+//   cidade-sobre-pista     chão ou volume da cidade nova por cima do asfalto da prova, ou mais de 15 cm acima na calçada
+//   cidade-sem-chao        calçada da prova sem chão nenhum da cidade nova embaixo do corredor (buraco)
+//   cidade-monumento       monumento que invade a calçada: a geometria fica intacta, então só é contado (não é defeito)
+//
 // uso (servidor de dev rodando: npx vite --port 5191 --strictPort):
 //   node scripts/inspecao/inspetor.mjs [--prova slug] [--dist 10K,21K] [--passo 2] [--fotos pasta] [--falhar]
 //   sem --prova: todas as provas com Mundo Real. --fotos: um print na câmera do jogo no começo de cada trecho com defeito.
@@ -39,6 +44,7 @@
 //   --de / --ate metros: só esse trecho da prova (para conferir um lugar).
 //   sem opção: o jogo como está publicado (camada urbana e malha unificada ligadas, desde 15/12).
 //   --urbano: camada urbana com as ruas antigas, sem a malha (?malha=0). --sem-urbano: sem a camada urbana (?urbano=0).
+//   --cidade nova: com a cidade nova do piloto ligada (o padrão do jogo é o cenário original).
 //   --malha: igual a sem opção (ficou para os comandos antigos).
 // Depois da linha final a prova é desenhada reta mais um pouco (sem a malha unificada, 80 m): o inspetor varre também
 // até 50 m depois dela, enquanto houver desenho da prova (a câmera da chegada mostra esse pedaço; ex.: calçada de rua
@@ -58,6 +64,7 @@ const src = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8
 const comMundo = [...src.matchAll(/\{ slug: '([^']+)'(?:(?!\{ slug:)[\s\S])*?mundo: '/g)].map((m) => m[1]);
 const provas = arg('--prova', null) ? [arg('--prova')] : comMundo;
 const distFiltro = arg('--dist', null)?.split(',');
+const CIDADE = arg('--cidade', '');
 const VISTA = +arg('--vista', 200), JSON_SAIDA = arg('--json', null), registro = [];
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -68,7 +75,7 @@ for (const slug of provas) {
   p.on('pageerror', (e) => console.log('  [erro na página]', e.message));
   await p.addInitScript((s) => localStorage.setItem('mapmove-prova', s), slug);
   const abrir = async () => {
-    await p.goto(`http://localhost:${PORTA}/${SEM_URBANO ? '?urbano=0' : MALHA ? '' : '?malha=0'}`, { waitUntil: 'load' }); // (padrão do jogo: urbano e malha)
+    await p.goto(`http://localhost:${PORTA}/${SEM_URBANO ? '?urbano=0' : MALHA ? '' : '?malha=0'}${CIDADE ? (SEM_URBANO || !MALHA ? '&' : '?') + 'cidade=' + CIDADE : ''}`, { waitUntil: 'load' }); // (padrão do jogo: urbano e malha)
     await p.waitForTimeout(4000);
     if (await p.isVisible('#btnPopupAgoraNao')) await p.click('#btnPopupAgoraNao');
     await p.click('#btnJogar'); await p.waitForTimeout(1200);
@@ -161,6 +168,24 @@ for (const slug of provas) {
           }
         }
       }
+      // cidade nova (piloto): nada por cima da pista e chão em toda a calçada, dentro da área dela
+      const C = D.cidade?.(), monumentos = [];
+      if (C) {
+        C.grupo.updateMatrixWorld(true); const blocos = C.grupo.children.filter((o) => o.isMesh && !o.isInstancedMesh);
+        for (const [a, b] of C.trechos) for (let s = Math.max(DE, a); s < Math.min(ATE, b); s += Math.min(1, PASSO)) {
+          const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
+          for (let d = -LIM; d <= LIM + 1e-6; d += 0.4) {
+            const x = q.x + rx * d, z = q.z + rz * d; if (!C.cobre(x, z)) continue;
+            if (Math.abs(pista.pertoDe(x, z, 30).dist - Math.abs(d)) > 0.3) continue; // dentro da curva: outro trecho está mais perto e manda
+            ray.set(new T.Vector3(x, q.y + 150, z), baixo); const h = ray.intersectObjects(blocos, false)[0], dy = h ? h.point.y - q.y : -99;
+            let teto = Math.abs(d) < 3.6 ? 0.04 : 0.15; // (tinta da faixa de pedestre: 3 cm)
+            // lado de dentro de quina em ladeira: o lugar é de mais de um metro da prova, cada um com a sua altura; vale a mais alta
+            if (dy > teto) for (let e = s - 15; e <= s + 15; e += 1) { const o = pista.em(e); if (Math.hypot(o.x - x, o.z - z) < Math.abs(d) + 0.7) teto = Math.max(teto, o.y - q.y + (Math.abs(d) < 3.6 ? 0.04 : 0.1)); }
+            if (dy > teto) { if (dy > 3 && C.monumentoEm(x, z)) monumentos.push([Math.round(s), +d.toFixed(1)]); else achados.push({ tipo: 'cidade-sobre-pista', s, d, mais: dy, x: +x.toFixed(1), z: +z.toFixed(1) }); }
+            else if (Math.abs(d) > 4.1 && dy < -0.3) achados.push({ tipo: 'cidade-sem-chao', s, d, mais: Math.min(99, -dy), x: +x.toFixed(1), z: +z.toFixed(1) });
+          }
+        }
+      }
       // elevado (pista.elevar): rua da reconstrução urbana que chega na prova onde ela está no alto bate no muro da
       // rampa (ex.: Meia 21K, 17,52 km: a alça encostava na descida a 2 m de altura). A que passa por baixo de um lado
       // ao outro com 4,5 m ou mais de altura é a rua de baixo do elevado e não conta
@@ -225,7 +250,7 @@ for (const slug of provas) {
           }
         }
       }
-      return { total: pista.total, alem: ALEM, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
+      return { total: pista.total, alem: ALEM, achados, cidade: C ? { ...C.info(), monumentos: monumentos.length, monumentosEm: monumentos.length ? [monumentos[0][0], monumentos.at(-1)[0]] : null } : null, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
     }, [PASSO, ATE, DE, VISTA]);
     if (process.env.DEPURAR) { console.log('bocas', r.bocas, JSON.stringify(r.exemplo)); for (const a of r.achados.filter((a) => a.tipo === 'urbano-sobre-pista')) console.log(' ', a.s, a.d.toFixed(1), a.mais.toFixed(2), a.mat); }
     if (r.semMundo) { console.log(`${slug} ${dist}: sem Mundo Real, pulado`); continue; }
@@ -285,6 +310,7 @@ for (const slug of provas) {
     }
     console.log(`\n${slug} ${dist}${URBANO ? ' (urbano)' : ''}: ${(r.total / 1000).toFixed(2)} km (+ ${Math.round(r.alem)} m depois da chegada), ${trechos.length} trecho(s) com defeito`);
     const porTipo = {};
+    if (r.cidade) console.log('  cidade nova:', JSON.stringify(r.cidade)); else if (CIDADE) { console.log('  cidade nova pedida e não montada'); total++; }
     for (const t of trechos) {
       porTipo[t.tipo] = (porTipo[t.tipo] || 0) + 1;
       if (t.area) continue;

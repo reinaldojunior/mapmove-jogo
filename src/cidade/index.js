@@ -34,9 +34,9 @@ export function linhaFora(pts, dentro) {
 }
 
 // terreno do piloto: o relevo de satélite mede o topo dos prédios (morros falsos de 15 m entre as ruas). Aqui o chão é
-// preso à altura da pista, às ruas em volta e ao vale, e à beira do relevo antigo (sem degrau na emenda); entre esses
+// preso à altura exata da pista (alturaPista; o relevo antigo é rebaixado ao lado dela nas ladeiras), às ruas em volta e ao vale, e à beira do relevo antigo (sem degrau na emenda); entre esses
 // pontos ele é o mais liso possível (equação de Laplace numa grade de 5 m)
-export function terrenoDoPiloto({ caixa, beira, alturaAntiga, distPista, amostrasPista, ruas, vale, desce }) {
+export function terrenoDoPiloto({ caixa, beira, alturaAntiga, alturaPista, distPista, amostrasPista, ruas, vale, desce }) {
   const PS = 5, [x0, z0, x1, z1] = caixa, W = Math.ceil((x1 - x0) / PS) + 3, H = Math.ceil((z1 - z0) / PS) + 3, X0 = x0 - PS, Z0 = z0 - PS;
   const h = new Float32Array(W * H), fixo = new Uint8Array(W * H), tipo = new Uint8Array(W * H);
   const idw = (x, z) => { let s = 0, w = 0; for (const [a, b, y] of amostrasPista) { const k = 1 / (((x - a) ** 2 + (z - b) ** 2) + 25) ** 2; s += y * k; w += k; } return s / w; };
@@ -44,13 +44,25 @@ export function terrenoDoPiloto({ caixa, beira, alturaAntiga, distPista, amostra
   riscar(ruas, 1); riscar(vale, 2);
   for (let i = 0; i < H; i++) for (let j = 0; j < W; j++) {
     const k = i * W + j, x = X0 + j * PS, z = Z0 + i * PS, b = beira(x, z), d = distPista(x, z), ref = idw(x, z) - (tipo[k] === 2 ? desce : 0); h[k] = ref;
-    if (b < PS * 1.5) { h[k] = alturaAntiga(x, z); fixo[k] = 1; } else if (d < 14) { h[k] = alturaAntiga(x, z); fixo[k] = 1; }
-    else if (tipo[k]) { const t = sstep(b, 5, 45); h[k] = t >= 1 ? ref : alturaAntiga(x, z) * (1 - t) + ref * t; fixo[k] = 1; }
+    if (b < PS * 1.5) { h[k] = alturaAntiga(x, z); fixo[k] = 1; }
+    else if (d < 14 || tipo[k]) { const t = sstep(b, 5, d < 14 ? 30 : 45); h[k] = t >= 1 ? ref : alturaAntiga(x, z) * (1 - t) + ref * t; fixo[k] = 1; }
   }
   for (let it = 0; it < 260; it++) for (let i = 1; i < H - 1; i++) for (let j = 1; j < W - 1; j++) { const k = i * W + j; if (!fixo[k]) h[k] += 1.8 * ((h[k - 1] + h[k + 1] + h[k - W] + h[k + W]) / 4 - h[k]); }
   const grade = (x, z) => { const u = Math.min(W - 1.001, Math.max(0, (x - X0) / PS)), v = Math.min(H - 1.001, Math.max(0, (z - Z0) / PS)), j = u | 0, i = v | 0, a = u - j, b = v - i, k = i * W + j; return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + W] * (1 - a) + h[k + W + 1] * a) * b; };
-  // rente à pista vale a altura exata dela
-  return (x, z) => { const w = 1 - sstep(distPista(x, z), 9, 13.5); return w <= 0 ? grade(x, z) : w >= 1 ? alturaAntiga(x, z) : alturaAntiga(x, z) * w + grade(x, z) * (1 - w); };
+  // na rua e na calçada da prova vale a altura exata da pista; dali o chão passa à grade (perto da beira da área, em poucos metros)
+  return (x, z) => { const d = distPista(x, z), t = sstep(beira(x, z), 0, 30), w = 1 - sstep(d, 7.8 + t, 9.4 + 4 * t); return w <= 0 ? grade(x, z) : w >= 1 ? alturaPista(x, z) : alturaPista(x, z) * w + grade(x, z) * (1 - w); };
+}
+
+// altura da pista em volta dela: exata no asfalto; na calçada, a média dos pontos da pista mais perto. No lado de dentro de
+// uma quina em ladeira o mesmo lugar pertence a metros diferentes da prova, com alturas diferentes: a média evita o degrau
+export function alturaJuntoDaPista({ amostras, perto }) {
+  const ini = amostras[0][3], passo = amostras[1][3] - ini;
+  return (x, z) => {
+    const p = perto(x, z), w = sstep(p.d, 3.6, 5); if (w <= 0) return p.y;
+    const c = Math.round((p.s - ini) / passo), n = Math.ceil(24 / passo); let s = 0, q = 0;
+    for (let i = Math.max(0, c - n); i <= Math.min(amostras.length - 1, c + n); i++) { const [a, b, y] = amostras[i], k = ((p.d * p.d + 1) / ((x - a) ** 2 + (z - b) ** 2 + 1)) ** 9; s += y * k; q += k; }
+    return q ? p.y * (1 - w) + (s / q) * w : p.y;
+  };
 }
 
 export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 }) {
@@ -68,15 +80,19 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
     cobre, trechos, grupo,
     // prédio do mapa antigo: sai quando a média dos cantos cai na área (a mesma regra do gerador)
     cobrePredio: (pts) => cobre(pts.reduce((t, q) => t + q[0], 0) / pts.length, pts.reduce((t, q) => t + q[1], 0) / pts.length),
-    altura: (x, z) => (altura && cobre(x, z) ? altura(x, z) : null),
+    // caixa dos monumentos que entram na calçada (geometria intacta; docs: opções para a quina do Theatro)
+    monumentoEm: (x, z) => indice.interferencias.some((q) => { if (!q.monumento) return false; const p = pista.paraLocal(...q.lugar); return Math.hypot(p.x - x, p.z - z) < 8; }),
+    // chão onde as coisas pisam (com a guia: 7 cm junto à pista, 15 cm na cidade); null fora da área
+    altura(x, z) { if (!altura || !cobre(x, z)) return null; const p = mundo.perto(x, z), d = p.i < 0 ? 99 : p.d; return altura(x, z) + (d < 4 ? 0 : 0.07 + 0.08 * sstep(d, 11, 19)); },
     // reconstrução urbana sem as ruas de dentro da área (cópia: os dados originais ficam como estão)
     semAArea(urb) {
       const dentro = (X, Z) => cobre(...mundo.deDados(X, Z)), centro = (p) => dentro(p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length);
       return { ...urb, ruas: (urb.ruas || []).flatMap((r) => linhaFora(r[1], dentro).map((l) => [r[0], l, ...r.slice(2)])), aguas: (urb.aguas || []).filter((p) => !centro(p)), campos: (urb.campos || []).filter((p) => !centro(p)) };
     },
     montar() {
-      const t0 = performance.now(), am = []; for (const [a, b] of trechos) for (let s = a; s <= b; s += 12) { const q = pista.em(s); am.push([q.x, q.z, mundo.altura(q.x, q.z)]); }
-      altura = terrenoDoPiloto({ caixa, beira, alturaAntiga: mundo.altura, distPista: (x, z) => { const p = mundo.perto(x, z); return p.i < 0 ? 999 : p.d; }, amostrasPista: am, ruas: indice.ruas.map(noJogo), vale: indice.vale.linhas.map(noJogo), desce: indice.vale.desce });
+      const t0 = performance.now(), am = []; for (const [a, b] of trechos) for (let s = Math.max(0, a - 40); s <= Math.min(pista.total, b + 40); s += 1) { const q = pista.em(s); am.push([q.x, q.z, q.y, s]); }
+      const naPista = alturaJuntoDaPista({ amostras: am, perto: (x, z) => { const p = mundo.perto(x, z); return { d: p.d, s: p.s, y: p.ra - mundo.Y0 }; } });
+      altura = terrenoDoPiloto({ caixa, beira, alturaAntiga: mundo.altura, alturaPista: naPista, distPista: (x, z) => { const p = mundo.perto(x, z); return p.i < 0 ? 999 : p.d; }, amostrasPista: am.filter((_, i) => i % 5 === 0), ruas: indice.ruas.map(noJogo), vale: indice.vale.linhas.map(noJogo), desce: indice.vale.desce });
       material = materialDaCidade(nivel); malhas = montarBlocos({ dados, O, altura, material }).malhas; grupo.add(...malhas); scene.add(grupo); renderer.localClippingEnabled = true; ms = Math.round(performance.now() - t0);
     },
     // árvores do mapa dentro da área, num desenho só (o modelo é o do jogo)

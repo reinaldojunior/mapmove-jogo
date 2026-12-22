@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { modoCidade, beiraConvexa, linhaFora, terrenoDoPiloto } from '../src/cidade/index.js';
+import { modoCidade, beiraConvexa, linhaFora, terrenoDoPiloto, alturaJuntoDaPista } from '../src/cidade/index.js';
 import { PistaReal } from '../src/pista.js';
 import { JANELA } from '../src/percursoAjustado.js';
 import { LIMITE_CALCADA } from '../src/regras.js';
@@ -38,8 +38,8 @@ test('linhaFora corta na beira da área e não perde o que está fora', () => {
 });
 
 test('o terreno passa pela altura da pista, encosta no relevo antigo e não herda os morros falsos', () => {
-  const area = [[-60, -60], [60, -60], [60, 60], [-60, 60]], beira = beiraConvexa(area), antiga = (x, z) => (Math.abs(x) < 14 ? 0 : 15 * Math.sin(x / 9) ** 2);
-  const h = terrenoDoPiloto({ caixa: [-60, -60, 60, 60], beira, alturaAntiga: antiga, distPista: (x) => Math.abs(x), amostrasPista: [[0, -50, 0], [0, 0, 0], [0, 50, 0]], ruas: [], vale: [], desce: 0 });
+  const area = [[-60, -60], [60, -60], [60, 60], [-60, 60]], beira = beiraConvexa(area), antiga = (x, z) => (Math.abs(x) < 14 ? -2.4 : 15 * Math.sin(x / 9) ** 2); // (rebaixado ao lado da pista, como nas ladeiras)
+  const h = terrenoDoPiloto({ caixa: [-60, -60, 60, 60], beira, alturaAntiga: antiga, alturaPista: () => 0, distPista: (x) => Math.abs(x), amostrasPista: [[0, -50, 0], [0, 0, 0], [0, 50, 0]], ruas: [], vale: [], desce: 0 });
   assert.equal(h(0, 10), 0); assert.equal(h(5, -20), 0);
   assert.ok(Math.abs(h(30, 0)) < 5, 'miolo liso'); assert.ok(Math.abs(h(60, 0) - antiga(60, 0)) < 1.5, 'sem degrau na emenda');
 });
@@ -63,4 +63,10 @@ test('limites da etapa: um desenho por bloco, triângulos e download', () => {
   assert.ok(indice.blocos.length <= 40); assert.ok(indice.blocos.reduce((t, b) => t + b.triangulos, 0) <= 150000);
   assert.ok(fs.readdirSync(PASTA).reduce((t, f) => t + fs.statSync(PASTA + f).size, 0) <= 6 * 1048576);
   for (const b of indice.blocos) assert.equal(lerGlb(b.arquivo).j.meshes[0].primitives.length, 1);
+});
+
+test('calçada em ladeira segue a pista; na quina fica entre as alturas dos dois lados', () => {
+  const am = []; for (let s = 0; s <= 100; s++) am.push(s <= 50 ? [s, 0, s * 0.1, s] : [50, s - 50, s * 0.1, s]); // reta, quina de 90° e reta, a 10%
+  const perto = (x, z) => { let m = Infinity, r; for (const [a, b, y, s] of am) { const d = Math.hypot(a - x, b - z); if (d < m) { m = d; r = { d, s, y }; } } return r; }, h = alturaJuntoDaPista({ amostras: am, perto });
+  assert.equal(h(20, 0), 2); assert.ok(Math.abs(h(20, 7) - 2) < 0.02); assert.ok(Math.abs(h(43, 7) - 5) < 0.1, `${h(43, 7)}`);
 });

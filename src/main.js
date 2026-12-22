@@ -2058,7 +2058,7 @@ function posicionarCenario(item, s) {
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
   if (mundo && (item.molde.criar === arvoreDaBeira || item.molde.criar === eucaliptoDaFazenda)) item.obj.visible = false;
-  let y = mundo && Math.abs(item.d) > 4.6 ? mundo.altura(x, z) : p.y;
+  let y = mundo && Math.abs(item.d) > 4.6 ? alturaChao(x, z) : p.y;
   // malha unificada: em cima do piso dela quando cai sobre ele (o chão embaixo pode ficar mais baixo, escondido)
   if (urbano?.comMalha && !fora && Math.abs(item.d) > 4.6) { const yp = urbano.alturaPisoMalha(x, z); if (yp !== null && yp > y) y = yp; }
   item.obj.position.set(x, y, z);
@@ -2151,7 +2151,7 @@ function colocar(e) {
   const [rx, rz] = direita(p.ang);
   const x = p.x + rx * e.d, z = p.z + rz * e.d;
   // relevo real: fora da estrada, no chão de verdade (o pasto sobe e desce ao lado dela)
-  const y = (mundo && Math.abs(e.d) > 4.6 ? mundo.altura(x, z) : p.y) + (e.dy || 0);
+  const y = (mundo && Math.abs(e.d) > 4.6 ? alturaChao(x, z) : p.y) + (e.dy || 0);
   const rotY = -p.ang + e.rot;
   if (e.imCone != null) {
     const hide = Math.abs(e.d) > R.LIMITE_CALCADA && pista.elevacao?.(e.s) > 0.3;
@@ -2719,7 +2719,7 @@ function adicionarPistaTravessa(t, sPista) {
       t.objs.push(fiscal);
     }
     // faixa de pedestre atravessando a rua da prova, colada no asfalto (no modo ruas do mapa ela vem do OSM)
-    if (prova?.ruasOSM?.cruzamentos) return;
+    if (prova?.ruasOSM?.cruzamentos || cidadeNova?.cobre(p.x, p.z)) return; // (cidade nova: as faixas são as mapeadas)
     const zebra = planoChao(8, 2.6, matZebra);
     zebra.position.set(p.x, p.y + 0.05, p.z);
     zebra.rotation.y = -p.ang;
@@ -4291,7 +4291,7 @@ scene.add(grupoOSM);
 let chunksArvores = [];
 let pedalinhos = [];
 
-const alturaChao = (x, z) => (mundo ? mundo.altura(x, z) : pista.pertoDe(x, z).y);
+const alturaChao = (x, z) => cidadeNova?.altura(x, z) ?? (mundo ? mundo.altura(x, z) : pista.pertoDe(x, z).y);
 
 function malhaDePoligono(listas, material, dy, ordem) {
   const pos = [], uv = [];
@@ -4543,7 +4543,7 @@ function construirOSM() {
   const predios = fechado ? null : prediosEmBlocos(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
     && !(urbano && urbano.cobrePredio(b.pts.reduce((t, q) => t + q[0], 0) / b.pts.length, b.pts.reduce((t, q) => t + q[1], 0) / b.pts.length)) // já desenhado pela camada urbana
     && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))
-    && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))), cidadeNova ? 200 : 0);
+    && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))), cidadeNova ? 400 : 0);
   colocarMarcos();
   marcosDaFazenda(); // ponte no córrego e asfalto da rodovia (só na prova na terra)
   montarAmericana(); // fábrica de tecidos, lago com patos e garças e o trilho da maria-fumaça (só em Americana)

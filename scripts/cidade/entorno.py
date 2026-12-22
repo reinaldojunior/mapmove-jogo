@@ -31,7 +31,7 @@ class Malha:
 
 
 class Blocos:
-    LADO = 84  # m: cada bloco é um desenho só (chão + volumes)
+    LADO = 126  # m: cada bloco é um desenho só (chão + volumes)
     def __init__(self): self.b = {}
     def em(self, x, z): return self.b.setdefault((math.floor(x / self.LADO), math.floor(z / self.LADO)), Malha())
 
@@ -128,6 +128,8 @@ def montar(p, bl, predios):
         elif t.get('place') == 'square': calcadoes.append(g)
     caminhos = unary_union([l.buffer(1.7) for l, t in p.linhas.values() if t.get('highway') in ('footway', 'steps', 'path') and t.get('bridge') != 'yes' and t.get('footway') not in ('sidewalk', 'crossing')])
     praca = limpo(unary_union(praca)) if praca else Polygon()
+    # o piso de pedrinhas dos caminhos só vale dentro da praça e dos jardins; na calçada da rua ele acabava cortado no meio
+    caminhos = limpo(caminhos.intersection(limpo(unary_union(verde + [praca])).buffer(.6)))
     chao = area.difference(ed.buffer(-.15))
     fora_rua = limpo(chao.difference(asfalto))
     grama = limpo(unary_union(verde + [praca]).difference(caminhos).difference(p.limite.buffer(1.5)).difference(asfalto.buffer(2.6)).buffer(-.3).buffer(.3)).intersection(fora_rua)
@@ -158,7 +160,7 @@ def montar(p, bl, predios):
     tinta, n_faixas = [], 0
     for l, t in p.linhas.values():
         if t.get('footway') != 'crossing' or t.get('crossing') == 'unmarked' or t.get('crossing:markings') == 'no': continue
-        n_faixas += 1
+        n_faixas += 1; l = l.simplify(1.2)  # reta de guia a guia: uma dobra no meio juntava as listras em V
         for (ax, az), (bx, bz) in zip(l.coords, l.coords[1:]):
             d = math.hypot(bx - ax, bz - az); ux, uz = (bx - ax) / (d or 1), (bz - az) / (d or 1); s = .3
             # na pista só a travessia que cruza a prova; a que corre ao longo dela viraria riscos atravessados na frente do corredor
@@ -166,7 +168,9 @@ def montar(p, bl, predios):
             cruza = abs((f.x - e.x) * ux + (f.y - e.y) * uz) / m < .77
             while s + .4 < d:
                 q = [(ax + ux * (s + a) - uz * b, az + uz * (s + a) + ux * b) for a, b in ((0, -1.6), (.4, -1.6), (.4, 1.6), (0, 1.6))]; q = Polygon(q); tinta += partes(q if cruza else q.difference(p.limite)); s += .95
-    dentro = asfalto.buffer(-.25); tinta = [g for g in (limpo(q.intersection(dentro)) for q in tinta) if g.area > .4]
+    dentro = asfalto.buffer(-.25); tinta, todas = [], [g for g in (limpo(q.intersection(dentro)) for q in tinta) if g.area > .4]
+    for g in sorted(todas, key=lambda g: -g.area):  # travessias que se cruzam: a listra que cairia em cima de outra não é pintada
+        if not any(g.distance(q) < .12 for q in tinta): tinta.append(g)
     # divisão de faixas das transversais
     for l, t, m in eixos:
         n = int(float(t.get('lanes', '0') or 0))
