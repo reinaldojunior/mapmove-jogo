@@ -113,15 +113,22 @@ O MASP não serve de piloto porque não está no percurso. O segundo trecho suge
 
 ## 7. Desempenho
 
-| Medida | Meta do piloto (qualidade alta) |
-|---|---|
-| Triângulos na tela, cenário | até 250 mil |
-| Chamadas de desenho somadas pela cidade nova | até 60 |
-| Memória de textura da cidade | até 40 MB, comprimida |
-| Download do piloto | até 6 MB |
-| FPS no celular do usuário | não pior que hoje, e 40 ou mais |
+Medido hoje no ponto do piloto, ao lado do Theatro, em qualidade alta (contagem do Three.js, que não depende da placa):
 
-São **metas, não resultados**. A máquina de trabalho não tem placa de vídeo, então o FPS só vale medido no celular, com
+| Medida | Hoje, corredor | Hoje, aérea | Meta do piloto |
+|---|---|---|---|
+| Triângulos desenhados, cena inteira | 565 mil | 664 mil | não passar de hoje |
+| Chamadas de desenho, cena inteira | 767 | 1.067 | não passar de hoje; ideal abaixo de 500 |
+| Texturas carregadas | 109 | 110 | até 125, as novas comprimidas |
+| Programas de shader | 96 | 98 | até 105 |
+| Memória de textura da cidade nova | — | — | até 40 MB |
+| Download do piloto | — | — | até 6 MB |
+| FPS no celular do usuário | a medir | — | não pior que hoje, e 40 ou mais |
+
+A cena já é pesada: a cidade nova só cabe se a malha única de prédios (cerca de 225 mil triângulos, desenhada inteira o
+tempo todo) sair. É dela que vem o espaço para o Theatro e as fachadas.
+
+A última coluna são **metas, não resultados**. A máquina de trabalho não tem placa de vídeo, então o FPS só vale medido no celular, com
 `?fps=1`, comparando a versão atual e o piloto no mesmo ponto. A qualidade desce sozinha nos três níveis que já existem.
 
 ## 8. Arquivos
