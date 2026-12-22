@@ -1,25 +1,28 @@
-// Percurso ajustado às ruas do OpenStreetMap (projeto de percursos, etapa 3) — MODO DE TESTE, desligado por padrão.
+// Percurso ajustado às ruas do OpenStreetMap (projeto de percursos, etapa 3). Padrão nas provas de PADRAO_AJUSTADO
+// (Sorocaba desde 22/12/2026); nas outras, só com ?percurso=ajustado. Conta para recorde, ranking, fantasma e missões
+// como qualquer corrida (os recordes de antes continuam).
 //
-// Liga:    abrir o jogo com ?percurso=ajustado (fica lembrado neste aparelho)
-// Desliga: abrir com ?percurso=gps (volta ao sistema anterior; nada é apagado)
+// ?percurso=gps força o GPS do Portal e ?percurso=ajustado força o ajustado (fica lembrado neste aparelho)
 //
 // Ligado, cada distância que tiver public/percursos/<slug>.json usa o traçado do map matching (etapa 2) no lugar do
 // GPS do Portal; a pista continua sendo a mesma PistaReal (mesma interface: em, projetar, total…) e o desenho das
 // ruas continua o atual. Qualquer problema no arquivo (faltando, inválido, descontínuo) = aquela distância fica com o
 // percurso de antes. O Portal não é alterado.
-// Para não misturar resultados: recordes locais e cache de travessas usam chaves próprias (sufixo "-ajustado"), e a
-// corrida não vai para o ranking nem grava desafio fantasma enquanto o modo de teste estiver ligado.
+// O cache de travessas usa chave própria (sufixo "-ajustado"): as posições s dependem da pista.
 export const CHAVE_MODO = 'mapmove-percurso';
 export const SUFIXO = '-ajustado';
 
-// 'ajustado' ou 'gps' (padrão). O parâmetro da URL vale e fica guardado; sem parâmetro, vale o guardado.
+// provas em que o percurso ajustado (e o desenho das ruas do mapa) é o padrão
+export const PADRAO_AJUSTADO = new Set(['9-maratona-sorocaba-novembro-azul-2026-11-21']);
+// 'ajustado', 'gps' ou 'padrao' (nada escolhido: vale PADRAO_AJUSTADO). O parâmetro da URL vale e fica guardado; sem
+// parâmetro, vale o guardado.
 export function modoPercurso(busca = globalThis.location?.search || '', armazenamento = globalThis.localStorage) {
   const pedido = new URLSearchParams(busca).get('percurso');
   if (pedido === 'ajustado' || pedido === 'gps') {
     try { armazenamento?.setItem(CHAVE_MODO, pedido); } catch { /* sem storage */ }
     return pedido;
   }
-  try { return armazenamento?.getItem(CHAVE_MODO) === 'ajustado' ? 'ajustado' : 'gps'; } catch { return 'gps'; }
+  try { const g = armazenamento?.getItem(CHAVE_MODO); return g === 'gps' || g === 'ajustado' ? g : 'padrao'; } catch { return 'padrao'; }
 }
 
 // confere o percurso antes de usar: pontos válidos e sem buraco maior que `maxSalto` metros entre pontos seguidos
@@ -60,11 +63,13 @@ export async function aplicarPercursoAjustado(slug, distancias, buscar = globalT
 // `altitudePronta`: a altitude do arquivo já é uma por lugar (média das passagens perto), o jogo não suaviza de novo
 export const JANELA = { atras: 15, frente: 15, contraMax: 6, colaMax: 0.5, rampa: 0, minTrecho: 0, altitudePronta: true };
 
-// sufixo das chaves locais (recorde, travessas) da distância
+// sufixo da chave local das travessas da distância
+export const usaAjustado = (modo, slug) => modo === 'ajustado' || (modo === 'padrao' && PADRAO_AJUSTADO.has(slug));
+export const usaRuasOSM = (modo, slug) => modo === 'osm' || (modo === 'padrao' && PADRAO_AJUSTADO.has(slug));
 export const sufixo = (d) => (d?.ajustado ? SUFIXO : '');
 
-// ─── desenho das ruas do mapa (etapa 4, modo de teste) ───────────────────────
-// ?ruas=osm liga (lembrado no aparelho), ?ruas=atual desliga. Só vale junto com o percurso ajustado. Sem arquivo
+// ─── desenho das ruas do mapa (etapa 4; padrão nas provas de PADRAO_AJUSTADO) ─
+// ?ruas=osm força, ?ruas=atual desliga (lembrado no aparelho); sem escolha, 'padrao'. Só vale junto com o percurso ajustado. Sem arquivo
 // public/ruas/<slug>.json válido para a distância, o desenho fica o de sempre.
 export const CHAVE_RUAS = 'mapmove-ruas';
 export function modoRuas(busca = globalThis.location?.search || '', armazenamento = globalThis.localStorage) {
@@ -73,7 +78,7 @@ export function modoRuas(busca = globalThis.location?.search || '', armazenament
     try { armazenamento?.setItem(CHAVE_RUAS, pedido); } catch { /* sem storage */ }
     return pedido;
   }
-  try { return armazenamento?.getItem(CHAVE_RUAS) === 'osm' ? 'osm' : 'atual'; } catch { return 'atual'; }
+  try { const g = armazenamento?.getItem(CHAVE_RUAS); return g === 'osm' || g === 'atual' ? g : 'padrao'; } catch { return 'padrao'; }
 }
 
 // anexa `ruas` às distâncias com percurso ajustado, se o arquivo for da mesma versão do percurso e da mesma origem

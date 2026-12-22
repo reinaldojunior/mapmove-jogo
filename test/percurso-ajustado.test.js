@@ -12,16 +12,16 @@ import { comparar, PROVAS } from '../scripts/percurso/comparar-pistas.mjs';
 const ler = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 const memoria = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), m }; };
 
-test('chave: desligado por padrão; ?percurso=ajustado liga e fica lembrado; ?percurso=gps desliga', () => {
+test('chave: sem escolha vale o padrão da prova; ?percurso=ajustado liga e fica lembrado; ?percurso=gps desliga', () => {
   const st = memoria();
-  assert.equal(modoPercurso('', st), 'gps');
+  assert.equal(modoPercurso('', st), 'padrao');
   assert.equal(modoPercurso('?percurso=ajustado', st), 'ajustado');
   assert.equal(st.m.get(CHAVE_MODO), 'ajustado');
   assert.equal(modoPercurso('', st), 'ajustado');
   assert.equal(modoPercurso('?x=1&percurso=gps', st), 'gps');
   assert.equal(modoPercurso('', st), 'gps');
   assert.equal(modoPercurso('?percurso=qualquer', st), 'gps');
-  assert.equal(modoPercurso('', { getItem() { throw new Error('bloqueado'); } }), 'gps');
+  assert.equal(modoPercurso('', { getItem() { throw new Error('bloqueado'); } }), 'padrao');
 });
 
 const DIST = [{ rotulo: '21K', km: 21.1, percurso: [[0, 0, 1]] }, { rotulo: '42K', km: 42.2, percurso: [[0, 0, 2]] }];

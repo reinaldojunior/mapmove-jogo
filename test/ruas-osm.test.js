@@ -62,10 +62,10 @@ test('as cinco distâncias (resultado gravado): cobertura total, alargamentos li
   }
 });
 
-test('etapa 4b: o jogo só usa o desenho novo com ?ruas=osm e o percurso ajustado; sem isso, o de sempre', async () => {
+test('etapa 4b: desenho novo com o percurso ajustado (?ruas=osm ou padrão da prova); ?ruas=atual, o de sempre', async () => {
   const { modoRuas, aplicarRuasOSM, CHAVE_RUAS } = await import('../src/percursoAjustado.js');
   const m = new Map(), st = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
-  assert.equal(modoRuas('', st), 'atual');
+  assert.equal(modoRuas('', st), 'padrao');
   assert.equal(modoRuas('?ruas=osm', st), 'osm'); assert.equal(m.get(CHAVE_RUAS), 'osm');
   assert.equal(modoRuas('?ruas=atual', st), 'atual');
   // só distâncias com percurso ajustado recebem as ruas, e só se o arquivo for da mesma versão e origem
@@ -83,7 +83,7 @@ test('etapa 4b: o jogo só usa o desenho novo com ?ruas=osm e o percurso ajustad
   const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(main, /if \(prova\?\.ruasOSM\) \{[\s\S]{0,400}malhasRuasOSM\(prova\.ruasOSM\)/);
   assert.match(main, /if \(prova\?\.ruasOSM\) return; \/\/ ruas do mapa/);
-  assert.match(main, /MODO_PERCURSO === 'ajustado' && MODO_RUAS === 'osm'/);
+  assert.match(main, /usaAjustado\(MODO_PERCURSO, PROVA_SLUG\) && usaRuasOSM\(MODO_RUAS, PROVA_SLUG\)/);
 });
 
 test('etapa 4b: arquivo do jogo cobre a faixa do corredor nas 5 distâncias; refeito ao vivo no 6K e no 21K de Sorocaba', async () => {

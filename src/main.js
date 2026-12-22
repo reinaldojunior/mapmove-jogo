@@ -24,7 +24,7 @@ import * as TX from '../teste-grafico/texturas.js';
 import * as CL from './clima.js';
 import { CEUS } from './ceus.js';
 import { refinarDistancias, repetirVolta, chegadaNaLargada } from './refino.js';
-import { modoPercurso, aplicarPercursoAjustado, sufixo, JANELA as JANELA_AJUSTADO, modoRuas, aplicarRuasOSM } from './percursoAjustado.js';
+import { modoPercurso, aplicarPercursoAjustado, usaAjustado, usaRuasOSM, sufixo, JANELA as JANELA_AJUSTADO, modoRuas, aplicarRuasOSM } from './percursoAjustado.js';
 import { montarRuas, pinturaRuas, conesDosRetornos, eixoDaPista } from './ruasOSM.js';
 import * as PL from './pelotao.js';
 import * as LG from './ligas.js';
@@ -121,7 +121,7 @@ const PROVAS = [
     nome: 'Corrida em Interlagos', curto: 'Interlagos', dificuldade: 'media' }, // sobe e desce: a volta tem 43 m de desnível
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
-// percurso ajustado ao OSM (etapa 3, modo de teste): ?percurso=ajustado liga, ?percurso=gps desliga (src/percursoAjustado.js)
+// percurso ajustado ao OSM (etapa 3): padrão em Sorocaba (PADRAO_AJUSTADO); ?percurso=ajustado / ?percurso=gps forçam (src/percursoAjustado.js)
 const MODO_PERCURSO = modoPercurso();
 // desenho das ruas a partir do mapa (etapa 4, modo de teste): ?ruas=osm liga, ?ruas=atual desliga; só com o percurso
 // ajustado. Sem isso, o desenho é o de sempre.
@@ -6504,13 +6504,11 @@ function iniciar(escolha, clima, { jaMontado = false } = {}) {
   estado.gravacao = prova ? { passo: 10, amostras: [0], prox: 10 } : null;
   // ranking: o servidor anota a hora da largada (confere depois se o tempo da prova cabe no tempo real)
   // e cada corrida leva um código próprio, para um reenvio não contar duas vezes
-  estado.nuvemCorrida = usuario && !prova?.ajustado
+  estado.nuvemCorrida = usuario
     ? { id: Conta.novoIdCorrida(), sessao: Conta.iniciarCorridaNuvem(prova ? prova.rotulo : 'treino').catch(() => null) }
     : null;
   // desafio fantasma só no mesmo percurso em que foi gravado (os fantasmas são do percurso de sempre)
-  estado.desafioAtivo = !!(desafio && prova && !prova.ajustado && desafio.prova === PROVA_SLUG && desafio.rotulo === prova.rotulo);
-  if (desafio && prova && prova.ajustado && desafio.prova === PROVA_SLUG && desafio.rotulo === prova.rotulo)
-    setTimeout(() => aviso('👻 Desafio desligado no percurso ajustado (teste): o fantasma é do percurso de sempre', 'alerta', 3200), 5200);
+  estado.desafioAtivo = !!(desafio && prova && desafio.prova === PROVA_SLUG && desafio.rotulo === prova.rotulo);
   if (estado.desafioAtivo) setTimeout(() => aviso(`👻 Desafio: ${desafio.nome} fez ${R.formatarTempo(desafio.tempo)}. Bata o fantasma!`, 'km', 3000), 5200);
   aplicarEquipamento();
   atualizarHud();
@@ -6646,7 +6644,7 @@ function desenharFantasma(dt) {
 $('#btnDesafiar').addEventListener('click', async () => {
   const s = estado;
   if (!usuario) { aviso('Entre com o Google (tela inicial) para desafiar seus amigos', 'alerta', 2600); return; }
-  if (!s.gravacao || !prova || prova.ajustado) return; // percurso ajustado (teste) não grava fantasma
+  if (!s.gravacao || !prova) return;
   const b = $('#btnDesafiar'); b.disabled = true;
   try {
     s.fantasmaSalvo ||= await Conta.salvarFantasma(usuario, { prova: PROVA_SLUG, rotulo: prova.rotulo, tempo: s.tempoReal, passo: s.gravacao.passo, amostras: s.gravacao.amostras });
@@ -6825,7 +6823,7 @@ function terminar(titulo, concluiu = false) {
   mot.hidden = !linhasMot.length;
   mot.innerHTML = linhasMot.map((t) => `<span>${t}</span>`).join('');
   if (s.gravacao && concluiu) s.gravacao.amostras.push(pista.total);
-  $('#btnDesafiar').hidden = !(prova && concluiu && s.gravacao) || !!prova?.ajustado; // modo de teste: sem desafio fantasma
+  $('#btnDesafiar').hidden = !(prova && concluiu && s.gravacao);
   s.fantasmaSalvo = null;
   $('#fimPlacar').innerHTML = [
     cel('Distância', `${R.formatarKm(dist)} km`), cel('Tempo', R.formatarTempo(s.tempoReal)),
@@ -6838,11 +6836,11 @@ function terminar(titulo, concluiu = false) {
   $('#btnDesafiarRecorde').hidden = true;
   if (prova) {
     // localStorage (compat com versões anteriores)
-    const chvLocal = `mapmove-recorde-${PROVA_SLUG}-${prova.rotulo}${prova.ajustado ? '-ajustado' : ''}`;
+    const chvLocal = `mapmove-recorde-${PROVA_SLUG}-${prova.rotulo}`; // percurso corrigido (ajustado): o mesmo recorde de sempre
     const antLocal = lerRecorde(chvLocal);
     if (concluiu && (!antLocal || s.tempoReal < antLocal)) salvarRecorde(chvLocal, s.tempoReal);
 
-    if (!prova.ajustado) {
+    {
       const chvRec = RC.chave(PROVA_SLUG, prova.rotulo);
       if (concluiu) {
         const res = RC.registrarResultado(perfil, chvRec, s.tempoReal, paceMedio || null);
@@ -6872,8 +6870,6 @@ function terminar(titulo, concluiu = false) {
         if (r) rec = `Recorde: ${R.formatarTempo(r.tempo_s)}`;
         $('#btnDesafiarRecorde').hidden = !r?.fantasmaId;
       }
-    } else {
-      if (antLocal) rec = `Recorde: ${R.formatarTempo(antLocal)}`;
     }
   } else {
     const anterior = lerRecorde('mapmove-recorde') || 0;
@@ -6935,7 +6931,7 @@ function terminar(titulo, concluiu = false) {
   }
   mostrarEvolucao(dist, concluiu);
   // corrida vale para o ranking de pontos (só com conta Google)
-  if (usuario && pontos > 0 && dist > 50 && !prova?.ajustado) { // modo de teste do percurso ajustado fica fora do ranking
+  if (usuario && pontos > 0 && dist > 50) {
     const nc = s.nuvemCorrida;
     Promise.resolve(nc?.sessao).then((sessao) => Conta.registrarCorridaNuvem(usuario, {
       modo: prova ? prova.rotulo : 'treino', prova: prova ? PROVA_SLUG : null, pontos, km: dist / 1000, tempo: s.tempoReal, concluiu, sessao, clienteId: nc?.id
@@ -7562,7 +7558,8 @@ async function carregarProva() {
     const r = local ? await fetch(local) : await fetch(url, { headers: { apikey: SUPABASE_KEY } });
     const c = local ? await r.json() : (await r.json())[0];
     // rótulos padronizados em maiúsculas (21k → 21K): XP, medalhas e recordes usam esse rótulo
-    const brutas = (c?.corrida_distancias || []).filter((d) => Array.isArray(d.percurso) && d.percurso.length > 10 && !/caminhada/i.test(d.rotulo || '')) // caminhada não é corrida.sort((a, b) => a.km - b.km).map((d) => ({ ...d, rotulo: d.rotulo.toUpperCase() }));
+    const brutas = (c?.corrida_distancias || []).filter((d) => Array.isArray(d.percurso) && d.percurso.length > 10 && !/caminhada/i.test(d.rotulo || '')) // caminhada não é corrida
+      .sort((a, b) => a.km - b.km).map((d) => ({ ...d, rotulo: d.rotulo.toUpperCase() }));
     // GPS espaçado (ex.: 42K = 2 voltas do 21K com metade dos pontos) é encaixado na distância mais detalhada da
     // mesma prova: voltas caem no mesmo lugar e as curvas não são cortadas (src/refino.js; nada muda no Portal)
     // distância que é N voltas de outra (ver `voltas` em PROVAS): monta a partir da volta certa; o Portal não muda
@@ -7577,8 +7574,8 @@ async function carregarProva() {
     }
     const refinadas = refinarDistancias(brutas);
     // modo de teste: troca o percurso pelo ajustado às ruas do OSM onde houver (as brutas do Portal não mudam)
-    let dist = MODO_PERCURSO === 'ajustado' ? await aplicarPercursoAjustado(PROVA_SLUG, refinadas) : refinadas;
-    if (MODO_PERCURSO === 'ajustado' && MODO_RUAS === 'osm') dist = await aplicarRuasOSM(PROVA_SLUG, dist);
+    let dist = usaAjustado(MODO_PERCURSO, PROVA_SLUG) ? await aplicarPercursoAjustado(PROVA_SLUG, refinadas) : refinadas;
+    if (usaAjustado(MODO_PERCURSO, PROVA_SLUG) && usaRuasOSM(MODO_RUAS, PROVA_SLUG)) dist = await aplicarRuasOSM(PROVA_SLUG, dist);
     if (!dist.length) throw new Error('sem percurso');
     const marcadores = {};
     for (const [rot, v] of Object.entries(c.percurso_3d?.por || {})) marcadores[rot.toUpperCase()] = v.pontos || [];
@@ -7587,7 +7584,6 @@ async function carregarProva() {
     $('#provaNome').textContent = nome;
     $('#jogarProva').textContent = `${nome} · ${PROVAS.find((p) => p.slug === PROVA_SLUG)?.cidade}`;
     $('#provaInfo').textContent = `${c.cidade} · percurso e altimetria reais`
-      + (dist.some((d) => d.ajustado) ? ' · percurso ajustado (teste: recordes à parte, fora do ranking)' : '')
       + (dist.some((d) => d.ruas) ? ' · ruas do mapa (teste)' : '');
     box.innerHTML = '';
     // distância selecionada: a última usada nesta prova (só neste aparelho) ou a mais longa
@@ -7597,7 +7593,7 @@ async function carregarProva() {
     for (const d of dist) {
       const b = document.createElement('button');
       b.dataset.rotulo = d.rotulo;
-      const rec = lerRecorde(`mapmove-recorde-${PROVA_SLUG}-${d.rotulo}${sufixo(d)}`);
+      const rec = lerRecorde(`mapmove-recorde-${PROVA_SLUG}-${d.rotulo}`);
       const recValido = typeof rec === 'number' && rec > 0; // selo só com recorde de verdade nesta distância
       b.innerHTML = `${recValido ? `<span class="rec"><svg><use href="#i-estrela"/></svg>${R.formatarTempo(rec)}</span>` : ''}<span class="km">${d.rotulo}</span><span class="sobe"><svg><use href="#i-montanha"/></svg>${d.subida_m ?? '?'} m</span>`;
       b.addEventListener('click', () => selecionarDistancia(d));
@@ -7626,8 +7622,7 @@ function selecionarDistancia(d) {
 let pedidoRecordes = 0;
 async function mostrarRecordesProva(d) {
   const box = $('#provaRecordes'), lista = $('#provaRecordesLista');
-  // percurso ajustado (teste) fica fora do ranking
-  if (!d || d.ajustado) { box.hidden = true; return; }
+  if (!d) { box.hidden = true; return; }
   const pedido = ++pedidoRecordes, slug = PROVA_SLUG;
   $('#provaRecordesRot').textContent = `Melhores tempos · ${d.rotulo}`;
   box.hidden = false;
@@ -8105,7 +8100,7 @@ function mostrarEvolucao(metros, concluiu) {
     for (const id of c.novas) extras.push(`🏅 Conquista: ${L.item(id).nome}`);
   }
   extras.push(...registrarEixos({ tipo: 'corrida', xp: r.ganho.xp, rotulo: prova?.rotulo, concluiu, metros }));
-  if (!prova?.ajustado) { // modo de teste (percurso ajustado) não conta para as missões
+  { // percurso corrigido (ajustado) conta para as missões como qualquer corrida
     extras.push(...registrarMissao({ tipo: 'corrida', metros, prova: !!prova, concluiu, tropecos: estado.tropecos, penalidades: estado.penal,
       copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, geral: prova && estado.resultado ? estado.resultado.geral : 0 }));
   }
