@@ -60,7 +60,7 @@ export function alturaJuntoDaPista({ amostras, perto }) {
   return (x, z) => {
     const p = perto(x, z), w = sstep(p.d, 3.6, 5); if (w <= 0) return p.y;
     const c = Math.round((p.s - ini) / passo), n = Math.ceil(24 / passo); let s = 0, q = 0;
-    for (let i = Math.max(0, c - n); i <= Math.min(amostras.length - 1, c + n); i++) { const [a, b, y] = amostras[i], k = ((p.d * p.d + 1) / ((x - a) ** 2 + (z - b) ** 2 + 1)) ** 9; s += y * k; q += k; }
+    for (let i = Math.max(0, c - n); i <= Math.min(amostras.length - 1, c + n); i++) { const [a, b, y] = amostras[i], k = ((p.d * p.d + 1) / ((x - a) ** 2 + (z - b) ** 2 + 1)) ** 4; s += y * k; q += k; }
     return q ? p.y * (1 - w) + (s / q) * w : p.y;
   };
 }
@@ -84,6 +84,13 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
     monumentoEm: (x, z) => indice.interferencias.some((q) => { if (!q.monumento) return false; const p = pista.paraLocal(...q.lugar); return Math.hypot(p.x - x, p.z - z) < 8; }),
     // chão onde as coisas pisam (com a guia: 7 cm junto à pista, 15 cm na cidade); null fora da área
     altura(x, z) { if (!altura || !cobre(x, z)) return null; const p = mundo.perto(x, z), d = p.i < 0 ? 99 : p.d; return altura(x, z) + (d < 4 ? 0 : 0.07 + 0.08 * sstep(d, 11, 19)); },
+    // quanto subir (ou descer) o DESENHO do corredor em relação ao asfalto quando ele corre na calçada (guia, e a rampa do lado de dentro
+    // das quinas em ladeira). Só a imagem: posição, pulo, colisão, GPS e penalidade continuam no eixo da prova
+    degrau(x, z, d, yPista) {
+      const k = sstep(Math.abs(d), 2.6, 3.4); if (k <= 0 || !altura || !cobre(x, z)) return 0;
+      const p = mundo.perto(x, z), h = altura(x, z) + sstep(p.d, 3.9, 4.3) * (0.07 + 0.08 * sstep(p.d, 11, 19)); // na quina fechada o asfalto sob o pé é o do trecho mais perto
+      return k * Math.min(1, Math.max(-0.5, h - yPista));
+    },
     // reconstrução urbana sem as ruas de dentro da área (cópia: os dados originais ficam como estão)
     semAArea(urb) {
       const dentro = (X, Z) => cobre(...mundo.deDados(X, Z)), centro = (p) => dentro(p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length);

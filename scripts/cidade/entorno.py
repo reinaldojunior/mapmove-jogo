@@ -42,6 +42,23 @@ def triangulos(pol):
     return v, earcut.triangulate_float64(v, fim).reshape(-1, 3)
 
 
+CHAO, FINO = 3.5, 3  # m: grade do chão; nas quinas da prova cada quadrado vira 3 × 3 (a calçada ali é uma rampa curta)
+FINAS = set()        # quadrados da grade do chão que caem nas quinas (marcar_quinas)
+
+
+def marcar_quinas(eixo, giro=35, raio=12):
+    """quina: o rumo da prova muda mais de `giro` graus em 16 m"""
+    pts = []
+    for k in range(0, int(eixo.length), 2):
+        a, b, c = (eixo.interpolate(min(eixo.length, max(0, k + d))) for d in (-8, 0, 8)); g = math.degrees(math.atan2(c.y - b.y, c.x - b.x) - math.atan2(b.y - a.y, b.x - a.x))
+        if abs((g + 180) % 360 - 180) > giro: pts.append(b.buffer(raio))
+    z = unary_union(pts); FINAS.clear()
+    for q in partes(z):
+        x0, z0, x1, z1 = q.bounds
+        FINAS.update((i, j) for i in range(math.floor(x0 / CHAO), math.floor(x1 / CHAO) + 1) for j in range(math.floor(z0 / CHAO), math.floor(z1 / CHAO) + 1) if q.intersects(box(i * CHAO, j * CHAO, (i + 1) * CHAO, (j + 1) * CHAO)))
+    return len(partes(z))
+
+
 def piso(bl, g, h, camada, cor, predio=0, passo=7.0, giro=0.0, h_em=None):
     """superfície horizontal: cortada na grade (passo) para acompanhar o terreno; h_em(x, z) troca a altura por vértice"""
     co, si = math.cos(giro), math.sin(giro)
@@ -51,7 +68,9 @@ def piso(bl, g, h, camada, cor, predio=0, passo=7.0, giro=0.0, h_em=None):
             for j in range(math.floor(z0 / passo), math.floor(z1 / passo) + 1):
                 q = box(i * passo, j * passo, (i + 1) * passo, (j + 1) * passo)
                 if not pp.intersects(q): continue
-                for c in ([q] if pp.contains(q) else partes(limpo(p.intersection(q)))):
+                n = FINO if passo == CHAO and (i, j) in FINAS else 1; f = passo / n
+                quadros = [q] if n == 1 else [box(i * passo + a * f, j * passo + b * f, i * passo + (a + 1) * f, j * passo + (b + 1) * f) for a in range(n) for b in range(n)]
+                for c in [c for q in quadros if pp.intersects(q) for c in ([q] if pp.contains(q) else partes(limpo(p.intersection(q))))]:
                     v, t = triangulos(c); m = bl.em((i + .5) * passo, (j + .5) * passo)
                     k = [m.vert((x, h_em(x, z) if h_em else h, z), (0, 1, 0), (x * co + z * si, -x * si + z * co), cor, (camada, predio)) for x, z in v]
                     for a, b, d in t:
@@ -82,9 +101,6 @@ def muro(bl, linha, h0, h1, camada, cor, predio=0, passo=7.0, fora=1, v0=0.0):
         u += d
 
 
-CHAO = 3.5  # m: grade do chão (nas quinas em ladeira, 7 m cortava a rampa da calçada em até 20 cm)
-
-
 def na_grade(l, passo=CHAO):
     """a mesma linha com um ponto em cada cruzamento da grade do piso: guia e chão ficam com os mesmos vértices (sem fresta)"""
     c, s = list(l.coords), []
@@ -92,6 +108,8 @@ def na_grade(l, passo=CHAO):
         t = {0.0}
         for a, b in ((ax, bx), (az, bz)):
             if abs(b - a) > 1e-6: t |= {(k * passo - a) / (b - a) for k in range(math.ceil(min(a, b) / passo), math.floor(max(a, b) / passo) + 1)}
+            f = passo / FINO
+            if FINAS and abs(b - a) > 1e-6: t |= {k for k in ((n * f - a) / (b - a) for n in range(math.ceil(min(a, b) / f), math.floor(max(a, b) / f) + 1)) if (math.floor((ax + (bx - ax) * k) / passo), math.floor((az + (bz - az) * k) / passo)) in FINAS}
         s += [(ax + (bx - ax) * k, az + (bz - az) * k) for k in sorted(k for k in t if 0 <= k < 1)]
     return LineString(s + [c[-1]])
 
@@ -150,6 +168,7 @@ def montar(p, bl, predios):
     # altura da guia: 7 cm rente à pista (os pés do corredor, a grade e a torcida usam a altura da pista), 15 cm na cidade
     def guia(x, z): d = p.eixo.distance(Point(x, z)); k = min(1, max(0, (d - 11) / 8)); return GUIA_PISTA + (GUIA_CIDADE - GUIA_PISTA) * k * k * (3 - 2 * k)
     giro = math.atan2(p.trecho.coords[-1][1] - p.trecho.coords[0][1], p.trecho.coords[-1][0] - p.trecho.coords[0][0])
+    marcar_quinas(p.eixo)
     piso(bl, asfalto.difference(p.rua.buffer(-.35)), -.03, ASFALTO, (255, 255, 255, 255), giro=giro, passo=CHAO)
     piso(bl, calcada, 0, CALCADA, (255, 255, 255, 255), giro=giro, h_em=guia, passo=CHAO)
     piso(bl, mosaico, 0, MOSAICO, (255, 255, 255, 255), giro=giro, h_em=guia, passo=CHAO)

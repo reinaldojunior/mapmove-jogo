@@ -65,3 +65,11 @@ carrinho de mecânico.
 
 Outros pendentes anotados: grama da curva depois da Reta Oposta parecendo pista (penalidade no km 1,84); gesto de
 virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de vidro; "caminho da JCL".
+
+## Do jogo "Low Sun" (texto de tela enviado em 12/2026; só as ideias, nada copiado)
+
+- **Rival com nome**: um corredor que aparece sempre, com provocação curta e revanche.
+- **Bônus de raspão**: pontos por passar bem perto de um obstáculo sem encostar.
+- **Gravar o trecho**: salvar alguns segundos da corrida para compartilhar.
+- **Uma luz quente forte por cena**: na Corrida da Virada, os postes e o Theatro aceso (etapa de iluminação).
+- Percurso curto (1 km) explica boa parte da qualidade visual dele: vale mais um trecho muito bem feito do que 16 km médios.

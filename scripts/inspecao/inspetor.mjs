@@ -32,7 +32,7 @@
 //                      40 a 400 m² todo cercado de piso, que pode ser ilha de verdade ou pedaço de canteiro que faltou)
 //
 //   com --cidade nova (piloto de São Paulo, src/cidade; só dentro da área dele):
-//   cidade-sobre-pista     chão ou volume da cidade nova por cima do asfalto da prova, ou mais de 15 cm acima na calçada
+//   cidade-sobre-pista     chão ou volume da cidade nova por cima do asfalto da prova, ou mais de 11 cm acima do pé do corredor na calçada
 //   cidade-sem-chao        calçada da prova sem chão nenhum da cidade nova embaixo do corredor (buraco)
 //   cidade-monumento       monumento que invade a calçada: a geometria fica intacta, então só é contado (não é defeito)
 //
@@ -178,11 +178,10 @@ for (const slug of provas) {
             const x = q.x + rx * d, z = q.z + rz * d; if (!C.cobre(x, z)) continue;
             if (Math.abs(pista.pertoDe(x, z, 30).dist - Math.abs(d)) > 0.3) continue; // dentro da curva: outro trecho está mais perto e manda
             ray.set(new T.Vector3(x, q.y + 150, z), baixo); const h = ray.intersectObjects(blocos, false)[0], dy = h ? h.point.y - q.y : -99;
-            let teto = Math.abs(d) < 3.6 ? 0.04 : 0.15; // (tinta da faixa de pedestre: 3 cm)
-            // lado de dentro de quina em ladeira: a calçada entre as duas pernas da curva é uma rampa de uma à outra; vale a mais alta
-            if (dy > teto) for (let e = s - 25; e <= s + 25; e += 1) { const o = pista.em(e); if (Math.hypot(o.x - x, o.z - z) < Math.abs(d) + (Math.abs(d) < 3.6 ? 0.7 : 2.5)) teto = Math.max(teto, o.y - q.y + (Math.abs(d) < 3.6 ? 0.04 : 0.1)); }
-            if (dy > teto) { if (dy > 3 && C.monumentoEm(x, z)) monumentos.push([Math.round(s), +d.toFixed(1)]); else achados.push({ tipo: 'cidade-sobre-pista', s, d, mais: dy, x: +x.toFixed(1), z: +z.toFixed(1) }); }
-            else if (Math.abs(d) > 4.1 && dy < -0.3) achados.push({ tipo: 'cidade-sem-chao', s, d, mais: Math.min(99, -dy), x: +x.toFixed(1), z: +z.toFixed(1) });
+            // o pé do corredor: no asfalto, a altura da pista; na calçada, a da guia e das rampas (degrau, o mesmo que o jogo desenha)
+            const pe = C.degrau(x, z, d, q.y), teto = pe + (Math.abs(d) < 3.6 ? 0.04 : 0.11); // (tinta da faixa de pedestre: 3 cm)
+            if (dy > teto) { if (dy > 3 && C.monumentoEm(x, z)) monumentos.push([Math.round(s), +d.toFixed(1)]); else achados.push({ tipo: 'cidade-sobre-pista', s, d, mais: dy - pe, x: +x.toFixed(1), z: +z.toFixed(1) }); }
+            else if (Math.abs(d) > 4.3 && dy < pe - 0.12) achados.push({ tipo: 'cidade-sem-chao', s, d, mais: Math.min(99, pe - dy), x: +x.toFixed(1), z: +z.toFixed(1) });
           }
         }
       }

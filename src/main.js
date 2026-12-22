@@ -7513,10 +7513,10 @@ function passo(dt) {
 function desenhar(dt) {
   const s = estado;
   tufos.atualizar(s.s, performance.now() / 1000, ondeTufo);
-  const chao = emEst(s.s).y;
-  corredor.g.position.set(s.x, chao + s.y, s.z);
+  const chao = emEst(s.s).y, degrau = cidadeNova?.degrau(s.x, s.z, s.d, chao) || 0;
+  corredor.g.position.set(s.x, chao + degrau + s.y, s.z);
   corredor.g.rotation.y = -s.ang;
-  corredor.sombra.position.set(s.x, chao + s.y * (podio.ativo() ? 1 : 0) + 0.08, s.z);
+  corredor.sombra.position.set(s.x, chao + degrau + s.y * (podio.ativo() ? 1 : 0) + 0.08, s.z);
   corredor.sombra.scale.setScalar(1 - Math.min(0.5, s.y / 4));
   const noAr = s.y > 0.05, agachado = s.agachado > 0;
   // desidratado e quase parando: anda (quem tem animação de caminhada)
