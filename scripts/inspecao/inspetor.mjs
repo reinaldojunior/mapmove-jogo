@@ -179,8 +179,8 @@ for (const slug of provas) {
             if (Math.abs(pista.pertoDe(x, z, 30).dist - Math.abs(d)) > 0.3) continue; // dentro da curva: outro trecho está mais perto e manda
             ray.set(new T.Vector3(x, q.y + 150, z), baixo); const h = ray.intersectObjects(blocos, false)[0], dy = h ? h.point.y - q.y : -99;
             let teto = Math.abs(d) < 3.6 ? 0.04 : 0.15; // (tinta da faixa de pedestre: 3 cm)
-            // lado de dentro de quina em ladeira: o lugar é de mais de um metro da prova, cada um com a sua altura; vale a mais alta
-            if (dy > teto) for (let e = s - 15; e <= s + 15; e += 1) { const o = pista.em(e); if (Math.hypot(o.x - x, o.z - z) < Math.abs(d) + 0.7) teto = Math.max(teto, o.y - q.y + (Math.abs(d) < 3.6 ? 0.04 : 0.1)); }
+            // lado de dentro de quina em ladeira: a calçada entre as duas pernas da curva é uma rampa de uma à outra; vale a mais alta
+            if (dy > teto) for (let e = s - 25; e <= s + 25; e += 1) { const o = pista.em(e); if (Math.hypot(o.x - x, o.z - z) < Math.abs(d) + (Math.abs(d) < 3.6 ? 0.7 : 2.5)) teto = Math.max(teto, o.y - q.y + (Math.abs(d) < 3.6 ? 0.04 : 0.1)); }
             if (dy > teto) { if (dy > 3 && C.monumentoEm(x, z)) monumentos.push([Math.round(s), +d.toFixed(1)]); else achados.push({ tipo: 'cidade-sobre-pista', s, d, mais: dy, x: +x.toFixed(1), z: +z.toFixed(1) }); }
             else if (Math.abs(d) > 4.1 && dy < -0.3) achados.push({ tipo: 'cidade-sem-chao', s, d, mais: Math.min(99, -dy), x: +x.toFixed(1), z: +z.toFixed(1) });
           }

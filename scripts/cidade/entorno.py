@@ -82,7 +82,10 @@ def muro(bl, linha, h0, h1, camada, cor, predio=0, passo=7.0, fora=1, v0=0.0):
         u += d
 
 
-def na_grade(l, passo=7.0):
+CHAO = 3.5  # m: grade do chão (nas quinas em ladeira, 7 m cortava a rampa da calçada em até 20 cm)
+
+
+def na_grade(l, passo=CHAO):
     """a mesma linha com um ponto em cada cruzamento da grade do piso: guia e chão ficam com os mesmos vértices (sem fresta)"""
     c, s = list(l.coords), []
     for (ax, az), (bx, bz) in zip(c, c[1:]):
@@ -112,13 +115,17 @@ def montar(p, bl, predios):
         if t.get('bridge') == 'yes' and nome == 'Viaduto do Chá': ponte = l if ponte is None else unary_union([ponte, l]); continue
         if h in CARROS and i not in DA_PROVA:
             m = meia_largura(p, i, l, t); carros.append(l.buffer(m, cap_style=1)); eixos.append((l, t, m))
+            # a linha da prova passa até uns 6 m fora do eixo da rua mapeada: a transversal que termina ali vai até a pista
+            for e in (Point(l.coords[0]), Point(l.coords[-1])):
+                if m and 1 < p.eixo.distance(e) < 16:
+                    q = p.eixo.interpolate(p.eixo.project(e)); carros.append(LineString([e, q]).buffer(m, cap_style=1))
         elif h == 'pedestrian': calcadoes.append(l.buffer(7, cap_style=1))
-    ruas = limpo(unary_union(carros)); tudo = unary_union([ruas, p.rua])
+    ruas = limpo(unary_union(carros)); tudo = unary_union([ruas, p.leito])
     # quinas arredondadas: raio de 5 m onde a transversal encosta na pista e nas esquinas
     tudo = limpo(tudo.buffer(5, quad_segs=5).buffer(-5, quad_segs=5).simplify(.05))
     # dentro da calçada da pista só vira asfalto onde uma rua de verdade chega (boca)
-    bocas = limpo(ruas.buffer(3.2).buffer(-.2)); asfalto = limpo(unary_union([tudo.difference(p.limite), p.rua, tudo.intersection(p.calcadas).intersection(bocas)]))
-    asfalto = limpo(asfalto.buffer(-.4).buffer(.4).union(p.rua)).intersection(area).difference(ed.buffer(.3))
+    bocas = limpo(ruas.buffer(3.2).buffer(-.2)); asfalto = limpo(unary_union([tudo.difference(p.limite), p.leito, tudo.intersection(p.calcadas).intersection(bocas)]))
+    asfalto = limpo(asfalto.buffer(-.4).buffer(.4).union(p.leito)).intersection(area).difference(ed.buffer(.3))
     # praça e canteiros
     verde, praca = [], []
     for i, (g, t) in p.poligonos.items():
@@ -143,9 +150,9 @@ def montar(p, bl, predios):
     # altura da guia: 7 cm rente à pista (os pés do corredor, a grade e a torcida usam a altura da pista), 15 cm na cidade
     def guia(x, z): d = p.eixo.distance(Point(x, z)); k = min(1, max(0, (d - 11) / 8)); return GUIA_PISTA + (GUIA_CIDADE - GUIA_PISTA) * k * k * (3 - 2 * k)
     giro = math.atan2(p.trecho.coords[-1][1] - p.trecho.coords[0][1], p.trecho.coords[-1][0] - p.trecho.coords[0][0])
-    piso(bl, asfalto.difference(p.rua.buffer(-.35)), -.03, ASFALTO, (255, 255, 255, 255), giro=giro)
-    piso(bl, calcada, 0, CALCADA, (255, 255, 255, 255), giro=giro, h_em=guia)
-    piso(bl, mosaico, 0, MOSAICO, (255, 255, 255, 255), giro=giro, h_em=guia)
+    piso(bl, asfalto.difference(p.rua.buffer(-.35)), -.03, ASFALTO, (255, 255, 255, 255), giro=giro, passo=CHAO)
+    piso(bl, calcada, 0, CALCADA, (255, 255, 255, 255), giro=giro, h_em=guia, passo=CHAO)
+    piso(bl, mosaico, 0, MOSAICO, (255, 255, 255, 255), giro=giro, h_em=guia, passo=CHAO)
     piso(bl, grama, 0, GRAMA, (255, 255, 255, 255), h_em=lambda x, z: guia(x, z) + .05)
     piso(bl, lote, .1, LOTE, (200, 200, 200, 255), giro=giro, passo=14)
     # guias de granito: na divisa do asfalto (face virada para a rua) e uma fita de 15 cm em cima
@@ -155,7 +162,7 @@ def montar(p, bl, predios):
         lado = 1 if asfalto.contains(Point((a[0] + b[0]) / 2 + (b[1] - a[1]) / d * .1, (a[1] + b[1]) / 2 - (b[0] - a[0]) / d * .1)) else -1
         muro(bl, l, -.3, guia, GUIA, (255, 255, 255, 255), fora=lado)
     fita = limpo(asfalto.buffer(.16, join_style=2).difference(asfalto).intersection(fora_rua))
-    piso(bl, fita, 0, GUIA, (255, 255, 255, 255), h_em=lambda x, z: guia(x, z) + .004, giro=giro)
+    piso(bl, fita, 0, GUIA, (255, 255, 255, 255), h_em=lambda x, z: guia(x, z) + .004, giro=giro, passo=CHAO)
     # faixas de pedestre mapeadas: listras de 40 cm, no sentido dos carros, 3,2 m de largura
     tinta, n_faixas = [], 0
     for l, t in p.linhas.values():

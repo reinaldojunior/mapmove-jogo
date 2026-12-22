@@ -22,6 +22,7 @@ async function rodar(modo) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const cx = await b.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 2, serviceWorkers: 'block' }), p = await cx.newPage(), erros = [];
   p.on('pageerror', (e) => erros.push(e.message));
+  await p.addInitScript(() => { let a = 7; window.__semente = (v) => { a = v; }; Math.random = () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }); // torcida igual nos dois modos
   await p.addInitScript(([q, n]) => { localStorage.setItem('mapmove-prova', q); localStorage.setItem('mapmove-qualidade', n); }, [PROVA, nivel]);
   await p.goto('http://localhost:5191/' + (modo === 'nova' ? '?cidade=nova' : ''), { waitUntil: 'load' }); await p.waitForTimeout(3000);
   if (await p.isVisible('#btnPopupAgoraNao')) await p.click('#btnPopupAgoraNao');
@@ -36,7 +37,7 @@ async function rodar(modo) {
     await p.setViewportSize(MINI);
     await p.evaluate((v) => {
       const J = window.__jogo, D = window.__dbg, P = J.pista(), e = J.estado, s = v.s ?? P.localizar(...v.em).s, q = P.em(s); D.clima('sol');
-      const n = Math.abs((e.sMax || 0) - s) > 600 ? 45 : 12; Object.assign(e, { s, sMax: s, x: q.x, z: q.z, ang: q.ang, d: 0, camTeste: null });
+      window.__semente(Math.round(s)); const n = Math.abs((e.sMax || 0) - s) > 600 ? 45 : 12; Object.assign(e, { s, sMax: s, x: q.x, z: q.z, ang: q.ang, d: 0, camTeste: null });
       for (let i = 0; i < n; i++) { e.s = e.sMax = s; D.desenhar(0.1); } // o cenário reciclado alcança o corredor
       if (v.aerea) { const a = P.paraLocal(...v.em), t = P.paraLocal(...v.aerea), dx = t.x - a.x, dz = t.z - a.z, l = Math.hypot(dx, dz); e.camTeste = { pos: [a.x - dx / l * 50, q.y + 55, a.z - dz / l * 50], alvo: [a.x + dx / l * 60, q.y, a.z + dz / l * 60] }; }
       if (v.de) { const a = P.paraLocal(v.de[0], v.de[1]), t = P.paraLocal(v.para[0], v.para[1]); e.camTeste = { pos: [a.x, q.y + v.de[2], a.z], alvo: [t.x, q.y + v.para[2], t.z] }; }

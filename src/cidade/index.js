@@ -70,7 +70,7 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
   const noJogo = (l) => l.map(([x, z]) => [O.x + x, O.z + z]), caixa = [0, 1].map((e) => Math.min(...area.map((p) => p[e]))).concat([0, 1].map((e) => Math.max(...area.map((p) => p[e]))));
   const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; let material = null, malhas = [], altura = null, ms = 0;
   // o chão antigo (satélite) é recortado dentro da área por planos de corte no material dele, sem mexer em src/mundoReal.js
-  const planos = beira.lados.map(([nx, nz, px, pz]) => new THREE.Plane(new THREE.Vector3(-nx, 0, -nz), px * nx + pz * nz)), cortados = new Set(), corteAntes = renderer.localClippingEnabled; let procurar = 40;
+  const planos = beira.lados.map(([nx, nz, px, pz]) => new THREE.Plane(new THREE.Vector3(-nx, 0, -nz), px * nx + pz * nz)), casinhas = [], cortados = new Set(), corteAntes = renderer.localClippingEnabled; let procurar = 40;
   function cortarChao() {
     scene.traverse((o) => { const m = o.material; if (o.isMesh && m?.onBeforeCompile && !cortados.has(m) && String(m.onBeforeCompile).includes('uSat')) { m.clippingPlanes = planos; m.clipIntersection = true; m.needsUpdate = true; cortados.add(m); } });
   }
@@ -101,11 +101,17 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
       indice.arvores.forEach(([x, z], i) => { const X = O.x + x, Z = O.z + z, k = 1.1 + ((i * 37) % 10) / 14; m4.compose(new THREE.Vector3(X, altura(X, Z), Z), q.setFromEuler(e.set(0, i * 2.4, 0)), new THREE.Vector3(k, k * 1.1, k)); im.setMatrixAt(i, m4); });
       im.castShadow = true; im.computeBoundingSphere(); grupo.add(im);
     },
-    // os pedaços do chão antigo aparecem aos poucos: procura o material deles nos primeiros quadros
-    atualizar() { if (procurar > 0 && procurar-- % 4 === 0 || !cortados.size) cortarChao(); },
+    // casinhas automáticas do satélite (8 mil, desenhadas sempre, com sombra): não existem no centro. Enquanto o corredor está
+    // bem dentro da área elas ficam desligadas; na chegada e na saída, voltam. Os pedaços do chão antigo aparecem aos
+    // poucos: procura o material deles nos primeiros quadros
+    atualizar(x, z) {
+      if (!casinhas.length) scene.getObjectByName('mundoReal')?.children.forEach((o) => { if (o.isInstancedMesh && o.castShadow && o.geometry.attributes.position.count <= 36) casinhas.push(o); });
+      const dentro = beira(x, z) > 30; for (const o of casinhas) o.visible = !dentro;
+      if (procurar > 0 && procurar-- % 4 === 0 || !cortados.size) cortarChao(); },
     info: () => ({ blocos: malhas.length, triangulos: Math.round(malhas.reduce((t, m) => t + m.geometry.index.count / 3, 0)), texturasMB: +(material.userData.bytes / 1048576).toFixed(1), montagemMs: ms, chaoCortado: cortados.size, trechos }),
     descartar() {
       scene.remove(grupo); for (const m of grupo.children) { if (m.isInstancedMesh) m.dispose(); else m.geometry.dispose(); } material?.userData.descartar();
+      for (const o of casinhas) o.visible = true;
       for (const m of cortados) { m.clippingPlanes = null; m.clipIntersection = false; m.needsUpdate = true; } renderer.localClippingEnabled = corteAntes;
     }
   };

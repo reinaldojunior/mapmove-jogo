@@ -33,6 +33,7 @@ class Piloto:
         self.limite = unary_union([self.rua, self.calcadas]).buffer(.05).buffer(-.05)
         self.eixo = LineString([(x, z) for x, z, _ in p['eixo']]); s_ini = p['eixo'][0][2]
         self.livre = unary_union([self.limite, LineString(p['eixoFino']).buffer(p['limite'] + .03, quad_segs=24)])  # nas curvas fechadas a faixa em cordas fica por dentro do arco
+        self.leito = unary_union([self.rua, LineString(p['eixoFino']).buffer(4, quad_segs=24)]).buffer(.05).buffer(-.05).simplify(.03)  # asfalto da prova com o arco das quinas (3 cm de tolerância)
         k = self.eixo.length / (p['eixo'][-1][2] - s_ini)
         self.trecho = substring(self.eixo, (p['s0'] - s_ini) * k, (p['s1'] - s_ini) * k)
         self.area = self._area()

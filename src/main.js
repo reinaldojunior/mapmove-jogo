@@ -2712,7 +2712,8 @@ function adicionarPistaTravessa(t, sPista) {
         c.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 1.2), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 1.2));
         t.objs.push(c);
       }
-      const fiscal = torcedor(null, Math.random() < 0.5 ? 'baixo' : 'acena', 0xff8c1a);
+      let fiscal = torcedor(null, Math.random() < 0.5 ? 'baixo' : 'acena', 0xff8c1a);
+      if (cidadeNova) { fiscal = achatar(fiscal); fiscal.userData.propria = true; } // 25 peças soltas viram 1 desenho (medido no piloto de São Paulo)
       const q = emEst(sPista + 4.2), [qx, qz] = direita(q.ang);
       fiscal.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 0.4), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 0.4));
       fiscal.rotation.y = -q.ang + (lado > 0 ? -Math.PI / 2 : Math.PI / 2);
@@ -2730,6 +2731,7 @@ function adicionarPistaTravessa(t, sPista) {
 
 function definirTravessas(lista) {
   for (const t of travessas) if (t.terra) for (const o of t.objs || []) descartarGrupo(o); // carreadores da fazenda: geometria própria
+  for (const t of travessas) for (const o of t.objs || []) if (o.userData.propria) o.traverse((m) => m.geometry?.dispose());
   scene.remove(grupoTravessas);
   grupoTravessas = new THREE.Group();
   scene.add(grupoTravessas);
@@ -7567,7 +7569,7 @@ function desenhar(dt) {
   if (poeira?.pontos.visible) atualizarPoeira(Math.min(dt || 0.016, 0.05));
   if (mundo) mundo.atualizar(s.x, s.z, Math.min(dt || 0.016, 0.05));
   urbano?.atualizar(s.x, s.z);
-  cidadeNova?.atualizar();
+  cidadeNova?.atualizar(s.x, s.z);
   if (prova?.interlagos) { teloes.desenhar(camera); helicoptero.atualizar(Math.min(dt || 0.016, 0.05)); atualizarBandeiras(); karts.atualizar(Math.min(dt || 0.016, 0.05), estado.x, estado.z); } // telões, helicóptero, fiscais e karts
   renderer.render(scene, camera);
 }
