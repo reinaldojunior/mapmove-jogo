@@ -75,7 +75,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, retasLisas = null, matas = null, encostasSuaves = false }) {
+export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false }) {
   const { D, REL, imgSat, SAT, COB, CASAS } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -218,7 +218,9 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   // uma pelo seu ponto mais perto: olhar só a mais perto juntava as duas voltas da mesma faixa e deixava a outra faixa
   // 0,7 m acima
   // Na terra também (Rústica: a volta da largada e da chegada a 5–17 m da ida, até 1,8 m de degrau no chão entre as duas)
-  {
+  // passadasNivel (Vikings, Sorocaba): a média repetida; no kartódromo os trechos se encostam em cadeia (A ao lado de B,
+  // B ao lado de C) e uma passada só deixava até 0,9 m de degrau entre dois vizinhos
+  for (let passada = 0; passada < passadasNivel; passada++) {
     const RA0 = RA.slice(), acerto = new Float32Array(N);
     for (let i = 0; i < N; i++) {
       const a = Math.floor(PX[i] / CEL), b = Math.floor(PZ[i] / CEL), perto30 = [];
