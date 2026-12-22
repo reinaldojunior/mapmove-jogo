@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import * as TX from '../teste-grafico/texturas.js';
 import { montarRede, recortar } from './redeRuas.js';
 import { montarMalhaUnificada } from './malhaUrbana.js';
+import { aoNaBase, texFoto } from './gfx2.js';
 
 const cache = new Map();
 // malha urbana unificada (Etapa 2, aprovada nas três distâncias): ligada por padrão com a camada urbana desde 15/12;
@@ -150,7 +151,7 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
 // rustico: prova na terra (Rústica): as casas viram casas de madeira da roça (tábua, telha de barro, sem laje, caixa
 // d'água, muro e portão de garagem; o terreiro é de terra batida)
 // evitar(x, z, folga): área reservada (as surpresas de Americana: fábrica, lago, trilho); casa com lote ali não entra
-export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, evitar = null }) {
+export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, evitar = null }) {
   const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
@@ -194,9 +195,15 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
         vMapUv = vec2((abs(normal.z) > 0.5 ? position.x * sc.x : position.z * sc.z) / 6.0, position.y * sc.y / 6.0); }`);
   };
   descartaveis.push(matGalpaoC);
+  if (gfx2) { // ?gfx=2: base das paredes, muros e galpões escurecida (contato com o chão)
+    aoNaBase(matCorpo, 0.4); aoNaBase(matComercio, 0.4); aoNaBase(matLiso, 0.2, 0.4); aoNaBase(matGalpaoC, 0.2);
+  }
   const matLonge = new THREE.MeshLambertMaterial();
   // ruas do bairro: o mesmo asfalto gasto e a calçada de placas da rua de teste (texturas feitas por código)
-  const tA = TX.asfalto(nivel >= 2 ? 256 : 512, false, true), tC = TX.calcada(256);
+  // ?gfx=2: fotos de asfalto (8 m por textura, como a de código) e calçada (a foto cobre 4,5 m; a UV conta 2,25 m)
+  const tA = gfx2 ? { cor: texFoto('asfalto'), normal: texFoto('asfalto', { normal: true }) } : TX.asfalto(nivel >= 2 ? 256 : 512, false, true);
+  const tC = gfx2 ? { cor: texFoto('calcada'), normal: texFoto('calcada', { normal: true }) } : TX.calcada(256);
+  if (gfx2) for (const t of [tC.cor, tC.normal]) t.repeat.set(0.5, 0.5);
   for (const t of [tA.cor, tA.normal, tC.cor, tC.normal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; descartaveis.push(t); }
   const matAsfalto = new THREE.MeshStandardMaterial({ map: tA.cor, normalMap: tA.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const matPasseio = new THREE.MeshStandardMaterial({ map: tC.cor, normalMap: tC.normal, normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -415,7 +422,17 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
   for (const rua of ruas) {
     if (rua.ponte || !rua.amostras.some(([x, z]) => pertoDaProva(x, z))) continue;
     const v = perfil(rua), { ds } = cortes(rua), cc = canteiro(rua), r0 = rua.w / 2 + Math.max(2.8, 0.3 + Math.max(0, ...cc.L, ...cc.R));
-    if (!rua.naMalha) rua.amostras.forEach(([x, z], i) => { if (ds[i] >= BEIRA + 1) carimbo(x, z, v[i] - 0.12, r0, r0 + 5, ds[i] < r0 + 16); });
+    // barranco: a rua que atravessa a encosta fica num corte (ou num aterro); com a volta ao chão em 5 m fixos, a diferença
+    // de 3-4 m virava uma parede quase em pé e a rua parecia passar numa vala (Meia de Indaiatuba, rua do morro a 0,7 km).
+    // A volta agora é proporcional à diferença dos dois lados (1 m de altura a cada 2,5 m, de 5 a 25 m)
+    const A = rua.amostras;
+    if (!rua.naMalha) A.forEach(([x, z], i) => {
+      if (ds[i] < BEIRA + 1) return;
+      const a = A[Math.max(0, i - 1)], c = A[Math.min(A.length - 1, i + 1)], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1;
+      const nx = -(c[1] - a[1]) / l, nz = (c[0] - a[0]) / l, y = v[i] - 0.12, o = r0 + 4;
+      const dh = Math.max(Math.abs(altB(x + nx * o, z + nz * o) - y), Math.abs(altB(x - nx * o, z - nz * o) - y));
+      carimbo(x, z, y, r0, r0 + Math.min(25, Math.max(5, dh * 2.5)), ds[i] < r0 + 16);
+    });
   }
   // malha unificada: o chão fica 12 cm abaixo dela em toda a área (cada vértice; a grade da malha é de 4 m), não só no
   // eixo das ruas: a esquina arredondada e o cruzamento largo também
@@ -430,7 +447,13 @@ export function criarConstrucoesUrbanas({ scene, mundo, dados, nivel = 0, corred
       let h = h0; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const a = cel.get(ch2(i + u, j + v)); if (a !== undefined && a < h) h = a; }
       const dd = mundo.perto(x, z).d; if (dd >= BEIRA + 1) carimbo(x, z, h - 0.12, 0.5, 0.9, dd < 30);
     }
-    for (const [x, z, h] of mu.chao.borda()) if (pertoDaProva(x, z)) { const dd = mundo.perto(x, z).d; if (dd >= BEIRA + 1) carimbo(x, z, h - 0.12, 1.5, 6.5, dd < 30); }
+    // da beira da malha o chão volta ao de verdade numa distância proporcional ao corte ou aterro ali (1 m a cada 2,5 m,
+    // de 5 a 25 m; antes 5 m fixos: parede quase em pé na rua do morro da Meia de Indaiatuba, 0,7 km)
+    for (const [x, z, h] of mu.chao.borda()) if (pertoDaProva(x, z)) {
+      const dd = mundo.perto(x, z).d; if (dd < BEIRA + 1) continue;
+      let dh = 0; for (const [ox, oz] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) dh = Math.max(dh, Math.abs(altB(x + ox, z + oz) - h));
+      carimbo(x, z, h - 0.12, 1.5, 1.5 + Math.min(25, Math.max(5, dh * 2.5)), dd < 30);
+    }
   }
   rede.nos.forEach((n, i) => {
     if (n.ruas.length < 2 || n.pulado || n.naMalha || !pertoDaProva(n.x, n.z) || n.ruas.some((r) => ruas[r.e].ponte)) return;

@@ -56,6 +56,7 @@ import { criarHelicoptero } from './helicoptero.js';
 import { criarArcoIris, fasesDoArco } from './arcoIris.js';
 import { criarBandeiras } from './bandeiras.js';
 import { criarPodio, noPodio, PODIO } from './podio.js';
+import { definirGfx2, gfx2, gfx2Pedido, instalarNevoaAerea, ambienteDoCeu, texFoto, texAsfaltoPista } from './gfx2.js'; // prova de conceito gráfica (?gfx=2)
 import { posicaoSafetyCar, modeloSafetyCar, piscarSafetyCar } from './safetyCar.js';
 import * as IE from './interlagosEstruturas.js';
 import * as IA from './interlagosArvores.js';
@@ -67,6 +68,7 @@ import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { criarConstrucoesUrbanas, carregarUrbano, urbanoPronto } from './construcoesUrbanas.js';
 import { posicaoEstendida, amostrasDoPercurso, planoFita, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
+import { prepararInstalarApp } from './instalarApp.js';
 import { prepararOSM, zonasDoPercurso, zonaEm, areaEm, pontoNoPoligono, placasDoPercurso, abreviarRua } from './osm.js';
 
 const SUPABASE_URL = 'https://ssfsxdmzbubvygctdjgf.supabase.co';
@@ -141,6 +143,7 @@ THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars
   'vec3 CustomToneMapping( vec3 color ) { vec3 c = ACESFilmicToneMapping( color ); float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); return clamp( mix( vec3( l ), c, 1.25 ), 0.0, 1.0 ); }');
 renderer.toneMapping = THREE.CustomToneMapping;
 renderer.toneMappingExposure = 0.97;
+if (gfx2Pedido()) instalarNevoaAerea(); // ?gfx=2: névoa com perspectiva aérea (só age onde a névoa vier com near < 0)
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 palco.prepend(renderer.domElement);
@@ -1393,14 +1396,45 @@ const matCalcada = new THREE.MeshStandardMaterial({ map: texCalcada, roughness: 
 const matGrama = new THREE.MeshStandardMaterial({ map: texGrama, roughness: 1, depthWrite: false });
 // Mundo Real na cidade: o asfalto gasto (remendos, rachaduras, óleo, brita) e a calçada de placas de concreto da rua
 // de teste (teste-grafico/texturas.js), com relevo de luz (normal map). Nas outras provas voltam as texturas de sempre
-let texRuaReal = null;
+let texRuaReal = null, texRuaFoto = null;
 function ruaReal(ligar) {
+  if (ligar && gfx2()) { // ?gfx=2: fotos de asfalto e calçada (placas de ~55 cm, a foto cobre 4,5 m)
+    if (!texRuaFoto) {
+      const a = { cor: texAsfaltoPista(), normal: texFoto('asfalto', { normal: true }) }, c = { cor: texFoto('calcada'), normal: texFoto('calcada', { normal: true }) };
+      a.normal.wrapS = THREE.ClampToEdgeWrapping;
+      for (const t of [c.cor, c.normal]) t.repeat.set((R.LIMITE_CALCADA - R.MEIA_RUA) / 4.5, 4 / 4.5);
+      texRuaFoto = { a, c };
+    }
+    if (matRua.map === texRuaFoto.a.cor) return;
+    matRua.map = texRuaFoto.a.cor; matRua.normalMap = texRuaFoto.a.normal; matRua.normalScale.set(0.8, 0.8);
+    matCalcada.map = texRuaFoto.c.cor; matCalcada.normalMap = texRuaFoto.c.normal; matCalcada.normalScale.set(0.6, 0.6);
+    matCalcada.roughness = 0.9; matRua.color.set(0xdde3ea); matCalcada.color.set(0xe4e8ec); // fotos um pouco quentes: puxa para o cinza
+    // ruas do mapa (OSM, o começo da prova): mesma foto, repetindo a cada 8 m (asfalto) e 4 m (calçada, UV de 4 m)
+    const aR = texFoto('asfalto'), aN = texFoto('asfalto', { normal: true }), cR = texFoto('calcada'), cN = texFoto('calcada', { normal: true });
+    for (const t of [cR, cN]) t.repeat.set(4 / 4.5, 4 / 4.5);
+    for (const m of [matRuaOSM, matRuaOSMToco, matAcostamentoOSM]) { m.map = aR; m.normalMap = aN; m.normalScale.set(0.8, 0.8); m.needsUpdate = true; }
+    matRuaOSM.color.set(0xdde3ea); matRuaOSMToco.color.set(0xdde3ea);
+    // avenidas de pista dupla (3 faixas): a mesma foto com o tracejado a cada terço (e as bordas brancas na outra pista)
+    const faixas = (azul) => (g, w, h) => {
+      const px = (x) => ((x + 4) / 8) * w;
+      if (!azul) { g.fillStyle = 'rgba(255,255,255,0.8)'; for (const x of [-3.8, 3.8]) g.fillRect(px(x) - 8, 0, 16, h); }
+      g.fillStyle = 'rgba(240,240,232,0.88)';
+      for (const x of [-1.33, 1.33]) for (let y = 0; y < h; y += 512) g.fillRect(px(x) - 10, y + 60, 20, 280);
+    };
+    for (const [m, azul] of [[matRuaFaixas, true], [matRuaOutra, false]]) {
+      const t = texAsfaltoPista(faixas(azul)); t.wrapS = THREE.RepeatWrapping; t.repeat.copy(m.map.repeat);
+      m.map = t; m.normalMap = aN; m.normalScale.set(0.8, 0.8); m.color.set(0xdde3ea); m.needsUpdate = true;
+    }
+    for (const m of [matCalcadaOSM, matCalcadaOSMToco]) { m.map = cR; m.normalMap = cN; m.normalScale.set(0.6, 0.6); m.color.set(0xe4e8ec); m.roughness = 0.9; m.needsUpdate = true; }
+    matRua.needsUpdate = matCalcada.needsUpdate = true;
+    return;
+  }
   if (ligar && !texRuaReal) {
     const a = TX.asfalto(nivel >= 2 ? 512 : 1024, false), c = TX.calcada(nivel >= 2 ? 256 : 512);
     for (const t of [c.cor, c.normal]) t.repeat.set((R.LIMITE_CALCADA - R.MEIA_RUA) / 2.25, 4 / 2.25); // placas de 1,1 m
     texRuaReal = { a, c };
   }
-  if (!!matRua.normalMap === ligar) return;
+  if (!!matRua.normalMap === ligar && (!texRuaFoto || matRua.map !== texRuaFoto.a.cor)) return;
   matRua.map = ligar ? texRuaReal.a.cor : texAsfalto; matRua.normalMap = ligar ? texRuaReal.a.normal : null; matRua.normalScale.set(0.6, 0.6);
   matCalcada.map = ligar ? texRuaReal.c.cor : texCalcada; matCalcada.normalMap = ligar ? texRuaReal.c.normal : null; matCalcada.normalScale.set(0.5, 0.5);
   matCalcada.roughness = ligar ? 0.9 : 1;
@@ -5693,7 +5727,8 @@ function montarMundo(escolha) {
       const faixasAm = cfg?.americana ? AM.faixasDasSurpresas(AM.surpresasDaProva(pista, escolha.distancia.rotulo))
         : cfg?.campinas ? CP.faixasDasSurpresas(CP.surpresasDaProva(pista, escolha.distancia.rotulo)) : null;
       const naSurpresa = (x, z, folga = 0) => !!faixasAm?.length && AM.ocupado(pista, faixasAm, x, z, folga + 3);
-      mundo = criarMundo({ scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
+      definirGfx2(PROVA_SLUG); // ?gfx=2 na Meia de Indaiatuba: prova de conceito gráfica
+      mundo = criarMundo({ gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
@@ -5704,7 +5739,7 @@ function montarMundo(escolha) {
       const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
     } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
@@ -5771,7 +5806,7 @@ function semArvoreNaCidade(x, z, folga = 0) {
 function ajustarVista(clima) {
   const far = mundo ? 5000 : 700;
   if (camera.far !== far) { camera.far = far; camera.updateProjectionMatrix(); }
-  if (mundo) { const chuva = !!clima?.chuva; scene.fog.near = chuva ? 90 : 220; scene.fog.far = chuva ? 700 : 2400; }
+  if (mundo) { const chuva = !!clima?.chuva; scene.fog.near = chuva ? 90 : 220; scene.fog.far = chuva ? 700 : 2400; if (gfx2()) scene.fog.near = -scene.fog.near; } // ?gfx=2: near < 0 liga a perspectiva aérea
   luzDoMundo(clima);
 }
 // relevo real: a mesma luz da prévia /rustica-nova/ (sol de janeiro às 7h20, baixo, a leste-sudeste; luz ambiente de
@@ -5800,6 +5835,15 @@ function luzDoMundo(clima) {
     hemi.color.set(0xbfd4ef); hemi.groundColor.set(0x4a4a2a); hemi.intensity = 0.3;
     sol.color.set(0xffe2c0); sol.intensity = 3.2 * (1 - 0.6 * fechado);
     SOL_OFFSET.copy(LUZ.dirSol).multiplyScalar(SOL_PADRAO.length());
+    if (gfx2()) { // ?gfx=2: a luz ambiente sai do próprio céu (cores, nuvens e sol do clima) e o sol perde cor no nublado
+      ceu.material.uniforms.uSol.value.copy(SOL_OFFSET).normalize();
+      const chave = (clima?.id || 'padrao') + ':' + fechado.toFixed(2);
+      if (LUZ.chaveCeu !== chave) { LUZ.envCeu?.dispose(); LUZ.envCeu = ambienteDoCeu(renderer, ceu); LUZ.chaveCeu = chave; }
+      scene.environment = LUZ.envCeu; scene.environmentIntensity = 1.35 - 0.2 * fechado;
+      hemi.color.set(0xf2f4f6); hemi.groundColor.set(0x5a5c50); hemi.intensity = 0.3;
+      renderer.toneMappingExposure = 1.08; // devolve o brilho que o ambiente mais neutro tira // pouco hemisfério: a cor do ambiente vem do céu
+      sol.color.set(0xfff0de).lerp(new THREE.Color(0xdde3ea), fechado);
+    }
     renderer.toneMappingExposure = 1.0;
   } else {
     scene.environment = LUZ.env; scene.environmentIntensity = 0.3;
@@ -8757,3 +8801,4 @@ window.__jogo = { L, mundo: () => mundo, urbano: () => urbano, curvas: () => cur
 
 // voltou para o jogo (ex.: depois de abrir o Strava): busca corridas novas
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && estado.modo === 'inicio') sincronizarStrava(); });
+prepararInstalarApp(); // botão "Instalar o app" da tela inicial
