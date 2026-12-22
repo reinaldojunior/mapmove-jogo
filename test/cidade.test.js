@@ -19,8 +19,10 @@ test('o cenário original é o padrão; só ?cidade=nova liga o novo', () => {
 
 test('só a Corrida da Virada tem cidade nova', () => {
   const s = fs.readFileSync('src/main.js', 'utf8'), provas = s.slice(s.indexOf('const PROVAS'), s.indexOf('\n];', s.indexOf('const PROVAS')));
-  assert.equal((provas.match(/cidade: '\/cidade\//g) || []).length, 1);
-  assert.match(provas, /slug: 'corrida-da-virada-sp'[\s\S]{0,400}cidade: '\/cidade\/corrida-da-virada-sp\/'/);
+  assert.equal((provas.match(/cidade3d: '\/cidade\//g) || []).length, 1);
+  // o nome da cidade (menu, carregamento, cartão) não pode ser trocado pelo endereço dos arquivos, nem aparecer duas vezes na ficha
+  for (const ficha of provas.split(/\{ slug: /).slice(1)) { const nomes = ficha.match(/\bcidade: '[^']*'/g) || []; assert.equal(nomes.length, 1, ficha.slice(0, 60)); assert.ok(!nomes[0].includes('/'), ficha.slice(0, 60)); }
+  assert.match(provas, /slug: 'corrida-da-virada-sp'[\s\S]{0,400}cidade3d: '\/cidade\/corrida-da-virada-sp\/'/);
 });
 
 test('a área fica no trecho autorizado: até 150 m da pista e uma passagem só', () => {
