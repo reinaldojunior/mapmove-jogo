@@ -7,7 +7,7 @@ import * as TX from '../../teste-grafico/texturas.js';
 // mesma ordem de scripts/cidade/entorno.py; metros cobertos por repetição e rugosidade de cada camada
 export const CAMADAS = [['asfalto', 8, 0.95], ['calcada', 2.25, 0.9], ['mosaico', 2.4, 0.82], ['grama', 3, 1], ['lote', 4, 0.95], ['guia', 1, 0.8], ['tinta', 2, 0.85], ['laje', 6, 0.95], ['parede', 3.2, 0.9],
   // Theatro (scripts/cidade/theatro.py): reboco de pedra, térreo em faixas, granito em blocos, metal com pátina, vidro com caixilho
-  ['pedra', 3, 0.92], ['faixa', 2, 0.92], ['granito', 2.64, 0.62], ['metal', 2.4, 0.55], ['vidro', 1, 0.12]];
+  ['pedra', 3, 0.92], ['faixa', 2, 0.92], ['granito', 2.64, 0.62], ['metal', 2.4, 0.55], ['vidro', 1, 0.24]];
 
 const BRILHO_VIDRO = 1.5;
 const sorteador = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -92,6 +92,8 @@ export function materialDaCidade(nivel = 0) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = RUG[vCam];')
       // janelas acesas do Theatro: brilho próprio e discreto, provisório até a etapa de iluminação (nenhuma luz nova na cena)
       .replace('#include <emissivemap_fragment>', `if (vCam == 13) totalEmissiveRadiance += texC * vec3(1.0, 0.56, 0.22) * ${BRILHO_VIDRO.toFixed(2)} * clamp((vColor.r - vColor.b) / max(vColor.r, 0.01) * 2.6 - 0.1, 0.0, 1.0);`)
+      // o reflexo direto da luz que acompanha o corredor estourava em branco na janela: fica só um décimo dele (o reflexo do céu continua)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vCam == 13) reflectedLight.directSpecular *= 0.1;')
       .replace('#include <normal_fragment_maps>', relevo ? `if ((vCam < 4 && vCam != 2) || vCam == 10 || vCam == 11) {
           vec3 nT = texture(uRelevo, vec3(uvC, float(vCam))).xyz * 2.0 - 1.0; nT.xy *= 0.6;
           vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(uvC), st1 = dFdy(uvC);

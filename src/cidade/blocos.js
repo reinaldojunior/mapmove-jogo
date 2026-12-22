@@ -1,13 +1,13 @@
 // Blocos da cidade nova: baixa os GLB, assenta cada vértice no terreno do piloto e monta uma malha por quarteirão.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const guardados = new Map(); // base → { dados } (não baixa de novo na mesma visita)
 
 export async function baixarCidade(base) {
   if (guardados.has(base)) return guardados.get(base);
   const r = await fetch(base + 'indice.json'); if (!r.ok) throw new Error(`cidade: ${r.status}`);
+  const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'); // só com a cidade nova ligada
   const indice = await r.json(), l = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const blocos = await Promise.all(indice.blocos.map(async (b) => { let g = null; (await l.loadAsync(base + b.arquivo)).scene.traverse((o) => { if (o.isMesh) g = o.geometry; }); return { ...b, geo: g }; }));
   // monumentos com modelo próprio (Theatro Municipal)

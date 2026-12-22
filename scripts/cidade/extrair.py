@@ -19,9 +19,9 @@ def limpo(g):
     return g if g.geom_type in ('Polygon', 'MultiPolygon') else unary_union([q for q in getattr(g, 'geoms', []) if q.area > 0])
 
 
-def partes(g):
+def partes(g, minimo=0.02):
     if g is None or g.is_empty: return []
-    return [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon' and q.area > 0.02]
+    return [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon' and q.area > minimo]
 
 
 class Piloto:

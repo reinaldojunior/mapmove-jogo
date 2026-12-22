@@ -73,3 +73,10 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - **Gravar o trecho**: salvar alguns segundos da corrida para compartilhar.
 - **Uma luz quente forte por cena**: na Corrida da Virada, os postes e o Theatro aceso (etapa de iluminação).
 - Percurso curto (1 km) explica boa parte da qualidade visual dele: vale mais um trecho muito bem feito do que 16 km médios.
+
+## Corrida da Virada: depois do Theatro (cada item só com autorização)
+
+- Janelas, lojas e entradas nos outros prédios do trecho (hoje são volumes lisos).
+- Iluminação definitiva: refletores no Theatro, postes e janelas acesas. Hoje a frente e a lateral da rua ficam escuras à noite.
+- Esculturas mais caprichadas no alto do Theatro.
+- Fotos que ajudariam: lateral voltada para a Praça Ramos e o telhado visto de cima.

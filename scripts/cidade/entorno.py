@@ -70,7 +70,7 @@ def piso(bl, g, h, camada, cor, predio=0, passo=7.0, giro=0.0, h_em=None):
                 if not pp.intersects(q): continue
                 n = FINO if passo == CHAO and (i, j) in FINAS else 1; f = passo / n
                 quadros = [q] if n == 1 else [box(i * passo + a * f, j * passo + b * f, i * passo + (a + 1) * f, j * passo + (b + 1) * f) for a in range(n) for b in range(n)]
-                for c in [c for q in quadros if pp.intersects(q) for c in ([q] if pp.contains(q) else partes(limpo(p.intersection(q))))]:
+                for c in [c for q in quadros if pp.intersects(q) for c in ([q] if pp.contains(q) else partes(limpo(p.intersection(q)), 2e-4))]:  # (as sobras pequenas do corte ficam: sem elas sobrava furo na calçada e listra mordida)
                     v, t = triangulos(c); m = bl.em((i + .5) * passo, (j + .5) * passo)
                     k = [m.vert((x, h_em(x, z) if h_em else h, z), (0, 1, 0), (x * co + z * si, -x * si + z * co), cor, (camada, predio)) for x, z in v]
                     for a, b, d in t:
@@ -171,7 +171,7 @@ def montar(p, bl, predios):
     marcar_quinas(p.eixo, area)
     # o asfalto da cidade fica 3 cm abaixo do da prova e mergulha mais 5 cm onde entra por baixo dela: na dobra em ladeira ele aparecia por cima
     def sob(x, z): return -.03 - .05 * min(1, max(0, (3.8 - p.eixo.distance(Point(x, z))) / .5))
-    piso(bl, asfalto.difference(p.rua.buffer(-.35)), 0, ASFALTO, (255, 255, 255, 255), giro=giro, passo=CHAO, h_em=sob)
+    piso(bl, asfalto.difference(p.rua.buffer(-.08)), 0, ASFALTO, (255, 255, 255, 255), giro=giro, passo=CHAO, h_em=sob)
     piso(bl, calcada, 0, CALCADA, (255, 255, 255, 255), giro=giro, h_em=guia, passo=CHAO)
     piso(bl, mosaico, 0, MOSAICO, (255, 255, 255, 255), giro=giro, h_em=guia, passo=CHAO)
     piso(bl, grama, 0, GRAMA, (255, 255, 255, 255), h_em=lambda x, z: guia(x, z) + .05)

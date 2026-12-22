@@ -45,6 +45,10 @@ para fechar a conta nem para ajudar o cenário.
 
 ## 2. Theatro Municipal
 
+> **Feito na etapa 2** (22/12/2026). O que vale é `theatro.md`: medidas, triângulos, encaixe e o que é suposição. Duas coisas abaixo
+> mudaram por decisão do dono do projeto: a geometria **não** é encurtada, deformada nem escondida, e o conflito com a calçada é
+> resolvido com uma grade de evento só visual. O modelo foi feito por código em Python, sem Blender.
+
 **Base medida no OSM:** planta de 88,3 × 54,7 m, com 46 cantos; corpo de 20,5 m e volume central de 29,8 m de altura. As
 alturas de cada elemento virão da proporção em fotos frontais, usando a largura conhecida da fachada como régua. As fotos
 são só consulta; nenhuma entra no jogo.
@@ -80,7 +84,7 @@ Por isso a lateral e a cúpula recebem o mesmo cuidado da frente. Se a fachada d
 o Pacaembu, visível à frente por 300 m, é a alternativa. O piloto só muda com a sua decisão.
 
 **Conflito de espaço:** um corpo lateral do Theatro, de 6 m de comprimento, fica a 5,9 m do eixo, e a calçada jogável vai até
-7,6 m. Esse corpo será encurtado em até 2 m. Outros cinco prédios da Praça Ramos ficam a menos de 3 m do eixo, porque ali
+7,6 m. ~~Esse corpo será encurtado em até 2 m.~~ (Fica inteiro; grade de evento visual em volta.) Outros cinco prédios da Praça Ramos ficam a menos de 3 m do eixo, porque ali
 a linha passa 5,5 m fora do centro da rua. As fachadas deles recuam até o limite da calçada. O traçado não muda.
 
 ## 3. Fachadas por regras
