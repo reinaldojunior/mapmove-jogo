@@ -351,7 +351,17 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     uMasc: { value: mascara }, uMascInfo: { value: new THREE.Vector4(OX, OZ, NPX, NPZ) },
     uCentro: { value: new THREE.Vector2() }, uRaio: { value: Q.raio }, uAf1: { value: T.lin1 }, uAf2: { value: T.lin2 }
   };
+  // placas de cimento de 1,5 m com junta, mancha e remendo; a junta some de longe
+  const CALCADA_GLSL = `
+          float cimento = smoothstep(0.35, 0.65, texture2D(uCalc, (vMundo - uCalcInfo.xy) / uCalcInfo.zw).r);
+          if (cimento > 0.0) {
+            vec2 pl = vMundo / 1.5, fr = abs(fract(pl) - 0.5), larg = fwidth(pl); vec2 id = floor(pl); float um = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
+            float junta = max(smoothstep(0.485 - larg.x, 0.49, fr.x), smoothstep(0.485 - larg.y, 0.49, fr.y)) * (1.0 - smoothstep(0.12, 0.5, max(larg.x, larg.y)));
+            float grao2 = texture2D(uTerra, vMundo * 0.31).g / 0.54, macro2 = texture2D(uTerra, vMundo * 0.021).g / 0.54;
+            vec3 cim = vec3(0.235, 0.225, 0.205) * mix(1.0, 0.86 + 0.28 * um, 1.0 - smoothstep(0.2, 0.8, larg.x)) * mix(1.0, grao2, 0.35) * mix(1.0, macro2, 0.6) * (1.0 - 0.5 * junta);
+            diffuseColor.rgb = mix(diffuseColor.rgb, cim, cimento); }`;
   const DADOS_GLSL = 'vec2 paraDados(vec2 p) { return vec2(dot(uAf1, vec3(p, 1.0)), dot(uAf2, vec3(p, 1.0))); }\n';
+  let calcada = null; // quintal e recuo calçados entre os prédios (só a cidade nova pede; sem ela o chão é o de sempre)
   function matChao(longe) {
     const m = new THREE.MeshStandardMaterial({ map: tCapim.cor, normalMap: longe ? null : tCapim.normal, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.96, metalness: 0 });
     m.onBeforeCompile = (sh) => {
@@ -377,9 +387,16 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
           float macro = texture2D(map, vMapUv * 0.083).g / ${MG};
           grao *= mix(1.0, macro, 0.35);
           grao = mix(grao, vec3(1.0), smoothstep(60.0, 420.0, dist));
-          diffuseColor.rgb *= pow(max(s, 0.0), vec3(2.2)) * grao;`);
+          diffuseColor.rgb *= pow(max(s, 0.0), vec3(2.2)) * grao;${calcada ? CALCADA_GLSL : ''}`)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (calcada ? '\nnormal = normalize(mix(normal, nonPerturbedNormal, 0.85 * cimento));' : ''));
+      if (calcada) { Object.assign(sh.uniforms, calcada); sh.fragmentShader = 'uniform sampler2D uCalc; uniform vec4 uCalcInfo;\n' + sh.fragmentShader; }
     };
     return m;
+  }
+  // textura: 1 canal, 255 = calçado; info = [x0, z0, largura, altura] em metros do jogo
+  function calcar(textura, info) {
+    calcada = { uCalc: { value: textura }, uCalcInfo: { value: new THREE.Vector4(...info) } };
+    [matPerto, matLonge].forEach((m, i) => { m.customProgramCacheKey = () => 'chao-calcado-' + i; m.needsUpdate = true; });
   }
   const matPerto = matChao(false), matLonge = matChao(true);
   const descartaveis = [texSat, tCapim.cor, tCapim.normal, tTerra.cor, tTerra.normal, mascara, matPerto, matLonge].filter(Boolean);
@@ -1011,6 +1028,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     // altura do chão sem o ajuste das ruas da reconstrução urbana (o perfil das ruas sai daqui)
     alturaBase, alturaRelevo,
     // ajuste(x, z, h) → nova altura do chão (o chão acompanha as ruas da reconstrução urbana); refaz o chão já montado
+    calcar,
     definirAjuste(f) { ajuste = f; afundarLonge(); mundo.alturaVista.limpar(); mundo.refazer(); },
     // altura da malha do chão perto do corredor (o que aparece na tela); usado pelo inspetor (scripts/inspecao)
     alturaMalha,

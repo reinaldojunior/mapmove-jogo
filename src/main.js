@@ -4407,13 +4407,17 @@ function malhaDePredios(predios) {
   return m;
 }
 
-// lado = 0: uma malha só, como sempre. Com a cidade nova: sem os prédios da área dela e em blocos (a câmera pula os que não vê)
-function prediosEmBlocos(predios, lado) {
-  if (!lado) return malhaDePredios(predios);
-  const g = new THREE.Group(), blocos = new Map();
-  for (const b of predios) { if (cidadeNova.cobrePredio(b.pts)) continue; const k = `${Math.floor(b.pts[0][0] / lado)},${Math.floor(b.pts[0][1] / lado)}`; if (!blocos.has(k)) blocos.set(k, []); blocos.get(k).push(b); }
-  for (const l of blocos.values()) { const m = malhaDePredios(l); if (m) g.add(m); }
-  return g;
+// cidade nova: fachadas desenhadas por vão e andar, em quarteirões (src/cidade/fachadas.js). Sem ela, a malha de sempre
+function prediosDaProva(predios) {
+  if (!cidadeNova) return malhaDePredios(predios);
+  const lista = [];
+  for (const b of predios) {
+    if (/demolished|^no$|^roof$/.test(b.t || '') || b.pts.length < 4 || cidadeNova.cobrePredio(b.pts)) continue;
+    const n = b.pts.length, cx = b.pts.reduce((t, q) => t + q[0], 0) / n, cz = b.pts.reduce((t, q) => t + q[1], 0) / n, perto = pista.pertoDe(cx, cz);
+    if (perto.dist < 12) continue; const d = b.pts.map(([x, z]) => pista.pertoDe(x, z).dist); if (d.some((v) => v < 9)) continue; // nada em cima da rua (a mesma regra da malha antiga)
+    lista.push({ pts: b.pts, h: alturaPredio(b), t: b.t, s: perto.s, d, dist: Math.min(perto.dist, ...d) });
+  }
+  return cidadeNova.erguer(lista, osm.areas.filter((a) => ['parque', 'mata', 'grama', 'agua', 'esporte'].includes(a.tipo)).map((a) => a.pts), !!prova?.noite);
 }
 
 // árvores espalhadas nas áreas verdes: instanciadas em blocos de 120 m que somem de longe
@@ -4551,10 +4555,10 @@ function construirOSM() {
   const fechado = prova?.parque || prova?.autodromo || prova?.terra; // no parque, no autódromo e na fazenda não há prédio nem fachada
   const locais = fechado ? [] : colocarLocais();
   // Corrida de Americana: o prédio do mapa que cai em cima da fábrica, do lago ou do trilho não é desenhado
-  const predios = fechado ? null : prediosEmBlocos(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
+  const predios = fechado ? null : prediosDaProva(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
     && !(urbano && urbano.cobrePredio(b.pts.reduce((t, q) => t + q[0], 0) / b.pts.length, b.pts.reduce((t, q) => t + q[1], 0) / b.pts.length)) // já desenhado pela camada urbana
     && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))
-    && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))), cidadeNova ? 400 : 0);
+    && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))));
   colocarMarcos();
   marcosDaFazenda(); // ponte no córrego e asfalto da rodovia (só na prova na terra)
   montarAmericana(); // fábrica de tecidos, lago com patos e garças e o trilho da maria-fumaça (só em Americana)

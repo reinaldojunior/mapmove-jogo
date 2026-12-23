@@ -1,5 +1,5 @@
-"""Prédios do piloto. ETAPA 1: só os volumes (contorno e altura do OpenStreetMap, platibanda, laje recuada, casa de
-máquinas), em material neutro com a marca de cada andar, para conferir escala e encaixe. As fachadas vêm na etapa delas.
+"""Prédios do piloto: contorno, partes e altura do OpenStreetMap. Só a lista vai para o indice.json (`predios`); quem levanta as paredes,
+com janelas, lojas e telhado, é o jogo (src/cidade/fachadas.js), igual aos prédios do resto da prova.
 
 Regras de encaixe com a pista (o percurso não muda):
 - monumento (historic, attraction ou nome na lista): geometria intacta, nunca cortada; a interferência só é relatada;
@@ -12,12 +12,9 @@ from shapely.ops import unary_union
 from extrair import limpo, partes
 from entorno import piso, muro, LAJE, PAREDE, ASFALTO, CALCADA, LOTE, GUIA
 
-TONS = [(203, 198, 189), (190, 187, 181), (211, 203, 188), (182, 184, 186), (198, 190, 178), (214, 209, 200)]
-OCRE = (214, 192, 146)
 MODELOS = {'w46927931': dict(arquivo='theatro.glb', origem=[-9.0, 10.55], u=[.80914, .58761], v=[.58761, -.80914], desce=1.6)}  # monumento com modelo próprio (theatro.py): sai dos blocos
 # grade de evento só visual em volta da quina do Theatro que avança na calçada: metros da prova, lado (+1 = direita) e distância do eixo
 GRADES = [dict(s0=11744.9, s1=11764.9, lado=1, perto=5.45, longe=7.9)]
-FUNDO = -9  # m abaixo do piso: a parede desce até aqui para nunca abrir vão em terreno inclinado
 
 
 def num(v):
@@ -55,58 +52,35 @@ def ler(p):
     return lista, relato
 
 
-def corpo(bl, g, h0, h1, cor, k, topo=True):
-    escura = tuple(int(c * .6) for c in cor) + (255,); cor4 = cor + (255,)
+def ficha(g, h0, h1, k, d, parte=False):
+    """contornos (o de fora e os furos) de um volume, em metros a partir da origem do piloto"""
+    s = []
     for q in partes(g):
         q = orient(q.simplify(.05), 1)
-        for a in [q.exterior] + list(q.interiors):
-            l = LineString(a.coords)
-            # base mais escura até 4,5 m (contato com o chão), depois a cor do corpo
-            if h0 <= 0:
-                muro_grad(bl, l, FUNDO, 0, escura, escura, k); m = min(4.5, h1); muro_grad(bl, l, 0, m, escura, cor4, k)
-                if h1 > m: muro_grad(bl, l, m, h1, cor4, cor4, k)
-            else: muro_grad(bl, l, h0, h1, cor4, cor4, k)
-        dentro = limpo(q.buffer(-.28, join_style=2)) if topo and h1 > 6 else None
-        if dentro is not None and dentro.area > 12:
-            piso(bl, q.difference(dentro), h1, LAJE, cor4, predio=k, passo=60)
-            for r in partes(dentro):
-                r = orient(r, 1); piso(bl, r, h1 - 1.05, LAJE, (170, 170, 168, 255), predio=k, passo=60)
-                for a in [r.exterior] + list(r.interiors): muro_grad(bl, LineString(a.coords), h1 - 1.05, h1, cor4, cor4, k, fora=-1)
-        else: piso(bl, q, h1, LAJE, (170, 170, 168, 255), predio=k, passo=60)
+        if q.area < 4: continue
+        f = dict(p=[[[round(x, 2), round(z, 2)] for x, z in list(a.coords)[:-1]] for a in [q.exterior] + list(q.interiors)], h=round(h1, 1), k=k)
+        if h0 > 0: f['h0'] = round(h0, 1)
+        if d['monumento']: f['tipo'] = 'antigo'
+        if parte: f['partes'] = 1
+        s.append(f)
+    return s
 
 
-def muro_grad(bl, l, h0, h1, c0, c1, k, fora=1):
-    """um trecho de parede com cor diferente embaixo e em cima (contorno em sentido anti-horário no plano x, z: fora = +1)"""
-    antes = {id(m): len(m.pos) for m in bl.b.values()}
-    muro(bl, l, h0, h1, PAREDE, c1, predio=k, passo=60, fora=fora, v0=h0)
-    if c0 != c1:
-        for m in bl.b.values():
-            for i in range(antes.get(id(m), 0), len(m.pos)):
-                if abs(m.pos[i][1] - h0) < 1e-6: m.cor[i] = c0
-
-
-def volumes(p, bl, lista):
-    """enche os blocos e devolve a lista de assentos (o jogo calcula a altura do piso de cada prédio)"""
-    assentos = []
+def volumes(lista):
+    """devolve a lista de assentos (o jogo calcula a altura do piso de cada prédio) e a dos volumes"""
+    assentos, predios = [], []
     for n, d in enumerate(lista):
-        k = n + 1; cor = OCRE if 'Municipal' in d['nome'] and d['monumento'] else TONS[int(abs(d['g'].centroid.x * 7 + d['g'].centroid.y * 13)) % len(TONS)]
+        k = n + 1
         if d['id'] in MODELOS: d['alto'] = 39; assentos.append(assento(d)); continue
         g, h = d['g'], d['h']; cobertas = unary_union([q for q, _, m in d['partes'] if not m]) if d['partes'] else Polygon()
-        if d['partes'] and cobertas.area > .8 * g.area: resto = limpo(g.difference(cobertas.buffer(.3))); alto = max(a for _, a, _ in d['partes']); h = min(h, alto)
+        if d['partes'] and cobertas.area > .8 * g.area: resto = limpo(g.difference(cobertas.buffer(.3))); h = min(h, max(a for _, a, _ in d['partes']))
         else: resto = g
-        if not resto.is_empty and resto.area > 4: corpo(bl, resto, 0, h, cor, k)
+        if not resto.is_empty and resto.area > 4: predios += ficha(resto, 0, h, k, d, bool(d['partes']))
         for q, a, m in d['partes']:
             if a <= h + .3 and resto is g: continue
-            corpo(bl, q, max(m, h - 1.2) if resto is g else m, a, cor, k)
-        maior = max([h] + [a for _, a, _ in d['partes']]); d['alto'] = maior
-        if h > 18 and not d['monumento']:  # casa de máquinas e caixa-d'água: um volume recuado, alinhado ao prédio
-            r = g.minimum_rotated_rectangle; c = g.representative_point(); a, b, e = r.exterior.coords[:3]
-            l1, l2 = math.hypot(b[0] - a[0], b[1] - a[1]), math.hypot(e[0] - b[0], e[1] - b[1]); w1, w2 = min(9, l1 * .32), min(7, l2 * .32)
-            u = ((b[0] - a[0]) / l1, (b[1] - a[1]) / l1); cx, cz = c.x, c.y
-            cx_ = Polygon([(cx + u[0] * w1 * i / 2 - u[1] * w2 * j / 2, cz + u[1] * w1 * i / 2 + u[0] * w2 * j / 2) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
-            if g.buffer(-1).contains(cx_): corpo(bl, cx_, h - 1.05, h + 3.4, cor, k, topo=False)
-        assentos.append(assento(d))
-    return assentos
+            predios += ficha(q, max(m, h - 1.2) if resto is g else m, a, k, d, True)
+        d['alto'] = max([h] + [a for _, a, _ in d['partes']]); assentos.append(assento(d))
+    return assentos, predios
 
 
 def assento(d):

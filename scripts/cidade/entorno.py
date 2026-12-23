@@ -224,7 +224,7 @@ def gerar(arq_pista, pasta_osm, saida):
     import fachadas
     from extrair import Piloto
     p = Piloto(arq_pista, pasta_osm); bl = Blocos(); lista, relato = fachadas.ler(p)
-    s = montar(p, bl, lista); assentos = fachadas.volumes(p, bl, lista)
+    s = montar(p, bl, lista); assentos, predios = fachadas.volumes(lista)
     if s['viaduto'] is not None:
         junto = min(s['viaduto'].exterior.coords, key=lambda c: p.eixo.distance(Point(c))); assentos.append(fachadas.viaduto(p, bl, s['viaduto'], len(assentos) + 1, junto))
     b64 = lambda a, t: base64.b64encode(np.asarray(a, dtype=t).tobytes()).decode()
@@ -242,7 +242,7 @@ def gerar(arq_pista, pasta_osm, saida):
     baixada = unary_union(s['vale']).buffer(55); solta = lambda l, t: l if t.get('name') == 'Viaduto do Chá' else l.difference(baixada)
     ruas = [[[round(x, 1), round(z, 1)] for x, z in q.simplify(1).coords] for l, t in p.linhas.values() for q in getattr(solta(l, t), 'geoms', [solta(l, t)]) if not q.is_empty and t.get('highway') in CARROS | {'pedestrian'} and t.get('tunnel') != 'yes' and t.get('bridge') != 'yes'
             and t.get('name') not in VALE and l.intersects(p.area)]
-    indice = dict(versao=1, origem=p.pista['origem'], area=[list(c) for c in p.area.exterior.coords[:-1]], assentos=assentos,
+    indice = dict(versao=1, origem=p.pista['origem'], area=[list(c) for c in p.area.exterior.coords[:-1]], assentos=assentos, predios=predios,
                   vale=dict(desce=12.5, linhas=[[[round(x, 1), round(z, 1)] for x, z in l.simplify(1).coords] for l in s['vale']]), ruas=ruas, verde=anel(s['grama']),
                   arvores=[[round(c[0], 1), round(c[1], 1)] for c, t in p.pontos if t.get('natural') == 'tree' and p.limite.distance(Point(c)) > 1.2],
                   interferencias=relato, monumentos=fachadas.monumentos(lista), grades=fachadas.GRADES, fonte='© colaboradores do OpenStreetMap (ODbL)')
