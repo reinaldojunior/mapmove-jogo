@@ -4,6 +4,7 @@
 // Nada aqui é obstáculo: não entra em percurso, colisão nem penalidade. Sem logotipos nem nomes de marca.
 import * as THREE from 'three';
 import { CONTORNOS } from './marcosDados.js';
+import { DEGRAU } from './praca.js';
 
 // camadas do material da cidade (src/cidade/materiais.js)
 const LAJE = 7, PAREDE = 8, PEDRA = 9, FAIXA = 10, GRANITO = 11, METAL = 12, VIDRO = 13;
@@ -98,17 +99,22 @@ const PACAEMBU = [[-74.1, 116.3], [-75.9, 22.4], [-76.2, 4.8], [-77.7, -86.8], [
 function pacaembu(m) {
   const COR = '#efe2c4', SOMBRA = '#cdbd9a', H = 11.5, cx = 11, r = sorteador(19);
   const luz = refletor([1, 0.82, 0.55], 0.85, 0, H, 0.3);
+  // a rua lateral, por onde a prova passa, fica 17,6 m acima da praça: os lados assentam na rua e a curva da entrada, na praça. O corpo
+  // de trás aparece por cima dela, liso. Tudo é desenhado no nível da rua e a entrada desce no fim
+  const F0 = PACAEMBU.findIndex((p) => p[1] < -100), F1 = PACAEMBU.length - 1 - [...PACAEMBU].reverse().findIndex((p) => p[1] < -100), desce = (de) => { for (let k = de + 1; k < m.p.length; k += 3) m.p[k] -= DEGRAU; };
+  { const f = new Fachada(m, PACAEMBU[F1], PACAEMBU[F0]); f.ret(0, f.L, H - DEGRAU - 1, H, 0, '#a29a89', PEDRA, [0.1, 0.085, 0.06]); for (let u = 4; u < f.L - 2; u += 7.2) f.caixa(u, u + 1.3, H - DEGRAU - 1, H, 0, 0.45, '#b5ac99', PEDRA, [0.17, 0.145, 0.1], 'fed'); f.caixa(-0.1, f.L + 0.1, H, H + 0.6, -0.8, 0.55, COR, PEDRA, [0.3, 0.25, 0.17], 'ftbr'); }
   for (let i = 0; i < PACAEMBU.length; i++) {
-    const A = PACAEMBU[i], B = PACAEMBU[(i + 1) % PACAEMBU.length], f = new Fachada(m, B, A), n = Math.max(1, Math.round(f.L / 5.2)), a = f.L / n, meio = A[1] < -100 && Math.abs((A[0] + B[0]) / 2 - cx) < 20;
-    f.ret(0, f.L, -10, 1.1, 0.12, '#b9ae98', GRANITO, [0.6, 0.5, 0.34]); f.ret(0, f.L, 1.1, H, 0, COR, PEDRA, luz);
+    const de = m.p.length, A = PACAEMBU[i], B = PACAEMBU[(i + 1) % PACAEMBU.length], f = new Fachada(m, B, A), n = Math.max(1, Math.round(f.L / 5.2)), a = f.L / n, meio = A[1] < -100 && Math.abs((A[0] + B[0]) / 2 - cx) < 20;
+    f.ret(0, f.L, -20, 1.1, 0.12, '#b9ae98', GRANITO, [0.6, 0.5, 0.34]); f.ret(0, f.L, 1.1, H, 0, COR, PEDRA, luz);
     f.caixa(0, f.L, H - 1.5, H - 1.15, 0, 0.35, COR, PEDRA, luz, 'ftb'); f.caixa(-0.1, f.L + 0.1, H, H + 0.6, -0.8, 0.55, COR, PEDRA, luz, 'ftbr');
     if (!meio) for (let k = 0; k < n; k++) {
       const c = (k + 0.5) * a, acesa = r() < 0.72; f.caixa(k * a - 0.38, k * a + 0.38, 0, H - 1.5, 0, 0.42, COR, PEDRA, luz, 'fed');
       f.caixa(c - 1.05, c + 1.05, 1.9, 7.3, 0, 0.14, SOMBRA, PEDRA, luz, 'fedt'); f.janela(c - 0.82, c + 0.82, 2.1, 7.1, 0.16, acesa, 2, 3);
       f.arco(c, 0.5, 0.2, 8.75, 0, 0.16, SOMBRA, PEDRA, luz, 8, 0, Math.PI * 2); for (let j = 0; j < 8; j++) { const t = (q) => f.pt(c + 0.5 * Math.cos(q * Math.PI / 4), 8.75 + 0.5 * Math.sin(q * Math.PI / 4), 0.05); m.quad(f.pt(c, 8.75, 0.05), t(j), t(j + 1), f.pt(c, 8.75, 0.05), acesa ? '#ffd9a0' : '#1d2630', PAREDE, acesa ? [1.3, 0.95, 0.5] : [0.06, 0.08, 0.12]); }
     }
+    if (i >= F0 && i < F1) desce(de);
   }
-  m.tampa([...PACAEMBU].reverse().map(([x, z]) => [x, z]).reverse(), H - 0.4, '#6d695f');
+  m.tampa(PACAEMBU.filter((_, i) => i <= F0 || i >= F1), H - 0.4, '#6d695f'); const de = m.p.length; m.tampa(PACAEMBU.slice(F0, F1 + 1), H - 0.4, '#6d695f');
   // pórtico no meio da curva, virado para a praça
   const P = new Fachada(m, [cx + 21, -118.2], [cx - 21, -118.2]), l2 = refletor([1, 0.84, 0.58], 1.05, 0, 16, 0.45);
   P.caixa(0, 42, 0, 15.5, -6, 0, COR, PEDRA, l2, 'fedt'); P.ret(3.6, 38.4, 0.2, 12, 0.03, '#5a4630', PEDRA, refletor(QUENTE, 0.8, 0, 13, 0.35));
@@ -116,6 +122,7 @@ function pacaembu(m) {
   P.caixa(1.2, 40.8, 12, 14.4, 0, 2.6, COR, PEDRA, l2, 'fedtb'); P.caixa(0.6, 41.4, 14.4, 15, 0, 3, COR, PEDRA, l2, 'fedtb'); P.caixa(15, 27, 15, 17.6, -1, 1.8, COR, PEDRA, l2, 'fedtr');
   for (let k = 0; k < 3; k++) P.caixa(-1 - k * 0.4, 43 + k * 0.4, -0.6 - k * 0.18, 0 - k * 0.18, 0, 3.6 + k * 0.45, '#a29a8a', GRANITO, null, 'fedt');
   { const t = (q, R, v) => P.pt(21 + R * Math.cos(q * Math.PI / 12), 16.2 + R * Math.sin(q * Math.PI / 12), v); for (let j = 0; j < 24; j++) m.quad(P.pt(21, 16.2, 1.86), t(j, 1.05, 1.86), t(j + 1, 1.05, 1.86), P.pt(21, 16.2, 1.86), '#fff6de', PAREDE, [1, 0.95, 0.85]); P.caixa(20.94, 21.06, 16.2, 17, 1.86, 1.92, '#222', METAL, null, 'f'); P.caixa(21, 21.6, 16.14, 16.26, 1.86, 1.92, '#222', METAL, null, 'f'); }
+  desce(de);
   // quatro torres de refletores (o brilho delas marca o estádio de longe)
   for (const [x, z] of [[-62, -52], [84, -52], [-62, 78], [84, 78]]) {
     const F = new Fachada(m, [x - 0.6, z], [x + 0.6, z]); F.caixa(0.1, 1.1, 0, 34, -0.5, 0.5, '#9aa0a5', METAL, null, 'fred'); F.caixa(-3, 4.2, 33, 39, -0.5, 0.2, '#4b5056', METAL, null, 'fredtb');

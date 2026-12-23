@@ -9,7 +9,7 @@ Código: `src/cidade/marcos.js` (formas, luz, nomes) e `src/cidade/marcosDados.j
 | No mapa oficial | No jogo | Onde o corredor vê | Triângulos |
 |---|---|---|---|
 | MASP | MASP | Abertura da largada (2,6 s) e, pequeno, ao fundo da reta final | 996 |
-| Praça Charles Miller | Estádio do Pacaembu | Lateral toda do km 1,5 ao 1,8, a 8 m da pista. O pórtico fica virado para a praça, atrás do corredor | 13 mil |
+| Praça Charles Miller | Estádio do Pacaembu | Lateral toda do km 1,5 ao 1,8, a 8 m da pista. O pórtico fica virado para a praça, no nível dela, atrás do corredor | 13 mil |
 | Esquina Ipiranga × São João | Placas abertas "como um livro" | km 8,0 a 8,2 e 10,8 a 11,0 | 344 |
 | Edifício Copan | Edifício Copan | km 10,4, a 290 m, entre os prédios | 8 mil |
 | Theatro Municipal | Theatro (modelo à parte, `theatro.md`) | km 11,3 a 11,9 | — |
@@ -48,5 +48,20 @@ aviso "esta corrida não conta". Sem `cidade=nova` é ignorado.
 | Robô perfeito, 3:00/km | 0 saídas | 0 |
 | Robô que guia como gente, 5:00/km | 0 | 0 |
 | Robô que guia como gente, 3:00/km | 22 | 20 (19 no cenário original) |
+
+## Praça Charles Miller
+
+Na frente do Pacaembu, km 1,9 ao 2,25, à direita e abaixo da pista. Era um gramado com ruas soltas, casas automáticas no meio, e a
+entrada do estádio ficava 17,6 m acima do chão. Agora:
+
+- **Contornos reais** (`scripts/cidade/praca.py` → `src/cidade/pracaDados.js`, © colaboradores do OpenStreetMap): esplanada de asfalto,
+  quatro ilhas gramadas com calçada e guia, barranco verde dos dois lados. Não é calçadão: no mapa é asfalto com vagas.
+- **Aproximado** (o mapa não traz): desenho das vagas, lugar dos 18 postes e de cada árvore.
+- **Pintura no próprio chão** (`src/cidade/praca.js`, shader em `src/mundoReal.js`): nenhuma malha por cima do terreno, nada tremendo.
+- **Chão nivelado** só no asfalto e até 15 m em volta (o relevo de satélite tinha um degrau de 3 m no meio); a menos de 14 m da pista
+  nada muda (teste em `test/praca.test.js`).
+- **Entrada do estádio** desce para o nível da praça; os lados continuam no nível da rua por onde a prova passa.
+- Custo na qualidade baixa: 5 a 7 desenhos e 1 a 3% de triângulos a mais no trecho. Inspetor de 1,4 a 2,7 km: 33 trechos antes e depois, nenhum tipo novo
+  (frestas 402,8 → 393,5 m²; calçada sobre asfalto 190,9 → 196,8 m²).
 
 Falta: medir a fluidez no celular e fotos de referência para refinar MASP, Pacaembu e Copan.

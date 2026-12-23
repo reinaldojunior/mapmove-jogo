@@ -321,8 +321,10 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   };
   // reconstrução urbana (?urbano=1): o chão acompanha as ruas dela (definirAjuste). Sem ajuste, nada muda
   let ajuste = null;
-  const altura = (x, z) => { const h = alturaAbs(x, z) - Y0; return ajuste ? ajuste(x, z, h) : h; };
-  const alturaBase = (x, z) => alturaAbs(x, z) - Y0;
+  const altura = (x, z) => { const h = alturaBase(x, z); return ajuste ? ajuste(x, z, h) : h; };
+  // plano(x, z, h): praça nivelada da cidade nova (nivelar), antes das ruas; sem ela, nada muda
+  let plano = null;
+  const alturaBase = (x, z) => { const h = alturaAbs(x, z) - Y0; return plano ? plano(x, z, h) : h; };
   // relevo real, sem o nivelamento em volta do caminho (rodovia ao lado da estrada de terra: segue o terreno dela)
   const alturaRelevo = (x, z) => chao(x, z) - 2.4 * agua(x, z) - canal(x, z) - Y0;
   // o chão debaixo da estrada fica 30 cm mais baixo (a estrada do jogo passa por cima sem o capim furar)
@@ -360,6 +362,13 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
             float grao2 = texture2D(uTerra, vMundo * 0.31).g / 0.54, macro2 = texture2D(uTerra, vMundo * 0.021).g / 0.54;
             vec3 cim = vec3(0.235, 0.225, 0.205) * mix(1.0, 0.86 + 0.28 * um, 1.0 - smoothstep(0.2, 0.8, larg.x)) * mix(1.0, grao2, 0.35) * mix(1.0, macro2, 0.6) * (1.0 - 0.5 * junta);
             diffuseColor.rgb = mix(diffuseColor.rgb, cim, cimento); }`;
+  // praça pintada no chão (src/cidade/praca.js): vermelho = asfalto, verde = concreto, azul = grama, branco = tinta
+  const PRACA_GLSL = `
+          vec2 uvP = (vMundo - uPracaInfo.xy) / uPracaInfo.zw; vec3 pr = uvP.x > 0.0 && uvP.y > 0.0 && uvP.x < 1.0 && uvP.y < 1.0 ? texture2D(uPraca, uvP).rgb : vec3(0.0); float tinta = min(pr.r, min(pr.g, pr.b)); pr -= tinta; float naPraca = pr.r + pr.g + pr.b + tinta;
+          if (naPraca > 0.01) {
+            float gA = texture2D(uTerra, vMundo * 0.9).g / 0.54, gB = texture2D(uTerra, vMundo * 0.043).g / 0.54; vec2 jp = abs(fract(vMundo / 2.0) - 0.5), lp = fwidth(vMundo / 2.0); float jt = max(smoothstep(0.485 - lp.x, 0.49, jp.x), smoothstep(0.485 - lp.y, 0.49, jp.y)) * (1.0 - smoothstep(0.12, 0.5, max(lp.x, lp.y)));
+            vec3 corP = pr.r * vec3(0.075, 0.077, 0.082) * mix(1.0, gA, 0.5) * mix(1.0, gB, 0.7) + pr.g * vec3(0.27, 0.26, 0.24) * mix(1.0, gA, 0.25) * mix(1.0, gB, 0.4) * (1.0 - 0.45 * jt) + pr.b * vec3(0.05, 0.085, 0.028) * grao + tinta * vec3(0.55);
+            diffuseColor.rgb = mix(diffuseColor.rgb, corP / naPraca, min(1.0, naPraca)); cimento = max(cimento * (1.0 - naPraca), pr.r + pr.g + tinta); }`;
   const DADOS_GLSL = 'vec2 paraDados(vec2 p) { return vec2(dot(uAf1, vec3(p, 1.0)), dot(uAf2, vec3(p, 1.0))); }\n';
   let calcada = null; // quintal e recuo calçados entre os prédios (só a cidade nova pede; sem ela o chão é o de sempre)
   function matChao(longe) {
@@ -387,16 +396,18 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
           float macro = texture2D(map, vMapUv * 0.083).g / ${MG};
           grao *= mix(1.0, macro, 0.35);
           grao = mix(grao, vec3(1.0), smoothstep(60.0, 420.0, dist));
-          diffuseColor.rgb *= pow(max(s, 0.0), vec3(2.2)) * grao;${calcada ? CALCADA_GLSL : ''}`)
+          diffuseColor.rgb *= pow(max(s, 0.0), vec3(2.2)) * grao;${calcada ? CALCADA_GLSL : ''}${calcada?.uPraca ? PRACA_GLSL : ''}`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (calcada ? '\nnormal = normalize(mix(normal, nonPerturbedNormal, 0.85 * cimento));' : ''));
-      if (calcada) { Object.assign(sh.uniforms, calcada); sh.fragmentShader = 'uniform sampler2D uCalc; uniform vec4 uCalcInfo;\n' + sh.fragmentShader; }
+      if (calcada) { Object.assign(sh.uniforms, calcada); sh.fragmentShader = 'uniform sampler2D uCalc; uniform vec4 uCalcInfo;\n' + (calcada.uPraca ? 'uniform sampler2D uPraca; uniform vec4 uPracaInfo;\n' : '') + sh.fragmentShader; }
     };
     return m;
   }
   // textura: 1 canal, 255 = calçado; info = [x0, z0, largura, altura] em metros do jogo
-  function calcar(textura, info) {
+  // praca: { textura, info } da praça pintada (PRACA_GLSL), quando a prova tem uma
+  function calcar(textura, info, praca = null) {
     calcada = { uCalc: { value: textura }, uCalcInfo: { value: new THREE.Vector4(...info) } };
-    [matPerto, matLonge].forEach((m, i) => { m.customProgramCacheKey = () => 'chao-calcado-' + i; m.needsUpdate = true; });
+    if (praca) Object.assign(calcada, { uPraca: { value: praca.textura }, uPracaInfo: { value: new THREE.Vector4(...praca.info) } });
+    [matPerto, matLonge].forEach((m, i) => { m.customProgramCacheKey = () => 'chao-calcado-' + i + (praca ? '-praca' : ''); m.needsUpdate = true; });
   }
   const matPerto = matChao(false), matLonge = matChao(true);
   const descartaveis = [texSat, tCapim.cor, tCapim.normal, tTerra.cor, tTerra.normal, mascara, matPerto, matLonge].filter(Boolean);
@@ -738,6 +749,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     return g;
   }
   // as árvores de um pedaço (a mesma sequência serve aos pedaços e à mata distante): [tipo, x, y, z, esc, giro, r, g, b]
+  let plantadas = []; // árvores de lugar marcado: [x, z] (praça da cidade nova, arvoresFixas); sem elas, nada muda
   function arvoresDoPedaco(x0, z0, r) {
     const out = [];
     for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) {
@@ -759,6 +771,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
         nArv -= 1;
       }
     }
+    for (const [x, z] of plantadas) if (x >= x0 && x < x0 + PED && z >= z0 && z < z0 + PED && acaso01(x + 1, z) < Q.dens / 0.55) { const a = acaso01(x, z), b = acaso01(z, x); corArvore(false, b, cc).multiplyScalar(0.95 + a * 0.3); out.push([a < 0.55 ? 0 : 1, x, altura(x, z) - 0.15, z, 0.72 + b * 0.3, a * 7, cc.r, cc.g, cc.b]); }
     return out;
   }
   function montarPedaco(pi, pj, ps) {
@@ -1029,6 +1042,9 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     alturaBase, alturaRelevo,
     // ajuste(x, z, h) → nova altura do chão (o chão acompanha as ruas da reconstrução urbana); refaz o chão já montado
     calcar,
+    // f(x, z, h) → altura nivelada, antes das ruas da reconstrução urbana (chamar antes de criá-la)
+    nivelar(f) { plano = f; mundo.alturaVista.limpar(); mundo.refazer(); },
+    arvoresFixas(lista) { plantadas = lista; mundo.refazer(); },
     definirAjuste(f) { ajuste = f; afundarLonge(); mundo.alturaVista.limpar(); mundo.refazer(); },
     // altura da malha do chão perto do corredor (o que aparece na tela); usado pelo inspetor (scripts/inspecao)
     alturaMalha,

@@ -84,5 +84,5 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - Fotos que ajudariam: lateral voltada para a Praça Ramos e o telhado visto de cima.
 - FPS no celular: 22 a 25 na qualidade baixa (23/12/2026). Primeiro alívio na branch (`src/cidade/leve.js`); falta o usuário medir de novo.
 - Pontos turísticos do mapa oficial: feitos em 23/12/2026 na branch (`docs/graficos/marcos.md`). Fotos ajudariam a refinar MASP, Pacaembu e Copan.
-- Calçamento da Praça Charles Miller em frente ao estádio (hoje é gramado).
+- Praça Charles Miller em frente ao estádio: feita em 23/12/2026 na branch (`docs/graficos/marcos.md`). Fotos ajudariam a acertar postes, vagas e árvores.
 - Árvores e postes do canteiro da Paulista na reta final.
