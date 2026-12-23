@@ -39,9 +39,9 @@ export default defineConfig({
             options: { cacheName: 'codigo', expiration: { maxEntries: 120, maxAgeSeconds: 60 * DIA }, cacheableResponse: { statuses: [200] } },
           },
           {
-            // dados de prova: OSM, percursos, ruas e o relevo/satélite do Mundo Real (todos os arquivos, até o
+            // dados de prova: provas próprias do jogo (locais: Interlagos e Corrida da Virada), OSM, percursos, ruas e o relevo/satélite do Mundo Real (todos os arquivos, até o
             // dados.json e o relevo.bin, que antes não ficavam guardados): sempre a versão mais nova
-            urlPattern: /\/(osm|percursos|ruas|mundo|rustica-nova|urbano|cidade)\/.+\.(json|bin|glb|png|jpg|webp)$/,
+            urlPattern: /\/(locais|osm|percursos|ruas|mundo|rustica-nova|urbano|cidade)\/.+\.(json|bin|glb|png|jpg|webp)$/,
             handler: 'NetworkFirst',
             options: {
               cacheName: 'dados-prova', networkTimeoutSeconds: 4,

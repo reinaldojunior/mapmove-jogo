@@ -80,5 +80,5 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - Iluminação definitiva: refletores no Theatro, postes e janelas acesas. Hoje a frente e a lateral da rua ficam escuras à noite.
 - Esculturas mais caprichadas no alto do Theatro.
 - Foto do telhado visto de cima e da lateral da praça: trocam as partes estimadas por reais (lista em `docs/graficos/theatro.md`).
-- Interlagos (publicado) e Corrida da Virada não abrem sem internet: falta `locais` na lista do que fica guardado em `vite.config.js`. Testado à parte, esperando autorização.
+- Interlagos (publicado) e Corrida da Virada não abriam sem internet: corrigido em `vite.config.js` só na branch do piloto. Em produção ainda falta publicar.
 - Fotos que ajudariam: lateral voltada para a Praça Ramos e o telhado visto de cima.

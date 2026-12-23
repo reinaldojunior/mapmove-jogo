@@ -235,10 +235,11 @@ Dois custos pequenos que não são o modelo:
 - **Código da cidade nova dentro do jogo:** cerca de 9 KB a mais no arquivo principal (332 KB contra 323 KB, compactado), uma vez por versão.
   Continua.
 
-**Sem internet:** com os arquivos guardados, a prova abre com a cidade nova inteira (20 arquivos vindos do aparelho). Mas o teste achou uma
-falha que não é do Theatro: a pasta `/locais/` não está na lista do que o jogo guarda, então a Corrida da Virada e o **Interlagos, já
-publicado**, não abrem offline. Não foi corrigido, porque mexe em outra prova; basta acrescentar `locais` à lista em `vite.config.js`
-(testado numa compilação à parte).
+**Sem internet:** com os arquivos guardados, a prova abre com a cidade nova inteira (20 arquivos vindos do aparelho). O teste achou uma
+falha antiga que não é do Theatro: a pasta `/locais/` não estava na lista do que o jogo guarda, então a Corrida da Virada e o **Interlagos,
+já publicado**, não abriam offline. Corrigido só nesta branch, com autorização de 23/12/2026: `locais` entrou na lista em `vite.config.js`.
+Testado no jogo compilado, com duas aberturas com internet e a terceira sem: as duas provas chegam à largada sem erro. Em produção a falha
+continua até esta branch ser publicada.
 
 ## Regras do jogo
 
