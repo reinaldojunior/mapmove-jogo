@@ -21,6 +21,8 @@ export default defineConfig({
         // sem rede (ou se a rede demorar mais de 4 s). Antes a página vinha do cache e o jogo abria a versão
         // anterior logo depois de uma publicação (e, se o relevo não baixasse, a Rústica caía no cenário antigo)
         globPatterns: ['**/*.{js,css,wasm,webmanifest,woff2}'], // sem .html: a página não sai mais do pré-cache
+        // descompactador dos modelos da cidade nova: só baixa quem abre a prova com ela (e aí fica guardado em 'codigo', para jogar offline)
+        globIgnores: ['**/node_modules/**/*', '**/meshopt_decoder*'],
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         runtimeCaching: [

@@ -98,6 +98,7 @@ for (const slug of provas) {
     const r = await p.evaluate(async ([PASSO, ATE, DE, VISTA]) => {
       const J = window.__jogo, D = window.__dbg, m = J.mundo(), pista = J.pista(), T = D.THREE, cena = D.cena();
       if (!m) return { semMundo: true };
+      D.qualidade?.(0); // sempre na alta: sem placa de vídeo o jogo baixa a qualidade sozinho, monta a reconstrução urbana num raio menor, e a contagem mudava com a velocidade da máquina
       const urb = cena.getObjectByName('construcoesUrbanas');
       const bocas = J.travessas().flatMap((t) => (t.objs || []).flatMap((o) => { const a = []; o.updateMatrixWorld(true); o.traverse((c) => { if (c.isMesh) a.push(c); }); return a; }));
       const ray = new T.Raycaster(), baixo = new T.Vector3(0, -1, 0), achados = [];
@@ -292,7 +293,11 @@ for (const slug of provas) {
       });
       if (ex) {
         const buf = Buffer.from(ex.b64, 'base64'), tris = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
-        const t0 = Date.now(), m = medirSuperficies(tris, { faixa: ex.faixa });
+        // grade presa a múltiplos de 250 m: sem isso ela começava na beira do que estivesse montado, e o mesmo chão dava contas um pouco diferentes
+        let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+        for (let i = 0; i < tris.length; i++) { const k = i % 10; if (!k) continue; const e = (k - 1) % 3, v = tris[i]; if (e === 0) { if (v < x0) x0 = v; if (v > x1) x1 = v; } else if (e === 2) { if (v < z0) z0 = v; if (v > z1) z1 = v; } }
+        x0 = Math.floor(x0 / 250) * 250; z0 = Math.floor(z0 / 250) * 250;
+        const t0 = Date.now(), m = medirSuperficies(tris, { faixa: ex.faixa, x0, z0, x1, z1 });
         // metro da prova mais perto de cada defeito (grade de 50 m com os pontos do eixo)
         const G = 50, grade = new Map();
         for (const [x, z, d] of ex.faixa) { const k = Math.floor(x / G) + ',' + Math.floor(z / G); if (!grade.has(k)) grade.set(k, []); grade.get(k).push([x, z, d]); }
@@ -304,7 +309,7 @@ for (const slug of provas) {
           }
           return best;
         };
-        const filtra = (l) => l.map((a) => ({ ...a, ...perto(a.x, a.z) })).filter((a) => a.dist <= VISTA);
+        const filtra = (l) => l.map((a) => ({ ...a, ...perto(a.x, a.z) })).filter((a) => a.dist <= VISTA && a.s >= DE && a.s <= ATE); // (com --de/--ate, só o trecho pedido: o que está montado na largada não conta)
         sup = { frestas: filtra(m.frestas), sobreposto: filtra(m.sobreposto), invasao: filtra(m.invasao), ilhas: filtra(m.ilhas), area: m.area, ms: Date.now() - t0, tris: tris.length / 10 };
         const tipo = { frestas: 'fresta-urbana', sobreposto: 'asfalto-sobreposto', invasao: 'calcada-sobre-asfalto' };
         for (const [k, nome] of Object.entries(tipo)) for (const a of sup[k]) r.achados.push({ tipo: nome, s: a.s, d: 0, mais: a.m2, m2: true });

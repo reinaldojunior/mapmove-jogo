@@ -20,7 +20,7 @@ MESHOPT=<pasta do meshoptimizer>/index.js node scripts/cidade/exportar.mjs theat
 | Topo do granito | 2,96 m | Foto dos fundos, com a câmera calibrada pela planta |
 | Cornija principal / platibanda | 21,95 m / 23,35 m | Fotos |
 | Telhado do palco (cumeeira) | 38 m | Fotos |
-| Cúpula de cobre (topo, sem a lanterna) | 36,5 m | Fotos |
+| Cúpula de cobre (topo, sem a lanterna) | 36,5 m | **Estimado**: a foto mostra só uma fatia do cobre; o topo sai do prolongamento da curva |
 | Esculturas da frente | 31 m | Foto da frente |
 
 As alturas são sobre o piso do prédio. O mapa diz 20,5 m e 29,8 m, menos do que as fotos mostram. Valem as fotos.
@@ -29,8 +29,65 @@ As alturas são sobre o piso do prédio. O mapa diz 20,5 m e 29,8 m, menos do qu
 
 - **Lateral da praça, a que o corredor vê.** A foto recebida mostra a lateral da Rua Conselheiro Crispiniano. A planta é simétrica, então
   o mesmo desenho foi usado dos dois lados.
-- **Telhado visto de cima.** Claraboias, calhas e a emenda da cúpula com o palco seguem o que aparece de baixo e a planta.
-- **Esculturas e brasões.** São volumes simplificados: a silhueta é reconhecível, o rosto não.
+- **Parte do telhado, esculturas, base e escadaria**: ver as três seções abaixo.
+
+## Telhado: o que é real e o que é estimado
+
+Referências usadas: a foto do canto dos fundos com a Rua Conselheiro Crispiniano, a foto da frente e o mapa do OpenStreetMap
+(w421318690: contorno da caixa do palco, do círculo da cúpula e do corpo baixo na frente dela). Não há foto de cima.
+
+| Parte | Posição e contorno | Altura | Forma e detalhe |
+|---|---|---|---|
+| Caixa do palco (bloco alto dos fundos) | Real, mapa | Real, foto (cumeeira 38 m) | Real no lado da rua e nos fundos: janelas, cornija, palmetas e remates dos cantos |
+| Empena dos fundos (triângulo) | Real, mapa | Real, foto | Real, foto |
+| Lado da praça da caixa do palco | Real, mapa | Real, igual ao outro lado | **Estimado**: espelho do lado da rua |
+| Empena virada para a cúpula | Real, mapa | Real, igual à dos fundos | **Estimado**: lisa |
+| Duas águas do palco | Real, seguem a empena | Real | **Estimado**: chapa metálica cinza com nervuras, a cumeeira |
+| Cúpula: círculo | Real, mapa (raio de 15,6 m) | Base real, foto. Topo **estimado** | Cor verde do cobre e anel bege da base: reais, foto |
+| Cúpula: nervuras, desenho do cobre | - | - | **Estimado**. Na foto há um rendilhado na beira do cobre que o modelo não tem |
+| Cúpula: janelas ovais e pilastras do tambor | **Estimado** | **Estimado** | **Estimado**: a platibanda esconde essa parte na foto |
+| Lanterna no topo da cúpula | **Estimado** | **Estimado** | **Estimado**: não aparece em nenhuma das fotos |
+| Corpo baixo entre a frente e a cúpula | Real, mapa | **Estimado** | **Estimado**, com o telhado |
+| Telhado de quatro águas da frente | **Estimado** | **Estimado** | **Estimado** |
+| Laje, claraboias | **Estimado** | **Estimado** (22,15 m, atrás da platibanda) | **Estimado** |
+| Platibanda, balaústres e palmetas | Real, mapa | Real, fotos | Real nos fundos, na rua e na frente. Lado da praça: espelho |
+| Remates sobre as torres da frente e figuras de bronze | Real, foto da frente | Real, foto da frente | Simplificado (ver abaixo) |
+
+O corredor, da pista, vê a platibanda, a caixa do palco e um pedaço da cúpula. O que é estimado aparece quase só em vista aérea. Uma
+foto de cima e uma da lateral da praça resolvem quase toda a coluna estimada.
+
+## Esculturas e ornamentos: simplificações
+
+| Peça | No prédio | No jogo |
+|---|---|---|
+| Grupos de bronze sobre as torres da frente | Figura de pé com o braço erguido e duas sentadas, com roupa e rosto | Mesma pose e altura (31 m), até 1.500 triângulos por grupo. Sem rosto, dedos nem dobras de roupa |
+| Figuras de bronze do ático central | Duas esculturas diferentes | A mesma peça repetida duas vezes, 460 triângulos |
+| Atlantes da entrada | Figuras musculosas, cada uma diferente, sobre pilares esculpidos | Uma figura só, repetida, com volumes lisos |
+| Medalhões das laterais | Brasões com moldura recortada | Moldura oval com busto genérico |
+| Cartelas, brasões e carrancas | Cada um com desenho próprio | Dois moldes repetidos em tamanhos diferentes |
+| Remates dos cantos | Vasos com folhagem talhada | Vaso e folhas lisos |
+| Portões e portas | Ferro com desenhos curvos | Barras retas e duas travessas |
+
+No nível médio essas peças perdem mais detalhe e as cartelas pequenas somem; no nível baixo sobra só a massa do grupo de bronze.
+
+## Base e escadaria: diferença para o prédio
+
+O zero é o pé da parede na foto dos fundos. As medidas do jogo saem do terreno da prova, em volta do prédio. "Real" é estimativa pelas fotos.
+
+| Lugar | Chão no jogo | Granito aparente no jogo | Real |
+|---|---|---|---|
+| Canto dos fundos com a rua | +1,8 m | 1,1 m (parte enterrada) | 3 m |
+| Meio dos fundos | -0,3 m | 3,3 m | 3 m |
+| Canto dos fundos com a praça | -3,1 m | 6,1 m | sem foto, usado 3 m |
+| Lateral da praça, meio | -4,4 m | 7,4 m | sem foto, usado 3 m |
+| Lateral da praça, junto à frente | -2,9 m | 5,8 m | sem foto, usado 3 m |
+| Lateral da rua, meio | -0,3 m | 3,3 m | 3 m |
+| Lateral da rua, junto à frente | -1,6 m | 4,6 m | 3 m |
+
+- **Escadaria da frente:** desce de 3,8 a 4,1 m até a praça. No prédio são cerca de 2,3 m. O modelo tem 24 degraus; na foto são uns 15.
+- **Porta dos fundos, do lado da praça:** ganhou patamar e escada de granito encostados na parede, que não existem no prédio.
+- **Motivo:** a altimetria da prova é a oficial e não foi mexida. O Theatro também não foi esticado: da cornija ao térreo as medidas são
+  as das fotos; só o granito desce mais.
 
 ## Lados
 
@@ -67,7 +124,7 @@ do ponto mais alto do terreno em volta. Com isso:
 
 - no canto dos fundos com a Conselheiro Crispiniano, parte do granito fica enterrada;
 - na lateral da praça aparecem até 4,4 m a mais de embasamento de granito, com arcos cegos sob a galeria;
-- a escadaria da frente desce 4,5 m até a praça, mais do que na vida real.
+- a escadaria da frente desce cerca de 4 m até a praça, mais do que na vida real.
 
 ## Quina da calçada
 
@@ -96,15 +153,45 @@ Na mesma leva: furos pequenos na calçada e listras mordidas nas faixas de pedes
 O inspetor também ganhou velocidade: a parte da cidade nova usa uma busca por quadrados de 2 m no lugar de um raio por ponto. Conferido
 antes de mexer no chão: acusou os mesmos cinco trechos da etapa 1.
 
-Trecho de 12.050 a 12.625 m, os três medidos com o mesmo inspetor (o número total subiu um pouco em relação ao registro antigo porque a
-carga em tela mínima mede mais pedaços da reconstrução urbana):
+### Por que as frestas foram de 47 para 56
 
-| Defeitos | Cenário original | Etapa 1 | Etapa 2 |
-|---|---|---|---|
-| Da cidade nova | não tem | 5 | **0** |
-| Da reconstrução urbana antiga, fora da área nova | 117 | 113 | 113 |
+Resposta: **a causa era o inspetor, não o código do jogo.** Esses dois números são da medição com a cidade nova ligada e contam a
+reconstrução urbana antiga em volta da área nova. No cenário original puro a contagem foi de 57 para 58, pelo mesmo motivo.
 
-## Desempenho
+Trechos com fresta, mesma prova e mesmo comando:
+
+| | Inspetor antigo | Inspetor da etapa 2 |
+|---|---|---|
+| Código da etapa 1 | 47 (1.531 frestas) | 56 (1.833 frestas) |
+| Código da etapa 2 | 47 (1.531 frestas) | 56 (1.833 frestas) |
+
+Eram dois problemas do inspetor:
+
+1. **Contava fora do trecho pedido.** Com `--de 12050 --ate 12625`, ele somava tudo o que estivesse montado, inclusive a largada e ruas a
+   quilômetros dali. Das 1.833 frestas, só 110 eram do trecho.
+2. **Dependia da velocidade da máquina.** Sem placa de vídeo, o jogo baixa a qualidade sozinho e monta a reconstrução urbana num raio menor.
+   O inspetor da etapa 2 desenha em tela mínima, fica rápido e continua na alta: monta mais ruas e conta mais. Prova: o mesmo código, só
+   trocando a qualidade inicial, dá 56 (alta), 47 (média) e 42 (baixa).
+
+Corrigido em `scripts/inspecao/inspetor.mjs`: sempre na qualidade alta, só o trecho pedido e com a grade de medição presa em posição fixa.
+Começando na alta ou na baixa, o resultado agora é idêntico. Nenhuma tolerância mudou. Contagens com `--de`/`--ate` feitas antes disso não
+são comparáveis com as novas.
+
+Referência daqui para a frente, de 12.050 a 12.625 m, até 150 m da prova:
+
+| | Cenário original | Cidade nova |
+|---|---|---|
+| Frestas | 159 (129,6 m²) em 3 trechos | 112 (94,6 m²) em 2 trechos |
+| Asfalto sobreposto | 12 | 7 |
+| Calçada sobre asfalto | 7 | 4 |
+| Defeitos da própria cidade nova | não tem | 0 |
+
+As que restam são da reconstrução urbana antiga, na borda e fora da área nova.
+
+## Desempenho (referência)
+
+Estes números são a referência para as próximas etapas. Na **baixa**, o teto a não passar é 728 desenhos e 729.788 triângulos na cena, e
+89 mil triângulos na cidade nova, que já está 9 mil acima do limite de 80 mil do plano.
 
 Medido no próprio jogo, câmera do corredor em frente ao Theatro, mesma semente. A etapa 1 foi medida de novo no mesmo dia, com o
 mesmo roteiro (`scripts/cidade/capturas.mjs`).
@@ -127,6 +214,31 @@ mesmo roteiro (`scripts/cidade/capturas.mjs`).
 - **Memória de textura:** 23,3 / 5,8 / 4,7 MB (alta, média, baixa). Eram 15 / 3,8 / 3.
 - **Download:** 4,4 MB para a cidade inteira, contra um limite de 6 MB. O Theatro é 1,9 MB disso.
 - **Falta medir:** quadros por segundo em celular de verdade, com `?cidade=nova&fps=1`. Aqui não há placa de vídeo.
+
+## Custo para as outras provas
+
+Medido em 23/12/2026, no jogo compilado, da abertura até a largada:
+
+| | Arquivos da cidade nova baixados |
+|---|---|
+| As outras 8 provas, com `?cidade=nova` | 0 |
+| Corrida da Virada, cenário original | 0 |
+| Corrida da Virada, com `?cidade=nova` | 20 arquivos, 4,4 MB |
+
+Desenhos, triângulos, texturas e programas da placa de vídeo, em três pontos de cada prova, contra o código de antes do piloto (4be5e47):
+**idênticos** em Upar, Interlagos e Sorocaba.
+
+Dois custos pequenos que não são o modelo:
+
+- **Descompactador dos modelos (26 KB):** ia para o celular de todo jogador, em segundo plano, porque o jogo guarda todo arquivo de código
+  para funcionar offline. Corrigido em `vite.config.js`: agora só baixa quem abre a prova com a cidade nova.
+- **Código da cidade nova dentro do jogo:** cerca de 9 KB a mais no arquivo principal (332 KB contra 323 KB, compactado), uma vez por versão.
+  Continua.
+
+**Sem internet:** com os arquivos guardados, a prova abre com a cidade nova inteira (20 arquivos vindos do aparelho). Mas o teste achou uma
+falha que não é do Theatro: a pasta `/locais/` não está na lista do que o jogo guarda, então a Corrida da Virada e o **Interlagos, já
+publicado**, não abrem offline. Não foi corrigido, porque mexe em outra prova; basta acrescentar `locais` à lista em `vite.config.js`
+(testado numa compilação à parte).
 
 ## Regras do jogo
 
