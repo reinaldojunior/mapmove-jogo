@@ -31,13 +31,12 @@ test('nenhuma parede entra na pista nem na calçada da prova', () => {
   }
 });
 
-test('o nome aparece com o lugar à frente e já desenhado, e os nomes com marca do mapa saem', () => {
-  const antiga = ['Mercado Livre Arena Pacaembu', 'Teatro Renault', 'Teatro Gazeta', 'Edifício Copan', 'Praça Charles Miller', 'Teatro Municipal de São Paulo'].map((nome, i) => ({ s: 1000 * (i + 1), lado: 1, tipo: 'ponto', nome }));
-  const lista = placasDosMarcos([...antiga, { s: 50, lado: 1, tipo: 'rua', nome: 'Rua Copan' }], pista), nomes = lista.map((p) => p.nome);
-  for (const n of ['Mercado Livre Arena Pacaembu', 'Teatro Renault', 'Teatro Gazeta']) assert.ok(!nomes.includes(n), n);
-  for (const n of ['Praça Charles Miller', 'Teatro Municipal de São Paulo', 'Rua Copan', 'MASP', 'Edifício Copan', 'Edifício Altino Arantes', 'Estádio do Pacaembu', 'Teatro da Brigadeiro', 'Avenida Paulista, 900', 'Esquina da Ipiranga com a São João']) assert.ok(nomes.includes(n), n);
-  assert.equal(nomes.filter((n) => n === 'Edifício Copan').length, 1); for (let i = 1; i < lista.length; i++) assert.ok(lista[i].s >= lista[i - 1].s);
-  for (const a of AVISOS) for (const s of a.em) { const q = a.id === 'esquina' ? ESQUINA : MARCOS.find((k) => k.id === a.id), c = pista.paraLocal(...q.lugar), e = pista.em(s), dx = c.x - e.x, dz = c.z - e.z, f = dx * Math.sin(e.ang) - dz * Math.cos(e.ang); assert.ok(f > 0, `${a.id} em ${s} m fica para trás`); assert.ok(Math.hypot(dx, dz) < q.ver, `${a.id} em ${s} m ainda não aparece`); }
+test('placa marrom só dos lugares principais, uma vez cada, com o lugar à frente e já desenhado', () => {
+  const antiga = ['Mercado Livre Arena Pacaembu', 'Teatro Renault', 'Teatro Gazeta', 'Edifício Copan', 'Praça Charles Miller', 'Busto roubado', 'Shopping 355', 'Escola De Dança do Theatro Municipal de São Paulo', 'Teatro Municipal de São Paulo'].map((nome, i) => ({ s: 1000 * (i + 1), lado: 1, tipo: 'ponto', nome }));
+  const lista = placasDosMarcos([...antiga, { s: 50, lado: 1, tipo: 'rua', nome: 'Rua Copan' }], pista), pontos = lista.filter((p) => p.tipo === 'ponto').map((p) => p.nome);
+  assert.deepEqual(pontos.sort(), ['Avenida Paulista, 900', 'Edifício Altino Arantes', 'Edifício Copan', 'Esquina da Ipiranga com a São João', 'Estádio do Pacaembu', 'MASP', 'Teatro da Brigadeiro', 'Theatro Municipal']);
+  assert.ok(lista.some((p) => p.nome === 'Rua Copan')); for (let i = 1; i < lista.length; i++) assert.ok(lista[i].s >= lista[i - 1].s); // as placas azuis das ruas ficam
+  for (const a of AVISOS) { const s = a.em, q = a.id === 'esquina' ? ESQUINA : MARCOS.find((k) => k.id === a.id), c = pista.paraLocal(...q.lugar), e = pista.em(s), dx = c.x - e.x, dz = c.z - e.z, f = dx * Math.sin(e.ang) - dz * Math.cos(e.ang); assert.ok(f > 0, `${a.id} em ${s} m fica para trás`); assert.ok(Math.hypot(dx, dz) < q.ver, `${a.id} em ${s} m ainda não aparece`); }
 });
 
 test('tiram do caminho só o que está no lugar deles, nunca a pista', () => {

@@ -1653,3 +1653,5 @@ kbd {
 }
 .instalar-app[hidden] { display: none; }
 .instalar-app svg { width: 18px; height: 18px; }
+/* cidade nova na qualidade baixa: o desfoque da HUD sobre o 3D é refeito a cada quadro no celular */
+.vidro-leve .pilula, .vidro-leve #hud .medidor, .vidro-leve #controles .botao-jogo { backdrop-filter: none; -webkit-backdrop-filter: none; }

@@ -82,6 +82,7 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - Foto do telhado visto de cima e da lateral da praça: trocam as partes estimadas por reais (lista em `docs/graficos/theatro.md`).
 - Interlagos (publicado) e Corrida da Virada não abriam sem internet: corrigido em `vite.config.js` só na branch do piloto. Em produção ainda falta publicar.
 - Fotos que ajudariam: lateral voltada para a Praça Ramos e o telhado visto de cima.
+- FPS no celular: 22 a 25 na qualidade baixa (23/12/2026). Primeiro alívio na branch (`src/cidade/leve.js`); falta o usuário medir de novo.
 - Pontos turísticos do mapa oficial: feitos em 23/12/2026 na branch (`docs/graficos/marcos.md`). Fotos ajudariam a refinar MASP, Pacaembu e Copan.
 - Calçamento da Praça Charles Miller em frente ao estádio (hoje é gramado).
 - Árvores e postes do canteiro da Paulista na reta final.

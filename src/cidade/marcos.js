@@ -245,23 +245,20 @@ export const MARCOS = [
 ].map((q) => ({ ...q, lugar: CONTORNOS[q.id].lugar }));
 export const ESQUINA = { lugar: [-23.5422929, -46.6403522], ver: 260 };
 
-// placa marrom e cartão com o nome: aparecem onde o corredor enxerga o lugar (metros medidos com os prédios da frente contando), e não no
-// ponto mais perto, que às vezes é atrás de um quarteirão. mapa: o nome que vinha do mapa e sai da lista (três deles com marca)
+// placa marrom e cartão com o nome: só os lugares do mapa oficial da prova, um aviso cada (o mapa trazia 212 pontos em 15 km: lojas,
+// bustos, pracinhas). Aparecem onde o corredor enxerga o lugar (metros medidos com os prédios da frente contando), e não no ponto mais perto,
+// que às vezes é atrás de um quarteirão
 export const AVISOS = [
-  { id: 'pacaembu', mapa: /arena pacaembu/i, em: [1580] },
-  { id: 'esquina', em: [8080, 10900] },
-  { id: 'altino', em: [7300, 11010] },
-  { id: 'copan', mapa: /^edifício copan$/i, em: [10412] },
-  { id: 'teatro', mapa: /^teatro renault$/i, em: [13080] },
-  { id: 'gazeta', mapa: /^teatro gazeta$/i, em: [15075] },
-  { id: 'masp', mapa: /^masp$|museu de arte de são paulo/i, em: [15160] }
+  { id: 'pacaembu', em: 1580 }, { id: 'esquina', em: 8080 }, { id: 'copan', em: 10412 }, { id: 'altino', em: 11010 },
+  { id: 'teatro', em: 13080 }, { id: 'gazeta', em: 15075 }, { id: 'masp', em: 15160 }
 ];
+const THEATRO = /^th?eatro municipal/i; // modelo à parte (theatro.js): vale o ponto do mapa
 export function placasDosMarcos(lista, pista) {
-  // o cartão fica 4 s na tela: ponto pequeno do mapa a menos de 45 m do aviso de um marco cederia o lugar dele no meio, então sai
-  const fica = lista.filter((p) => p.tipo !== 'ponto' || !AVISOS.some((a) => a.mapa?.test(p.nome) || a.em.some((m) => Math.abs((p.sPonto ?? p.s) - m) < 45)));
+  const fica = lista.flatMap((p) => (p.tipo !== 'ponto' ? [p] : THEATRO.test(p.nome) ? [{ ...p, nome: 'Theatro Municipal' }] : []));
   for (const a of AVISOS) {
     const q = a.id === 'esquina' ? { ...ESQUINA, nome: 'Esquina da Ipiranga com a São João' } : MARCOS.find((k) => k.id === a.id), c = pista.paraLocal(...q.lugar);
-    for (const m of a.em) { const e = pista.em(m), dx = c.x - e.x, dz = c.z - e.z, s = m - 25, lado = Math.sign(dx * Math.cos(e.ang) + dz * Math.sin(e.ang)) || 1; fica.push({ s: fica.some((p) => p.lado === lado && Math.abs(p.s - s) < 12) ? s + 14 : s, sPonto: m, lado, tipo: 'ponto', nome: q.nome, categoria: 'monumento', dist: Math.hypot(dx, dz) }); }
+    const m = a.em, e = pista.em(m), dx = c.x - e.x, dz = c.z - e.z, s = m - 25, lado = Math.sign(dx * Math.cos(e.ang) + dz * Math.sin(e.ang)) || 1;
+    fica.push({ s: fica.some((p) => p.lado === lado && Math.abs(p.s - s) < 12) ? s + 14 : s, sPonto: m, lado, tipo: 'ponto', nome: q.nome, categoria: 'monumento', dist: Math.hypot(dx, dz) });
   }
   return fica.sort((p, q) => p.s - q.s);
 }

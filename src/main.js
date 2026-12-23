@@ -22,6 +22,7 @@ import { criarBandana } from './bandana.js';
 import { criarCeu } from './ceu.js';
 import * as TX from '../teste-grafico/texturas.js';
 import { criarCidade, baixarCidade, cidadePronta, modoCidade } from './cidade/index.js';
+import { repetirPecas, juntarPecas, soltarPecas, congelar } from './cidade/leve.js';
 import * as CL from './clima.js';
 import { CEUS } from './ceus.js';
 import { refinarDistancias, repetirVolta, chegadaNaLargada } from './refino.js';
@@ -1120,10 +1121,11 @@ function desenharLideres() {
     const m = prop('carro-picape');
     const painel = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.56), new THREE.MeshBasicMaterial({ map: L.texCrono }));
     painel.position.set(-1.2 / m.scale.x, 2.1 / m.scale.x, 0); painel.rotation.y = -Math.PI / 2; painel.scale.setScalar(1 / m.scale.x);
-    m.add(painel);
+    m.add(painel); L.painel = painel;
     const suporte = malha(G.caixa, mat(0x222222), -1.2 / m.scale.x, 1.75 / m.scale.x, 0); suporte.scale.set(0.1 / m.scale.x, 0.5 / m.scale.x, 1.6 / m.scale.x); m.add(suporte);
     L.carro.add(m); L.montado = true;
   }
+  if (cidadeNova && L.montado && !L.leve) { L.leve = true; juntarPecas(L.carro, [L.painel]); juntarPecas(L.moto, L.luzes); } // 87 peças da picape: 1 desenho por cor
   const pos = (obj, sAlvo, giro) => {
     const e = emEst(sAlvo), [rx, rz] = direita(e.ang);
     // capivara baterista no meio da rua (elevado da Meia): passam pela direita dela, abrindo aos poucos
@@ -2051,7 +2053,7 @@ function posicionarCenario(item, s) {
       || (!!item.molde.torcida && CP.semTorcida(campinas.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
-  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova?.ocupa(x, z)); // área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam)
+  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova); // área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam); na cidade nova, em lugar nenhum: os do mapa já estão lá
   // malha unificada: poste, banco e cerca da fazenda fora do leito das ruas; na terra também a torcida (Rústica: a
   // rodovia passa a 9 m da estrada de terra na largada e na chegada, e a grade da torcida ficava no asfalto dela)
   // (a torcida em pé fica até 1,2 m para fora da grade, que tem 6,6 m: confere onde ficam as pessoas, nas pontas e no meio)
@@ -2690,6 +2692,9 @@ function adicionarTravessa(t) {
   // avenida com canteiro: uma pista de cada lado do canteiro central
   const meios = t.vao ? [t.s - t.vao / 2, t.s + t.vao / 2] : [t.s];
   for (const sPista of meios) adicionarPistaTravessa(t, sPista);
+  if (cidadeNova && t.objs.length) { // cones, fiscais e faixa da mesma esquina num grupo só, com um desenho de cada
+    const g = new THREE.Group(), p = emEst(t.s); g.add(...t.objs); congelar(juntarPecas(repetirPecas(g, 1e6))); g.userData.esquina = [p.x, p.z]; t.objs = [g];
+  }
   for (const o of t.objs) grupoTravessas.add(o);
 }
 
@@ -2740,7 +2745,7 @@ function adicionarPistaTravessa(t, sPista) {
 
 function definirTravessas(lista) {
   for (const t of travessas) if (t.terra) for (const o of t.objs || []) descartarGrupo(o); // carreadores da fazenda: geometria própria
-  for (const t of travessas) for (const o of t.objs || []) if (o.userData.propria) o.traverse((m) => m.geometry?.dispose());
+  for (const t of travessas) for (const o of t.objs || []) if (o.userData.esquina) soltarPecas(o); else if (o.userData.propria) o.traverse((m) => m.geometry?.dispose());
   scene.remove(grupoTravessas);
   grupoTravessas = new THREE.Group();
   scene.add(grupoTravessas);
@@ -4417,7 +4422,7 @@ function prediosDaProva(predios) {
     if (perto.dist < 12) continue; const d = b.pts.map(([x, z]) => pista.pertoDe(x, z).dist); if (d.some((v) => v < 9)) continue; // nada em cima da rua (a mesma regra da malha antiga)
     lista.push({ pts: b.pts, h: alturaPredio(b), t: b.t, s: perto.s, d, dist: Math.min(perto.dist, ...d) });
   }
-  return cidadeNova.erguer(lista, osm.areas.filter((a) => ['parque', 'mata', 'grama', 'agua', 'esporte'].includes(a.tipo)).map((a) => a.pts), !!prova?.noite);
+  return congelar(cidadeNova.erguer(lista, osm.areas.filter((a) => ['parque', 'mata', 'grama', 'agua', 'esporte'].includes(a.tipo)).map((a) => a.pts), !!prova?.noite));
 }
 
 // árvores espalhadas nas áreas verdes: instanciadas em blocos de 120 m que somem de longe
@@ -5103,6 +5108,7 @@ function construirAvenidas() {
       grupo.add(poste);
     }
   }
+  if (cidadeNova) congelar(repetirPecas(grupo, 120)); // 380 postes: um desenho por quadrado de 120 m
 }
 
 // ─── FACHADAS (IGREJA, ESCOLA, COMÉRCIO, POSTO) E MARCOS DA CIDADE ────────────
@@ -5204,7 +5210,7 @@ function virarParaPercurso(obj, x, z) {
 }
 
 function colocarLocais() {
-  const usados = [];
+  const usados = [], grupo = cidadeNova ? new THREE.Group() : grupoOSM;
   for (const [i, l] of (osm.locais || []).entries()) {
     const perto = pista.pertoDe(l.x, l.z, 200);
     if (perto.dist > 130 || perto.dist < 16) continue;
@@ -5216,9 +5222,10 @@ function colocarLocais() {
     g.position.set(l.x, perto.y - 0.05, l.z);
     virarParaPercurso(g, l.x, l.z);
     g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    grupoOSM.add(g);
+    grupo.add(g);
     usados.push(l);
   }
+  if (cidadeNova) { grupoOSM.add(repetirPecas(grupo, 200)); congelar(grupo); }
   return usados;
 }
 
@@ -7401,7 +7408,7 @@ function passo(dt) {
       }
       s.proximaTravessa += aleat(170, 330);
     }
-    for (const t of travessas) if (t.s < s.s - 60 && t.objs) { for (const o of t.objs) grupoTravessas.remove(o); t.objs = null; }
+    for (const t of travessas) if (t.s < s.s - 60 && t.objs) { for (const o of t.objs) { grupoTravessas.remove(o); if (o.userData.esquina) soltarPecas(o); } t.objs = null; }
     travessas = travessas.filter((t) => t.objs);
   }
 
@@ -7592,10 +7599,13 @@ function desenhar(dt) {
   if (mundo) mundo.atualizar(s.x, s.z, Math.min(dt || 0.016, 0.05));
   urbano?.atualizar(s.x, s.z);
   cidadeNova?.atualizar(s.x, s.z);
+  if (cidadeNova) for (const o of grupoTravessas.children) if (o.userData.esquina) o.visible = Math.hypot(o.userData.esquina[0] - s.x, o.userData.esquina[1] - s.z) < 320; // cone e fiscal mais longe que isso têm 2 pixels
+  if (vidroLeve !== !!(cidadeNova && nivel === 2)) document.body.classList.toggle('vidro-leve', vidroLeve = !vidroLeve); // qualidade baixa: HUD sem desfoque por cima do 3D
   if (prova?.interlagos) { teloes.desenhar(camera); helicoptero.atualizar(Math.min(dt || 0.016, 0.05)); atualizarBandeiras(); karts.atualizar(Math.min(dt || 0.016, 0.05), estado.x, estado.z); } // telões, helicóptero, fiscais e karts
   renderer.render(scene, camera);
 }
 
+let vidroLeve = false;
 const relogio = new THREE.Clock();
 // a cada 3 s de corrida: abaixo de 40 quadros por segundo desce um nível. Sobe um nível de volta (a qualidade fica
 // guardada de uma vez para outra) depois de 4 medidas seguidas acima de 57, só se não desceu nesta sessão (sem
@@ -7620,19 +7630,19 @@ function medirDesempenho(dtReal) {
 // média do último segundo, pior quadro, qualidade gráfica e triângulos desenhados
 const mostradorFps = new URLSearchParams(location.search).get('fps') === '1' ? (() => {
   const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99;font:12px monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:4px;pointer-events:none';
+  el.style.cssText = 'position:fixed;left:6px;bottom:22px;z-index:99;font:12px monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:4px;pointer-events:none';
   document.body.appendChild(el);
-  return { el, n: 0, soma: 0, pior: 0 };
+  return { el, n: 0, soma: 0, pior: 0, js: 0 };
 })() : null;
 function atualizarMostradorFps(dtReal) {
   const m = mostradorFps; m.n++; m.soma += dtReal; m.pior = Math.max(m.pior, dtReal);
   if (m.soma < 1) return;
-  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri · ${renderer.info.render.calls} dc${prova?.ruasOSM ? ' · ruas OSM' : ''}${urbano ? ` · urbano ${urbano.info().montagem}+${urbano.info().tempos.inicio ?? 0} ms` : ''}`;
-  m.n = 0; m.soma = 0; m.pior = 0;
+  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · código ${(m.js / m.n).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri · ${renderer.info.render.calls} dc${prova?.ruasOSM ? ' · ruas OSM' : ''}${urbano ? ` · urbano ${urbano.info().montagem}+${urbano.info().tempos.inicio ?? 0} ms` : ''}`;
+  m.n = 0; m.soma = 0; m.pior = 0; m.js = 0;
 }
 
 function loop() {
-  const dtReal = relogio.getDelta();
+  const dtReal = relogio.getDelta(), inicio = mostradorFps ? performance.now() : 0;
   const dt = Math.min(0.05, dtReal);
   medirDesempenho(dtReal);
   if (mostradorFps) atualizarMostradorFps(dtReal);
@@ -7642,6 +7652,7 @@ function loop() {
   if (estado.modo === 'jogando' || estado.modo === 'contagem') desenharMinimapa(); // gira junto: a cada quadro
   atualizarGota(dt);
   desenhar(dt);
+  if (mostradorFps) mostradorFps.js += performance.now() - inicio; // tempo do processador: se for quase o quadro inteiro, o gargalo não é a placa de vídeo
   requestAnimationFrame(loop);
 }
 

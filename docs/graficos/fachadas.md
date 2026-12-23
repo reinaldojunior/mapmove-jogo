@@ -39,7 +39,26 @@ Desenhos e triângulos por quadro, com a versão anterior (só pontos turístico
 
 De 1 a 6% mais desenhos; os triângulos ficam na mesma faixa de antes (até 1,14 mi). Um material só, um desenho por quarteirão de 240 m.
 Montagem ~1 s no computador de teste, uma vez, durante o carregamento. Memória: ~32 MB de geometria e ~9 MB de imagem.
-**Falta medir o FPS no celular.**
+**No celular do usuário (Samsung, qualidade baixa): 22 a 25 FPS** nos km 12,2 e 12,5, com esta versão. Pouco: ver abaixo.
+
+## Alívio para o celular (`src/cidade/leve.js`)
+
+O gargalo é o processador: três quartos do quadro eram o navegador percorrendo ~3 mil objetos e mandando ~500 desenhos. Medido no km 12,3,
+qualidade baixa, com a corrida andando:
+
+| | Antes | Agora |
+|---|---|---|
+| Objetos na cena | 4.946 | 3.408 |
+| Desenhos por quadro | 506 | 407 |
+| Tempo do código por quadro (computador de teste) | 11,8 a 12,5 ms | 7,7 a 8,6 ms |
+
+- Cones, fiscais e faixa de cada esquina, postes e comércios do mapa: peças iguais num desenho só. Picape do cronômetro: 87 peças → uma por cor.
+- O que nunca se move não é mais percorrido a cada quadro (`congelar`). Esquina a mais de 320 m não é desenhada (o cone teria 2 pixels).
+- Saíram os prédios genéricos coloridos do cenário antigo: os do mapa já estão lá.
+- Na qualidade baixa, a HUD fica sem o desfoque atrás das pílulas e botões.
+- Tudo só com `?cidade=nova`. As fotos de antes e depois diferem em 0,03% dos pontos (o granulado sorteado do asfalto).
+- `?fps=1` mostra também "código X ms": se for quase o quadro inteiro, o limite é o processador; se for pouco, é a placa de vídeo.
+- **Falta medir de novo no celular.**
 
 ## Ladeira
 

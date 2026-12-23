@@ -26,6 +26,8 @@ Código: `src/cidade/marcos.js` (formas, luz, nomes) e `src/cidade/marcosDados.j
 - **Luz**: cada fachada tem os próprios refletores (`aLuz` no material). A neblina pesa um quarto neles, senão o Altino Arantes sumia à noite.
 - **Nada na pista**: nenhuma parede entra na calçada da prova (o teste mede). Prédio, casa ou árvore do mapa antigo sai de cima deles.
 - **Nome**: cartão "Ponto turístico" e placa marrom, onde o lugar aparece de verdade (medido com os prédios da frente contando).
+- **Só os principais têm placa marrom** (pedido do usuário): os 7 da tabela e o Theatro Municipal, uma vez cada. O mapa trazia 212 pontos em
+  15 km (lojas, bustos, pracinhas). As placas azuis das ruas ficaram. Lista em `AVISOS`, `src/cidade/marcos.js`.
   "Mercado Livre Arena Pacaembu", "Teatro Renault" e "Teatro Gazeta", que vinham do mapa, saem da lista nesse modo.
 
 ## O MASP fica atrás da largada
