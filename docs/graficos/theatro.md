@@ -129,7 +129,8 @@ do ponto mais alto do terreno em volta. Com isso:
 ## Quina da calçada
 
 Uma ala fica a 5,9 m do eixo da prova, e a calçada jogável vai até 7,6 m. Decisão aprovada: a geometria do Theatro fica inteira e uma
-**grade de evento** contorna a quina, do metro 12.269 ao 12.289.
+**grade de evento** contorna a quina, do metro 11.745 ao 11.765. (Desde 23/12/2026 a largada voltou ao lugar certo; os outros metros
+deste documento são da contagem antiga: tirar 524.)
 
 A grade é só desenho: não é obstáculo, não colide, não penaliza e não muda por onde o corredor passa. Quem insistir em correr rente
 ao limite da calçada nesses metros ainda atravessa a grade e a quina, sem perder nada.

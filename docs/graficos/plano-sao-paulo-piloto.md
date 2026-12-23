@@ -1,5 +1,7 @@
 # Reconstrução visual de São Paulo: diagnóstico e plano do piloto
 
+> 23/12/2026: o recuo da largada foi desfeito e os pontos turísticos do mapa oficial foram feitos (`marcos.md`).
+
 Corrida da Virada (`corrida-da-virada-sp`), 22/12/2026. **Nada daqui foi implementado.** Aguarda autorização.
 **Este plano foi completado por `arquitetura-final-piloto.md`, que vale onde houver diferença.**
 Os números saíram do código, dos dados do OpenStreetMap (OSM) baixados e do jogo rodando neste branch.

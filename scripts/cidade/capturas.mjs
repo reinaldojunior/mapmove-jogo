@@ -12,15 +12,15 @@ const PROVA = 'corrida-da-virada-sp', TELA = { width: 412, height: 839 }, MINI =
 // lugares fixos (lat, lng), iguais nos dois modos: `em` põe o corredor; `de`/`para` = câmera livre [lat, lng, altura]
 const VISTAS = {
   corredor: { em: [-23.545142, -46.638015] },
-  chegando: { s: 12082 }, esquina: { s: 12142 }, flanco: { s: 12232 }, viaduto: { s: 12282 }, xavier: { s: 12372 },
+  chegando: { s: 11558 }, esquina: { s: 11618 }, flanco: { s: 11708 }, viaduto: { s: 11758 }, xavier: { s: 11848 },
   aerea: { em: [-23.545142, -46.638015], aerea: [-23.5461, -46.6388] },
   lateral: { em: [-23.545939, -46.638775], de: [-23.545939, -46.638775, 1.7], para: [-23.54562, -46.63905, 11] },
   theatro: { em: [-23.5456, -46.6385], de: [-23.54575, -46.63822, 2.2], para: [-23.5456, -46.6388, 11] },
   // etapa 2: o Theatro por todos os lados. `s` põe o corredor (a luz da prova anda com ele); uv = câmera no plano do prédio
   // [largura, profundidade, altura sobre o piso dele] → alvo, igual nos dois cenários
-  thFundosCorrida: { s: 12090 }, thPracaCorrida: { s: 12204 },
-  thFundos: { s: 12137, uv: [[-7, 113, 2.4], [1, 84, 15]] }, thPraca: { s: 12234, uv: [[36.5, 76, 2.2], [19, 42, 10]] }, thGaleria: { s: 12248, uv: [[35, 33, 1.5], [18, 37, 9.5]] },
-  thRua: { s: 12094, uv: [[-46, 92, 3.2], [-19, 52, 11]] }, thFrente: { s: 12302, uv: [[7, -33, 2.5], [-1, 0, 12.5]] }, thTelhado: { s: 12192, uv: [[50, 118, 62], [0, 42, 20]] }, thCupula: { s: 12302, uv: [[-32, -26, 48], [1, 46, 22]] }, thQuina: { s: 12263 }
+  thFundosCorrida: { s: 11566 }, thPracaCorrida: { s: 11680 },
+  thFundos: { s: 11613, uv: [[-7, 113, 2.4], [1, 84, 15]] }, thPraca: { s: 11710, uv: [[36.5, 76, 2.2], [19, 42, 10]] }, thGaleria: { s: 11724, uv: [[35, 33, 1.5], [18, 37, 9.5]] },
+  thRua: { s: 11570, uv: [[-46, 92, 3.2], [-19, 52, 11]] }, thFrente: { s: 11778, uv: [[7, -33, 2.5], [-1, 0, 12.5]] }, thTelhado: { s: 11668, uv: [[50, 118, 62], [0, 42, 20]] }, thCupula: { s: 11778, uv: [[-32, -26, 48], [1, 46, 22]] }, thQuina: { s: 11739 }
 };
 const TH = { o: [-23.5455, -46.6388], c: [-9, 10.55], u: [0.80914, 0.58761], v: [0.58761, -0.80914], y: -71.99 };
 

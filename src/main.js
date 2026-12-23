@@ -169,6 +169,11 @@ let urbano = null;
 // cidade nova (piloto de São Paulo, src/cidade): só com ?cidade=nova e só na prova com `cidade`; o padrão é o cenário original
 const CIDADE_NOVA = modoCidade() === 'nova';
 let cidadeNova = null;
+// ?cidade=nova&largar=11.3 (km): atalho para olhar o cenário sem correr a prova toda. A corrida feita por ele não conta para nada:
+// nem recorde, ranking, XP, desafio, fantasma ou gasto da mochila (ver iniciar, salvarPerfil e terminar)
+const LARGAR_KM = CIDADE_NOVA ? Math.max(0, Number(new URLSearchParams(location.search).get('largar')) || 0) : 0;
+let perfilAntesDoAtalho = null;
+const inicioDaProva = () => (prova && cidadeNova && LARGAR_KM ? Math.min(LARGAR_KM * 1000, pista.total - 200) : 0);
 
 // luz de ambiente gerada na hora (sem arquivo): dá brilho e reflexo aos materiais
 const LUZ = { env: null, envMundo: null };
@@ -2046,7 +2051,7 @@ function posicionarCenario(item, s) {
       || (!!item.molde.torcida && CP.semTorcida(campinas.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
-  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova?.cobre(x, z)); // área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam)
+  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova?.ocupa(x, z)); // área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam)
   // malha unificada: poste, banco e cerca da fazenda fora do leito das ruas; na terra também a torcida (Rústica: a
   // rodovia passa a 9 m da estrada de terra na largada e na chegada, e a grade da torcida ficava no asfalto dela)
   // (a torcida em pé fica até 1,2 m para fora da grade, que tem 6,6 m: confere onde ficam as pessoas, nas pontas e no meio)
@@ -5197,7 +5202,7 @@ function colocarLocais() {
   for (const [i, l] of (osm.locais || []).entries()) {
     const perto = pista.pertoDe(l.x, l.z, 200);
     if (perto.dist > 130 || perto.dist < 16) continue;
-    if (cidadeNova?.cobre(l.x, l.z)) continue; // o prédio da cidade nova está no lugar
+    if (cidadeNova?.ocupa(l.x, l.z)) continue; // o prédio da cidade nova está no lugar
     if (areaEm(osm, l.x, l.z)?.tipo === 'agua') continue;
     if (prova?.americana && AM.ocupado(pista, americana.faixas, l.x, l.z, 8)) continue; // fábrica, lago e trilho no lugar
     if (prova?.campinas && CP.ocupado(pista, campinas.faixas, l.x, l.z, 8)) continue; // surpresas de Campinas no lugar
@@ -5484,7 +5489,7 @@ async function carregarOSM(distancia, pistaAlvo) {
     .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !sob.some((v) => Math.abs(v - t.s) < 25));
   definirTravessas(prova?.terra ? travessasDaFazenda() : prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro; na fazenda, só os carreadores do trator
   const lista = placasDoPercurso(osm, pistaAlvo, cruzamentos);
-  definirPlacas(prova?.campinas ? CP.semPlacaDaSurpresa(lista) : lista, semaforosDoPercurso()); // Campinas: sem a placa do ponto que virou surpresa
+  definirPlacas(prova?.campinas ? CP.semPlacaDaSurpresa(lista) : cidadeNova ? cidadeNova.placas(lista) : lista, semaforosDoPercurso()); // Campinas: sem a placa do ponto que virou surpresa
   if (prova?.americana) afastarPlacaDoLago(); // Corrida de Americana: a placa do lago não fica atrás da do ponto turístico
 }
 
@@ -5775,7 +5780,7 @@ function montarMundo(escolha) {
       const naSurpresa = (x, z, folga = 0) => !!faixasAm?.length && AM.ocupado(pista, faixasAm, x, z, folga + 3);
       definirGfx2(PROVA_SLUG); // ?gfx=2 na Meia de Indaiatuba: prova de conceito gráfica
       mundo = criarMundo({ gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
-        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.cobre(x, z),
+        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.ocupa(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
         encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1,
@@ -5825,7 +5830,7 @@ function arvoreDeInterlagos(x, z, folga = 0) {
   return true;
 }
 function semArvoreNaCidade(x, z, folga = 0) {
-  if (cidadeNova?.cobre(x, z)) return true; // as árvores da área nova são as dela
+  if (cidadeNova?.ocupa(x, z)) return true; // as árvores da área nova são as dela
   // Interlagos: no autódromo só nas matas, fileiras e árvores do mapa (src/interlagosArvores.js), a 20 m ou mais da pista e
   // fora das arquibancadas e prédios; o resto do autódromo fica sem árvore (pedido do dono)
   if (PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos && pista?.pertoDe(x, z, 170)) return !arvoreDeInterlagos(x, z, folga);
@@ -6413,7 +6418,7 @@ function alternarMusica() {
 function aplicarEquipamento() {
   const ef = L.efeitos(perfil);
   const r = L.usarConsumiveis(perfil, { gelMax: R.GEL_MAX + ef.gelMax });
-  perfil = r.perfil; salvarPerfil();
+  if (!perfilAntesDoAtalho) { perfil = r.perfil; salvarPerfil(); }
   // geis = total no bolso; geisComprados = quantos deles vieram da mochila (os demais são da pista e somem no fim)
   Object.assign(estado, { fatorTenis: ef.velocidade, fatorAderenciaTenis: ef.aderencia, fatorSubidaTenis: ef.subida, ritmoAlvo: ef.ritmoAlvo, gelMax: R.GEL_MAX + ef.gelMax, relogio: ef.distanciaAgua, geis: r.geis, geisComprados: r.geis, isotonicos: r.isotonicos, garrafas: r.garrafas });
   const extras = [r.geis ? `⚡ ${r.geis} ${r.geis > 1 ? 'géis' : 'gel'} no bolso` : '', r.isotonicos ? `🥤 ${r.isotonicos} ${r.isotonicos > 1 ? 'isotônicos' : 'isotônico'}` : '', r.garrafas ? `🫙 ${r.garrafas} ${r.garrafas > 1 ? 'garrafinhas' : 'garrafinha'} de água` : '', ef.velocidade > 1 ? '👟 placa de carbono +3%' : '', ef.aderencia > 0 ? '👟 tênis de aderência' : '', ef.subida < 1 ? '🏔️ tênis de trilha' : '', ef.ritmoAlvo ? '⌚ pace-alvo ativo' : ''].filter(Boolean);
@@ -6583,20 +6588,23 @@ function iniciar(escolha, clima, { jaMontado = false } = {}) {
   // só nas provas de Sorocaba, e em todas elas: num ponto sorteado, na contramão ou furando uma travessa
   estado.festaEm = prova && PROVA_SLUG === PROVA_DO_CARRO ? proximoCarroKm(0, true) : 0;
   // grava o ritmo da prova (posição a cada 10 s de prova) para virar fantasma num desafio
-  estado.gravacao = prova ? { passo: 10, amostras: [0], prox: 10 } : null;
+  estado.gravacao = prova && !inicioDaProva() ? { passo: 10, amostras: [0], prox: 10 } : null;
   // ranking: o servidor anota a hora da largada (confere depois se o tempo da prova cabe no tempo real)
   // e cada corrida leva um código próprio, para um reenvio não contar duas vezes
-  estado.nuvemCorrida = usuario
+  estado.nuvemCorrida = usuario && !inicioDaProva()
     ? { id: Conta.novoIdCorrida(), sessao: Conta.iniciarCorridaNuvem(prova ? prova.rotulo : 'treino').catch(() => null) }
     : null;
   // desafio fantasma só no mesmo percurso em que foi gravado (os fantasmas são do percurso de sempre)
   estado.desafioAtivo = !!(desafio && prova && desafio.prova === PROVA_SLUG && desafio.rotulo === prova.rotulo);
   if (estado.desafioAtivo) setTimeout(() => aviso(`👻 Desafio: ${desafio.nome} fez ${R.formatarTempo(desafio.tempo)}. Bata o fantasma!`, 'km', 3000), 5200);
+  if (inicioDaProva()) perfilAntesDoAtalho ||= perfil; // daqui até voltar à tela inicial nada é gravado
   aplicarEquipamento();
   atualizarHud();
   estado.modo = 'contagem';
   estado.chegada = CHEGADA.tempo;
-  { const p = emEst(-CHEGADA.metros); Object.assign(estado, { x: p.x, z: p.z, ang: p.ang, camAng: p.ang }); }
+  const s0 = inicioDaProva();
+  if (s0) { Object.assign(estado, { s: s0, sMax: s0, proximoSpawn: s0 + 70, proximoPosto: Math.ceil(s0 / 1000) * 1000, proximoKm: Math.ceil((s0 + 1) / 1000) * 1000, proximaTravessa: s0 + 140, kmAvisado: Math.floor(s0 / 1000) }); }
+  { const p = emEst(s0 - CHEGADA.metros); Object.assign(estado, { x: p.x, z: p.z, ang: p.ang, camAng: p.ang }); }
   estado.contagem = 3.999;
   estado.ultimoNumero = 4;
   mostrar(null);
@@ -6614,8 +6622,8 @@ function passoContagem(dt) {
   const s = estado;
   if (s.chegada > 0) {
     s.chegada = Math.max(0, s.chegada - dt);
-    const p = emEst(-CHEGADA.metros * (s.chegada / CHEGADA.tempo));
-    Object.assign(s, { x: p.x, z: p.z, ang: p.ang, s: 0, d: 0 });
+    const s0 = inicioDaProva(), p = emEst(s0 - CHEGADA.metros * (s.chegada / CHEGADA.tempo));
+    Object.assign(s, { x: p.x, z: p.z, ang: p.ang, s: s0, d: 0 });
     return;
   }
   s.contagem -= dt;
@@ -6877,6 +6885,7 @@ function subidaAte(p, ate) {
 }
 
 function terminar(titulo, concluiu = false) {
+  if (perfilAntesDoAtalho) { som.pararLoops(); mostrarInicio(); aviso('Fim do atalho de teste: esta corrida não conta', 'km', 3500); return; }
   if (concluiu) som.chegada(); else som.pararLoops();
   const s = estado;
   s.modo = 'fim';
@@ -7560,6 +7569,8 @@ function desenhar(dt) {
   ajustarCameraViaduto(camera.position, s.x, chao + s.y + 1.6, s.z);
   const alvo = emEst(s.s + cam.olhar);
   camera.lookAt(s.x + fx * cam.olhar, (alvo.y + chao) / 2 + 1.4, s.z + fz * cam.olhar);
+  // cidade nova: a contagem da largada abre no MASP e volta para o corredor antes do VAI (só a imagem)
+  if (cidadeNova && s.modo === 'contagem' && !inicioDaProva()) cidadeNova.marcos.abertura(CHEGADA.tempo - s.chegada + 3.999 - s.contagem, camera);
   // câmera livre só para os testes automáticos (fotos aéreas)
   if (s.camTeste) { camera.position.set(...s.camTeste.pos); camera.lookAt(...s.camTeste.alvo); scene.fog.far = 2000; }
   else if (podio.ativo()) { podio.camera(camera); podio.atualizar(Math.min(dt || 0.016, 0.05), performance.now() / 1000); }
@@ -7835,6 +7846,7 @@ perfil = personagemValido(perfil);
 let _viradaTemporada = false;
 { const vt = TMP.verificarViradaTemporada(perfil); if (vt.perfil !== perfil) { perfil = vt.perfil; _viradaTemporada = vt.mudou; try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ } } }
 function salvarPerfil() {
+  if (perfilAntesDoAtalho) return; // atalho de teste: nada é gravado
   try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ }
   agendarNuvem();
   // na tela inicial, saldo e treino do dia sempre atualizados (o botão de comprar depende dos Move$)
@@ -8841,6 +8853,7 @@ $('#btnPainelVoltar').addEventListener('click', () => abrirPainel(null));
 $('#btnPersonagem').addEventListener('click', () => abrirLoja('personagem'));
 
 function mostrarInicio() {
+  if (perfilAntesDoAtalho) { perfil = perfilAntesDoAtalho; perfilAntesDoAtalho = null; }
   abrirPainel(null);
   estado.clima = null; aplicarClima(null); // tela inicial com o céu de sempre
   pelotao = []; estado.posicao = null;

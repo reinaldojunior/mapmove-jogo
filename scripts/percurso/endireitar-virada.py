@@ -14,7 +14,6 @@ import bisect, json, math, sys
 SLUG = 'corrida-da-virada-sp'
 NOTA = '; 14 dobras falsas do ajuste às ruas endireitadas (scripts/percurso/endireitar-virada.py)'
 TRECHOS = [
-    ('Av. Paulista', [(-23.558859, -46.659022), (-23.557379, -46.660847)]),
     ('Praça Charles Miller', [(-23.543883, -46.665825), (-23.543487, -46.665635), (-23.542926, -46.665292)]),
     ('Av. Rio Branco', [(-23.529251, -46.647865), (-23.530944, -46.646573)]),
     ('Av. São João', [(-23.541513, -46.641733), (-23.540817, -46.642455)]),
@@ -28,6 +27,11 @@ TRECHOS = [
     ('Viaduto Jacareí', [(-23.550583, -46.641900), (-23.551067, -46.641237)]),
     ('Viaduto Jacareí e Maria Paula', [(-23.551249, -46.640842), (-23.552165, -46.638857)]),
 ]  # (o último trecho tira duas dobras: a do Viaduto Jacareí e a da Rua Maria Paula)
+# Largada: sai o recuo de 525 m (ia em linha reta até atrás do MASP, 40 m fora da avenida). Volta ao ponto do GPX de 2025, entre a
+# Rua Augusta e a Frei Caneca como no regulamento, em cima da pista da Paulista que vai para a Consolação (OSM 1313065306 e
+# seguintes; o GPX passava 9 m ao lado). A última ponta fica em cima do percurso; tudo antes dela é trocado
+LARGADA = [(-23.558476, -46.659635), (-23.558285, -46.659845), (-23.558039, -46.660117), (-23.557743, -46.660444), (-23.557420, -46.660803), (-23.557312, -46.660918)]
+NOTA2 = '; largada sem o recuo, no ponto do GPX de 2025 sobre a pista da Av. Paulista'
 
 KX, KY = 111195 * 0.916, 111195
 xy = lambda q: ((q[1] + 46.65) * KX, (q[0] + 23.55) * KY)
@@ -50,7 +54,12 @@ def acha(P, A, p, de):
     return m
 
 def endireitar(percurso):
-    P = [xy(q) for q in percurso]; A = metros(P); H = [(q[2],) for q in percurso]; novo = []; cur = -1
+    P = [xy(q) for q in percurso]; A = metros(P); H = [(q[2],) for q in percurso]; novo = []
+    L = [xy(q) for q in LARGADA]; B = metros(L); d1, b = acha(P, A, L[-1], 0); assert d1 < 1 and b < 1000, (d1, b)
+    n = round(B[-1] / 12)
+    for t in sorted({round(B[-1] * i / n, 2) for i in range(n + 1)} | {round(v, 2) for v in B}):
+        novo.append([*ll(em(L, B, t)), round(em(H, A, max(0, b - B[-1] + t))[0], 1)])
+    print(f'{"Largada":40s} {0:7.0f} a {b:6.0f} m: {b:4.0f} -> {B[-1]:4.0f} m'); cur = b + .5
     for nome, linha in TRECHOS:
         L = [xy(q) for q in linha]; B = metros(L); (d0, a) = acha(P, A, L[0], max(cur, 0)); (d1, b) = acha(P, A, L[-1], a)
         assert d0 < 1 and d1 < 1 and 40 < b - a < 400, (nome, d0, d1, b - a)
@@ -67,6 +76,8 @@ if __name__ == '__main__':
         antes = metros([xy(q) for q in D['percurso']])[-1]; D['percurso'] = endireitar(D['percurso']); P = D['percurso']; depois = metros([xy(q) for q in P])[-1]
         if 'kmGeometrico' in D: D['kmGeometrico'] = round(depois / 1000, 2)
         if 'subida_m' in D: D['subida_m'] = round(sum(max(0, b[2] - a[2]) for a, b in zip(P, P[1:])))
-        if NOTA not in d['fonte']: d['fonte'] += NOTA
+        d['fonte'] = d['fonte'].replace('; largada recuada 525 m na Paulista para o km 1 cair 1 km antes da virada na Consolação, como no mapa oficial', '')
+        for n in (NOTA, NOTA2):
+            if n not in d['fonte']: d['fonte'] += n
         print(f'{arq}: {antes:.0f} -> {depois:.0f} m, {len(P)} pontos')
         if sys.argv[1:] == ['gravar']: json.dump(d, open(arq, 'w'), separators=(',', ':'))

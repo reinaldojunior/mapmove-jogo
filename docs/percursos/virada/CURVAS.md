@@ -61,6 +61,12 @@ sobre o percurso já corrigido não muda nada.
   Agora esses enfeites não são desenhados dentro da pista nem no meio da curva (`cruzamentosLimpos` em `src/main.js`, ligado só nesta
   prova). Nunca foram obstáculo: não há mudança de colisão nem de penalidade.
 
+## Largada no lugar certo (23/12/2026, depois das dobras)
+
+O recuo de 525 m que eu tinha posto na largada estava errado: saía em linha reta para fora da Paulista. Saiu. A largada voltou ao ponto do
+GPX de 2025, na Paulista entre a Augusta e a Frei Caneca, como no mapa oficial. Percurso: 15.962 → **15.437 m** (15,36 km na pista do jogo),
+subida igual (134 m). Todo metro citado antes desta seção vale **524 m a mais** do que o metro de hoje.
+
 ## Conferência
 
 Inspetor do cenário na prova inteira, mesmo inspetor nas duas versões:

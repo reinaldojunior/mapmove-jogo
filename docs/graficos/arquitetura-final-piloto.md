@@ -1,5 +1,7 @@
 # Piloto de São Paulo: arquitetura técnica final
 
+> 23/12/2026: o recuo errado da largada foi desfeito (`docs/percursos/virada/CURVAS.md`). Os metros citados aqui são da contagem antiga.
+
 Corrida da Virada, trecho do Theatro Municipal. 22/12/2026. Complementa `plano-sao-paulo-piloto.md` e responde às dez
 exigências. **Nada foi implementado e nenhum crédito foi gasto.** Os testes de ferramenta citados rodaram fora do projeto.
 

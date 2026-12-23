@@ -1,0 +1,50 @@
+# Corrida da Virada: os pontos turísticos do mapa oficial (23/12/2026)
+
+Autorizado pelo dono do projeto em 23/12/2026 ("quero o masp e todos os pontos turísticos que estava na imagem"), só na branch, sem
+publicar e sem créditos. Aparecem com `?cidade=nova`; sem isso a prova fica como era.
+
+Código: `src/cidade/marcos.js` (formas, luz, nomes) e `src/cidade/marcosDados.js` (contornos do OpenStreetMap, tirados por
+`scripts/cidade/marcos.py`). Teste: `test/marcos.test.js`.
+
+| No mapa oficial | No jogo | Onde o corredor vê | Triângulos |
+|---|---|---|---|
+| MASP | MASP | Abertura da largada (2,6 s) e, pequeno, ao fundo da reta final | 996 |
+| Praça Charles Miller | Estádio do Pacaembu | Lateral toda do km 1,5 ao 1,8, a 8 m da pista. O pórtico fica virado para a praça, atrás do corredor | 13 mil |
+| Esquina Ipiranga × São João | Placas abertas "como um livro" | km 8,0 a 8,2 e 10,8 a 11,0 | 344 |
+| Edifício Copan | Edifício Copan | km 10,4, a 290 m, entre os prédios | 8 mil |
+| Theatro Municipal | Theatro (modelo à parte, `theatro.md`) | km 11,3 a 11,9 | — |
+| Edifício Altino Arantes | Edifício Altino Arantes | km 7,0 a 8,0 ao longe e km 11,0 a 11,2 bem em frente | 4,7 mil |
+| Theatro Renault | Teatro da Brigadeiro (sem a marca) | km 13,1 a 13,3, à esquerda | 3 mil |
+| Prédio da Gazeta | Avenida Paulista, 900 (sem a marca) | km 15,0 até a chegada, à direita | 3 mil |
+
+## Como são feitos
+
+- Lugar, contorno e tamanho são os do OpenStreetMap. Alturas e desenho das fachadas são de conhecimento geral e da imagem oficial;
+  não houve foto de referência (o Wikimedia recusou os downloads). São versões simplificadas, não cópias medidas.
+- Um desenho por prédio, no mesmo material da cidade nova. No máximo 2 desenhos a mais por quadro. Só aparecem a partir de certa
+  distância (`ver`). Sem sombra e sem colisão.
+- **Luz**: cada fachada tem os próprios refletores (`aLuz` no material). A neblina pesa um quarto neles, senão o Altino Arantes sumia à noite.
+- **Nada na pista**: nenhuma parede entra na calçada da prova (o teste mede). Prédio, casa ou árvore do mapa antigo sai de cima deles.
+- **Nome**: cartão "Ponto turístico" e placa marrom, onde o lugar aparece de verdade (medido com os prédios da frente contando).
+  "Mercado Livre Arena Pacaembu", "Teatro Renault" e "Teatro Gazeta", que vinham do mapa, saem da lista nesse modo.
+
+## O MASP fica atrás da largada
+
+A largada é entre a Frei Caneca e a Augusta, e a chegada antes do museu: ele fica 460 m atrás de quem larga e 670 m depois da chegada.
+Por isso a contagem abre com 2,6 s de câmera em frente a ele e volta ao corredor antes do VAI. É só imagem: tempo, posição e regras não mudam.
+
+## Atalho de teste
+
+`?cidade=nova&largar=11.3` larga no km 11,3. Perfil, recorde, gravação e ranking não são tocados, e na chegada volta para o início com o
+aviso "esta corrida não conta". Sem `cidade=nova` é ignorado.
+
+## Conferência
+
+| | Antes | Agora |
+|---|---|---|
+| Inspetor, trechos com defeito | 352 | 343 (nenhum novo) |
+| Robô perfeito, 3:00/km | 0 saídas | 0 |
+| Robô que guia como gente, 5:00/km | 0 | 0 |
+| Robô que guia como gente, 3:00/km | 22 | 20 (19 no cenário original) |
+
+Falta: medir a fluidez no celular e fotos de referência para refinar MASP, Pacaembu e Copan.

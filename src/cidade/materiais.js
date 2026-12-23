@@ -82,8 +82,8 @@ export function materialDaCidade(nivel = 0) {
   const lista = (i) => CAMADAS.map((q) => q[i].toFixed(3)).join(', '), N = CAMADAS.length;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uCor = { value: cor }; if (relevo) sh.uniforms.uRelevo = { value: relevo };
-    sh.vertexShader = 'attribute vec2 aUv; attribute float aCamada; varying vec2 vUvC; flat varying int vCam;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vUvC = aUv * 0.01; vCam = int(aCamada + 0.5);');
-    sh.fragmentShader = `precision highp sampler2DArray; uniform sampler2DArray uCor; ${relevo ? 'uniform sampler2DArray uRelevo;' : ''} varying vec2 vUvC; flat varying int vCam;
+    sh.vertexShader = 'attribute vec2 aUv; attribute float aCamada; attribute vec4 aLuz; varying vec2 vUvC; varying vec4 vLuz; flat varying int vCam;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vUvC = aUv * 0.01; vLuz = vec4(aLuz.rgb * 2.0, aLuz.a); vCam = int(aCamada + 0.5);');
+    sh.fragmentShader = `precision highp sampler2DArray; uniform sampler2DArray uCor; ${relevo ? 'uniform sampler2DArray uRelevo;' : ''} varying vec2 vUvC; varying vec4 vLuz; flat varying int vCam;
       const float ESC[${N}] = float[${N}](${lista(1)}); const float RUG[${N}] = float[${N}](${lista(2)});\n` + sh.fragmentShader
       .replace('#include <map_fragment>', `vec2 uvC = vUvC / ESC[vCam]; vec3 texC = texture(uCor, vec3(uvC, float(vCam))).rgb;
         // chão: a mesma textura bem ampliada quebra a repetição
@@ -91,9 +91,12 @@ export function materialDaCidade(nivel = 0) {
         diffuseColor.rgb *= texC;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = RUG[vCam];')
       // janelas acesas do Theatro: brilho próprio e discreto, provisório até a etapa de iluminação (nenhuma luz nova na cena)
-      .replace('#include <emissivemap_fragment>', `if (vCam == 13) totalEmissiveRadiance += texC * vec3(1.0, 0.56, 0.22) * ${BRILHO_VIDRO.toFixed(2)} * clamp((vColor.r - vColor.b) / max(vColor.r, 0.01) * 2.6 - 0.1, 0.0, 1.0);`)
+      // aLuz: refletores de fachada dos pontos turísticos (src/cidade/marcos.js). Quem não tem o atributo fica com (0, 0, 0, 1), o padrão do WebGL:
+      // sem luz e com a neblina inteira. Nos marcos o alfa é 0 e a neblina pesa um quarto: prédio iluminado se vê de longe à noite
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += texC * vColor.rgb * vLuz.rgb; if (vCam == 13) totalEmissiveRadiance += texC * vec3(1.0, 0.56, 0.22) * ${BRILHO_VIDRO.toFixed(2)} * clamp((vColor.r - vColor.b) / max(vColor.r, 0.01) * 2.6 - 0.1, 0.0, 1.0);`)
       // o reflexo direto da luz que acompanha o corredor estourava em branco na janela: fica só um décimo dele (o reflexo do céu continua)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vCam == 13) reflectedLight.directSpecular *= 0.1;')
+      .replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix(', 'fogFactor *= mix(0.25, 1.0, vLuz.a); gl_FragColor.rgb = mix('))
       .replace('#include <normal_fragment_maps>', relevo ? `if ((vCam < 4 && vCam != 2) || vCam == 10 || vCam == 11) {
           vec3 nT = texture(uRelevo, vec3(uvC, float(vCam))).xyz * 2.0 - 1.0; nT.xy *= 0.6;
           vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(uvC), st1 = dFdy(uvC);
