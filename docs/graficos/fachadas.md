@@ -49,5 +49,6 @@ cima vira mais um andar de janela. Sem isso as lojas ficavam penduradas acima da
 ## Limites conhecidos
 
 - Quem define altura e contorno é o mapa: prédio sem altura no mapa usa a estimativa de sempre.
-- O canteiro central verde vivo e a paisagem dos parques são os do jogo, iguais aos de antes.
+- A paisagem dos parques é a do jogo, igual à de antes. O canteiro central só ganhou um verde mais escuro à noite (`CANTEIRO_NOITE` em
+  `src/main.js`, só com `?cidade=nova`).
 - A marquise fica numa altura só, mesmo em ladeira.

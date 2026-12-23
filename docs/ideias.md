@@ -76,7 +76,7 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 
 ## Corrida da Virada: depois do Theatro (cada item só com autorização)
 
-- ~~Janelas, lojas e entradas nos outros prédios~~ **feito na prova inteira, só na branch** (23/12/2026, `docs/graficos/fachadas.md`). Falta: canteiro central menos verde-limão à noite.
+- ~~Janelas, lojas e entradas nos outros prédios~~ **feito na prova inteira, só na branch** (23/12/2026, `docs/graficos/fachadas.md`).
 - Iluminação definitiva: refletores no Theatro, postes e janelas acesas. Hoje a frente e a lateral da rua ficam escuras à noite.
 - Esculturas mais caprichadas no alto do Theatro.
 - Foto do telhado visto de cima e da lateral da praça: trocam as partes estimadas por reais (lista em `docs/graficos/theatro.md`).

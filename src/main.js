@@ -5062,11 +5062,13 @@ function marcosDoParque() {
 // ─── AVENIDAS DE PISTA DUPLA: 3 FAIXAS, CANTEIRO DE GRAMA COM GUIAS E POSTES, A OUTRA PISTA AO LADO ──
 const matRuaFaixas = new THREE.MeshStandardMaterial({ map: texAsfaltoFaixas(true), roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
 const matRuaOutra = new THREE.MeshStandardMaterial({ map: texAsfaltoFaixas(false), roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
-const matCanteiro = manchasDeGrama(new THREE.MeshStandardMaterial({ map: texGrama, color: 0xd8ecc8, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }));
+const CANTEIRO = 0xd8ecc8, CANTEIRO_NOITE = 0x9a8a88; // à noite, na cidade nova: tira o verde-limão que a luz do poste acende (a cor multiplica a textura)
+const matCanteiro = manchasDeGrama(new THREE.MeshStandardMaterial({ map: texGrama, color: CANTEIRO, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }));
 const matGuia = new THREE.MeshStandardMaterial({ color: 0xc9c6bd, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -7 });
 const matCalcadaLisa = new THREE.MeshStandardMaterial({ color: 0xcfcac0, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
 function construirAvenidas() {
   if (visual.userData.avenidas) visual.remove(visual.userData.avenidas);
+  matCanteiro.color.set(cidadeNova && prova?.noite ? CANTEIRO_NOITE : CANTEIRO);
   if (prova?.ruasOSM) return; // ruas do mapa (teste): as duas pistas da avenida já vêm do OpenStreetMap
   const grupo = new THREE.Group();
   visual.userData.avenidas = grupo;
