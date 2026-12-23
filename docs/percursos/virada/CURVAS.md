@@ -74,3 +74,13 @@ Inspetor do cenário na prova inteira, mesmo inspetor nas duas versões:
 Nenhum defeito novo. O `chao-sobre-rua-urbana` do km 9,2 (a 114 m da pista) aparece só na lista nova, mas existe igual na versão antiga: o
 inspetor mede as ruas em volta a cada 100 m, e a medição mudou de lugar. Os que restam são da reconstrução urbana antiga e da área depois da
 linha de chegada, e já estavam lá.
+
+Robô correndo a prova inteira, mesma semente nos dois percursos (penalidades = saídas da pista):
+
+| Robô | Antes | Depois |
+|---|---|---|
+| Guia perfeita, 3:00/km | não medido de novo | 0 |
+| Guia como gente, 5:00/km | 0 | 0 |
+| Guia como gente, 3:00/km | 28 | 22 |
+
+A 3:00/km, 16 das 22 saídas que restam são em viradas reais; as outras 6 são em reta ou curva leve.
