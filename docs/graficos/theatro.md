@@ -129,7 +129,7 @@ do ponto mais alto do terreno em volta. Com isso:
 ## Quina da calçada
 
 Uma ala fica a 5,9 m do eixo da prova, e a calçada jogável vai até 7,6 m. Decisão aprovada: a geometria do Theatro fica inteira e uma
-**grade de evento** contorna a quina, do metro 12.296 ao 12.317.
+**grade de evento** contorna a quina, do metro 12.269 ao 12.289.
 
 A grade é só desenho: não é obstáculo, não colide, não penaliza e não muda por onde o corredor passa. Quem insistir em correr rente
 ao limite da calçada nesses metros ainda atravessa a grade e a quina, sem perder nada.
@@ -140,10 +140,13 @@ Os erros de encaixe que sobraram da etapa 1 foram corrigidos no gerador do chão
 
 | Onde | O que era | O que foi feito |
 |---|---|---|
-| 12.212 e 12.217 m (quina) | Calçada 11 cm e asfalto 9 cm acima do pé | Malha de 88 cm nas quinas (era 1,17 m) |
+| 12.212 e 12.217 m (quina) | Calçada 11 cm e asfalto 9 cm acima do pé | Malha de 88 cm nas quinas (era 1,17 m); desde 23/12, guia 2 cm mais baixa ali |
 | 12.582 a 12.583 m | Asfalto da cidade 6 cm acima do da prova, na parte de dentro da curva | O asfalto da cidade mergulha 5 cm por baixo da pista |
 | 12.594 m | Chão 12 cm abaixo do pé | Malha fina nos 32 m junto à beira da área |
 | 12.060 a 12.072 m | Chão até 23 cm abaixo do pé, rente ao limite da calçada | Idem |
+
+(Metros da época. Desde 23/12/2026 o percurso não tem mais as 14 dobras falsas e, nos 450 m do piloto, a contagem está 27,7 m menor:
+ver `docs/percursos/virada/CURVAS.md`.)
 
 O inspetor não acusa mais nenhum `cidade-sobre-pista` nem `cidade-sem-chao`. As tolerâncias dele não mudaram.
 

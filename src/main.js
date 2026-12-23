@@ -126,7 +126,7 @@ const PROVAS = [
   // (GPX de referência) ajustado às ruas do OpenStreetMap; prova do próprio jogo, como Interlagos (nada no Portal)
   { slug: 'corrida-da-virada-sp', cidade: 'São Paulo', relevo: 0, local: '/locais/corrida-da-virada-sp.json',
     mundo: '/mundo/corrida-da-virada-sp/', urbano: '/urbano/corrida-da-virada-sp/percurso.json', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6,
-    cidade3d: '/cidade/corrida-da-virada-sp/', noite: true, nome: 'Corrida da Virada', curto: 'Virada SP', dificuldade: 'dificil' }, // a subida do km 12,4 ao 13,2 (+57 m)
+    cidade3d: '/cidade/corrida-da-virada-sp/', cruzamentosLimpos: true, noite: true, nome: 'Corrida da Virada', curto: 'Virada SP', dificuldade: 'dificil' }, // a subida do km 12,4 ao 13,2 (+57 m)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', curvasFechadas: true, encostasSuaves: true, beiraDagua: true, passadasNivel: 6, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 // percurso ajustado ao OSM (etapa 3): padrão em Sorocaba (PADRAO_AJUSTADO); ?percurso=ajustado / ?percurso=gps forçam (src/percursoAjustado.js)
@@ -2692,6 +2692,10 @@ function adicionarPistaTravessa(t, sPista) {
   if (t.terra) return cruzamentoDeTerra(t, sPista); // fazenda: carreador de terra e porteira
   const p = emEst(sPista);
   const [rx, rz] = direita(p.ang);
+  // `cruzamentosLimpos` (Corrida da Virada): a prova vira no cruzamento ou passa duas vezes nele, e o que fecha a rua para uma
+  // passagem caía no meio da outra. Cone e fiscal dentro da pista e faixa atravessada no meio da curva não são desenhados
+  const naPista = (x, z) => !!prova?.cruzamentosLimpos && pista.pertoDe(x, z, 20).dist < R.LIMITE_CALCADA;
+  const emCurva = !!prova?.cruzamentosLimpos && Math.cos(emEst(sPista + 6).ang - emEst(sPista - 6).ang) < Math.cos(Math.PI / 9);
   for (const lado of t.lados) {
     if (prova?.ruasOSM?.cruzamentos) continue; // ruas do mapa (4c): a rua que cruza de verdade já está desenhada
     if (urbanoNaProva()) continue; // reconstrução urbana (?urbano=1): a rua do mapa vem até a beira da calçada
@@ -2710,17 +2714,17 @@ function adicionarPistaTravessa(t, sPista) {
         const c = OBJ.coneDeRua(); c.rotation.y = k * 0.7; // 1 desenho por cone (antes 2)
         const q = emEst(sPista + k * 1.4), [qx, qz] = direita(q.ang);
         c.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 1.2), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 1.2));
-        t.objs.push(c);
+        if (!naPista(c.position.x, c.position.z)) t.objs.push(c);
       }
       let fiscal = torcedor(null, Math.random() < 0.5 ? 'baixo' : 'acena', 0xff8c1a);
       if (cidadeNova) { fiscal = achatar(fiscal); fiscal.userData.propria = true; } // 25 peças soltas viram 1 desenho (medido no piloto de São Paulo)
       const q = emEst(sPista + 4.2), [qx, qz] = direita(q.ang);
       fiscal.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 0.4), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 0.4));
       fiscal.rotation.y = -q.ang + (lado > 0 ? -Math.PI / 2 : Math.PI / 2);
-      t.objs.push(fiscal);
+      if (naPista(fiscal.position.x, fiscal.position.z)) { if (fiscal.userData.propria) fiscal.traverse((m) => m.geometry?.dispose()); } else t.objs.push(fiscal);
     }
     // faixa de pedestre atravessando a rua da prova, colada no asfalto (no modo ruas do mapa ela vem do OSM)
-    if (prova?.ruasOSM?.cruzamentos || cidadeNova?.cobre(p.x, p.z)) return; // (cidade nova: as faixas são as mapeadas)
+    if (prova?.ruasOSM?.cruzamentos || emCurva || cidadeNova?.cobre(p.x, p.z)) return; // (cidade nova: as faixas são as mapeadas)
     const zebra = planoChao(8, 2.6, matZebra);
     zebra.position.set(p.x, p.y + 0.05, p.z);
     zebra.rotation.y = -p.ang;
@@ -5712,6 +5716,7 @@ function* passosDoPercurso(escolha) {
       americana: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.americana,
       campinas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.campinas,
       elevados: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.elevados,
+      cruzamentosLimpos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.cruzamentosLimpos,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
       ruasOSM: ruas && Math.abs(ruas.pistaTotal - pista.total) < 0.5 ? ruas : null };
     montarMundo(escolha);

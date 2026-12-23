@@ -179,7 +179,7 @@ for (const slug of provas) {
         // cima para baixo, em segundos). O Theatro é conferido sempre no nível mais detalhado, não no que a câmera desenhou por último
         const quadros = new Map(), Q = 2, chave = (i, j) => i * 100003 + j, v = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
         for (const [a, b] of C.trechos) for (let s = a; s <= b; s++) { const q = pista.em(s), n = Math.ceil((LIM + 3) / Q); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const c = chave(Math.floor(q.x / Q) + i, Math.floor(q.z / Q) + j); if (!quadros.has(c)) quadros.set(c, []); } }
-        for (const o of C.grupo.children) if (o.isMesh && !o.isInstancedMesh) {
+        for (const o of C.grupo.children) if (o.isMesh && !o.isInstancedMesh && o.name !== 'grade-do-evento') { // (a grade da quina do Theatro fica na calçada de propósito: enfeite aprovado)
           const P = o.geometry.attributes.position, I = o.geometry.index;
           for (const [ini, n] of o.userData.faixas ? o.userData.faixas[2].slice(0, 5) : [[0, I.count]]) for (let i = ini; i < ini + n; i += 3) {
             v.forEach((q, k) => q.fromBufferAttribute(P, I.getX(i + k)).applyMatrix4(o.matrixWorld)); const [A, B, D3] = v, det = (B.x - A.x) * (D3.z - A.z) - (D3.x - A.x) * (B.z - A.z); if (det > -1e-7) continue; // de lado ou virado para baixo

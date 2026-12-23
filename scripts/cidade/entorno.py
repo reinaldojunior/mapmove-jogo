@@ -44,14 +44,15 @@ def triangulos(pol):
 
 CHAO, FINO = 3.5, 4  # m: grade do chão; nas quinas da prova e na emenda com o relevo antigo cada quadrado vira 4 × 4 (a calçada ali é uma rampa curta)
 FINAS = set()        # quadrados da grade do chão que caem nas quinas (marcar_quinas)
+QUINAS = []          # pontos do eixo nas quinas (marcar_quinas): a guia ali é 2 cm mais baixa (na ladeira, a malha reta passava até 13 cm acima do pé)
 
 
 def marcar_quinas(eixo, area, giro=35, raio=12, emenda=32):
     """quina: o rumo da prova muda mais de `giro` graus em 16 m; emenda: os últimos metros antes da beira da área, onde o chão novo encontra o antigo"""
-    pts = []
+    pts = []; QUINAS.clear()
     for k in range(0, int(eixo.length), 2):
         a, b, c = (eixo.interpolate(min(eixo.length, max(0, k + d))) for d in (-8, 0, 8)); g = math.degrees(math.atan2(c.y - b.y, c.x - b.x) - math.atan2(b.y - a.y, b.x - a.x))
-        if abs((g + 180) % 360 - 180) > giro: pts.append(b.buffer(raio))
+        if abs((g + 180) % 360 - 180) > giro: pts.append(b.buffer(raio)); QUINAS.append((b.x, b.y))
     z = unary_union(pts + partes(eixo.buffer(9.5).intersection(area.difference(area.buffer(-emenda))))).intersection(eixo.buffer(9.5)); FINAS.clear()
     for q in partes(z):
         x0, z0, x1, z1 = q.bounds
@@ -166,7 +167,7 @@ def montar(p, bl, predios):
     abertas = [q for q in partes(sobra) if q.buffer(.05).intersection(calcada.buffer(.05)).area / max(.1, q.length) > .02 and q.area < 900]
     calcada = limpo(unary_union([calcada] + [q.buffer(.02) for q in abertas]).difference(asfalto).difference(grama).difference(mosaico)); lote = limpo(sobra.difference(calcada))
     # altura da guia: 7 cm rente à pista (os pés do corredor, a grade e a torcida usam a altura da pista), 15 cm na cidade
-    def guia(x, z): d = p.eixo.distance(Point(x, z)); k = min(1, max(0, (d - 11) / 8)); return GUIA_PISTA + (GUIA_CIDADE - GUIA_PISTA) * k * k * (3 - 2 * k)
+    def guia(x, z): d = p.eixo.distance(Point(x, z)); k = min(1, max(0, (d - 11) / 8)); f = min((math.dist((x, z), q) for q in QUINAS), default=99); return GUIA_PISTA - .02 * min(1, max(0, (18 - f) / 8)) + (GUIA_CIDADE - GUIA_PISTA) * k * k * (3 - 2 * k)
     giro = math.atan2(p.trecho.coords[-1][1] - p.trecho.coords[0][1], p.trecho.coords[-1][0] - p.trecho.coords[0][0])
     marcar_quinas(p.eixo, area)
     # o asfalto da cidade fica 3 cm abaixo do da prova e mergulha mais 5 cm onde entra por baixo dela: na dobra em ladeira ele aparecia por cima

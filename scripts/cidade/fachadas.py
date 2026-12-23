@@ -16,7 +16,7 @@ TONS = [(203, 198, 189), (190, 187, 181), (211, 203, 188), (182, 184, 186), (198
 OCRE = (214, 192, 146)
 MODELOS = {'w46927931': dict(arquivo='theatro.glb', origem=[-9.0, 10.55], u=[.80914, .58761], v=[.58761, -.80914], desce=1.6)}  # monumento com modelo próprio (theatro.py): sai dos blocos
 # grade de evento só visual em volta da quina do Theatro que avança na calçada: metros da prova, lado (+1 = direita) e distância do eixo
-GRADES = [dict(s0=12296.5, s1=12316.5, lado=1, perto=5.45, longe=7.9)]
+GRADES = [dict(s0=12268.8, s1=12288.8, lado=1, perto=5.45, longe=7.9)]
 FUNDO = -9  # m abaixo do piso: a parede desce até aqui para nunca abrir vão em terreno inclinado
 
 
