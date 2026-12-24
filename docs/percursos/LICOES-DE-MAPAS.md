@@ -300,3 +300,5 @@ Na ordem. Reprovou num, conserta antes de ir para o próximo. `G` = pasta `guard
 - **Torcida é mais funda que a grade:** as pessoas ficam até 3,4 m atrás dela. Perto de água, vala ou viaduto, conferir onde elas pisam.
 - **Boca de rua:** a calçada da prova abre mais do que a rua cobre; pavimentar a abertura (já feito na Virada e em Ribeirão).
 - **Olhar de lado e de cima, não só da câmera do corredor:** o inspetor deu zero com 64 trechos de gente na água. Foto em 6 pontos por prova.
+- **O céu livre é estreito:** na tela em pé o painel cobre os 20% de cima e o horizonte fica a 35%. O que voa a 12 m só aparece a uns 64 m ou
+  mais à frente; mais perto fica atrás do painel. Conferir com foto da câmera do jogo em 412 × 839 e 360 × 640.

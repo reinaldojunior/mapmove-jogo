@@ -55,6 +55,7 @@ import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './
 import { criarBaterista } from './baterista.js';
 import { criarTeloes } from './telao.js';
 import { criarHelicoptero } from './helicoptero.js';
+import { criarAviaozinho } from './aviaozinho.js';
 import { criarArcoIris, fasesDoArco } from './arcoIris.js';
 import { criarBandeiras } from './bandeiras.js';
 import { criarPodio, noPodio, PODIO } from './podio.js';
@@ -2227,6 +2228,9 @@ const karts = criarKarts({ scene, paraLocal: (la, ln) => pista.paraLocal(la, ln)
 const podio = criarPodio(scene); // Interlagos: pódio com confete para quem termina entre os 3 primeiros
 let ultimaBandeira = { tipo: null, t: -99 };
 const helicoptero = criarHelicoptero({ scene, estado: () => estado, som: () => som, chao: (s) => emEst(s).y });
+// Ribeirão Preto: o aviãozinho antigo que voa ao lado do corredor na volta (src/aviaozinho.js)
+const aviaozinho = criarAviaozinho({ scene, estado: () => estado, som: () => som, em: (s) => emEst(s), localizar: (la, lo) => pista.localizar(la, lo), aviso: (...a) => aviso(...a), avisoLivre: () => $('#aviso').hidden,
+  velocidade: () => estado.v * escalaTempo(), tela: () => { const c = renderer.domElement.getBoundingClientRect(), h = $('#hudEnergiaBox').getBoundingClientRect(); return [c.height, h.bottom - c.top]; } }); // (medida uma vez, quando ele chega)
 
 // fiscais de Interlagos: amarela com obstáculo depois do posto, azul com alguém chegando para te passar, quadriculada
 // na chegada; a primeira vez que cada uma aparece à frente, um aviso curto explica
@@ -4677,6 +4681,7 @@ function construirOSM() {
   aguasCenario = []; trechosAgua = [];
   // telões ao vivo, helicóptero de TV e fiscais: só em Interlagos (antes do "sem mapa": sem o arquivo do mapa eles faltavam, ou sobravam da prova anterior)
   if (prova?.interlagos) { teloes.montar(); helicoptero.montar(); } else { teloes.limpar(); helicoptero.limpar(); bandeiras.limpar(); karts.limpar(); }
+  if (prova?.ribeirao && Number.isFinite(pista.total)) aviaozinho.montar(); else aviaozinho.limpar();
   if (!osm) return;
   const porTipo = {};
   if (!mundo) for (const a of osm.areas) (porTipo[a.tipo] ||= []).push(a.pts); // relevo real: chão, água e mata vêm dos dados
@@ -7816,6 +7821,7 @@ function desenhar(dt) {
   urbano?.atualizar(s.x, s.z);
   cidadeNova?.atualizar(s.x, s.z);
   ribeirao?.atualizar(performance.now() / 1000);
+  if (prova?.ribeirao) aviaozinho.atualizar(Math.min(dt || 0.016, 0.05));
   if (esquinaJunta()) for (const o of grupoTravessas.children) if (o.userData.esquina) o.visible = Math.hypot(o.userData.esquina[0] - s.x, o.userData.esquina[1] - s.z) < 320; // cone e fiscal mais longe que isso têm 2 pixels
   if (vidroLeve !== !!(cidadeNova && nivel === 2)) document.body.classList.toggle('vidro-leve', vidroLeve = !vidroLeve); // qualidade baixa: HUD sem desfoque por cima do 3D
   if (prova?.interlagos) { teloes.desenhar(camera); helicoptero.atualizar(Math.min(dt || 0.016, 0.05)); atualizarBandeiras(); karts.atualizar(Math.min(dt || 0.016, 0.05), estado.x, estado.z); } // telões, helicóptero, fiscais e karts
@@ -9160,7 +9166,7 @@ if ('serviceWorker' in navigator && !import.meta.env.DEV) {
   setInterval(() => { if (novaVersao && estado.modo === 'inicio' && !largando) location.reload(); }, 1500);
 }
 
-window.__jogo = { L, mundo: () => mundo, urbano: () => urbano, ribeirao: () => ribeirao, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };
+window.__jogo = { L, aviaozinho, mundo: () => mundo, urbano: () => urbano, ribeirao: () => ribeirao, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };
 
 // voltou para o jogo (ex.: depois de abrir o Strava): busca corridas novas
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && estado.modo === 'inicio') sincronizarStrava(); });

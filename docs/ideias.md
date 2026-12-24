@@ -101,7 +101,7 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 
 ## Ribeirão Preto (24/12/2026, só com autorização)
 
-- Dez surpresas da cidade, com lugar, peso e risco de cada uma: `docs/percursos/ribeirao/EASTER-EGGS.md`. Nenhuma construída: o dono quer aprovar antes.
+- Dez surpresas da cidade, com lugar, peso e risco de cada uma: `docs/percursos/ribeirao/EASTER-EGGS.md`. O nº 1 (aviãozinho de Santos Dumont) foi aprovado e está pronto na branch de teste; as outras nove esperam a aprovação do dono.
 - Câmera de 2,6 s no Estádio Santa Cruz durante a contagem (como o MASP na Virada): o estádio fica a 225 m e não aparece correndo.
 - Fachadas de dia nos prédios altos.
 

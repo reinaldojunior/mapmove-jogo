@@ -1,6 +1,7 @@
 # Easter eggs de Ribeirão Preto — proposta para o dono aprovar um por um
 
-Só projeto: nada foi construído, nenhum crédito gasto, nenhum arquivo do jogo alterado. (24/12/2026)
+**Situação (24/12/2026):** o dono aprovou começar pelo nº 1 (aviãozinho), pronto na branch de teste, sem publicar. Os outros nove
+esperam a aprovação dele e não foram construídos. Nenhum crédito gasto.
 
 ## 1. O que decidiu o lugar de cada um
 
@@ -55,6 +56,11 @@ Pesos abaixo são **estimativa**; o já medido é: as surpresas de Campinas fica
 - **Higgsfield:** não. **Peso:** baixo (~1,5 mil triângulos, 2–3 desenhos).
 - **Risco:** baixo. Piloto só em silhueta (chapéu e terno, sem rosto). Diferente dos aeromodelos de Campinas, que rodam em círculo;
   aqui é um avião de época que acompanha o corredor.
+
+- **Feito** (`src/aviaozinho.js`, testes em `test/aviaozinho.test.js`): começa no metro 2.531 do jogo; 2,8 mil triângulos, 3 desenhos. Na câmera do
+  jogo (412 × 839) ocupa de 0,3% a 0,46% da tela livre por ~7 s, a 3:00 e a 5:00/km. **Mudou do projeto:** voa a 64 m ou mais à
+  frente (a 46 m ficava escondido atrás do painel de cima), a 7,5 m à esquerda do corredor, e na despedida vai para o meio do céu
+  (as árvores o cobriam). A distância se ajusta à altura da tela; em celular pequeno (360 × 640) ele aparece menor.
 
 ### ⭐ 2. O Curupira corre ao contrário
 - **Vê:** um menino de cabelo de fogo sai de trás de uma árvore, corre na grama junto com o jogador e some numa roda de folhas;
