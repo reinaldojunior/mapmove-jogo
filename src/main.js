@@ -67,7 +67,7 @@ import { criarHorizonte } from './horizonte.js';
 import { montarInterlagos } from './interlagosEstruturasModelos.js';
 import * as OBJ from './objetos.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto, definirTabuleirosDeFora } from './viaduto.js';
-import { prepararRibeirao } from './ribeirao.js';
+import { prepararRibeirao, POR_CIMA } from './ribeirao.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { criarConstrucoesUrbanas, carregarUrbano, urbanoPronto } from './construcoesUrbanas.js';
@@ -2805,12 +2805,13 @@ function inclinacaoVisual(s) {
   return Math.atan2(emEst(s + 2).y - emEst(s - 2).y, 4);
 }
 
+const esquinaJunta = () => !!(cidadeNova || prova?.ribeirao); // cones, fiscais e faixa da esquina num grupo só (Virada e Ribeirão)
 function adicionarTravessa(t) {
   t.objs = [];
   // avenida com canteiro: uma pista de cada lado do canteiro central
   const meios = t.vao ? [t.s - t.vao / 2, t.s + t.vao / 2] : [t.s];
   for (const sPista of meios) adicionarPistaTravessa(t, sPista);
-  if (cidadeNova && t.objs.length) { // cones, fiscais e faixa da mesma esquina num grupo só, com um desenho de cada
+  if (esquinaJunta() && t.objs.length) { // cones, fiscais e faixa da mesma esquina num grupo só, com um desenho de cada
     const g = new THREE.Group(), p = emEst(t.s); g.add(...t.objs); congelar(juntarPecas(repetirPecas(g, 1e6))); g.userData.esquina = [p.x, p.z]; t.objs = [g];
   }
   for (const o of t.objs) grupoTravessas.add(o);
@@ -2852,7 +2853,7 @@ function adicionarPistaTravessa(t, sPista) {
         if (!naPista(c.position.x, c.position.z)) t.objs.push(c);
       }
       let fiscal = torcedor(null, Math.random() < 0.5 ? 'baixo' : 'acena', 0xff8c1a);
-      if (cidadeNova) { fiscal = achatar(fiscal); fiscal.userData.propria = true; } // 25 peças soltas viram 1 desenho (medido no piloto de São Paulo)
+      if (esquinaJunta()) { fiscal = achatar(fiscal); fiscal.userData.propria = true; } // 25 peças soltas viram 1 desenho (medido no piloto de São Paulo)
       const q = emEst(sPista + 4.2), [qx, qz] = direita(q.ang);
       fiscal.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 0.4), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 0.4));
       fiscal.rotation.y = -q.ang + (lado > 0 ? -Math.PI / 2 : Math.PI / 2);
@@ -5678,7 +5679,7 @@ let placas = [], semaforos = [];
 const grupoPlacas = new THREE.Group();
 scene.add(grupoPlacas);
 // cada nome aparece numa placa só (a avenida de Ribeirão repetia a cada 700 m, na ida e na volta)
-const umaPlacaPorNome = (lista) => { const vistos = new Set(); return lista.filter((p) => !vistos.has(p.nome) && vistos.add(p.nome)); };
+const umaPlacaPorNome = (lista) => { const vistos = new Set(POR_CIMA); return lista.filter((p) => !vistos.has(p.nome) && vistos.add(p.nome)); }; // (sem placa da avenida que passa por cima, no viaduto)
 const ICONE_PONTO = { parque: '🌳', lago: '🦆', monumento: '🗿', cultura: '🏛️', compras: '🛍️', pier: '🚣' };
 
 // divide o nome em até 2 linhas equilibradas
@@ -7811,7 +7812,7 @@ function desenhar(dt) {
   urbano?.atualizar(s.x, s.z);
   cidadeNova?.atualizar(s.x, s.z);
   ribeirao?.atualizar(performance.now() / 1000);
-  if (cidadeNova) for (const o of grupoTravessas.children) if (o.userData.esquina) o.visible = Math.hypot(o.userData.esquina[0] - s.x, o.userData.esquina[1] - s.z) < 320; // cone e fiscal mais longe que isso têm 2 pixels
+  if (esquinaJunta()) for (const o of grupoTravessas.children) if (o.userData.esquina) o.visible = Math.hypot(o.userData.esquina[0] - s.x, o.userData.esquina[1] - s.z) < 320; // cone e fiscal mais longe que isso têm 2 pixels
   if (vidroLeve !== !!(cidadeNova && nivel === 2)) document.body.classList.toggle('vidro-leve', vidroLeve = !vidroLeve); // qualidade baixa: HUD sem desfoque por cima do 3D
   if (prova?.interlagos) { teloes.desenhar(camera); helicoptero.atualizar(Math.min(dt || 0.016, 0.05)); atualizarBandeiras(); karts.atualizar(Math.min(dt || 0.016, 0.05), estado.x, estado.z); } // telões, helicóptero, fiscais e karts
   renderer.render(scene, camera);

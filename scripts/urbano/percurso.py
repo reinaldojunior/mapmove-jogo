@@ -14,7 +14,8 @@
 #                     asfalto sobre a pista, o defeito de Campinas) e viram um tabuleiro só no campo `viadutos`, que o jogo
 #                     levanta. :45:0 = a rampa segue 45 m na rua depois da ponta inicial da primeira via e 0 m depois da final
 #   SEM_PATIO=1       corredor de estacionamento e entrada de garagem não viram rua (tinham 5 m de asfalto, calçada e fim no nada)
-#   LIMPA_PISTA=1     tira contorno do Open Buildings que cai na pista da prova ou no córrego (detecção errada)
+#   LIMPA_PISTA=1     tira contorno do Open Buildings que cai na pista da prova, no córrego ou no meio de uma rua (detecção errada)
+#   SEM_CASAS=1       aceita prova sem nenhuma casa (a Virada: a cidade nova desenha os prédios); sem isso, 0 casas é erro
 import sys, os, json, math, subprocess, time
 import numpy as np
 from pyproj import Transformer, CRS
@@ -180,8 +181,16 @@ print(len(ruas), 'ruas,', len(aguas), 'lagos,', len(corregos), 'córregos,', len
 
 # quadrado que falhou ou prova sem casa nenhuma: para aqui e não grava (em Ribeirão o INPE recusou os 25 quadrados e o arquivo
 # saiu sem casas como se estivesse certo)
-if falhas or not casas: sys.exit(f'ERRO: {len(falhas)} quadrado(s) falharam e {len(casas)} casas; nada foi gravado')
+if falhas or (not casas and os.environ.get('SEM_CASAS') != '1'): sys.exit(f'ERRO: {len(falhas)} quadrado(s) falharam e {len(casas)} casas; nada foi gravado')
 if len(viadutos) != len(VIADUTOS): sys.exit(f'ERRO: {len(viadutos)} de {len(VIADUTOS)} viadutos achados')
+if os.environ.get('LIMPA_PISTA') == '1':  # casa com mais de 10 m² em cima do asfalto de uma rua (contorno errado do Open Buildings)
+    from shapely import STRtree
+    leitos = [LineString(r[1]).buffer(r[0] / 2) for r in ruas if len(r[1]) > 1 and r[2] != 'service']; arv = STRtree(leitos); antes = len(casas)
+    def no_asfalto(c):
+        ux, uz, fx, fz = math.cos(c[3]), -math.sin(c[3]), math.sin(c[3]), math.cos(c[3])
+        h = Polygon([(c[1] + ux * a * c[4] / 2 + fx * b * c[5] / 2, c[2] + uz * a * c[4] / 2 + fz * b * c[5] / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        return sum(h.intersection(leitos[j]).area for j in arv.query(h))
+    casas = [c for c in casas if no_asfalto(c) <= 10]; print(antes - len(casas), 'casas em cima de rua, fora')
 # cada viaduto: um tabuleiro só (a linha do meio das duas mãos); a rampa pedida é tirada da rua que continua depois da ponta
 def reamostra(P, n):
     ac = [0]

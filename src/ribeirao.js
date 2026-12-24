@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import * as TX from '../teste-grafico/texturas.js';
 import { Montador, extrudar, CORES_OBRA, matObra } from './viaduto.js';
 
+export const POR_CIMA = ['Avenida Antônio Diederichsen', 'Viaduto Ayrton Senna']; // passam em viaduto: sem placa de rua na prova
 export const GABARITO = 5.5; // vão livre sobre a rua da prova (o mesmo de src/viaduto.js)
 export const VIGA = 1.35; // do asfalto do tabuleiro ao fundo das vigas
 export const BEIRA = 7.6; // fim da calçada da prova
