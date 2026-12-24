@@ -11,7 +11,7 @@ export function criarPontas(pista) {
   // [distância ao eixo, quanto já andou depois da ponta (m), altura da ponta]; atrás da ponta não conta: ali vale o percurso
   const medir = (x, z) => { let m = null; for (const e of L) { const u = ((x - e.ax) * e.dx + (z - e.az) * e.dz) / e.l; if (u < 0 || u > e.l + 12) continue; const v = Math.abs((x - e.ax) * e.dz - (z - e.az) * e.dx) / e.l; if (!m || v < m[0]) m = [v, u, e.y, e.l]; } return m; };
   // rua do mapa que corre quase paralela à reta (a outra pista da avenida, a 6° dela) entrava aos poucos na calçada: a linha é empurrada
-  // para o lado até a beira dela ficar a 8 m do eixo. Quem cruza a reta é cortado (noEixo). pts no plano do jogo, w = largura da rua
+  // para o lado até a beira dela, com os 2,5 m de acostamento, ficar a 8 m do eixo. Quem cruza a reta é cortado (noEixo). pts no plano do jogo, w = largura da rua
   const desviar = (pts, w) => {
     const perto = L.filter((e) => pts.some(([x, z], i) => { const [p, q] = pts[i + 1] || [x, z], t = Math.max(0, Math.min(1, ((e.ax - x) * (p - x) + (e.az - z) * (q - z)) / ((p - x) ** 2 + (q - z) ** 2 || 1))); return Math.hypot(x + (p - x) * t - e.ax, z + (q - z) * t - e.az) < e.l + 40; }));
     if (!perto.length) return pts;
@@ -19,9 +19,9 @@ export function criarPontas(pista) {
     return fino.map(([x, z], i) => {
       const [ax, az] = fino[Math.max(0, i - 1)], [bx, bz] = fino[Math.min(fino.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az) || 1;
       for (const e of perto) {
-        const ux = e.dx / e.l, uz = e.dz / e.l, u = (x - e.ax) * ux + (z - e.az) * uz, v = (x - e.ax) * -uz + (z - e.az) * ux, min = 8 + w / 2;
-        if (u < -20 || u > e.l + 20 || Math.abs(v) >= min || Math.abs(v) < 3 || Math.abs(((bx - ax) * ux + (bz - az) * uz) / l) < 0.9) continue;
-        const k = sstep(u, -20, 0) * (1 - sstep(u, e.l, e.l + 20)), f = (Math.sign(v) * min - v) * k; return [x - uz * f, z + ux * f];
+        const ux = e.dx / e.l, uz = e.dz / e.l, u = (x - e.ax) * ux + (z - e.az) * uz, v = (x - e.ax) * -uz + (z - e.az) * ux, min = 10.6 + w / 2;
+        if (u < -45 || u > e.l + 20 || Math.abs(v) >= min || Math.abs(v) < 3 || Math.abs(((bx - ax) * ux + (bz - az) * uz) / l) < 0.9) continue;
+        const k = sstep(u, -45, -14) * (1 - sstep(u, e.l, e.l + 20)), f = (Math.sign(v) * min - v) * k; return [x - uz * f, z + ux * f];
       }
       return [x, z];
     });

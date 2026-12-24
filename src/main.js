@@ -1615,6 +1615,15 @@ function bocasDaCalcada(amostras) {
     // um trecho por passagem: onde a prova passa duas vezes no mesmo lugar (21K, voltas), pontos da mesma boca caem
     // em voltas diferentes, e juntar tudo abria a calçada de 1,06 a 10,87 km
     pts.sort((p, q) => p.s - q.s);
+    // cidade nova: cada lado por si. Na rua que atravessa a prova os dois lados se anulavam na soma, a calçada não abria e o asfalto dela
+    // ficava 4 cm embaixo (4,45 km); com um canto só na faixa, abre 2,5 m para cada lado dele
+    if (cidadeNova) {
+      for (const lado of [1, -1]) {
+        const l = pts.filter((q) => q.d * lado > 0).map((q) => q.s);
+        for (let i = 0; i < l.length;) { let j = i + 1; while (j < l.length && l[j] - l[j - 1] <= 40) j++; const f = l[j - 1] - l[i] < 1 ? 2.5 : 1; r[lado].push([l[i] - f, l[j - 1] + f]); i = j; }
+      }
+      continue;
+    }
     for (let i = 0; i < pts.length;) {
       let j = i + 1; while (j < pts.length && pts[j].s - pts[j - 1].s <= 40) j++;
       const s0 = pts[i].s, s1 = pts[j - 1].s, soma = pts.slice(i, j).reduce((t, q) => t + Math.sign(q.d), 0);
@@ -1648,6 +1657,12 @@ function construirVisual() {
       // (na beira da área reconstruída, que corta a rua de viés, a calçada antiga entra até o pedaço inteiro estar dentro: faltavam 4 m dela)
       const pula = bo?.length ? (a, b) => bo.some(([s0, s1], k) => (cidadeNova && k >= bo.length - cidadeNova.trechos.length ? a >= s0 && b <= s1 : b > s0 && a < s1)) : null;
       const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts);
+      // cidade nova: na boca aberta, asfalto da beira da pista até o fim da calçada (a rua do mapa termina cortada de viés e sobrava um vão de
+      // grama ou piso); 2 cm abaixo da pista, a rua do mapa passa por cima
+      if (cidadeNova && tipo === 'calcada' && typeof d0 === 'number' && bocasUrbanas) {
+        const lado = Math.sign(d0 + d1), bocas = bocasUrbanas[lado], liso = 3.87 * lado, naArea = (s) => cidadeNova.trechos.some(([p, q]) => s >= p && s <= q);
+        if (bocas.length) visual.add(fita(amo, lado > 0 ? R.MEIA_RUA - 0.05 : d0, lado > 0 ? d1 : 0.05 - R.MEIA_RUA, matRua, { dy: -0.02, inclinacao: true, uDe: [liso - R.MEIA_RUA, liso + R.MEIA_RUA], pula: (a, b) => naArea((a + b) / 2) || !bocas.some(([s0, s1]) => b > s0 && a < s1) }));
+      }
       if (tipo === 'calcada' && typeof d0 === 'number') {
         const l = abertos[Math.sign(d0 + d1)], at = f.userData.ativo;
         for (let i = 0; i < amo.length - 1; i++) {

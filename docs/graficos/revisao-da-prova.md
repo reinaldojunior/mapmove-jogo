@@ -11,13 +11,16 @@ ranking não mudaram: são todas correções de desenho.
 | 5,9 a 6,4 km | Parede verde ao lado | A outra pista da avenida está no mapa como ponte | Ponte que corre ao lado da prova vira rua comum |
 | Esquinas | Emenda reta clara/escura | Dois asfaltos diferentes | Um só (`asfaltoDasFaixas`) e quina em leque |
 | 8,19 e 10,99 km | Linha azul atravessando a rua | A prova passa duas vezes na esquina | A linha de uma passagem some dentro da rua da outra (`naRuaDeOutra`) |
+| 14 bocas de rua (ex.: 4,45 e 12,46 km) | Rua do mapa terminando embaixo da calçada, ou num vão de grama | Na rua que cruza a prova os dois lados se anulavam e a calçada não abria | Cada lado abre por si e o asfalto vai da pista até a rua (`bocasDaCalcada`, `desenharFita`) |
 | 10,0 e 11,0 km | Perna do pórtico e semáforo na pista | Caíam na curva | `lugarDoPortico` e `lugarDoSemaforo` (só o desenho anda; o km conta no mesmo ponto) |
 | 15,3 km | Mato e casa na rua depois da chegada | O terreno do satélite subia ali | `src/cidade/pontas.js` |
 | Largada | MASP sozinho num gramado | O mapa da prova não chega até lá | `src/cidade/avenidaMasp.js`: avenida, calçadas, postes, parque e prédios em volta |
 | Prova toda | Sol e nuvens claras de noite, luz de loja acesa na neblina, prédio cego | Regras feitas para o dia | `src/ceu.js`, `src/cidade/leve.js`, `src/cidade/fachadas.js` |
 | Sem internet boa | Se o Theatro não baixasse, a prova abria sem cidade | Erro no carregamento | A cidade abre sem o modelo |
 
-## Inspetor
+## Inspetor e robô
+
+@@
 
 Três itens novos, só na cidade nova: `poste-na-pista`, `predio-sobre-pista` e `parede-ao-lado`.
 
