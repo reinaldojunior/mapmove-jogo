@@ -123,7 +123,7 @@ const PROVAS = [
   { slug: 'corrida-em-interlagos', cidade: 'São Paulo', relevo: 0, autodromo: true, interlagos: true, local: '/locais/corrida-em-interlagos.json',
     mundo: '/mundo/corrida-em-interlagos/', urbano: '/urbano/corrida-em-interlagos/percurso.json',
     nome: 'Corrida em Interlagos', curto: 'Interlagos', dificuldade: 'media' }, // sobe e desce: a volta tem 43 m de desnível
-  // Corrida da Virada (nome do jogo, sem a marca da prova real): 15 km no centro de São Paulo, do percurso de 2021
+  // Corrida da Virada (nome do jogo, sem a marca da prova real): 15 km no centro de São Paulo, do percurso de 2025
   // (GPX de referência) ajustado às ruas do OpenStreetMap; prova do próprio jogo, como Interlagos (nada no Portal)
   { slug: 'corrida-da-virada-sp', cidade: 'São Paulo', relevo: 0, local: '/locais/corrida-da-virada-sp.json',
     mundo: '/mundo/corrida-da-virada-sp/', urbano: '/urbano/corrida-da-virada-sp/percurso.json', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6,

@@ -1,7 +1,7 @@
 # Corrida da Virada: prédios comuns com janela, loja e telhado (23/12/2026)
 
 Autorizado pelo dono do projeto em 23/12/2026 ("Os prédios vão ficar assim mesmo? Tá feio" → "Faça isso"): refazer os prédios da
-prova inteira, só na branch, sem publicar e sem créditos. Desde 24/12 são o padrão da prova; `?cidade=original` mostra como era.
+prova inteira, sem créditos. Publicado em 24/12: são o padrão da prova; `?cidade=original` mostra como era.
 
 Código: `src/cidade/fachadasArte.js` (desenhos) e `src/cidade/fachadas.js` (volumes, material, luz das lojas, cimento).
 Teste: `test/fachadas.test.js`.

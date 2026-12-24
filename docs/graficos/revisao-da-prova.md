@@ -16,11 +16,17 @@ ranking não mudaram: são todas correções de desenho.
 | 15,3 km | Mato e casa na rua depois da chegada | O terreno do satélite subia ali | `src/cidade/pontas.js` |
 | Largada | MASP sozinho num gramado | O mapa da prova não chega até lá | `src/cidade/avenidaMasp.js`: avenida, calçadas, postes, parque e prédios em volta |
 | Prova toda | Sol e nuvens claras de noite, luz de loja acesa na neblina, prédio cego | Regras feitas para o dia | `src/ceu.js`, `src/cidade/leve.js`, `src/cidade/fachadas.js` |
-| Sem internet boa | Se o Theatro não baixasse, a prova abria sem cidade | Erro no carregamento | A cidade abre sem o modelo |
+| Rede ruim | Prova sem prédios se um arquivo não baixasse | Erro no carregamento | Sem os modelos da cidade a prova abre no cenário original; sem o mapa, na cidade nova com prédios genéricos |
 
 ## Inspetor e robô
 
-@@
+| | Antes da revisão | Agora |
+|---|---|---|
+| Inspetor, trechos com defeito na prova inteira | 340 | 341, todos de encaixe entre ruas vizinhas |
+| Chão, rua, prédio ou poste em cima da prova | 2 trechos depois da chegada | 0 |
+| Robô perfeito, 3:00/km | 0 saídas | 0 |
+| Robô que guia como gente, 5:00/km | 0 | 0 |
+| Robô que guia como gente, 3:00/km | 20 | 16 |
 
 Três itens novos, só na cidade nova: `poste-na-pista`, `predio-sobre-pista` e `parede-ao-lado`.
 

@@ -76,11 +76,11 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 
 ## Corrida da Virada: depois do Theatro (cada item só com autorização)
 
-- ~~Janelas, lojas e entradas nos outros prédios~~ **feito na prova inteira, só na branch** (23/12/2026, `docs/graficos/fachadas.md`).
+- ~~Janelas, lojas e entradas nos outros prédios~~ **feito na prova inteira e publicado em 24/12** (23/12/2026, `docs/graficos/fachadas.md`).
 - Iluminação definitiva: refletores no Theatro, postes e janelas acesas. Hoje a frente e a lateral da rua ficam escuras à noite.
 - Esculturas mais caprichadas no alto do Theatro.
 - Foto do telhado visto de cima e da lateral da praça: trocam as partes estimadas por reais (lista em `docs/graficos/theatro.md`).
-- Interlagos (publicado) e Corrida da Virada não abriam sem internet: corrigido em `vite.config.js` só na branch do piloto. Em produção ainda falta publicar.
+- ~~Interlagos e Corrida da Virada não abriam sem internet~~: corrigido em `vite.config.js`, publicado em 24/12.
 - Fotos que ajudariam: lateral voltada para a Praça Ramos e o telhado visto de cima.
 - FPS no celular: 22 a 25 na qualidade baixa (23/12/2026). Primeiro alívio na branch (`src/cidade/leve.js`); falta o usuário medir de novo.
 - Pontos turísticos do mapa oficial: feitos em 23/12/2026 na branch (`docs/graficos/marcos.md`). Fotos ajudariam a refinar MASP, Pacaembu e Copan.
