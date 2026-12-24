@@ -111,13 +111,25 @@ export function montarFachadas(predios, { pertoDe, chao = null }) {
     for (const anel of b.aneis) {
       // arestas (contorno positivo: visto de fora, a direita é o começo dela). As que seguem quase retas formam um lance só: os vãos continuam
       // de uma para a outra, e a fachada curva não fica lisa
-      const ar = anel.map((B, i) => { const A = anel[(i + 1) % anel.length], f = new Parede(m, A, B, b.rua, cor, sem), mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2; return { A, B, f, L: f.L, mx, mz, viz: f.L > 1.2 ? vizinho(b, mx + f.N[0] * 0.8, mz + f.N[2] * 0.8) : null }; });
+      // parede encostada só em parte: cada pedaço com o vizinho dele (o vizinho era procurado no meio e valia para a parede inteira: ela sumia
+      // ou ficava pendurada onde não havia prédio nenhum)
+      const pts = b.dist > MEDIO ? anel : anel.flatMap((B, i) => {
+        const A = anel[(i + 1) % anel.length], dx = A[0] - B[0], dz = A[1] - B[1], l = Math.hypot(dx, dz), n = Math.floor(l / 1.5); if (n < 2) return [B];
+        const no = (t) => vizinho(b, B[0] + dx * t + dz / l * 0.8, B[1] + dz * t - dx / l * 0.8), v = Array.from({ length: n }, (_, k) => no((k + 0.5) / n)), r = [B]; let ult = 0;
+        for (let k = 1; k < n; k++) if (v[k] !== v[k - 1] && (k - ult) * l / n > 1.2 && (n - k) * l / n > 1.2) { r.push([B[0] + dx * k / n, B[1] + dz * k / n]); ult = k; }
+        return r;
+      });
+      const ar = pts.map((B, i) => { const A = pts[(i + 1) % pts.length], f = new Parede(m, A, B, b.rua, cor, sem), mx = (A[0] + B[0]) / 2, mz = (A[1] + B[1]) / 2; return { A, B, f, L: f.L, mx, mz, viz: f.L > 1.2 ? vizinho(b, mx + f.N[0] * 0.8, mz + f.N[2] * 0.8) : null }; });
       const lojasEm = (l) => (l < LARG_TERREO * 0.6 ? 0 : Math.max(1, Math.round(l / LARG_TERREO))), segue = (p, q) => !p.viz && !q.viz && p.f.N[0] * q.f.N[0] + p.f.N[2] * q.f.N[2] > 0.9, N = ar.length; let vao = 400, ini = ar.findIndex((q, i) => !segue(ar[(i + N - 1) % N], q)); if (ini < 0) ini = 0;
       for (let i = 0; i < N;) { let k = i + 1; while (k < N && segue(ar[(ini + k - 1) % N], ar[(ini + k) % N])) k++; let u = 0; for (let j = k - 1; j >= i; j--) { const q = ar[(ini + j) % N]; q.ini = u; u += q.L; } for (let j = i; j < k; j++) Object.assign(ar[(ini + j) % N], { lance: u, desl: vao - lojasEm(u) }); vao -= lojasEm(u); i = k; } // (lojas numeradas em volta do prédio: a mesma nunca aparece duas vezes seguidas)
       for (const { A, B, f, L, mx, mz, viz, ini: de, lance, desl } of ar) {
         if (L < 0.05 || viz && viz.topo >= b.topo - 0.5) continue; // colada num prédio mais alto: não se vê
         const nt = lojasEm(lance), q = perto ? pertoDe(mx, mz) : null, face = q ? (q.x - mx) * f.N[0] + (q.z - mz) * f.N[2] : -1, nivel = (u) => { const [x, , z] = f.pt(u, 0, 0.4); return chao(x, z) - b.rua; };
         const fundo = Math.min(-0.4, b.fundo - b.rua - 0.6), uv = (n, v, v0 = 0) => { const a = desl + de / lance * n, c = desl + (de + L) / lance * n; return [[a, v0], [c, v0], [c, v], [a, v]]; }; const degraus = chao && temTerreo && nt && face > -0.3 * q?.dist && Math.max(Math.abs(nivel(0)), Math.abs(nivel(L)), Math.abs(nivel(L / 2))) > 0.3, ladeira = !h0 && !degraus && fundo < -1.3, pe0 = h0 || (ladeira ? 0 : fundo); if (ladeira) f.chapa(0, L, fundo, 0, 0, [C.liso], null, cor.map((v) => v * 0.55));
+        if (viz && nAnd && L > larg * 0.8 && topo - (viz.topo - b.rua) > Math.max(9, alt * 2.5)) { // vizinho baixo: parede lisa até um andar acima dele e janelas dali para cima
+          const a = (topo - y0) / nAnd, k = Math.min(nAnd - 1, Math.max(0, Math.ceil((viz.topo - b.rua + 1.2 - y0) / a))), n = Math.max(1, Math.round(L / larg));
+          f.chapa(0, L, Math.max(h0, viz.topo - b.rua - 1), y0 + k * a, 0, [C.empena]); f.chapa(0, L, y0 + k * a, topo, 0, janelas, [[desl, k], [desl + n, k], [desl + n, nAnd], [desl, nAnd]]); continue;
+        }
         if (viz || lance < larg * 0.55 || !nAnd && !temTerreo) { f.chapa(0, L, viz ? Math.max(h0, viz.topo - b.rua - 1) : pe0, topo, 0, [viz ? C.empena : C.liso]); continue; } // parede cega de divisa, ou pedacinho
         const n = Math.max(1, Math.round(lance / larg));
         if (degraus) for (let j = Math.floor(de / (lance / nt) + 0.01); j * lance / nt < de + L - 0.02; j++) { // uma loja por degrau
@@ -125,7 +137,7 @@ export function montarFachadas(predios, { pertoDe, chao = null }) {
           if (k > 2.4) f.chapa(u0, u1, baixo, alto, 0, terreo, [[em(u0), (baixo - g) / k], [em(u1), (baixo - g) / k], [em(u1), 1], [em(u0), 1]]); else f.chapa(u0, u1, baixo, pe, 0, [C.liso]);
           const extra = Math.round((pe - alto) / alt), w = Math.max(1, Math.round(a / larg)); // sobra alta em cima da loja: mais andares de janela
           if (k > 2.4 && alto < pe - 0.02) if (extra && nAnd) f.chapa(u0, u1, alto, pe, 0, janelas, [[em(u0) * w, -extra], [em(u1) * w, -extra], [em(u1) * w, 0], [em(u0) * w, 0]]); else f.chapa(u0, u1, alto, pe, 0, [C.liso]);
-        } else if (temTerreo) { if (nt) f.chapa(0, L, pe0, pe, 0, terreo, uv(nt, 1, pe0 / pe)); else f.chapa(0, L, pe0, pe, 0, [C.liso]); }
+        } else if (temTerreo) { if (nt) { if (pe0 < -0.05) f.chapa(0, L, pe0, 0, 0, [C.liso]); f.chapa(0, L, Math.max(0, pe0), pe, 0, terreo, uv(nt, 1, Math.max(0, pe0) / pe)); } else f.chapa(0, L, pe0, pe, 0, [C.liso]); }
         const yb = temTerreo ? y0 : pe0; if (nAnd) f.chapa(0, L, yb, topo, 0, janelas, uv(n, nAnd, (yb - y0) / (topo - y0) * nAnd)); else if (topo > y0 + 0.02) f.chapa(0, L, y0, topo, 0, [C.liso]);
         if (!perto) continue;
         const sobra = Math.min(q.dist, pertoDe(...A).dist, pertoDe(...B).dist) - RECUO_MIN, claro = cor.map((v) => Math.min(255, v * 1.12));

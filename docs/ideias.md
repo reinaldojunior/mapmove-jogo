@@ -86,3 +86,6 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - Pontos turísticos do mapa oficial: feitos em 23/12/2026 na branch (`docs/graficos/marcos.md`). Fotos ajudariam a refinar MASP, Pacaembu e Copan.
 - Praça Charles Miller em frente ao estádio: feita em 23/12/2026 na branch (`docs/graficos/marcos.md`). Fotos ajudariam a acertar postes, vagas e árvores.
 - Árvores e postes do canteiro da Paulista na reta final.
+- Reta final na diagonal da Paulista: é o traçado do GPS; endireitar só com autorização.
+- Distância 15K não dá bônus de conclusão nem tem aba própria no ranking (entra em "Todas"): decisão do dono do projeto.
+- Pequenos desenhos que ficaram: lista no fim de `docs/graficos/revisao-da-prova.md`.

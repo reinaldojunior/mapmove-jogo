@@ -4,6 +4,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+// luz somada ao chão (vitrines, postes da praça): a neblina comum a deixaria da cor da neblina; aqui ela apaga com a distância, na mesma medida
+export function apagarNaNeblina(m) {
+  const longe = { value: new THREE.Vector2(220, 2400) };
+  m.material.onBeforeCompile = (sh) => {
+    sh.uniforms.uLonge = longe; sh.vertexShader = 'varying float vLonge;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vLonge = -mvPosition.z;');
+    sh.fragmentShader = 'uniform vec2 uLonge; varying float vLonge;\n' + sh.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= 1.0 - smoothstep(uLonge.x * 0.5, uLonge.x + (uLonge.y - uLonge.x) * 0.22, vLonge);\n #include <opaque_fragment>');
+  };
+  m.material.customProgramCacheKey = () => 'luz-no-chao'; m.onBeforeRender = (r, cena) => { if (cena.fog) longe.value.set(Math.abs(cena.fog.near), cena.fog.far); }; return m;
+}
 const solta = (o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.visible && !o.children.length;
 const sombras = (o) => `${+o.castShadow}${+o.receiveShadow}${o.renderOrder}`;
 function podar(o, raiz) { // tira a peça e os grupos que ficaram vazios

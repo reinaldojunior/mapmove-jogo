@@ -8,6 +8,7 @@ import { montarTheatro, gradeDoEvento } from './theatro.js';
 import { criarMarcos, placasDosMarcos, geometriaDoMarco } from './marcos.js';
 import { criarPraca } from './praca.js';
 import { criarPontas } from './pontas.js';
+import { apagarNaNeblina } from './leve.js';
 import { montarFachadas, materialDasFachadas, mapaCalcado, luzNoChao } from './fachadas.js';
 export { baixarCidade, cidadePronta };
 
@@ -87,7 +88,7 @@ export function semMiolo(geo) {
 export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 }) {
   const { indice } = dados, O = pista.paraLocal(...indice.origem), area = indice.area.map(([x, z]) => [O.x + x, O.z + z]), beira = beiraConvexa(area), cobre = (x, z) => beira(x, z) > 0;
   const noJogo = (l) => l.map(([x, z]) => [O.x + x, O.z + z]), caixa = [0, 1].map((e) => Math.min(...area.map((p) => p[e]))).concat([0, 1].map((e) => Math.max(...area.map((p) => p[e]))));
-  const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; const marcos = criarMarcos({ pista, altura: mundo.altura }), pontas = criarPontas(pista), praca = criarPraca({ pista, mundo, pontas, nivel }); let material = null, malhas = [], monumentos = [], arvores = null, altura = null, ms = 0, matPredios = null, conta = null, pisos = [], texCalcada = null, matLuz = null;
+  const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; const marcos = criarMarcos({ pista, altura: mundo.altura }), pontas = criarPontas(pista), nivelMasp = marcos.nivelar(mundo.alturaBase), praca = criarPraca({ pista, mundo, alem: (x, z, h) => nivelMasp(x, z, pontas.nivelar(x, z, h)), nivel }); let material = null, malhas = [], monumentos = [], arvores = null, altura = null, ms = 0, matPredios = null, conta = null, pisos = [], texCalcada = null, matLuz = null;
   // o chão antigo (satélite) é recortado dentro da área por planos de corte no material dele, sem mexer em src/mundoReal.js
   const planos = beira.lados.map(([nx, nz, px, pz]) => new THREE.Plane(new THREE.Vector3(-nx, 0, -nz), px * nx + pz * nz)), casinhas = [], cortados = new Set(), corteAntes = renderer.localClippingEnabled; let procurar = 40;
   function cortarChao() {
@@ -117,7 +118,13 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
     // reconstrução urbana sem as ruas de dentro da área e do asfalto da praça (cópia: os dados originais ficam como estão)
     semAArea(urb) {
       const dentro = (X, Z) => cobre(...mundo.deDados(X, Z)), semRua = (X, Z) => { const q = mundo.deDados(X, Z); return cobre(...q) || praca.noAsfalto(...q) || pontas.noEixo(...q); }, centro = (p) => dentro(p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length);
-      return { ...urb, ruas: (urb.ruas || []).flatMap((r) => linhaFora(pontas.desviar(r[1].map(([X, Z]) => mundo.deDados(X, Z)), r[0]).map(([x, z]) => mundo.paraDados(x, z)), semRua).map((l) => [r[0], l, ...r.slice(2)])), aguas: (urb.aguas || []).filter((p) => !centro(p)), campos: (urb.campos || []).filter((p) => !centro(p)) };
+      // a outra pista da avenida está no mapa como ponte (sobre o córrego): ia reta de ponta a ponta enquanto a da prova desce com o chão, e
+      // entre as duas ficava uma parede de grama de até 3 m. Ponte que corre ao lado da prova acompanha o chão, como rua comum
+      const aoLado = (l) => { let n = 0, k = 0; for (let i = 1; i < l.length; i++) { const [a, b] = l[i - 1], [c, d] = l[i], m = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 8)); for (let j = 0; j < m; j++) { n++; if (pista.pertoDe(...mundo.deDados(a + (c - a) * j / m, b + (d - b) * j / m), 60).dist < 32) k++; } } return n > 3 && k / n > 0.6; };
+      // elevado que passa por cima da prova (o Minhocão, 3,73 km): a rua do jogo não tem dois andares e ele descia em parede até a calçada.
+      // Sai o pedaço que cruza; embaixo dele o mapa já tem a avenida do chão
+      const cruza = (l) => l.some(([a, b], i) => { const [c, d] = l[i + 1] || [a, b], m = Math.max(1, Math.ceil(Math.hypot(c - a, d - b) / 6)); for (let j = 0; j <= m; j++) if (pista.pertoDe(...mundo.deDados(a + (c - a) * j / m, b + (d - b) * j / m), 40).dist < 18) return true; return false; });
+      return { ...urb, ruas: (urb.ruas || []).filter((r) => !(r[3] && r[2] === 'trunk' && cruza(r[1]))).map((r) => (r[3] && aoLado(r[1]) ? [...r.slice(0, 3), 0, ...r.slice(4)] : r)).flatMap((r) => linhaFora(pontas.desviar(r[1].map(([X, Z]) => mundo.deDados(X, Z)), r[0]).map(([x, z]) => mundo.paraDados(x, z)), semRua).map((l) => [r[0], l, ...r.slice(2)])), aguas: (urb.aguas || []).filter((p) => !centro(p)), campos: (urb.campos || []).filter((p) => !centro(p)) };
     },
     // a qualidade caiu no meio da corrida: vale já para o detalhe do monumento (as texturas esperam a próxima largada)
     definirNivel(n) { for (const m of monumentos) m.userData.definirQualidade(n); },
@@ -137,15 +144,16 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
       const t0 = performance.now(), dist = ([x, z]) => pista.pertoDe(x, z).dist, menor = (v) => Math.min(...v);
       const fora = lista.map((b) => { const h = b.pts.map(([x, z]) => mundo.altura(x, z)), fundo = menor(h); return { ...b, aneis: [b.pts], fundo, rua: Math.min(h[b.d.indexOf(menor(b.d))], fundo + 6) }; });
       const aqui = indice.predios.map((q) => { const aneis = q.p.map(noJogo), p = aneis[0], c = pista.pertoDe(p.reduce((t, v) => t + v[0], 0) / p.length, p.reduce((t, v) => t + v[1], 0) / p.length); return { aneis, fundo: menor(p.map(([x, z]) => altura(x, z))), rua: pisos[q.k - 1], h: q.h, h0: q.h0, tipo: q.tipo, partes: q.partes, s: c.s, dist: menor(p.map(dist)) }; });
-      const chao = (x, z) => this.altura(x, z) ?? mundo.altura(x, z), todos = fora.concat(aqui), r = montarFachadas(todos, { chao, pertoDe: (x, z) => { const p = pista.pertoDe(x, z), e = pista.em(p.s); return { dist: p.dist, x: e.x, z: e.z }; } });
+      const chao = (x, z) => this.altura(x, z) ?? mundo.altura(x, z), todos = fora.concat(aqui, marcos.vizinhos()), r = montarFachadas(todos, { chao, pertoDe: (x, z) => { const p = pista.pertoDe(x, z), e = pista.em(p.s); return { dist: p.dist, x: e.x, z: e.z }; } });
       matPredios ||= materialDasFachadas(nivel); const g = new THREE.Group(); g.name = 'fachadas';
       for (const geo of r.geometrias) { const m = new THREE.Mesh(geo, matPredios); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
-      if (noite) { const l = luzNoChao(r.luzes, chao); matLuz = l[0]?.material; if (l.length) g.add(...l); }
+      if (noite) { const l = luzNoChao(r.luzes, chao); matLuz = l[0]?.material; if (l.length) g.add(...l.map(apagarNaNeblina)); }
       const c = mapaCalcado(todos.map((b) => b.aneis[0]), verdes); texCalcada?.dispose(); texCalcada = new THREE.DataTexture(c.dados, c.W, c.H, THREE.RedFormat); texCalcada.magFilter = texCalcada.minFilter = THREE.LinearFilter; texCalcada.unpackAlignment = 1; texCalcada.needsUpdate = true; mundo.calcar(texCalcada, c.info, praca.pintar()); praca.montar(grupo, geometriaDoMarco, material, noite);
       conta = { ...r.conta, quarteiroes: r.geometrias.length, triangulos: r.geometrias.reduce((t, q) => t + q.index.count / 3, 0), ms: Math.round(performance.now() - t0) }; return g;
     },
     // árvores do mapa dentro da área, num desenho só (o modelo é o do jogo)
     plantar(geometria, mat) {
+      { const l = marcos.arvores(); if (l.length) { const o = new THREE.InstancedMesh(semMiolo(geometria), mat, l.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(); l.forEach(([x, y, z], i) => { const k = 1.3 + ((i * 37) % 10) / 12; o.setMatrixAt(i, m4.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, i * 2.4, 0)), new THREE.Vector3(k, k * 1.1, k))); }); o.computeBoundingSphere(); o.name = 'arvores-do-masp'; grupo.add(o); } }
       if (!indice.arvores.length) return; const im = arvores = new THREE.InstancedMesh(semMiolo(geometria), mat, indice.arvores.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
       indice.arvores.forEach(([x, z], i) => { const X = O.x + x, Z = O.z + z, k = 1.1 + ((i * 37) % 10) / 14; m4.compose(new THREE.Vector3(X, altura(X, Z), Z), q.setFromEuler(e.set(0, i * 2.4, 0)), new THREE.Vector3(k, k * 1.1, k)); im.setMatrixAt(i, m4); });
       im.castShadow = true; im.computeBoundingSphere(); grupo.add(im);

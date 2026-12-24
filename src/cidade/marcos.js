@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { CONTORNOS } from './marcosDados.js';
 import { DEGRAU } from './praca.js';
+import { avenidaDoMasp, nivelDoMasp, vizinhosDoMasp, ARVORES_DO_MASP, ALTURA_DO_CHAO, AREA as AREA_DO_MASP } from './avenidaMasp.js';
 
 // camadas do material da cidade (src/cidade/materiais.js)
 const LAJE = 7, PAREDE = 8, PEDRA = 9, FAIXA = 10, GRANITO = 11, METAL = 12, VIDRO = 13;
@@ -151,7 +152,7 @@ function copan(m) {
 
 // ─── Altino Arantes: torre branca em degraus, nervuras verticais e coroa iluminada, 161 m ───
 function altino(m) {
-  const eixo = [0.677, -0.736], C = [1.8, 3], r = sorteador(29), COR = '#e9e6dc', branco = (y) => BRANCA.map((v) => v * (y < 60 ? 0.2 : 0.24 + 0.72 * Math.min(1, (y - 60) / 85)));
+  const eixo = [0.677, -0.736], C = [1.8, 3], r = sorteador(29), COR = '#e9e6dc', branco = (y) => BRANCA.map((v) => v * (y < 60 ? 0.18 : 0.2 + 0.42 * Math.min(1, (y - 60) / 85)));
   const degraus = [[CONTORNOS.altino.p, -10, 62], [giro(C, eixo, 33, 21), 62, 100], [giro(C, eixo, 27, 17), 100, 121], [giro(C, eixo, 20, 13.5), 121, 134], [giro(C, eixo, 13, 10.5), 134, 143.5], [giro(C, eixo, 8, 7.4), 143.5, 150]];
   degraus.forEach(([p, y0, y1], d) => {
     for (const f of lados(m, p)) {
@@ -172,7 +173,7 @@ function altino(m) {
 function teatro(m) {
   const p = CONTORNOS.teatro.p, COR = '#efe3cb', CLARO = '#fbf3e2', H = 14.6;
   for (const f of lados(m, p)) f.ret(0, f.L, -6, 12.5, 0, '#a79c88', PAREDE); m.tampa(p, 12.5, '#6b675f');
-  const F = new Fachada(m, p[0], p[p.length - 1]), L = F.L, luz = refletor([1, 0.82, 0.54], 1, 0, 17, 0.4), forte = refletor([1, 0.86, 0.62], 1.25, 4, 18, 0.5);
+  const F = new Fachada(m, p[0], p[p.length - 1]), L = F.L, luz = refletor([1, 0.8, 0.5], 0.62, 0, 17, 0.4), forte = refletor([1, 0.84, 0.58], 0.78, 4, 18, 0.5);
   F.caixa(-0.12, L + 0.12, -6, H, -2, 0.15, COR, PEDRA, luz, 'fedt'); F.caixa(-0.05, L + 0.05, -6, 0.9, 0, 0.35, '#8a7f70', GRANITO, luz, 'fedt'); F.ret(0.2, L - 0.2, 0.9, 4.6, 0.18, '#dccdaf', FAIXA, luz);
   const n = 5, g = 2.9, w = (L - 2 * g) / n;
   for (let i = 0; i < n; i++) {
@@ -243,7 +244,7 @@ function placas() {
 // lugar: [lat, lng]; assento: que altura do chão vale para o prédio ('pista' = a da prova ao lado dele; 'alto' ou 'baixo' = a do
 // terreno em volta, medida em `base` ou na zona); ver: distância (m) em que passa a ser desenhado; zona: contorno onde não entra prédio, casa nem árvore do mapa antigo; limpa: a praça em frente, também sem casa nem árvore
 export const MARCOS = [
-  { id: 'masp', nome: 'MASP', faz: masp, assento: 'alto', ver: 900, base: giro([0, 0], [0.7212, 0.6927], 86, 40), zona: giro([-17, 18], [0.7212, 0.6927], 120, 110), limpa: giro([-60.6, -23.6], [0.7212, 0.6927], 130, 64) },
+  { id: 'masp', nome: 'MASP', faz: masp, assento: 'alto', ver: 900, base: giro([0, 0], [0.7212, 0.6927], 86, 40), zona: giro([-17, 18], [0.7212, 0.6927], 120, 110), limpa: AREA_DO_MASP, acima: ALTURA_DO_CHAO },
   { id: 'pacaembu', nome: 'Estádio do Pacaembu', faz: pacaembu, assento: 'pista', ver: 1100, zona: PACAEMBU, limpa: [[-62, -300], [98, -300], [98, -112], [-62, -112]] },
   { id: 'copan', nome: 'Edifício Copan', faz: copan, assento: 'baixo', ver: 1300, zona: CONTORNOS.copan.p },
   { id: 'altino', nome: 'Edifício Altino Arantes', faz: altino, assento: 'baixo', ver: 1800, zona: CONTORNOS.altino.p },
@@ -271,7 +272,7 @@ export function placasDosMarcos(lista, pista) {
 }
 
 export function dentroDe(x, z, p) { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) d = !d; return d; }
-export function geometriaDoMarco(faz) { const m = new Malha(); faz(m); return m.geometria(); }
+export function geometriaDoMarco(faz) { const m = new Malha(); faz(m); if (faz === masp) avenidaDoMasp(m); if (faz === pacaembu) for (let i = 3; i < m.l.length; i += 4) m.l[i] = 0.5; return m.geometria(); }
 
 export function criarMarcos({ pista, altura }) {
   const itens = MARCOS.map((q) => { const c = pista.paraLocal(...q.lugar), zona = q.zona.map(([x, z]) => [c.x + x, c.z + z]); return { ...q, x: c.x, z: c.z, zona, limpa: q.limpa?.map(([x, z]) => [c.x + x, c.z + z]), caixa: [Math.min(...zona.map((p) => p[0])) - 1, Math.min(...zona.map((p) => p[1])) - 1, Math.max(...zona.map((p) => p[0])) + 1, Math.max(...zona.map((p) => p[1])) + 1] }; });
@@ -286,7 +287,7 @@ export function criarMarcos({ pista, altura }) {
     },
     montar(material) {
       for (const q of itens) {
-        const g = geometriaDoMarco(q.faz), h = (q.base ? q.base.map(([x, z]) => [q.x + x, q.z + z]) : q.zona).map(([x, z]) => altura(x, z)), perto = pista.pertoDe(q.x, q.z, 400), y = q.assento === 'pista' ? pista.em(perto.s).y : q.assento === 'alto' ? Math.max(...h) : Math.min(...h);
+        const g = geometriaDoMarco(q.faz), h = (q.base ? q.base.map(([x, z]) => [q.x + x, q.z + z]) : q.zona).map(([x, z]) => altura(x, z)), perto = pista.pertoDe(q.x, q.z, 400), y = q.assento === 'pista' ? pista.em(perto.s).y : q.assento === 'alto' ? Math.max(...h) + (q.acima || 0) : Math.min(...h);
         const m = q.malha = new THREE.Mesh(g, material); m.name = 'marco-' + q.id; m.position.set(q.x, y, q.z); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.castShadow = false; m.receiveShadow = false; m.visible = false; grupo.add(m); q.chao = y; q.triangulos = g.index.count / 3;
       }
       { // a esquina: na calçada, fora do cruzamento
@@ -295,6 +296,10 @@ export function criarMarcos({ pista, altura }) {
         if (lugar) { const m = new THREE.Mesh(geometriaDoMarco(esquina), material); placa = placas(); placa.name = 'placas-da-esquina'; m.name = 'marco-esquina'; m.add(placa); m.position.set(lugar.x, lugar.y + 0.1, lugar.z); m.rotation.y = -lugar.ang; m.updateMatrixWorld(true); m.visible = false; grupo.add(m); itens.push({ id: 'esquina', nome: 'Esquina da Ipiranga com a São João', x: lugar.x, z: lugar.z, ver: ESQUINA.ver, zona: [], caixa: [0, 0, 0, 0], malha: m, chao: lugar.y, triangulos: m.geometry.index.count / 3 + 8, lugar: lugar }); }
       }
     },
+    // em volta do MASP (src/cidade/avenidaMasp.js): chão nivelado, prédios e árvores
+    nivelar: (altura) => nivelDoMasp(itens[0].x, itens[0].z, altura),
+    vizinhos() { const q = itens[0]; return q.chao === undefined ? [] : vizinhosDoMasp().map((b) => { const p = b.p.map(([x, z]) => [q.x + x, q.z + z]), h = p.map(([x, z]) => altura(x, z)), rua = Math.max(q.chao - 0.05, ...h) > q.chao + 1 ? Math.max(...h) : q.chao - 0.05; return { aneis: [p], fundo: Math.min(rua, ...h) - 0.5, rua, h: b.h, tipo: b.tipo, s: pista.total || 0, dist: 90 }; }); },
+    arvores: () => (itens[0].chao === undefined ? [] : ARVORES_DO_MASP.map(([x, z]) => [itens[0].x + x, itens[0].chao, itens[0].z + z])),
     // abertura na contagem da largada: 2,6 s de câmera em frente ao MASP, que fica 460 m atrás da largada. t: segundos de contagem
     abertura(t, camera) {
       const q = itens[0]; if (!(t >= 0 && t < 2.6) || !q.malha) return false; const k = t / 2.6, u = -96 + 14 * k, v = 40 - 3 * k, X = (a, b) => q.x + a * 0.7212 - b * 0.6927, Z = (a, b) => q.z + a * 0.6927 + b * 0.7212;

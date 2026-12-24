@@ -92,11 +92,12 @@ export function materialDaCidade(nivel = 0) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = RUG[vCam];')
       // janelas acesas do Theatro: brilho próprio e discreto, provisório até a etapa de iluminação (nenhuma luz nova na cena)
       // aLuz: refletores de fachada dos pontos turísticos (src/cidade/marcos.js). Quem não tem o atributo fica com (0, 0, 0, 1), o padrão do WebGL:
-      // sem luz e com a neblina inteira. Nos marcos o alfa é 0 e a neblina pesa um quarto: prédio iluminado se vê de longe à noite
+      // sem luz e com a neblina inteira. Nos marcos o alfa é 0 e a neblina pesa um quarto: prédio iluminado se vê de longe à noite.
+      // Alfa 0,25 (Pacaembu, baixo e atrás de outros prédios): de longe a neblina volta a pesar, senão só a arquibancada aparecia, boiando no céu
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += texC * vColor.rgb * vLuz.rgb; if (vCam == 13) totalEmissiveRadiance += texC * vec3(1.0, 0.56, 0.22) * ${BRILHO_VIDRO.toFixed(2)} * clamp((vColor.r - vColor.b) / max(vColor.r, 0.01) * 2.6 - 0.1, 0.0, 1.0);`)
       // o reflexo direto da luz que acompanha o corredor estourava em branco na janela: fica só um décimo dele (o reflexo do céu continua)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (vCam == 13) reflectedLight.directSpecular *= 0.1;')
-      .replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix(', 'fogFactor *= mix(0.25, 1.0, vLuz.a); gl_FragColor.rgb = mix('))
+      .replace('#include <fog_fragment>', THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix(', 'fogFactor *= mix(vLuz.a > 0.1 && vLuz.a < 0.9 ? mix(0.25, 1.0, smoothstep(150.0, 330.0, vFogDepth)) : 0.25, 1.0, step(0.9, vLuz.a)); gl_FragColor.rgb = mix('))
       .replace('#include <normal_fragment_maps>', relevo ? `if ((vCam < 4 && vCam != 2) || vCam == 10 || vCam == 11) {
           vec3 nT = texture(uRelevo, vec3(uvC, float(vCam))).xyz * 2.0 - 1.0; nT.xy *= 0.6;
           vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(uvC), st1 = dFdy(uvC);

@@ -34,6 +34,10 @@
 //   com --cidade nova (piloto de São Paulo, src/cidade; só dentro da área dele):
 //   cidade-sobre-pista     chão ou volume da cidade nova por cima do asfalto da prova, ou mais de 11 cm acima do pé do corredor na calçada
 //   cidade-sem-chao        calçada da prova sem chão nenhum da cidade nova embaixo do corredor (buraco)
+//   e na prova inteira com a cidade nova (agentes de dezembro de 2026, Corrida da Virada):
+//   poste-na-pista         coluna de semáforo ou perna de pórtico dentro do asfalto de alguma passagem (ex.: km 10 e km 11, na curva)
+//   predio-sobre-pista     prédio, monumento ou objeto da cidade nova a mais de 0,5 m acima da rua ou da calçada, até depois da chegada
+//   parede-ao-lado         rua do mapa mais de 2,5 m acima da prova a menos de 14 m do eixo (ex.: 3,73 km, o Minhocão descia em parede)
 //   cidade-monumento       monumento que invade a calçada: a geometria fica intacta, então só é contado (não é defeito)
 //
 // uso (servidor de dev rodando: npx vite --port 5191 --strictPort):
@@ -198,6 +202,22 @@ for (const slug of provas) {
             const pe = C.degrau(x, z, d, q.y), teto = pe + (Math.abs(d) < 3.6 ? 0.04 : 0.11); // (tinta da faixa de pedestre: 3 cm)
             if (dy > teto) { if (dy > 3 && C.monumentoEm(x, z)) monumentos.push([Math.round(s), +d.toFixed(1)]); else achados.push({ tipo: 'cidade-sobre-pista', s, d, mais: dy - pe, x: +x.toFixed(1), z: +z.toFixed(1) }); }
             else if (Math.abs(d) > 4.3 && dy < pe - 0.12) achados.push({ tipo: 'cidade-sem-chao', s, d, mais: Math.min(99, pe - dy), x: +x.toFixed(1), z: +z.toFixed(1) });
+          }
+        }
+      }
+      if (C?.grupo) {
+        for (const o of D.postes?.() || []) { if (o.s < DE || o.s > ATE) continue; const e = pista.pertoDe(o.x, o.z, 20); if (e.dist < 4.1) achados.push({ tipo: 'poste-na-pista', s: o.s, d: e.dist, mais: 4.1 - e.dist, mat: o.tipo }); }
+        C.grupo.updateMatrixWorld(true); const solidos = []; C.grupo.traverse((o) => { if (o.isMesh && !o.material.transparent && !/arvore|copa/.test(o.name)) solidos.push(o); });
+        for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total + ALEM); s += PASSO * 2) {
+          const q = emS(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)]; if (C.cobre(q.x, q.z)) continue; // dentro da área vale o item de cima
+          for (const d of [-7, -5, -2.5, 0, 2.5, 5, 7]) {
+            ray.set(new T.Vector3(q.x + rx * d, q.y + 160, q.z + rz * d), baixo); const h = ray.intersectObjects(solidos, false)[0];
+            if (h && h.point.y - q.y > 0.5) achados.push({ tipo: 'predio-sobre-pista', s, d, mais: h.point.y - q.y, mat: h.object.name });
+          }
+          if (urb) for (const d of [-14, -11.5, -9, 9, 11.5, 14]) {
+            const x = q.x + rx * d, z = q.z + rz * d; if (pista.pertoDe(x, z, 30).dist < Math.abs(d) - 1) continue;
+            ray.set(new T.Vector3(x, q.y + 60, z), baixo); const h = ray.intersectObject(urb, true).find((k) => !k.object.isInstancedMesh);
+            if (h && /asfalto|cruzamento/.test(h.object.material.name) && h.point.y - q.y > 2.5) achados.push({ tipo: 'parede-ao-lado', s, d, mais: h.point.y - q.y, x: +x.toFixed(1), z: +z.toFixed(1) });
           }
         }
       }

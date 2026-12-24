@@ -3,6 +3,7 @@
 // concreto e o barranco arborizado em volta. As cores são pintadas no próprio chão do jogo (sem malha por cima, sem tremido); as guias
 // e os postes são um desenho só, e as árvores entram junto com as do resto do cenário (mundo.arvoresFixas). O desenho das vagas, os postes e o lugar de cada árvore são aproximados.
 // Nada aqui é obstáculo: não entra em percurso, colisão nem penalidade, e o chão perto da pista não muda.
+import { apagarNaNeblina } from './leve.js';
 import * as THREE from 'three';
 import { PRACA } from './pracaDados.js';
 
@@ -36,7 +37,7 @@ export function arvoresDaPraca(livre = () => true) {
 }
 export const POSTES = [[-47, -230], [-49, -270], [-52, -310], [-54, -350], [-52, -390], [-2, -245], [0, -285], [-1, -325], [0, -365], [2, -405], [47, -235], [46, -275], [43, -315], [40, -355], [37, -395], [-30, -150], [4, -148], [44, -156]];
 
-export function criarPraca({ pista, mundo, pontas = null, nivel = 0 }) {
+export function criarPraca({ pista, mundo, alem = null, nivel = 0 }) {
   const C = pista.paraLocal(...PRACA.lugar), RUA = pista.em(pista.pertoDe(C.x, C.z, 400).s).y, aLocal = (p) => p.map(([x, z]) => [C.x + x, C.z + z]), daPista = (x, z) => { const p = mundo.perto(C.x + x, C.z + z); return p.i < 0 ? 99 : p.d; };
   const noAsfalto = (x, z) => dentro(x - C.x, z - C.z, PRACA.asfalto), limite = { x0: -92, x1: 104, z0: -436, z1: -84 };
   const fora = (x, z) => x < limite.x0 || x > limite.x1 || z < limite.z0 || z > limite.z1;
@@ -54,7 +55,7 @@ export function criarPraca({ pista, mundo, pontas = null, nivel = 0 }) {
       const x = limite.x0 + j * PS, z = limite.z0 + i * PS, na = dentro(x, z, PRACA.asfalto) || dentro(x, z, ADRO), d = na ? 0 : Math.min(ateBeira(x, z, PRACA.asfalto), ateBeira(x, z, ADRO)); const k = sstep(z, -175, -148);
       A[i * W + j] = perfil[i] * (1 - k) + (RUA - DEGRAU - 0.1) * k; P[i * W + j] = (1 - sstep(d, 4, 15)) * sstep(daPista(x, z), 14, 22);
     }
-    plano = (X, Z, h) => { const x = X - C.x, z = Z - C.z; if (fora(x, z)) return pontas ? pontas.nivelar(X, Z, h) : h; const u = Math.min(W - 1.001, (x - limite.x0) / PS), v = Math.min(H - 1.001, (z - limite.z0) / PS), j = u | 0, i = v | 0, p = u - j, q = v - i, k = i * W + j, le = (D) => (D[k] * (1 - p) + D[k + 1] * p) * (1 - q) + (D[k + W] * (1 - p) + D[k + W + 1] * p) * q, w = le(P); return w > 0 ? h * (1 - w) + le(A) * w : h; };
+    plano = (X, Z, h) => { const x = X - C.x, z = Z - C.z; if (fora(x, z)) return alem ? alem(X, Z, h) : h; const u = Math.min(W - 1.001, (x - limite.x0) / PS), v = Math.min(H - 1.001, (z - limite.z0) / PS), j = u | 0, i = v | 0, p = u - j, q = v - i, k = i * W + j, le = (D) => (D[k] * (1 - p) + D[k + 1] * p) * (1 - q) + (D[k + W] * (1 - p) + D[k + W + 1] * p) * q, w = le(P); return w > 0 ? h * (1 - w) + le(A) * w : h; };
     mundo.nivelar(plano); mundo.arvoresFixas(aLocal(arvoresDaPraca((x, z) => daPista(x, z) > 15)));
   }
 
@@ -94,7 +95,7 @@ export function criarPraca({ pista, mundo, pontas = null, nivel = 0 }) {
       if (r < 3) { const q = base + r * n + k, w = base + r * n + (k + 1) % n; I.push(q, w, q + n, w, w + n, q + n); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(I);
-    const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.13, 0.13, 0.13), vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); o.name = 'praca-luz'; o.matrixAutoUpdate = false; return o;
+    const o = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(0.13, 0.13, 0.13), vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })); o.name = 'praca-luz'; o.matrixAutoUpdate = false; return apagarNaNeblina(o);
   }
   nivelar();
   return {
