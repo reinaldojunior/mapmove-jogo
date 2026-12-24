@@ -50,6 +50,10 @@ import * as AM from './americana.js';
 import * as AMM from './americanaModelos.js';
 import * as CP from './campinas.js';
 import * as CPM from './campinasModelos.js';
+import * as RG from './runforgirls.js';
+import * as RFC from './rfg/comida.js';
+import * as RFE from './rfg/esporte.js';
+import * as RFD from './rfg/cidade.js';
 import * as BN from './bonecos.js';
 import { pistasDuplas, duplaEm, viadutosDoPercurso, elevadosSobreRuas } from './osm.js';
 import { criarBaterista } from './baterista.js';
@@ -129,7 +133,8 @@ const PROVAS = [
   // Run for Girls (Piracicaba): largada no Parque Regional de Lazer do Bongue (Av. Jaime Pereira), 5K, 10K e 15K de rua pelo Bongue, Jupiá
   // e o Parque da Rua do Porto (lago). O pino da prova no Portal (-22,725 / -47,649) está a ~4 km da largada: vale o GPS, que cai no parque certo
   { slug: 'run-for-girls-2027-2027-03-07', cidade: 'Piracicaba', relevo: 0, nome: 'Run for Girls', curto: 'Run for Girls',
-    local: '/locais/run-for-girls-2027-2027-03-07.json', mundo: '/mundo/run-for-girls-2027-2027-03-07/', urbano: '/urbano/run-for-girls-2027-2027-03-07/percurso.json', dificuldade: 'facil' },
+    local: '/locais/run-for-girls-2027-2027-03-07.json', mundo: '/mundo/run-for-girls-2027-2027-03-07/', urbano: '/urbano/run-for-girls-2027-2027-03-07/percurso.json', dificuldade: 'facil',
+    runforgirls: true }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 const PROVAS_DO_DESAFIO = PROVAS.filter((p) => !p.foraDoDesafio); // a Virada não tem 5K/10K/21K; fora do sorteio, o desafio das outras não muda
@@ -2127,6 +2132,10 @@ function posicionarCenario(item, s) {
   const naSurpresaCp = !!prova?.campinas && !fora && campinas.faixas.length > 0
     && (CP.ocupado(pista, campinas.faixas, x, z, item.molde.predio ? 5 : Math.abs(item.d) < 8 ? 0 : 1.5)
       || (!!item.molde.torcida && CP.semTorcida(campinas.els, s, Math.sign(item.d))));
+  // Run for Girls: o mesmo nas faixas das surpresas
+  const naSurpresaRg = !!prova?.runforgirls && !fora && rfg.faixas.length > 0
+    && (RG.ocupado(pista, rfg.faixas, x, z, item.molde.predio ? 5 : Math.abs(item.d) < 8 ? 0 : 1.5)
+      || (!!item.molde.torcida && RG.semTorcida(rfg.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
   const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova && !!osm); // (sem o mapa, que é de onde vêm os prédios dela, ficam os genéricos) área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam); na cidade nova, em lugar nenhum: os do mapa já estão lá
@@ -2136,7 +2145,7 @@ function posicionarCenario(item, s) {
   const torcidaNaTerra = !!prova?.terra && !!item.molde.torcida, fx = Math.sin(p.ang), fz = -Math.cos(p.ang), sd = Math.sign(item.d);
   const naRuaMalha = !!urbano && !fora && (!!item.molde.foraDaRua ? urbano.noLeitoDaMalha(x, z)
     : torcidaNaTerra && [-3, 0, 3].some((a) => urbano.noLeitoDaMalha(x + rx * sd * 1.2 + fx * a, z + rz * sd * 1.2 + fz * a)));
-  item.obj.visible = !fora && !invade && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !(prova?.interlagos && IE.ocupado(interlagos?.plano, s, item.d)) && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
+  item.obj.visible = !fora && !invade && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !naSurpresaRg && !(prova?.interlagos && IE.ocupado(interlagos?.plano, s, item.d)) && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
     && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo) && !(prova?.interlagos && item.molde.semInterlagos)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
@@ -2178,7 +2187,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { THREE, mundo: () => mundo, cidade: () => cidadeNova, postes: () => postesDaProva(), teloes: () => teloes.info(), heli: () => helicoptero.info(), heliVoar: () => helicoptero.voarAgora(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, interlagos: () => interlagos, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { THREE, mundo: () => mundo, cidade: () => cidadeNova, postes: () => postesDaProva(), teloes: () => teloes.info(), heli: () => helicoptero.info(), heliVoar: () => helicoptero.voarAgora(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, rfg: () => rfg, interlagos: () => interlagos, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas || o.userData.runforgirls) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
@@ -2189,6 +2198,8 @@ let cavaloGLB = null, vacaGLB = null, fazendaPedida = false; // modelos do Meshy
 let americana = { els: [], faixas: [], texturas: [] };
 // Corrida de Campinas: as surpresas em volta da Lagoa do Taquaral (montadas em prepararCampinas e montarCampinas)
 let campinas = { els: [], faixas: [], texturas: [], grupos: [] };
+// Run for Girls: as surpresas de Piracicaba (prepararRfg / montarRfg / passoRfg)
+let rfg = { els: [], faixas: [], grupos: [] };
 // Corrida em Interlagos: arquibancadas azuis cobertas da reta dos boxes (src/interlagosEstruturasModelos.js)
 let interlagos = null;
 let horizonte = null; // horizonte de São Paulo (src/horizonte.js), só em Interlagos com o Mundo Real
@@ -4393,6 +4404,80 @@ function passoCampinas(dt, vC) {
   }
 }
 
+// ─── RUN FOR GIRLS (PIRACICABA): AS SURPRESAS DO PERCURSO ─────────────────────
+// Pescadora do rio, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, mini-engenho, pamonha da chegada,
+// rotatória da bandeirada e (só no 15K) cavalete do Salão de Humor e santuário. Onde fica cada uma: src/runforgirls.js;
+// modelos: src/rfg/*.js (cada um devolve { grupo, animar(dt, t, ds, tocar), descartar, largura, profundidade, altura },
+// com a frente para −z, a rua). Tudo só com prova.runforgirls; fica no grupoOSM, cada conjunto só aparece com o
+// corredor perto e nada é obstáculo nem fica sobre a pista ou a calçada. docs/percursos/runforgirls/CONSTRUCAO.md
+const CRIAR_RFG = {
+  pescadora: () => RFE.criarPescadora(), torcida: () => RFD.criarTorcidaMirim(), volei: () => RFE.criarVolei(),
+  capivaras: () => RFE.criarCapivaras(), skate: () => RFE.criarSkatista(), peixe: () => RFC.criarPeixeNoTambor(),
+  piracema: () => RFD.criarPiracema(), engenho: () => RFC.criarMiniEngenho(), pamonha: () => RFC.criarPamonha(),
+  bandeirada: (el, estagio) => RFD.criarBandeirada({ estagio }), cavalete: (el) => RFD.criarCavaleteHumor({ versao: el.extra?.versao ?? 0 }),
+  santuario: () => RFD.criarSantuario()
+};
+const RAIO_VER_RFG = 160;
+// onde ficam as surpresas desta distância (antes do mapa: o cenário e as árvores já consultam as faixas)
+function prepararRfg() {
+  limparRfg();
+  rfg = { els: [], faixas: [], grupos: [] };
+  if (!prova?.runforgirls) return;
+  rfg.els = RG.surpresasDaProva(pista, prova.rotulo);
+  rfg.faixas = RG.faixasDasSurpresas(rfg.els);
+}
+// os modelos têm texturas e malhas próprias; o grupo sai com o grupoOSM, o resto se descarta aqui
+function limparRfg() {
+  for (const o of rfg.grupos || []) { try { o.m?.descartar(); } catch { /* já descartado */ } }
+  rfg.grupos = [];
+}
+// desenha tudo (chamado em construirOSM, depois que o mapa chega). As passagens `repete` (a mesma rotatória) não
+// criam outro conjunto: o da primeira passagem muda de luz e dá o aviso a cada vez que o corredor passa
+function montarRfg() {
+  if (!prova?.runforgirls) return;
+  for (const el of rfg.els) {
+    if (el.extra?.repete || !CRIAR_RFG[el.tipo]) continue;
+    const passagens = el.tipo === 'bandeirada' ? rfg.els.filter((e) => e.tipo === 'bandeirada').map((e) => e.s) : [el.s];
+    const o = { el, tipo: el.tipo, passagens, g: new THREE.Group(), m: null, estagio: -1, tv: 0, visivel: false, avisadas: new Set() };
+    o.g.userData.runforgirls = true; o.g.visible = false;
+    const c = noLado(el, el.s, RG.dDaSurpresa(el));
+    o.c = [c.x, c.z];
+    o.g.position.set(c.x, c.y, c.z); o.g.rotation.y = giroPredio(c.ang, el.lado); o.g.scale.setScalar(RG.ESCALA);
+    grupoOSM.add(o.g);
+    rfg.grupos.push(o);
+    vistasLivres.push([el.s - 70, el.s + RG.OVOS[el.tipo].larg * RG.ESCALA / 2, el.lado]); // sem árvore da beira tampando a vista de quem chega
+  }
+}
+// o modelo só existe enquanto o conjunto está perto (e é refeito quando a luz da bandeirada muda de passagem)
+function rfgVisivel(o, estagio) {
+  if (o.m && o.estagio === estagio) return;
+  if (o.m) { o.g.remove(o.m.grupo); o.m.descartar(); o.m = null; }
+  o.m = CRIAR_RFG[o.tipo](o.el, estagio);
+  o.estagio = estagio; o.g.add(o.m.grupo);
+}
+function passoRfg(dt) {
+  const s = estado, tocar = (nome) => som.efeito(nome);
+  for (const o of rfg.grupos) {
+    const perto = Math.hypot(o.c[0] - s.x, o.c[1] - s.z) < RAIO_VER_RFG;
+    // passagem mais próxima (a bandeirada tem três) e a luz dela (vermelho, amarelo, verde)
+    let k = 0;
+    for (let i = 1; i < o.passagens.length; i++) if (Math.abs(s.s - o.passagens[i]) < Math.abs(s.s - o.passagens[k])) k = i;
+    const sPass = o.passagens[k], ds = s.s - sPass;
+    // aviso (uma vez por passagem; recomeçou a prova: a chave sai quando o corredor está longe)
+    const [texto, antesM] = RG.AVISOS[o.tipo] || [];
+    if (texto) {
+      const dAv = sPass - s.s;
+      if (!o.avisadas.has(k) && dAv > 0 && dAv < antesM) { o.avisadas.add(k); aviso(texto, 'km', 2200); }
+      if (dAv > antesM + RG.REABILITA_AVISO) o.avisadas.delete(k);
+    }
+    if (!perto) { if (o.visivel) { o.visivel = false; o.g.visible = false; } continue; }
+    if (!o.visivel) { o.visivel = true; o.tv = 0; }
+    rfgVisivel(o, Math.min(2, k));
+    o.g.visible = true; o.tv += dt;
+    o.m.animar?.(dt, o.tv, ds, tocar);
+  }
+}
+
 // ─── CENÁRIO REAL (OPENSTREETMAP), NO ESTILO CLARO DO MAPBOX STANDARD ─────────
 
 const CORES_AREA = { bairro: 0xd9d3c6, esporte: 0x8fcf6c, grama: 0xa9dc84, parque: 0x9bd577, mata: 0x67ad50, agua: 0x3f9fd6 };
@@ -4556,6 +4641,7 @@ function plantarArvores() {
       if (areasSemArvore.some(([ax, az, r]) => (x - ax) ** 2 + (z - az) ** 2 < r * r)) continue;
       if (prova?.americana && AM.ocupado(pista, americana.faixas, x, z, 3)) continue; // fábrica, lago e trilho
       if (prova?.campinas && CP.ocupado(pista, campinas.faixas, x, z, 3)) continue; // surpresas de Campinas
+      if (prova?.runforgirls && RG.ocupado(pista, rfg.faixas, x, z, 3)) continue; // surpresas da Run for Girls
       if (perto.dist < 45 && vistasLivres.length) { const q = pista.em(perto.s), [rx, rz] = direita(q.ang); if (naVistaLivre(perto.s, Math.sign((x - q.x) * rx + (z - q.z) * rz))) continue; }
       const aqui = areaEm(osm, x, z);
       if ((aqui && (aqui.tipo === 'agua' || aqui.tipo === 'esporte')) || naAgua(x, z)) continue;
@@ -4567,7 +4653,8 @@ function plantarArvores() {
     const perto = pista.pertoDe(x, z);
     if (perto.dist > 12 && !naAgua(x, z) && !areasSemArvore.some(([ax, az, r]) => (x - ax) ** 2 + (z - az) ** 2 < r * r)
       && !(prova?.americana && AM.ocupado(pista, americana.faixas, x, z, 3))
-      && !(prova?.campinas && CP.ocupado(pista, campinas.faixas, x, z, 3))) pontos.push([x, perto.y, z]);
+      && !(prova?.campinas && CP.ocupado(pista, campinas.faixas, x, z, 3))
+      && !(prova?.runforgirls && RG.ocupado(pista, rfg.faixas, x, z, 3))) pontos.push([x, perto.y, z]);
   }
   // fazenda: matas de eucalipto e mangueiras no pasto; no resto, as árvores de sempre
   const variantes = [0, 1, 2].map((k) => {
@@ -4622,6 +4709,7 @@ function colocarPedalinhos() {
 function construirOSM() {
   limparAmericana(); // texturas e estado das surpresas de Americana (a geometria sai com o grupo)
   limparCampinas(); // idem, Campinas
+  limparRfg(); // idem, Run for Girls
   interlagos?.descartar(); interlagos = null;
   horizonte?.descartar(); horizonte = null;
   descartarGrupo(grupoOSM);
@@ -4673,11 +4761,13 @@ function construirOSM() {
   const predios = fechado ? null : prediosDaProva(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
     && !(urbano && urbano.cobrePredio(b.pts.reduce((t, q) => t + q[0], 0) / b.pts.length, b.pts.reduce((t, q) => t + q[1], 0) / b.pts.length)) // já desenhado pela camada urbana
     && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))
-    && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))));
+    && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))
+    && !(prova?.runforgirls && rfg.faixas.some((f) => RG.predioNaFaixa(pista, f, b.pts)))));
   colocarMarcos();
   marcosDaFazenda(); // ponte no córrego e asfalto da rodovia (só na prova na terra)
   montarAmericana(); // fábrica de tecidos, lago com patos e garças e o trilho da maria-fumaça (só em Americana)
   montarCampinas(); // caravela, bondinho, planetário, concha e as outras surpresas (só em Campinas)
+  montarRfg(); // pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor... (só na Run for Girls)
   // a torre do mirante fica na beira do caminho: nenhuma árvore nasce em cima dela
   const mir = prova?.parque && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mirante;
   if (mir) { const { x, z } = posMirante(mir); areasSemArvore.push([x, z, 14]); }
@@ -5355,6 +5445,7 @@ function colocarLocais() {
     if (areaEm(osm, l.x, l.z)?.tipo === 'agua') continue;
     if (prova?.americana && AM.ocupado(pista, americana.faixas, l.x, l.z, 8)) continue; // fábrica, lago e trilho no lugar
     if (prova?.campinas && CP.ocupado(pista, campinas.faixas, l.x, l.z, 8)) continue; // surpresas de Campinas no lugar
+    if (prova?.runforgirls && RG.ocupado(pista, rfg.faixas, l.x, l.z, 8)) continue; // surpresas da Run for Girls no lugar
     const g = fachada(l.tipo, i);
     g.position.set(l.x, perto.y - 0.05, l.z);
     virarParaPercurso(g, l.x, l.z);
@@ -5639,7 +5730,7 @@ async function carregarOSM(distancia, pistaAlvo) {
     .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !sob.some((v) => Math.abs(v - t.s) < 25));
   definirTravessas(prova?.terra ? travessasDaFazenda() : prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro; na fazenda, só os carreadores do trator
   const lista = placasDoPercurso(osm, pistaAlvo, cruzamentos);
-  definirPlacas(prova?.campinas ? CP.semPlacaDaSurpresa(lista) : cidadeNova ? semNadaNaFrente(cidadeNova.placas(lista)) : prova?.interlagos ? lista.filter((p) => p.tipo === 'ponto' && /kart|aut[oó]dromo/i.test(p.nome)).map((p) => ({ ...p, semPlaca: true })) : lista, semaforosDoPercurso()); // Interlagos: sem placa de rua nem de praça do bairro (o aviso do Kartódromo continua). Campinas: sem a placa do ponto que virou surpresa
+  definirPlacas(prova?.campinas ? CP.semPlacaDaSurpresa(lista) : prova?.runforgirls ? RG.semPlacaDaSurpresa(lista) : cidadeNova ? semNadaNaFrente(cidadeNova.placas(lista)) : prova?.interlagos ? lista.filter((p) => p.tipo === 'ponto' && /kart|aut[oó]dromo/i.test(p.nome)).map((p) => ({ ...p, semPlaca: true })) : lista, semaforosDoPercurso()); // Interlagos: sem placa de rua nem de praça do bairro (o aviso do Kartódromo continua). Campinas: sem a placa do ponto que virou surpresa
   if (prova?.americana) afastarPlacaDoLago(); // Corrida de Americana: a placa do lago não fica atrás da do ponto turístico
 }
 
@@ -5893,6 +5984,7 @@ function* passosDoPercurso(escolha) {
       retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
       americana: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.americana,
       campinas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.campinas,
+      runforgirls: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.runforgirls,
       elevados: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.elevados,
       cruzamentosLimpos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.cruzamentosLimpos,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
@@ -5932,10 +6024,11 @@ function* passosDoPercurso(escolha) {
     prepararFazenda(); // prova na terra: elementos da fazenda (depois dos postos, que tiram os que caem perto deles)
     prepararAmericana(); // Corrida de Americana: onde ficam as três surpresas (desenhadas com o mapa, em construirOSM)
     prepararCampinas(); // Corrida de Campinas: onde ficam as surpresas (desenhadas com o mapa, em construirOSM)
+    prepararRfg(); // Run for Girls: idem
     desenharMapaBase();
     osmPronto = carregarOSM(escolha.distancia, pista);
   }
-  if (!prova) { prepararFazenda(); prepararAmericana(); prepararCampinas(); } // limpa a da prova anterior
+  if (!prova) { prepararFazenda(); prepararAmericana(); prepararCampinas(); prepararRfg(); } // limpa a da prova anterior
   $('#mapa').hidden = !prova;
 }
 // relevo real (src/mundoReal.js): só na prova que tem `mundo` em PROVAS e com os dados já baixados (prepararDadosMundo).
@@ -5952,7 +6045,8 @@ function montarMundo(escolha, semCidade = false) {
       // prepararAmericana / prepararCampinas, calculadas já aqui; nada da reconstrução (casa, casinha do satélite, árvore
       // da mata) em cima delas
       const faixasAm = cfg?.americana ? AM.faixasDasSurpresas(AM.surpresasDaProva(pista, escolha.distancia.rotulo))
-        : cfg?.campinas ? CP.faixasDasSurpresas(CP.surpresasDaProva(pista, escolha.distancia.rotulo)) : null;
+        : cfg?.campinas ? CP.faixasDasSurpresas(CP.surpresasDaProva(pista, escolha.distancia.rotulo))
+        : cfg?.runforgirls ? RG.faixasDasSurpresas(RG.surpresasDaProva(pista, escolha.distancia.rotulo)) : null;
       const naSurpresa = (x, z, folga = 0) => !!faixasAm?.length && AM.ocupado(pista, faixasAm, x, z, folga + 3);
       definirGfx2(PROVA_SLUG); // ?gfx=2 na Meia de Indaiatuba: prova de conceito gráfica
       const cid = !semCidade && usaCidadeNova(cfg) && cidadePronta(cfg.cidade3d);
@@ -7612,6 +7706,7 @@ function passo(dt) {
   if (prova?.terra) passoFazenda(dt);
   if (prova?.americana) passoAmericana(dt, vCorredor);
   if (prova?.campinas) passoCampinas(dt, vCorredor);
+  if (prova?.runforgirls) passoRfg(dt);
   for (const e of entidades) {
     if (e.vs) e.s += e.vs * dt;
     if (e.passo) e.passo(dt, vCorredor); // fazenda: trator, vaca, quero-quero, galinhas e cavaleiros
