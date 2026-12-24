@@ -296,7 +296,7 @@ Na ordem. Reprovou num, conserta antes de ir para o próximo. `G` = pasta `guard
 | 7 | Casas e ruas | `node G/casas.mjs`; `python3 G/casas-rua.py`; `python3 G/eixo.py` | 0 casa na pista; ≤ 2% com > 10 m² no asfalto (sem `service`); 0 estacionamento | passa (0,0% sem `service`) |
 | 8 | Cenário no jogo | `node scripts/inspecao/inspetor.mjs --prova SLUG --urbano --fotos <pasta>` | 0 defeito de chão, rua, vão, pilar e canal; olhar as pontes de nível em 1.596, 4.245, 4.425 e 4.465 m | passa; pontes olhadas |
 | 9 | Placas e marcas | `node G/jogo.mjs`, "placas" (nomes diferentes) | ≤ 8 nomes; 0 marca; 0 viaduto como cruzamento | passa (a Diederichsen saiu: `POR_CIMA` em `src/ribeirao.js`) |
-| 10 | Surpresas da cidade | lista `EASTER-EGGS.md` | aprovada pelo dono antes de construir; 0 marca, 0 rosto real | 5 aprovadas e prontas na branch |
+| 10 | Surpresas da cidade | lista `EASTER-EGGS.md` | aprovada pelo dono antes de construir; 0 marca, 0 rosto real | 5 aprovadas e publicadas |
 | 11 | Corrida e celular | robô, 5 corridas; `?fps=1` em celular de verdade | 0 penalidade por cenário; ≤ 728 desenhos e ≤ 729.788 triângulos; fps ≥ 22 | 0 penalidade do robô a 5:00 e a 4:00/km; pior ponto 471 desenhos e 674 mil triângulos; falta o celular |
 | 12 | Outras provas e publicação | regerar as malhas publicadas numa cópia e comparar; inspetor das outras; `npm run build` | arquivos publicados idênticos; build ok; ordem do dono para a `main` | 11 de 14 iguais; Interlagos muda se for regerada |
 

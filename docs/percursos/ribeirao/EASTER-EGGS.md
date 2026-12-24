@@ -1,6 +1,6 @@
 # Easter eggs de Ribeirão Preto — proposta para o dono aprovar um por um
 
-**Situação (24/12/2026):** os cinco primeiros (1 a 5) foram aprovados e estão prontos na branch de teste, sem publicar. As ideias 6 a 10
+**Situação (24/12/2026):** os cinco primeiros (1 a 5) foram aprovados e publicados. As ideias 6 a 10
 não foram aprovadas nem construídas. Gasto no Higgsfield: 88,5 créditos (`docs/personagens/segredos-ribeirao/`).
 
 Os nº 2 a 5 ficam em `src/segredosRibeirao.js` (testes em `test/segredosRibeirao.test.js`). Medido em 412 × 839, no meio da pista:
