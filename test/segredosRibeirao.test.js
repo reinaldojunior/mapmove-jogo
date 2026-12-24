@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
-import { SEGREDOS, CANO, JATO, CURUPIRA, BATIDA, adianteNaBeira, pontoDoJato, recadoDoRelogio, geometriaCano, geometriaJato, geometriaRelogio, geometriaPegada, mirar, virarPes, criarSegredosRibeirao } from '../src/segredosRibeirao.js';
+import { SEGREDOS, CANO, JATO, CURUPIRA, BATIDA, adianteNaBeira, pontoDoJato, recadoDoRelogio, geometriaCano, geometriaJato, geometriaRelogio, geometriaPegada, mirar, virarPes, capivaraDeitada, criarSegredosRibeirao } from '../src/segredosRibeirao.js';
 
 // pista reta para o norte (z negativo), com cada segredo num metro conhecido
 const METROS = { '-21.19837': 600, '-21.19101': 1450, '-21.20283': 3450, '-21.20479': 4800 };
@@ -41,7 +41,8 @@ test('Curupira e mascotes cabem na tela em pé e com o corredor na outra beira',
   for (const meia of [0.2835, 0.325, 1.0]) for (const lat of [-3, 0, 3]) { const d = 8.7, a = adianteNaBeira(d, meia, 7.6, lat, 1); assert.ok(a >= 20 && a <= 46); if (a < 46) assert.ok((a + 7.6) * meia >= d + lat + 0.99); }
 });
 test('recado do relógio segue a temperatura sorteada', () => {
-  assert.match(recadoDoRelogio({ temp: 34 }), /34°\? Em Ribeirão isso é fresquinho/); assert.match(recadoDoRelogio({ temp: 11 }), /11°.*casaco/); assert.match(recadoDoRelogio({ temp: 22 }), /22°/); assert.match(recadoDoRelogio({ temp: 20, chuva: 1 }), /Chuva/); assert.ok(recadoDoRelogio(undefined)); // sem clima ainda
+  assert.match(recadoDoRelogio({ temp: 34 }), /34°\? Em Ribeirão isso é fresquinho/); assert.match(recadoDoRelogio({ temp: 11 }), /11°.*casaco/); assert.match(recadoDoRelogio({ temp: 22 }), /22°/); assert.match(recadoDoRelogio({ temp: 20, chuva: 1 }), /Chuva/); assert.doesNotMatch(recadoDoRelogio({ temp: 22 }, false) + recadoDoRelogio({ temp: 20, chuva: 1 }, false), /capivara/); // sem o modelo não fala dela
+  assert.ok(recadoDoRelogio(undefined)); // sem clima ainda
 });
 test('pés virados para trás e pegadas com os dedos para trás', () => {
   const { scene } = bonecoFalso(), o = {}; scene.traverse((b) => { if (b.isBone) o[b.name] = b; }); scene.updateMatrixWorld(true);
@@ -68,5 +69,11 @@ test('montar de novo (segunda corrida) não muda tamanho nem lugar dos personage
 });
 test('leves: peças de código com poucos triângulos e modelos com menos de 250 KB', () => {
   const tri = (g) => (g.index?.count ?? g.attributes.position.count) / 3; assert.ok(tri(geometriaCano()) + tri(geometriaJato()) < 1800); assert.ok(tri(geometriaRelogio()) < 300 && tri(geometriaPegada()) < 80);
+  assert.ok(fs.statSync(new URL('../public/modelos/capivara-leve.glb', import.meta.url)).size < 330e3);
   for (const f of ['curupira', 'pantera', 'leao']) assert.ok(fs.statSync(new URL(`../public/modelos/${f}.glb`, import.meta.url)).size < 250e3); assert.ok(CURUPIRA.corre > 2);
+});
+test('capivara do relógio é a 3D do jogo, deitada: barriga no chão, patas da frente esticadas e óculos na cabeça', () => {
+  const g = capivaraDeitada({ scene: new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(2, 1.4, 0.8, 12, 8, 4).translate(0, 0.7, 0), new THREE.MeshBasicMaterial())) }), m = g.userData.malha; g.updateMatrixWorld(true);
+  assert.ok(m.position.y < -0.4); for (const k of [0, 1]) assert.ok(m.skeleton.getBoneByName(`canela${k}`).getWorldPosition(new THREE.Vector3()).x > m.skeleton.getBoneByName(`coxa${k}`).getWorldPosition(new THREE.Vector3()).x + 0.2);
+  const b = new THREE.Box3().setFromObject(g.userData.oculos), c = b.getCenter(new THREE.Vector3()); assert.ok(c.y > 0.7 && c.y < 1.3 && Math.abs(c.z) < 0.05, JSON.stringify(c));
 });

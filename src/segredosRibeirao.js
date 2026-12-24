@@ -4,14 +4,14 @@
 // corrida. Cada um mostra um recado curto depois de visto. Fatos e lugares: docs/percursos/ribeirao/EASTER-EGGS.md.
 import * as THREE from 'three';
 import { juntar } from './americanaModelos.js';
-import { geometriaCapivara } from './campinasModelos.js';
+import { rigarQuadrupede } from './quadrupede.js';
 
 // `limpo`: [m antes, m depois] sem a grade da torcida e sem árvore na faixa `faixa` (m do eixo, à esquerda), para dar para ver
 export const SEGREDOS = {
   curupira: { onde: [-21.19837, -47.79694], d: 8.7, limpo: [15, 230], faixa: [7.4, 10.4], arquivo: '/modelos/curupira.glb', altura: 3.3,
     recado: () => '👣 As pegadas foram para um lado. O Curupira, para o outro' },
   cano: { onde: [-21.19101, -47.79761], d: 13.3, limpo: [80, 8], faixa: [7.4, 14.6], recado: () => '🚰 O cano lendário existe! E a água tem uns 230 mil anos' },
-  relogio: { onde: [-21.20283, -47.7943], d: 10.6, limpo: [75, 8], faixa: [7.4, 13.5], recado: (c) => recadoDoRelogio(c) },
+  relogio: { onde: [-21.20283, -47.7943], d: 10.6, limpo: [80, 8], faixa: [7.4, 15.4], arquivo: '/modelos/capivara-leve.glb', recado: (c, el) => recadoDoRelogio(c, !!el?.bicho) },
   mascotes: { onde: [-21.20479, -47.79231], d: 10.2, limpo: [80, 150], faixa: [7.4, 13], arquivos: ['/modelos/pantera.glb', '/modelos/leao.glb'], altura: 2.9,
     recado: () => '🐾 Pantera e Leão correndo juntos: só aqui!' }
 };
@@ -23,10 +23,10 @@ export const BATIDA = { de: 90, cada: 1.15, corre: 3.2 }; // m antes em que come
 export const adianteNaBeira = (d, meia, tras = 7.6, lat = 0, larg = 1.05) => Math.max(20, Math.min(46, (d + lat + larg) / Math.max(0.1, meia) - tras));
 const DUR_CURUPIRA = CURUPIRA.sai + CURUPIRA.corre + CURUPIRA.vira + CURUPIRA.acena + CURUPIRA.some;
 
-export function recadoDoRelogio(c) {
+export function recadoDoRelogio(c, tem = true) { // tem = a capivara já carregou
   const t = c?.temp ?? 24;
-  if (c?.chuva > 0) return '🌧️ Chuva em Ribeirão? A capivara comemorou';
-  return t >= 28 ? `🥵 ${t}°? Em Ribeirão isso é fresquinho` : t <= 15 ? `🧊 ${t}°?! A capivara foi buscar casaco` : `😎 ${t}° em Ribeirão? A capivara aproveitou`;
+  if (c?.chuva > 0) return `🌧️ Chuva em Ribeirão? ${tem ? 'A capivara comemorou' : 'Milagre!'}`;
+  return t >= 28 ? `🥵 ${t}°? Em Ribeirão isso é fresquinho` : t <= 15 ? `🧊 ${t}°?! A capivara foi buscar casaco` : `😎 ${t}° em Ribeirão? ${tem ? 'A capivara aproveitou' : 'Isso é friozinho'}`;
 }
 const suave = (a, b, t) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
 
@@ -59,22 +59,36 @@ export function geometriaJato() {
 }
 // relógio de rua (frente +z): poste, caixa do painel, guarda-sol, toalha e ventilador
 export function geometriaRelogio() {
-  const ACO = 0x39424e, p = [cil(ACO, -1.25, 1.3, 0, 0.11, 2.6), cil(ACO, 1.25, 1.3, 0, 0.11, 2.6), cx(ACO, 0, 0.06, 0, 3.2, 0.12, 0.6), cx(ACO, 0, 3.95, 0, 4.3, 2.75, 0.34), cx(0x1f6fd6, 0, 5.42, 0, 4.3, 0.2, 0.4)];
+  const ACO = 0x39424e, p = [cil(ACO, -1.25, 2, 0, 0.12, 4), cil(ACO, 1.25, 2, 0, 0.12, 4), cx(ACO, 0, 0.06, 0, 3.2, 0.12, 0.6), cx(ACO, 0, 5.3, 0, 4.3, 2.75, 0.34), cx(0x1f6fd6, 0, 6.77, 0, 4.3, 0.2, 0.4)];
   return juntar(p);
 }
 export function geometriaSombra() {
-  const p = [cil(0xe9e4d6, 0, 1.25, -0.35, 0.05, 2.5), [BOLA, 0xf4f4f0, [0, 2.56, -0.35], [0.08, 0.08, 0.08]]];
+  const p = [cil(0xe9e4d6, 0, 1.25, -0.9, 0.05, 2.5), [BOLA, 0xf4f4f0, [0, 2.56, -0.9], [0.08, 0.08, 0.08]]];
   // guarda-sol: gomos vermelhos e brancos
   const N = 10, pos = [], cor = [], c = new THREE.Color();
-  for (let i = 0; i < N; i++) { const [a, b] = [i, i + 1].map((k) => k / N * Math.PI * 2); c.set(i % 2 ? 0xf6f1e4 : 0xf0563c); for (const q of [[0, 2.5, -0.35], [Math.cos(b) * 1.6, 1.95, -0.35 + Math.sin(b) * 1.6], [Math.cos(a) * 1.6, 1.95, -0.35 + Math.sin(a) * 1.6]]) { pos.push(...q); cor.push(c.r, c.g, c.b); } }
+  for (let i = 0; i < N; i++) { const [a, b] = [i, i + 1].map((k) => k / N * Math.PI * 2); c.set(i % 2 ? 0xf6f1e4 : 0xf0563c); for (const q of [[0, 2.5, -0.9], [Math.cos(b) * 1.6, 1.95, -0.9 + Math.sin(b) * 1.6], [Math.cos(a) * 1.6, 1.95, -0.9 + Math.sin(a) * 1.6]]) { pos.push(...q); cor.push(c.r, c.g, c.b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); g.computeVertexNormals();
-  p.push(cx(0x2fa7c9, 0.05, 0.03, 0, 2.7, 0.05, 1.25), cx(0xf6f1e4, -0.6, 0.045, 0, 0.3, 0.05, 1.26), cx(0xf6f1e4, 0.7, 0.045, 0, 0.3, 0.05, 1.26)); // toalha listrada
+  p.push(cx(0x2fa7c9, 0.15, 0.03, 0.15, 3, 0.05, 1.9), cx(0xf6f1e4, -0.7, 0.045, 0.15, 0.3, 0.05, 1.91), cx(0xf6f1e4, 1, 0.045, 0.15, 0.3, 0.05, 1.91)); // toalha listrada
   // ventilador de pé, à esquerda da capivara
   p.push(cil(0xdfe3e8, -1.95, 0.05, 0.1, 0.3, 0.08), cil(0xdfe3e8, -1.95, 0.6, 0.1, 0.035, 1.1), [ANEL, 0xc9d0d8, [-1.95, 1.3, 0.16], [0.42, 0.42, 0.42]], cil(0x8b95a1, -1.95, 1.3, 0.02, 0.1, 0.22, [Math.PI / 2, 0, 0]));
   return { fixo: juntar(p), pano: g };
 }
-export function geometriaOculos() { // óculos escuros da capivara deitada (cabeça em 0,62; 0,42, frente +x)
-  return juntar([cx(0x15181d, 0.87, 0.54, 0.09, 0.05, 0.1, 0.13), cx(0x15181d, 0.87, 0.54, -0.09, 0.05, 0.1, 0.13), cx(0x15181d, 0.86, 0.57, 0, 0.04, 0.03, 0.3), cx(0x15181d, 0.74, 0.57, 0.15, 0.26, 0.03, 0.02), cx(0x15181d, 0.74, 0.57, -0.15, 0.26, 0.03, 0.02)]);
+// a capivara 3D do jogo (a que cruza a pista na prova do parque), deitada: as patas de trás ficam escondidas embaixo dela
+export const CAPIVARA = { altura: 1.75, deita: 0.33, pata: 1.35 }; // m; quanto da altura some no chão
+export function capivaraDeitada(gltf, preparar) {
+  preparar?.(gltf.scene); const A = CAPIVARA.altura, malha = rigarQuadrupede(gltf.scene, A), g = new THREE.Group(), cabeca = malha.skeleton.getBoneByName('cabeca'); malha.castShadow = false; g.add(malha); g.userData.malha = malha; malha.position.y = -A * CAPIVARA.deita;
+  for (const k of [0, 1]) malha.skeleton.getBoneByName(`coxa${k}`).rotation.z = CAPIVARA.pata; // patas da frente esticadas na toalha
+  // óculos escuros presos na cabeça (medidas em frações da altura, no espaço do animal em pé)
+  malha.updateMatrixWorld(true); const o = new THREE.Mesh(geometriaOculos(A), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25 })), c = malha.worldToLocal(cabeca.getWorldPosition(new THREE.Vector3())); o.position.copy(c).negate(); cabeca.add(o); g.userData.oculos = o;
+  return g;
+}
+// lentes viradas um pouco para fora (os olhos dela ficam dos lados), ponte por cima do focinho e hastes até a orelha
+export const OCULOS = { x: 0.47, y: 0.875, z: 0.125, r: 0.085, abre: 0.5, haste: 0.26 };
+export function geometriaOculos(A = 1, o = OCULOS) {
+  const P = 0x15181d, L = 0x33475c, p = [], ca = Math.cos(o.abre), sa = Math.sin(o.abre);
+  for (const s of [-1, 1]) { const giro = [0, -s * o.abre, Math.PI / 2], fx = o.x - o.r * sa, fz = o.z + o.r * ca;
+    p.push(cil(P, o.x * A, o.y * A, s * o.z * A, o.r * A, 0.02 * A, giro), cil(L, (o.x + 0.008 * ca) * A, o.y * A, s * (o.z + 0.008 * sa) * A, o.r * 0.8 * A, 0.02 * A, giro), cx(P, (fx - o.haste / 2) * A, (o.y + 0.02) * A, s * (fz + 0.012) * A, o.haste * A, 0.022 * A, 0.016 * A, [0, -s * 0.06, 0.12])); }
+  p.push(cx(P, (o.x + o.r * sa * 0.75) * A, (o.y + 0.03) * A, 0, 0.026 * A, 0.026 * A, (o.z - o.r * 0.55) * 2 * A)); return juntar(p);
 }
 // pegada (dedos para +z), deitada no chão
 export function geometriaPegada() {
@@ -160,9 +174,9 @@ export function criarSegredosRibeirao({ scene, estado, som, em, localizar, chao,
     }
     { // relógio e capivara na sombra
       const el = els.relogio, g = por(el, el.c.d, paraOCorredor), s2 = geometriaSombra(); g.add(new THREE.Mesh(guarda(geometriaRelogio()), m));
-      el.painel = new THREE.Mesh(guarda(new THREE.PlaneGeometry(4, 2.5)), guarda(new THREE.MeshBasicMaterial({ color: 0xffffff }))); el.painel.position.set(0, 3.95, 0.18); g.add(el.painel);
-      const canto = new THREE.Group(); canto.position.set(-0.1, 0, 1.5); g.add(canto); canto.add(new THREE.Mesh(guarda(s2.fixo), m), new THREE.Mesh(guarda(s2.pano), guarda(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: 0x2a1c16 }))));
-      el.capivara = new THREE.Group(); el.capivara.add(new THREE.Mesh(guarda(geometriaCapivara('deitada')), m), new THREE.Mesh(guarda(geometriaOculos()), m)); el.capivara.scale.setScalar(1.45); el.capivara.rotation.y = -0.75; el.capivara.position.set(-0.15, 0.05, 0.1); canto.add(el.capivara);
+      el.painel = new THREE.Mesh(guarda(new THREE.PlaneGeometry(4, 2.5)), guarda(new THREE.MeshBasicMaterial({ color: 0xffffff }))); el.painel.position.set(0, 5.3, 0.18); g.add(el.painel);
+      const canto = new THREE.Group(); canto.position.set(-0.75, 0, 3); canto.scale.setScalar(1.55); g.add(canto); canto.add(new THREE.Mesh(guarda(s2.fixo), m), new THREE.Mesh(guarda(s2.pano), guarda(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.9, emissive: 0x2a1c16 }))));
+      el.capivara = new THREE.Group(); el.capivara.rotation.y = -0.95; el.capivara.position.set(0.05, 0.05, 0.1); canto.add(el.capivara); el.bicho = null;
       el.pas = new THREE.Mesh(guarda(juntar([0, 1, 2].map((i) => cx(0x49a7e0, Math.cos(i * 2.094) * 0.2, Math.sin(i * 2.094) * 0.2, 0, 0.34, 0.14, 0.02, [0.3, 0, i * 2.094])))), m); el.pas.position.set(-1.95, 1.3, 0.18); canto.add(el.pas); el.temp = null;
     }
     { // Curupira e as pegadas
@@ -173,13 +187,14 @@ export function criarSegredosRibeirao({ scene, estado, som, em, localizar, chao,
     const vez = grupo; // GLBs em segundo plano: se faltar um, o segredo dele não aparece e o recado também não
     const pega = (url) => (gltfs[url] ||= carregar(url)).catch(() => { delete gltfs[url]; return null; });
     pega(SEGREDOS.curupira.arquivo).then((g) => { if (!g || vez !== grupo) return; const el = els.curupira; el.b = boneco(g, el.c.altura, preparar); el.g.add(el.b.g); el.b.primeira?.play(); el.b.mixer.update(0); });
+    pega(SEGREDOS.relogio.arquivo).then((g) => { if (!g || vez !== grupo) return; const el = els.relogio; el.bicho = g.scene.userData.deitada ||= capivaraDeitada(g, preparar); el.capivara.add(el.bicho); });
     Promise.all(SEGREDOS.mascotes.arquivos.map(pega)).then((v) => { if (v.some((g) => !g) || vez !== grupo) return; const el = els.mascotes; el.bs = v.map((g, i) => { const b = boneco(g, el.c.altura, preparar); b.g.position.x = (i ? 1 : -1) * 1.25; b.g.rotation.y = (i ? -1 : 1) * 0.3; el.g.add(b.g); b.primeira?.play(); b.mixer.update(i * 0.4); return b; }); });
   }
-  function desmontar() { if (grupo) { for (const el of Object.values(els || {})) { el.b = el.bs = null; } grupo.removeFromParent(); } for (const o of soltar) o.dispose?.(); soltar.length = 0; grupo = faisca = null; som()?.corrego?.(0); }
+  function desmontar() { if (grupo) { for (const el of Object.values(els || {})) { el.b = el.bs = null; el.bicho?.removeFromParent(); el.bicho = null; } grupo.removeFromParent(); } for (const o of soltar) o.dispose?.(); soltar.length = 0; grupo = faisca = null; som()?.corrego?.(0); }
   function posMascotes() { const el = els.mascotes; Object.assign(el, { tb: 0, n: 0, tc: null, guia: el.s }); if (el.g) { el.g.position.set(el.q.x, el.q.y, el.q.z); el.g.rotation.y = Math.atan2(-el.q.fx, -el.q.fz); } }
   function limpar() { desmontar(); els = null; }
   function zerar() { for (const el of Object.values(els)) { el.dito = el.visto = false; if (el.g) el.g.visible = false; } const c = els.curupira; c.t = -1; c.feito = false; if (c.pegadas) c.pegadas.count = 0; els.cano.jato.visible = false; els.relogio.temp = null; posMascotes(); faisca.limpar(); }
-  const dizer = (el, quando) => { if (!el.dito && el.visto && quando && avisoLivre()) { el.dito = true; aviso(el.c.recado(estado().clima), '', 3200); } };
+  const dizer = (el, quando) => { if (!el.dito && el.visto && quando && avisoLivre()) { el.dito = true; aviso(el.c.recado(estado().clima, el), '', 3200); } };
 
   const adiante = (el, larg) => { const e = estado(), [meia, tras] = visao(); return adianteNaBeira(el.c.d, meia, tras, e.d || 0, larg); };
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), UM = new THREE.Vector3(1, 1, 1);
@@ -214,7 +229,8 @@ export function criarSegredosRibeirao({ scene, estado, som, em, localizar, chao,
   function animarRelogio(el, falta, e, dt) {
     const c = e.clima, temp = Math.round(c?.temp ?? 24);
     if (el.temp !== temp) { el.temp = temp; el.painel.material.map?.dispose(); el.painel.material.map = typeof document === 'undefined' ? null : painel(temp); el.painel.material.needsUpdate = true; el.capivara.visible = temp > 15 || c?.chuva > 0; }
-    el.pas.rotation.z += dt * (temp >= 20 ? 17 : 0); el.capivara.position.y = 0.05 + Math.sin(t * 1.6) * 0.012; el.painel.material.color.setScalar(0.92 + 0.08 * Math.sin(t * 5)); if (falta < 90) el.visto = true; dizer(el, falta < 27);
+    el.pas.rotation.z += dt * (temp >= 20 ? 17 : 0); if (el.bicho) { const m = el.bicho.userData.malha, h = m.skeleton.getBoneByName('cabeca'); h.rotation.set(0, (m.userData.giroCabeca || 0) + Math.sin(t * 0.9) * 0.3, Math.sin(t * 1.7) * 0.04); el.bicho.scale.y = 1 + Math.sin(t * 2.2) * 0.012; } // olha em volta e respira
+    el.painel.material.color.setScalar(0.92 + 0.08 * Math.sin(t * 5)); if (falta < 90) el.visto = true; dizer(el, falta < 27);
   }
   function animarMascotes(el, falta, e, dt) {
     if (!el.bs) return;
@@ -236,5 +252,5 @@ export function criarSegredosRibeirao({ scene, estado, som, em, localizar, chao,
     t += dt; faisca.atualizar(dt); animarCurupira(els.curupira, e, dt);
     for (const k of ['cano', 'relogio', 'mascotes']) { const el = els[k], falta = (el.guia ?? el.s) - e.s, ver = falta < VER && falta > -40; if (!ver) { if (el.g.visible) { el.g.visible = false; if (k === 'cano') som()?.corrego?.(0); } continue; } if (!el.g.visible) { el.g.visible = true; el.g.updateMatrixWorld(true); } if (k === 'cano') animarCano(el, falta, dt); else if (k === 'relogio') animarRelogio(el, falta, e, dt); else animarMascotes(el, falta, e, dt); }
   }
-  return { definir, montar, limpar, atualizar, semTorcida, ocupa, ocupaPonto, els: () => els, info: () => els && Object.fromEntries(Object.entries(els).map(([k, el]) => [k, { s: Math.round(el.s), visivel: !!el.g?.visible, visto: el.visto, dito: el.dito, pronto: k === 'curupira' ? !!el.b : k === 'mascotes' ? !!el.bs : true }])) };
+  return { definir, montar, limpar, atualizar, semTorcida, ocupa, ocupaPonto, els: () => els, info: () => els && Object.fromEntries(Object.entries(els).map(([k, el]) => [k, { s: Math.round(el.s), visivel: !!el.g?.visible, visto: el.visto, dito: el.dito, pronto: k === 'curupira' ? !!el.b : k === 'mascotes' ? !!el.bs : k === 'relogio' ? !!el.bicho : true }])) };
 }

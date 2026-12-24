@@ -243,7 +243,11 @@ O briefing cita 2,15 / 2,37 / 4,29 km. Cada fonte usa uma régua; quem posiciona
 - **Causa:** no código, qualidade **0 é a alta** e 2 é a baixa. Medir com `qualidade(0)` dá ~1,1 milhão de triângulos e parece estourar o limite.
 - **Via:** `__dbg.qualidade(2)` e `mapmove-qualidade` = 2 antes de contar; esperar 45 quadros de 0,1 s depois de pular de metro.
 
-### 7.1c Segredo que ninguém vê
+### 7.1c Animal ou boneco feito de blocos quando já existe o 3D
+- **Causa:** a capivara do relógio de Ribeirão foi feita de peças de código para poupar peso, e o jogo já tinha uma 3D bonita. O dono reprovou.
+- **Via:** olhar `public/modelos/` antes de desenhar por código; se o arquivo pesar, `scripts/modelos/otimiza.mjs` reduz sem mudar a aparência.
+
+### 7.1d Segredo que ninguém vê
 - **Causa:** a 3:00/km o mundo passa a 33 m por segundo e, em pé, o que está a 9 m do eixo sai da tela a ~24 m. Boneco parado de 3 m fica menos de 1 s visível.
 - **Via:** acompanhar o corredor por alguns segundos (`adianteNaBeira`) ou ser alto, contra o céu. Medir a tela livre antes de aceitar.
 

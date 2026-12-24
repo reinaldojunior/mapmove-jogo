@@ -9,7 +9,7 @@ Os nº 2 a 5 ficam em `src/segredosRibeirao.js` (testes em `test/segredosRibeira
 |---|---|---|---|
 | 2. Curupira | 5 s | 4,5 s | +5,3 mil triângulos, 2 desenhos |
 | 3. Cano | 2 s | 3,5 s | +6,9 mil, 4 desenhos (com os respingos) |
-| 4. Relógio | 2 s | 3,5 s | +7,5 mil, 9 desenhos |
+| 4. Relógio e capivara | 2,5 s | 4,5 s | +11,4 mil, 7 desenhos |
 | 5. Pantera e Leão | 4 s | 4 s | +18 mil, 4 desenhos |
 
 Pior ponto da prova na baixa com tudo ligado: 584 mil triângulos e 457 desenhos (limites: 729.788 e 728).
@@ -115,8 +115,10 @@ Pesos abaixo são **estimativa**; o já medido é: as surpresas de Campinas fica
 - **Peso:** baixo/médio (capivara: 10,3 mil triângulos e 638 KB, só um exemplar; melhor uma versão reduzida).
 - **Risco:** baixo. Não achei fonte de relógio de rua nesta avenida: é mobiliário inventado. Capivara já existe em Campinas e em
   Indaiatuba; aqui a piada é o calor. Sem falar de carrapato.
-- **Feito:** painel de 4,3 × 2,75 m com a temperatura sorteada da corrida, a 10,6 m do eixo. A capivara de óculos escuros é a de código (`campinasModelos.js`),
-  não a de 638 KB. Com 15° ou menos ela some e o recado conta que foi buscar casaco; com chuva e tempo ameno há recados próprios.
+- **Feito:** painel de 4,3 × 2,75 m com a temperatura sorteada da corrida, a 10,6 m do eixo, com a base a 4 m do chão. A capivara é a 3D do jogo (a que cruza
+  a pista na prova do parque), deitada na toalha com as patas esticadas e óculos escuros, 1,55 vez maior para dar para ver correndo. O arquivo
+  é `capivara-leve.glb` (309 KB; o original tem 653 KB), com a mesma malha e a mesma cor. A primeira versão usava a capivara de código de Campinas, e **o
+  dono achou feia**: não voltar a ela. Com 15° ou menos ela some e o recado conta que foi buscar casaco; com chuva e tempo ameno há recados próprios.
 
 ### ⭐ 5. A Pantera e o Leão fazem as pazes
 - **Vê:** dois mascotes de pelúcia, uma pantera e um leão, com camiseta lisa de corrida, batem as mãos quando o corredor passa.
