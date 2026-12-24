@@ -576,11 +576,11 @@ Prova própria do jogo (15 km, noite, São Paulo), slug `corrida-da-virada-sp`; 
 - Teste: `?cidade=nova&largar=11.3` larga no km 11,3 e não conta; `?fps=1` mostra a fluidez.
 - Na branch e **não publicados**: karts de Interlagos, Vikings e Sorocaba realistas, freada nas curvas do autódromo.
 
-## Interlagos: auditoria com agentes (24/12/2026, na branch, **não publicada**)
+## Interlagos: auditoria com agentes (publicada em 24/12/2026)
 
 Volta inteira, voltas 2 e 3, chuva e código conferidos por cinco agentes; consertos só de cenário e desenho, lista em
-`docs/auditoria-ruas/INTERLAGOS.md`. Traçado, física, recordes e ranking iguais. Publicar só com autorização (os karts e a freada nas curvas
-do autódromo ficam de fora se não for dito o contrário).
+`docs/auditoria-ruas/INTERLAGOS.md`. Traçado, física, recordes e ranking iguais. Os karts e a freada nas curvas do autódromo
+ficaram de fora (continuam só na branch).
 
 ## Próximos passos sugeridos
 
