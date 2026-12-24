@@ -203,11 +203,13 @@ do corredor sem legenda; se não reconhecer o lugar, está reprovado.
 
 ## 9. Alternar entre original e novo
 
-- **Original é o padrão.** O novo só liga com `?cidade=nova`, e só nesta prova.
+- **Desde 24/12/2026 a cidade nova é o padrão desta prova** (`cidadePadrao: 'nova'` na ficha). `?cidade=original` volta ao cenário
+  original. As outras provas não têm cidade nova. O atalho `?largar` continua exigindo `?cidade=nova` escrito no endereço.
 - O código antigo de prédios, chão e casinhas fica intacto. No modo novo ele deixa de desenhar apenas dentro da área do piloto.
 - Fora da área, no modo novo, os prédios antigos continuam iguais, divididos em blocos para o celular pular os que não
   aparecem.
-- Se um arquivo da cidade nova falhar, o jogo volta sozinho ao original.
+- Se um arquivo da cidade nova falhar (3 tentativas cada, 45 s no total) ou a montagem der erro, o jogo volta sozinho ao original,
+  com o relevo real no lugar.
 - Nas outras provas nenhum arquivo novo é baixado. Um teste automático confere isso.
 
 ## 10. Limite do piloto
@@ -221,8 +223,8 @@ Nenhum outro trecho começa sem aprovação.
 OSM + relevo ─► classificar ─► fachadas + Theatro + chão ─► luz (Cycles) ─► GLB + KTX2
                (scripts/cidade, roda aqui, fora do jogo)                        │
                                                                                 ▼
-main.js ── ?cidade=nova? ── src/cidade ─► blocos por proximidade ─► 3 níveis de detalhe
-   └────── não (padrão) ─► cenário original, sem mudança
+main.js ── cidade nova? ─── src/cidade ─► blocos por proximidade ─► 3 níveis de detalhe
+   └────── ?cidade=original ─► cenário original, sem mudança
 ```
 
 ## Lista exata de arquivos

@@ -34,7 +34,7 @@ export function montarTheatro({ geo, extras, ficha, O, altura, material, qualida
     const dist = Math.hypot(Math.max(0, Math.abs(u) - 22), Math.max(0, -v, v - 88), Math.max(0, y - 22)), n = nivelDoTheatro(dist, qualidade), p = n ? partesVistas(u, v, y) : [0, 0]; faixa(n, p[0], p[1]); escolha.nivel = n; escolha.partes = p;
   };
   m.onBeforeShadow = () => faixa(-1, 0, 0); // na sombra, um volume simples: a forma projetada no chão é a mesma
-  faixa(1, 0, 4); m.userData = { chao, escolha, faixas, triangulos: () => g.drawRange.count / 3 }; return m;
+  faixa(1, 0, 4); m.userData = { chao, escolha, faixas, definirQualidade: (n) => { qualidade = n; }, triangulos: () => g.drawRange.count / 3 }; return m;
 }
 
 // grade de evento em volta da quina da ala que avança na calçada (opção aprovada): só desenho, em uma malha. Não entra em

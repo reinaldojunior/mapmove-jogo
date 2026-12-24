@@ -1,6 +1,6 @@
 # Theatro Municipal no jogo (etapa 2 do piloto de São Paulo)
 
-22/12/2026. Só aparece na Corrida da Virada com `?cidade=nova`. O cenário original continua igual e é o padrão.
+22/12/2026. Só aparece na Corrida da Virada. Desde 24/12 é o padrão da prova; `?cidade=original` mostra o cenário original.
 
 ## Como foi feito
 

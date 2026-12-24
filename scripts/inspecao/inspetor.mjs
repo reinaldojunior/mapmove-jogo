@@ -44,7 +44,7 @@
 //   --de / --ate metros: só esse trecho da prova (para conferir um lugar).
 //   sem opção: o jogo como está publicado (camada urbana e malha unificada ligadas, desde 15/12).
 //   --urbano: camada urbana com as ruas antigas, sem a malha (?malha=0). --sem-urbano: sem a camada urbana (?urbano=0).
-//   --cidade nova: com a cidade nova do piloto ligada (o padrão do jogo é o cenário original).
+//   --cidade original: a Corrida da Virada no cenário original (sem isso vale o padrão do jogo: nela, a cidade nova).
 //   --malha: igual a sem opção (ficou para os comandos antigos).
 // Depois da linha final a prova é desenhada reta mais um pouco (sem a malha unificada, 80 m): o inspetor varre também
 // até 50 m depois dela, enquanto houver desenho da prova (a câmera da chegada mostra esse pedaço; ex.: calçada de rua

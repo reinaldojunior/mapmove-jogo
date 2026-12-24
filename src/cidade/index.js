@@ -1,5 +1,5 @@
-// Cidade nova (piloto de São Paulo): só liga com ?cidade=nova, só na prova que tem `cidade` em PROVAS e só dentro da área
-// do piloto. O cenário original é o padrão e continua inteiro; aqui ele apenas deixa de ser desenhado dentro da área.
+// Cidade nova (São Paulo): padrão na prova com `cidadePadrao: 'nova'` em PROVAS (só a Corrida da Virada). ?cidade=original volta ao
+// cenário original, que continua inteiro; aqui ele apenas deixa de ser desenhado dentro da área.
 // Nada de percurso, obstáculo, penalidade ou recorde passa por aqui. Documento: docs/graficos/arquitetura-final-piloto.md
 import * as THREE from 'three';
 import { baixarCidade, cidadePronta, montarBlocos } from './blocos.js';
@@ -11,8 +11,10 @@ import { montarFachadas, materialDasFachadas, mapaCalcado, luzNoChao } from './f
 export { baixarCidade, cidadePronta };
 
 export function modoCidade(busca = globalThis.location?.search || '') {
-  try { return new URLSearchParams(busca).get('cidade') === 'nova' ? 'nova' : 'original'; } catch { return 'original'; }
+  try { const p = new URLSearchParams(busca).get('cidade'); return p === 'nova' || p === 'original' ? p : null; } catch { return null; }
 }
+// a prova usa a cidade nova? O endereço manda; sem nada escrito nele, vale o padrão da ficha da prova
+export const usaCidadeNova = (cfg, pedida = modoCidade()) => !!cfg?.cidade3d && (pedida || cfg.cidadePadrao) === 'nova';
 const sstep = (v, a, b) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 // distância (m) até a beira de um polígono convexo: positiva dentro, negativa fora. pts no sentido do arquivo
@@ -84,7 +86,7 @@ export function semMiolo(geo) {
 export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 }) {
   const { indice } = dados, O = pista.paraLocal(...indice.origem), area = indice.area.map(([x, z]) => [O.x + x, O.z + z]), beira = beiraConvexa(area), cobre = (x, z) => beira(x, z) > 0;
   const noJogo = (l) => l.map(([x, z]) => [O.x + x, O.z + z]), caixa = [0, 1].map((e) => Math.min(...area.map((p) => p[e]))).concat([0, 1].map((e) => Math.max(...area.map((p) => p[e]))));
-  const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; const marcos = criarMarcos({ pista, altura: mundo.altura }), praca = criarPraca({ pista, mundo, nivel }); let material = null, malhas = [], monumentos = [], arvores = null, altura = null, ms = 0, matPredios = null, conta = null, pisos = [], texCalcada = null;
+  const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; const marcos = criarMarcos({ pista, altura: mundo.altura }), praca = criarPraca({ pista, mundo, nivel }); let material = null, malhas = [], monumentos = [], arvores = null, altura = null, ms = 0, matPredios = null, conta = null, pisos = [], texCalcada = null, matLuz = null;
   // o chão antigo (satélite) é recortado dentro da área por planos de corte no material dele, sem mexer em src/mundoReal.js
   const planos = beira.lados.map(([nx, nz, px, pz]) => new THREE.Plane(new THREE.Vector3(-nx, 0, -nz), px * nx + pz * nz)), casinhas = [], cortados = new Set(), corteAntes = renderer.localClippingEnabled; let procurar = 40;
   function cortarChao() {
@@ -115,6 +117,8 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
       const dentro = (X, Z) => cobre(...mundo.deDados(X, Z)), semRua = (X, Z) => { const q = mundo.deDados(X, Z); return cobre(...q) || praca.noAsfalto(...q); }, centro = (p) => dentro(p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length);
       return { ...urb, ruas: (urb.ruas || []).flatMap((r) => linhaFora(r[1], semRua).map((l) => [r[0], l, ...r.slice(2)])), aguas: (urb.aguas || []).filter((p) => !centro(p)), campos: (urb.campos || []).filter((p) => !centro(p)) };
     },
+    // a qualidade caiu no meio da corrida: vale já para o detalhe do monumento (as texturas esperam a próxima largada)
+    definirNivel(n) { for (const m of monumentos) m.userData.definirQualidade(n); },
     montar() {
       const t0 = performance.now(), am = []; for (const [a, b] of trechos) for (let s = Math.max(0, a - 40); s <= Math.min(pista.total, b + 40); s += 1) { const q = pista.em(s); am.push([q.x, q.z, q.y, s]); }
       const naPista = alturaJuntoDaPista({ amostras: am, perto: (x, z) => { const p = mundo.perto(x, z); return { d: p.d, s: p.s, y: p.ra - mundo.Y0 }; } });
@@ -134,7 +138,7 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
       const chao = (x, z) => this.altura(x, z) ?? mundo.altura(x, z), todos = fora.concat(aqui), r = montarFachadas(todos, { chao, pertoDe: (x, z) => { const p = pista.pertoDe(x, z), e = pista.em(p.s); return { dist: p.dist, x: e.x, z: e.z }; } });
       matPredios ||= materialDasFachadas(nivel); const g = new THREE.Group(); g.name = 'fachadas';
       for (const geo of r.geometrias) { const m = new THREE.Mesh(geo, matPredios); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
-      if (noite) g.add(...luzNoChao(r.luzes, chao));
+      if (noite) { const l = luzNoChao(r.luzes, chao); matLuz = l[0]?.material; if (l.length) g.add(...l); }
       const c = mapaCalcado(todos.map((b) => b.aneis[0]), verdes); texCalcada?.dispose(); texCalcada = new THREE.DataTexture(c.dados, c.W, c.H, THREE.RedFormat); texCalcada.magFilter = texCalcada.minFilter = THREE.LinearFilter; texCalcada.unpackAlignment = 1; texCalcada.needsUpdate = true; mundo.calcar(texCalcada, c.info, praca.pintar()); praca.montar(grupo, geometriaDoMarco, material, noite);
       conta = { ...r.conta, quarteiroes: r.geometrias.length, triangulos: r.geometrias.reduce((t, q) => t + q.index.count / 3, 0), ms: Math.round(performance.now() - t0) }; return g;
     },
@@ -155,7 +159,7 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
       if (procurar > 0 && procurar-- % 4 === 0 || !cortados.size) cortarChao(); },
     info: () => ({ blocos: malhas.length, triangulos: Math.round(malhas.reduce((t, m) => t + m.geometry.index.count / 3, 0)), marcos: marcos.info(), praca: praca.info(), predios: conta, theatro: monumentos.map((m) => ({ chao: +m.userData.chao.toFixed(2), ...m.userData.escolha, triangulos: m.userData.triangulos() })), texturasMB: +(material.userData.bytes / 1048576).toFixed(1), montagemMs: ms, chaoCortado: cortados.size, trechos }),
     descartar() {
-      scene.remove(grupo); marcos.descartar(); praca.descartar(); grupo.traverse((m) => { if (m.isInstancedMesh) m.dispose(); else m.geometry?.dispose(); }); material?.userData.descartar(); matPredios?.userData.descartar(); texCalcada?.dispose();
+      scene.remove(grupo); matLuz?.dispose(); marcos.descartar(); praca.descartar(); grupo.traverse((m) => { if (m.isInstancedMesh) m.dispose(); else m.geometry?.dispose(); }); material?.userData.descartar(); matPredios?.userData.descartar(); texCalcada?.dispose();
       for (const o of casinhas) o.visible = true;
       for (const m of cortados) { m.clippingPlanes = null; m.clipIntersection = false; m.needsUpdate = true; } renderer.localClippingEnabled = corteAntes;
     }

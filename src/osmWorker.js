@@ -11,6 +11,7 @@ function buscarJson(slug) {
       fetch(`/osm/${slug}.json`)
         .then(r => r.ok ? r.json() : null)
         .catch(() => null)
+        .then(d => { if (!d) cacheJson.delete(slug); return d; }) // não baixou: tenta de novo na próxima vez
     );
   }
   return cacheJson.get(slug);

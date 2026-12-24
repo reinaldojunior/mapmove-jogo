@@ -21,7 +21,7 @@ import { criarVitrine } from './vitrine.js';
 import { criarBandana } from './bandana.js';
 import { criarCeu } from './ceu.js';
 import * as TX from '../teste-grafico/texturas.js';
-import { criarCidade, baixarCidade, cidadePronta, modoCidade } from './cidade/index.js';
+import { criarCidade, baixarCidade, cidadePronta, modoCidade, usaCidadeNova } from './cidade/index.js';
 import { repetirPecas, juntarPecas, soltarPecas, congelar } from './cidade/leve.js';
 import * as CL from './clima.js';
 import { CEUS } from './ceus.js';
@@ -127,9 +127,10 @@ const PROVAS = [
   // (GPX de referência) ajustado às ruas do OpenStreetMap; prova do próprio jogo, como Interlagos (nada no Portal)
   { slug: 'corrida-da-virada-sp', cidade: 'São Paulo', relevo: 0, local: '/locais/corrida-da-virada-sp.json',
     mundo: '/mundo/corrida-da-virada-sp/', urbano: '/urbano/corrida-da-virada-sp/percurso.json', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6,
-    cidade3d: '/cidade/corrida-da-virada-sp/', cruzamentosLimpos: true, noite: true, nome: 'Corrida da Virada', curto: 'Virada SP', dificuldade: 'dificil' }, // a subida do km 12,4 ao 13,2 (+57 m)
+    cidade3d: '/cidade/corrida-da-virada-sp/', cidadePadrao: 'nova', foraDoDesafio: true, cruzamentosLimpos: true, noite: true, nome: 'Corrida da Virada', curto: 'Virada SP', dificuldade: 'dificil' }, // a subida do km 12,4 ao 13,2 (+57 m)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', curvasFechadas: true, encostasSuaves: true, beiraDagua: true, passadasNivel: 6, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
+const PROVAS_DO_DESAFIO = PROVAS.filter((p) => !p.foraDoDesafio); // a Virada não tem 5K/10K/21K; fora do sorteio, o desafio das outras não muda
 // percurso ajustado ao OSM (etapa 3): padrão em Sorocaba (PADRAO_AJUSTADO); ?percurso=ajustado / ?percurso=gps forçam (src/percursoAjustado.js)
 const MODO_PERCURSO = modoPercurso();
 // desenho das ruas a partir do mapa (etapa 4, modo de teste): ?ruas=osm liga, ?ruas=atual desliga; só com o percurso
@@ -167,12 +168,11 @@ const URBANO = (() => { try { return new URLSearchParams(location.search).get('u
 // créditos das fontes da reconstrução urbana (CC BY pede atribuição visível)
 if (URBANO) document.querySelectorAll('.creditos').forEach((el) => el.insertAdjacentHTML('beforeend', ' · Imagens CBERS-4A/INPE · Construções: Google Open Buildings (CC BY 4.0)'));
 let urbano = null;
-// cidade nova (piloto de São Paulo, src/cidade): só com ?cidade=nova e só na prova com `cidade`; o padrão é o cenário original
-const CIDADE_NOVA = modoCidade() === 'nova';
+// cidade nova (src/cidade): padrão só na Corrida da Virada (`cidadePadrao`); ?cidade=original volta ao cenário original, ?cidade=nova força
 let cidadeNova = null;
 // ?cidade=nova&largar=11.3 (km): atalho para olhar o cenário sem correr a prova toda. A corrida feita por ele não conta para nada:
 // nem recorde, ranking, XP, desafio, fantasma ou gasto da mochila (ver iniciar, salvarPerfil e terminar)
-const LARGAR_KM = CIDADE_NOVA ? Math.max(0, Number(new URLSearchParams(location.search).get('largar')) || 0) : 0;
+const LARGAR_KM = modoCidade() === 'nova' ? Math.max(0, Number(new URLSearchParams(location.search).get('largar')) || 0) : 0;
 let perfilAntesDoAtalho = null;
 const inicioDaProva = () => (prova && cidadeNova && LARGAR_KM ? Math.min(LARGAR_KM * 1000, pista.total - 200) : 0);
 
@@ -230,7 +230,7 @@ function aplicarQualidade(n) {
   try { localStorage.setItem('mapmove-qualidade', String(n)); } catch { /* sem storage */ }
   if (typeof poeira !== 'undefined' && poeira) poeira.nivel(n);
   if (typeof montarTufos === 'function' && typeof estado !== 'undefined') montarTufos();
-  mundo?.definirNivel(n); urbano?.definirNivel(n); // relevo real: o chão e a mata seguem a qualidade (remontados aos poucos)
+  mundo?.definirNivel(n); urbano?.definirNivel(n); cidadeNova?.definirNivel(n); // relevo real: o chão e a mata seguem a qualidade (remontados aos poucos)
   if (typeof redimensionar === 'function') redimensionar();
 }
 
@@ -317,8 +317,8 @@ function animarChuva(dt) {
     const { parou, arco } = fasesDoArco(Math.max(0, estado.sMax) / pista.total);
     chuva.material.opacity = 0.45 * (1 - parou);
     chuva.visible = parou < 0.98;
-    ceu.material.uniforms.uEscuro.value = 0.9 - 0.5 * parou;
-    arcoIris.atualizar(camera.position, frente(estado.ang), arco);
+    if (prova?.noite) arcoIris.limpar(); // de noite a chuva só para: o céu não clareia nem tem arco-íris
+    else { ceu.material.uniforms.uEscuro.value = 0.9 - 0.5 * parou; arcoIris.atualizar(camera.position, frente(estado.ang), arco); }
   } else arcoIris.limpar();
   if (!chuva.visible) return;
   chuva.position.set(camera.position.x, camera.position.y - 6, camera.position.z);
@@ -830,6 +830,7 @@ function osmWorkerProcessar(slug, lat0, lng0) {
       const ouvir = ({ data }) => {
         if (data.tipo === 'osm_pronto' && data.slug === slug) {
           osmWorker.removeEventListener('message', ouvir);
+          if (!data.osm) cacheOsmWorker.delete(slug); // não baixou: a próxima largada tenta de novo
           resolve(data.osm);
         }
       };
@@ -2053,7 +2054,7 @@ function posicionarCenario(item, s) {
       || (!!item.molde.torcida && CP.semTorcida(campinas.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
-  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova); // área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam); na cidade nova, em lugar nenhum: os do mapa já estão lá
+  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova && !!osm); // (sem o mapa, que é de onde vêm os prédios dela, ficam os genéricos) área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam); na cidade nova, em lugar nenhum: os do mapa já estão lá
   // malha unificada: poste, banco e cerca da fazenda fora do leito das ruas; na terra também a torcida (Rústica: a
   // rodovia passa a 9 m da estrada de terra na largada e na chegada, e a grade da torcida ficava no asfalto dela)
   // (a torcida em pé fica até 1,2 m para fora da grade, que tem 6,6 m: confere onde ficam as pessoas, nas pontas e no meio)
@@ -4415,6 +4416,9 @@ function malhaDePredios(predios) {
 // cidade nova: fachadas desenhadas por vão e andar, em quarteirões (src/cidade/fachadas.js). Sem ela, a malha de sempre
 function prediosDaProva(predios) {
   if (!cidadeNova) return malhaDePredios(predios);
+  try { return prediosDaCidadeNova(predios); } catch (e) { console.warn('fachadas (ficam os prédios de sempre):', e); return malhaDePredios(predios.filter((b) => b.pts.length > 2 && !cidadeNova.cobrePredio(b.pts))); }
+}
+function prediosDaCidadeNova(predios) {
   const lista = [];
   for (const b of predios) {
     if (/demolished|^no$|^roof$/.test(b.t || '') || b.pts.length < 4 || cidadeNova.cobrePredio(b.pts)) continue;
@@ -5779,7 +5783,8 @@ function* passosDoPercurso(escolha) {
 // relevo real (src/mundoReal.js): só na prova que tem `mundo` em PROVAS e com os dados já baixados (prepararDadosMundo).
 // O chão, a mata, o capim e os açudes vêm dos dados; a estrada e a jogabilidade continuam as do jogo. A altura do desenho
 // do percurso passa a ser a do leito da estrada no relevo (a inclinação da corrida continua vindo do GPS)
-function montarMundo(escolha) {
+function montarMundo(escolha, semCidade = false) {
+  let naCidade = false;
   mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null;
   const base = escolha && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo, dados = base && dadosProntos(base);
   if (dados) {
@@ -5801,13 +5806,18 @@ function montarMundo(escolha) {
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
       let urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
-      const cid = CIDADE_NOVA && cfg?.cidade3d && cidadePronta(cfg.cidade3d);
-      if (cid) { cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
+      const cid = !semCidade && usaCidadeNova(cfg) && cidadePronta(cfg.cidade3d);
+      if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
       if (urb) urbano = criarConstrucoesUrbanas({ gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
       cidadeNova?.montar();
-    } catch (e) { console.warn('mundo real:', e); cidadeNova?.descartar(); cidadeNova = null; mundo?.descartar?.(); mundo = null; }
+    } catch (e) {
+      if (naCidade) { // só a cidade falhou: remonta sem ela e o Mundo Real continua
+        console.warn('cidade nova (fica o cenário original):', e); try { cidadeNova?.descartar(); } catch { /* montada pela metade */ } cidadeNova = null; return montarMundo(escolha, true);
+      }
+      console.warn('mundo real:', e); cidadeNova?.descartar(); cidadeNova = null; urbano?.descartar(); urbano = null; mundo?.descartar?.(); mundo = null;
+    }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
   ajustarVista(estado.clima);
@@ -5942,7 +5952,7 @@ function luzDaNoite() {
   matPredioOSM.emissiveMap = noite ? texJanelasNoite : null;
   matPredioOSM.emissive.set(noite ? 0xffffff : 0x000000); matPredioOSM.emissiveIntensity = noite ? 1.1 : 1;
   matPredioOSM.needsUpdate = true;
-  luzPoste.intensity = noite ? 140 : 0;
+  luzPoste.intensity = noite ? 140 : 0; luzPoste.visible = noite; // apagada sai da conta: luz visível pesa em todo material, mesmo com força 0
   if (!noite) return;
   const u = ceu.material.uniforms;
   u.uZenite.value.set(0x020611); u.uMeio.value.set(0x0a1630); u.uHorizonte.value.set(0x2a3557);
@@ -6446,6 +6456,8 @@ const DESCRICAO_CLIMA = {
   sol: 'Céu aberto e sol suave', calor: 'Sol forte e pouco vento', abafado: 'Calor com ar úmido', nublado: 'Céu encoberto e temperatura amena',
   chuva: 'Pista molhada e vento moderado', vento: 'Rajadas fortes no percurso', frio: 'Ar gelado e céu claro'
 };
+// a mesma previsão numa prova noturna
+const DESCRICAO_NOITE = { sol: 'Céu limpo e noite agradável', calor: 'Noite quente e pouco vento', abafado: 'Noite quente com ar úmido', frio: 'Ar gelado e céu limpo' };
 function indicadoresClima(c) {
   const pct = (f) => Math.round(Math.abs(f - 1) * 100);
   const sede = CL.fatorSede(c), energia = CL.fatorEnergiaClima(c);
@@ -6472,7 +6484,7 @@ $('#parceiros').addEventListener('click', (ev) => {
 
 function abrirClima(escolha) {
   escolhaDaLargada = escolha;
-  const desafioDia = DD.desafioDeHoje(PROVAS);
+  const desafioDia = DD.desafioDeHoje(PROVAS_DO_DESAFIO);
   const eDesafioDia = escolha?.tipo === 'prova' &&
     PROVA_SLUG === desafioDia.prova?.slug &&
     escolha.distancia?.rotulo === desafioDia.distancia;
@@ -6484,8 +6496,9 @@ function abrirClima(escolha) {
   $('#climaTitulo').textContent = ehProva ? (PROVAS.find((p) => p.slug === PROVA_SLUG)?.curto || dadosProva?.nome || 'Prova') : 'Treino de reta';
   $('#climaProva').textContent = ehProva ? `Previsão para a largada · ${alvo.distancia.rotulo}` : 'Previsão para o treino';
   $('#climaCeu').innerHTML = CEUS[c.id] || CEUS.sol;
-  $('#climaNome').textContent = c.nome;
-  $('#climaDesc').textContent = DESCRICAO_CLIMA[c.id] || '';
+  $('#climaNome').textContent = ehProva && c.id === 'sol' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite ? 'Céu limpo' : c.nome;
+  const deNoite = !!(ehProva && PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite);
+  $('#climaDesc').textContent = (deNoite && DESCRICAO_NOITE[c.id]) || DESCRICAO_CLIMA[c.id] || '';
   $('#climaTemp').textContent = c.temp;
   $('#climaUmid').textContent = `${c.umidade}% umidade`;
   $('#climaVento').textContent = `${c.vento} m/s`;
@@ -6559,10 +6572,10 @@ async function largar(escolha, clima) {
         mostrarProgresso(0.7, 'Baixando o relevo e o satélite…');
         await prepararDadosMundo(base).catch((e) => { console.warn('mundo real:', e); semRelevoReal = true; });
         const urb = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG)?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, ultimaEscolha?.distancia?.rotulo || '').catch((e) => console.warn('urbano:', e)); }
-        const cid = CIDADE_NOVA && PROVAS.find((p) => p.slug === PROVA_SLUG)?.cidade3d; if (cid) await baixarCidade(cid).catch((e) => console.warn('cidade nova (fica o cenário original):', e));
+        const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await baixarCidade(cid.cidade3d).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
-    if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch(() => {}); }
+    if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch((e) => console.warn('mapa:', e)); }
     iniciar(escolha, clima, { jaMontado: true });
     estado.modo = 'carregando'; // segura a contagem até a tela sair
     mostrarProgresso(0.93, 'Preparando os gráficos…'); await quadro(); await quadro();
@@ -6610,6 +6623,7 @@ function iniciar(escolha, clima, { jaMontado = false } = {}) {
   // desafio fantasma só no mesmo percurso em que foi gravado (os fantasmas são do percurso de sempre)
   estado.desafioAtivo = !!(desafio && prova && desafio.prova === PROVA_SLUG && desafio.rotulo === prova.rotulo);
   if (estado.desafioAtivo) setTimeout(() => aviso(`👻 Desafio: ${desafio.nome} fez ${R.formatarTempo(desafio.tempo)}. Bata o fantasma!`, 'km', 3000), 5200);
+  if (!inicioDaProva() && perfilAntesDoAtalho) { perfil = perfilAntesDoAtalho; perfilAntesDoAtalho = null; } // largada normal depois de um atalho: volta a contar
   if (inicioDaProva()) perfilAntesDoAtalho ||= perfil; // daqui até voltar à tela inicial nada é gravado
   aplicarEquipamento();
   atualizarHud();
@@ -8255,7 +8269,7 @@ function mostrarEvolucao(metros, concluiu) {
       copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, geral: prova && estado.resultado ? estado.resultado.geral : 0 }));
   }
   if (concluiu && prova) {
-    const fonteTemp = DD.participouHoje(perfil) && DD.desafioDeHoje(PROVAS).prova?.slug === prova?.slug ? 'desafioDia' : 'corrida';
+    const fonteTemp = DD.participouHoje(perfil) && DD.desafioDeHoje(PROVAS_DO_DESAFIO).prova?.slug === prova?.slug ? 'desafioDia' : 'corrida';
     const pt = TMP.ganharPontos(perfil, fonteTemp);
     if (pt.ganhos) {
       perfil = pt.perfil;
@@ -8524,7 +8538,7 @@ function mostrarTemporada() {
 function mostrarDesafioDia() {
   const el = $('#cartaoDesafioDia');
   if (!el) return;
-  const desafio = DD.desafioDeHoje(PROVAS);
+  const desafio = DD.desafioDeHoje(PROVAS_DO_DESAFIO);
   if (!desafio.prova) { el.hidden = true; return; }
   const participou = DD.participouHoje(perfil);
   const rot = DD.rotuloDia();

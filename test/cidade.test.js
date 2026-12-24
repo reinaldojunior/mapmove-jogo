@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { modoCidade, beiraConvexa, linhaFora, terrenoDoPiloto, alturaJuntoDaPista } from '../src/cidade/index.js';
+import { modoCidade, usaCidadeNova, baixarCidade, beiraConvexa, linhaFora, terrenoDoPiloto, alturaJuntoDaPista } from '../src/cidade/index.js';
 import { PistaReal } from '../src/pista.js';
 import { JANELA } from '../src/percursoAjustado.js';
 import { LIMITE_CALCADA } from '../src/regras.js';
@@ -12,9 +12,26 @@ const percurso = Object.values(JSON.parse(fs.readFileSync('public/percursos/corr
 const pista = new PistaReal(percurso, { exagero: 0, janela: JANELA }), O = pista.paraLocal(...indice.origem);
 const lerGlb = (f) => { const b = fs.readFileSync(PASTA + f), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n)), bin = b.subarray(28 + n); return { j, bin }; };
 
-test('o cenário original é o padrão; só ?cidade=nova liga o novo', () => {
-  for (const q of ['', '?cidade=original', '?cidade=1', '?urbano=1', '?cidade=NOVA']) assert.equal(modoCidade(q), 'original', q);
-  assert.equal(modoCidade('?cidade=nova'), 'nova');
+test('a cidade nova é o padrão só na prova que pede; ?cidade=original volta ao cenário original', () => {
+  for (const q of ['', '?cidade=1', '?urbano=1', '?cidade=NOVA']) assert.equal(modoCidade(q), null, q);
+  assert.equal(modoCidade('?cidade=nova'), 'nova'); assert.equal(modoCidade('?cidade=original'), 'original');
+  const virada = { cidade3d: '/x/', cidadePadrao: 'nova' }, teste = { cidade3d: '/x/' }, outra = { mundo: '/y/' };
+  assert.equal(usaCidadeNova(virada, null), true); assert.equal(usaCidadeNova(virada, 'nova'), true); assert.equal(usaCidadeNova(virada, 'original'), false);
+  assert.equal(usaCidadeNova(teste, null), false); assert.equal(usaCidadeNova(teste, 'nova'), true);
+  for (const m of [null, 'nova', 'original']) { assert.equal(usaCidadeNova(outra, m), false); assert.equal(usaCidadeNova(undefined, m), false); }
+});
+
+test('o atalho ?largar só vale com ?cidade=nova escrito no endereço, e a Virada fica fora do Desafio do Dia', () => {
+  const s = fs.readFileSync('src/main.js', 'utf8');
+  assert.match(s, /const LARGAR_KM = modoCidade\(\) === 'nova' \?/);
+  assert.match(s, /slug: 'corrida-da-virada-sp'[\s\S]{0,500}foraDoDesafio: true/); assert.equal((s.match(/foraDoDesafio: true/g) || []).length, 1);
+  assert.ok(!/desafioDeHoje\(PROVAS\)/.test(s)); // o sorteio usa a lista sem ela: o desafio das outras provas não muda
+});
+
+test('rede ruim: a cidade nova não prende a tela de carregamento nem é dada como pronta', async () => {
+  const antes = globalThis.fetch; let n = 0; globalThis.fetch = () => { n++; return new Promise(() => {}); };
+  try { await assert.rejects(baixarCidade('/teste-pendurado/', 30), /demorou/); await assert.rejects(baixarCidade('/teste-pendurado/', 30), /demorou/); assert.equal(n, 1); } // o segundo pedido espera o mesmo download
+  finally { globalThis.fetch = antes; }
 });
 
 test('só a Corrida da Virada tem cidade nova', () => {

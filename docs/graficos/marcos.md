@@ -1,7 +1,7 @@
 # Corrida da Virada: os pontos turísticos do mapa oficial (23/12/2026)
 
 Autorizado pelo dono do projeto em 23/12/2026 ("quero o masp e todos os pontos turísticos que estava na imagem"), só na branch, sem
-publicar e sem créditos. Aparecem com `?cidade=nova`; sem isso a prova fica como era.
+publicar e sem créditos. Desde 24/12 são o padrão da prova; `?cidade=original` mostra como era.
 
 Código: `src/cidade/marcos.js` (formas, luz, nomes) e `src/cidade/marcosDados.js` (contornos do OpenStreetMap, tirados por
 `scripts/cidade/marcos.py`). Teste: `test/marcos.test.js`.
