@@ -1,7 +1,18 @@
 # Easter eggs de Ribeirão Preto — proposta para o dono aprovar um por um
 
-**Situação (24/12/2026):** o dono aprovou começar pelo nº 1 (aviãozinho), pronto na branch de teste, sem publicar. Os outros nove
-esperam a aprovação dele e não foram construídos. Nenhum crédito gasto.
+**Situação (24/12/2026):** os cinco primeiros (1 a 5) foram aprovados e estão prontos na branch de teste, sem publicar. As ideias 6 a 10
+não foram aprovadas nem construídas. Gasto no Higgsfield: 88,5 créditos (`docs/personagens/segredos-ribeirao/`).
+
+Os nº 2 a 5 ficam em `src/segredosRibeirao.js` (testes em `test/segredosRibeirao.test.js`). Medido em 412 × 839, no meio da pista:
+
+| Segredo | Tempo com 0,3% ou mais da tela livre, a 3:00/km | A 5:00/km | Peso na qualidade baixa |
+|---|---|---|---|
+| 2. Curupira | 5 s | 4,5 s | +5,3 mil triângulos, 2 desenhos |
+| 3. Cano | 2 s | 3,5 s | +6,9 mil, 4 desenhos (com os respingos) |
+| 4. Relógio | 2 s | 3,5 s | +7,5 mil, 9 desenhos |
+| 5. Pantera e Leão | 4 s | 4 s | +18 mil, 4 desenhos |
+
+Pior ponto da prova na baixa com tudo ligado: 584 mil triângulos e 457 desenhos (limites: 729.788 e 728).
 
 ## 1. O que decidiu o lugar de cada um
 
@@ -77,6 +88,9 @@ Pesos abaixo são **estimativa**; o já medido é: as surpresas de Campinas fica
   esqueleto — suposição a testar). Dá para fazer em código, mais simples.
 - **Peso:** médio (até ~10 mil triângulos e ~650 KB, como `capivara.glb`; meta: 5 mil).
 - **Risco:** médio. Desenho próprio: não copiar a escultura (tem autor) nem o mascote da COP30. Nada de assustador; vestido de folhas.
+- **Feito:** corre a 8,7 m do eixo, à frente do corredor o bastante para caber na tela de qualquer celular (a conta usa a largura da tela e a
+  posição do corredor); vira, acena de costas para onde vai e some nas folhas. **Mudou do projeto:** aparece numa roda de folhas em vez de
+  sair de trás de uma árvore (as árvores da faixa saem para dar para ver) e tem 3,3 m, porque com 1,4 m virava um pontinho.
 
 ### ⭐ 3. O cano lendário
 - **Vê:** um cano grosso de cobre sai do gramado, treme, e solta um jato de água para dentro do córrego quando o corredor chega.
@@ -87,6 +101,8 @@ Pesos abaixo são **estimativa**; o já medido é: as surpresas de Campinas fica
 - **Reaproveita:** partícula `agua` (`poeira.js`) e som `corrego`. **Higgsfield:** não. **Peso:** muito baixo (~600 triângulos).
 - **Risco:** baixo. Escrever "água de poço da cidade", não "a água da torneira": o estudo datou poços. Trecho estreito: conferir o
   córrego desenhado no lugar.
+- **Feito:** treme a 145 m e jorra a 115 m. **Mudou do projeto:** a água sobe ~4,6 m acima da boca, como poço que jorra, e cai no córrego; o jato
+  deitado do projeto ficava só meio segundo visível a 3:00/km. O pé do cano fica na parede de lá do canal, a 13,3 m do eixo.
 
 ### ⭐ 4. O relógio de rua que se rende ao calor
 - **Vê:** um relógio de rua marca a temperatura daquela corrida; embaixo, uma capivara na sombra de um guarda-sol, com ventilador.
@@ -99,6 +115,8 @@ Pesos abaixo são **estimativa**; o já medido é: as surpresas de Campinas fica
 - **Peso:** baixo/médio (capivara: 10,3 mil triângulos e 638 KB, só um exemplar; melhor uma versão reduzida).
 - **Risco:** baixo. Não achei fonte de relógio de rua nesta avenida: é mobiliário inventado. Capivara já existe em Campinas e em
   Indaiatuba; aqui a piada é o calor. Sem falar de carrapato.
+- **Feito:** painel de 4,3 × 2,75 m com a temperatura sorteada da corrida, a 10,6 m do eixo. A capivara de óculos escuros é a de código (`campinasModelos.js`),
+  não a de 638 KB. Com 15° ou menos ela some e o recado conta que foi buscar casaco; com chuva e tempo ameno há recados próprios.
 
 ### ⭐ 5. A Pantera e o Leão fazem as pazes
 - **Vê:** dois mascotes de pelúcia, uma pantera e um leão, com camiseta lisa de corrida, batem as mãos quando o corredor passa.
@@ -111,6 +129,8 @@ Pesos abaixo são **estimativa**; o já medido é: as surpresas de Campinas fica
   (até ~20 mil triângulos e ~1,3 MB; meta: metade).
 - **Risco:** médio. Sem escudo, sem nome dos clubes na tela e **sem as cores deles**. Rivalidade séria (já houve clássico com torcida
   única), por isso são amigos e ninguém ganha.
+- **Feito:** esperam de frente e batem as mãos com confete desde os 90 m. **Mudou do projeto:** quando o corredor chega, viram e correm
+  ~3 s ao lado dele (parados, saíam da tela cedo demais). Roxo com turquesa e dourado com verde-limão: não são as cores dos clubes.
 
 ### 6. O monotrilho da minicidade (1º reserva)
 - **Vê:** um trenzinho de um trilho só sai da estação de uma cidade em miniatura e vem até a beira da avenida, com crianças acenando.

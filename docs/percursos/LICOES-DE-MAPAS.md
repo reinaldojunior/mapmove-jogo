@@ -239,6 +239,14 @@ O briefing cita 2,15 / 2,37 / 4,29 km. Cada fonte usa uma régua; quem posiciona
 - **Limites (qualidade baixa):** ≤ 728 desenhos e ≤ 729.788 triângulos na cena (`docs/graficos/theatro.md`), meta de 500 mil; surpresas ≤ +25 desenhos e ≤ +40 mil triângulos; malha ≤ 1 MB compactada; textura ≤ 10 MB.
 - **CONFERIR:** `__dbg.orcamento()` em 0, 1.060, 1.320, 1.700, 2.340, 3.140 e 4.240 m; `?fps=1` num celular de verdade (o emulador não vale).
 
+### 7.1b Medir a qualidade errada
+- **Causa:** no código, qualidade **0 é a alta** e 2 é a baixa. Medir com `qualidade(0)` dá ~1,1 milhão de triângulos e parece estourar o limite.
+- **Via:** `__dbg.qualidade(2)` e `mapmove-qualidade` = 2 antes de contar; esperar 45 quadros de 0,1 s depois de pular de metro.
+
+### 7.1c Segredo que ninguém vê
+- **Causa:** a 3:00/km o mundo passa a 33 m por segundo e, em pé, o que está a 9 m do eixo sai da tela a ~24 m. Boneco parado de 3 m fica menos de 1 s visível.
+- **Via:** acompanhar o corredor por alguns segundos (`adianteNaBeira`) ou ser alto, contra o céu. Medir a tela livre antes de aceitar.
+
 ### 7.2 Memória que não volta
 - **Via:** InstancedMesh e textura sem `dispose` ao trocar de prova.
 - **CONFERIR:** abrir Ribeirão, voltar, abrir a Meia, 3 vezes: `renderer.info.memory` não cresce.
@@ -284,7 +292,7 @@ Na ordem. Reprovou num, conserta antes de ir para o próximo. `G` = pasta `guard
 | 7 | Casas e ruas | `node G/casas.mjs`; `python3 G/casas-rua.py`; `python3 G/eixo.py` | 0 casa na pista; ≤ 2% com > 10 m² no asfalto (sem `service`); 0 estacionamento | passa (0,0% sem `service`) |
 | 8 | Cenário no jogo | `node scripts/inspecao/inspetor.mjs --prova SLUG --urbano --fotos <pasta>` | 0 defeito de chão, rua, vão, pilar e canal; olhar as pontes de nível em 1.596, 4.245, 4.425 e 4.465 m | passa; pontes olhadas |
 | 9 | Placas e marcas | `node G/jogo.mjs`, "placas" (nomes diferentes) | ≤ 8 nomes; 0 marca; 0 viaduto como cruzamento | passa (a Diederichsen saiu: `POR_CIMA` em `src/ribeirao.js`) |
-| 10 | Surpresas da cidade | lista `EASTER-EGGS.md` | aprovada pelo dono antes de construir; 0 marca, 0 rosto real | espera o dono |
+| 10 | Surpresas da cidade | lista `EASTER-EGGS.md` | aprovada pelo dono antes de construir; 0 marca, 0 rosto real | 5 aprovadas e prontas na branch |
 | 11 | Corrida e celular | robô, 5 corridas; `?fps=1` em celular de verdade | 0 penalidade por cenário; ≤ 728 desenhos e ≤ 729.788 triângulos; fps ≥ 22 | 0 penalidade do robô a 5:00 e a 4:00/km; pior ponto 471 desenhos e 674 mil triângulos; falta o celular |
 | 12 | Outras provas e publicação | regerar as malhas publicadas numa cópia e comparar; inspetor das outras; `npm run build` | arquivos publicados idênticos; build ok; ordem do dono para a `main` | 11 de 14 iguais; Interlagos muda se for regerada |
 

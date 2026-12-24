@@ -587,6 +587,9 @@ ficaram de fora (continuam só na branch).
 Mapa completo do 5K da 4ª etapa do Circuito Pague Menos: ruas, casas, córrego no canteiro e os dois viadutos. Não publicado. O que é, como
 refazer e o que falta: `docs/auditoria-ruas/RIBEIRAO.md`. Lições para os próximos mapas: `docs/percursos/LICOES-DE-MAPAS.md`.
 
+Cinco segredos da cidade, à esquerda da pista (sem obstáculo, sem ponto): Curupira (m 597), cano que jorra (m 1.441), aviãozinho de Santos
+Dumont (m 2.531), relógio do calor com a capivara (m 3.415) e Pantera com o Leão (m 4.757). Detalhes em `docs/percursos/ribeirao/EASTER-EGGS.md`.
+
 ## Próximos passos sugeridos
 
 - **Mapa noturno (combinado para mais tarde, 10/12/2026)**: o jogo só tem dia. Candidatas com GPS no Portal: 1ª Night Run
