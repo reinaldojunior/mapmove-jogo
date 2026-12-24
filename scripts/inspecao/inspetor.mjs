@@ -28,6 +28,7 @@
 //   vao-baixo          viaduto por cima da prova com menos de 5,5 m livres (o que passa mais alto está certo, não conta)
 //   vao-sem-pilar      tabuleiro de viaduto com mais de 45 m sem apoio
 //   obra-na-pista      pilar, muro ou parede do canal dentro da faixa da prova (até 7,4 m do eixo)
+//   gente-no-corrego   torcida em pé em cima da água do canal ou debaixo do viaduto (as pessoas ficam atrás da grade)
 //   canal-coberto      rua, calçada, grama ou asfalto da prova tapando a água do canal aberto
 //                      (os quatro: Ribeirão Preto, onde a prova passa 4 vezes debaixo de viaduto e corre ao lado do córrego)
 //   asfalto-sobreposto duas peças de asfalto urbano uma sobre a outra na mesma altura (pisca no celular)
@@ -267,6 +268,14 @@ for (const slug of provas) {
         for (const v of RB.viadutos) {
           const S = [v.P[v.v0].s, ...v.apoios.map((a) => a.s), v.P[v.v1].s]; S.forEach((b, i) => { if (i && b - S[i - 1] > 45) { const p = v.P[Math.round((v.v0 + v.v1) / 2)], o = pista.pertoDe(p.x, p.z, 200); achados.push({ tipo: 'vao-sem-pilar', s: o.s, d: 0, mais: b - S[i - 1] }); } });
           for (const a of v.apoios) for (const c of a.colunas) { const o = pista.pertoDe(a.x + a.rx * c, a.z + a.rz * c, 40); if (o.dist < 7.95) achados.push({ tipo: 'obra-na-pista', s: o.s, d: o.dist, mais: 7.95 - o.dist }); }
+        }
+        for (const lado of [-1, 1]) { // põe um trecho de torcida de cada lado em cada metro da prova e olha onde as pessoas pisam
+          const it = D.cenario?.().find((o) => o.molde.torcida && Math.sign(o.d) === lado); if (!it) continue; const antes = it.s;
+          for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += 4) {
+            D.posicionarCenario(it, s); if (!it.obj.visible) continue; const q = pista.em(s), rx = Math.cos(q.ang) * lado, rz = Math.sin(q.ang) * lado;
+            if ([0.7, 2.2].some((k) => [-2.6, 0, 2.6].some((a) => RB.ocupa(it.obj.position.x + rx * k + Math.sin(q.ang) * a, it.obj.position.z + rz * k - Math.cos(q.ang) * a, -0.7)))) achados.push({ tipo: 'gente-no-corrego', s, d: it.d, mais: 0 });
+          }
+          D.posicionarCenario(it, antes);
         }
         let ux = 1e9, uz = 1e9; // (a camada urbana só é refeita a cada 60 m, e um ponto a cada ~12 m: 600 pontos levavam minutos)
         for (const p of RB.canal) for (let i = 2; i < p.length - 2; i += 6) {

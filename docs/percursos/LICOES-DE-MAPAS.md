@@ -297,3 +297,6 @@ Na ordem. Reprovou num, conserta antes de ir para o próximo. `G` = pasta `guard
 - **Desenhos por quadro:** cones, fiscais e faixa de cada esquina têm de estar num grupo só (`esquinaJunta` em `src/main.js`); sem isso o pior
   ponto tinha 990 desenhos, com isso 418.
 - **Opção de prova tem de chegar em `prova`:** `ribeirao: true` na ficha não valia nada até entrar no objeto montado em `src/main.js`.
+- **Torcida é mais funda que a grade:** as pessoas ficam até 3,4 m atrás dela. Perto de água, vala ou viaduto, conferir onde elas pisam.
+- **Boca de rua:** a calçada da prova abre mais do que a rua cobre; pavimentar a abertura (já feito na Virada e em Ribeirão).
+- **Olhar de lado e de cima, não só da câmera do corredor:** o inspetor deu zero com 64 trechos de gente na água. Foto em 6 pontos por prova.

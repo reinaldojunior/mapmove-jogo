@@ -628,6 +628,9 @@ def main():
     for cam in ('chao', 'ponte'):
         outras = {cl: g for (c, cl), g in superf.items() if c == cam}
         faces = particao(outras)
+        # rua no nível do chão que passa por cima do canal está na camada 'ponte': para a grama e a calçada que encostam nela vale como asfalto
+        # vizinho (guia clara); sem isso a borda virava saia, uma tira preta de 20 cm ao lado da rua
+        borda = {cl: unary_union([g, superf[('ponte', cl)]]) if ('ponte', cl) in superf else g for cl, g in outras.items()} if canal is not None and cam == 'chao' else outras
         for cl in ('asfalto', 'calcada', 'grama'):
             g = superf.get((cam, cl))
             if g is None or g.is_empty: continue
@@ -636,7 +639,7 @@ def main():
             at = float(np.abs((V[T[:, 1], 0] - V[T[:, 0], 0]) * (V[T[:, 2], 1] - V[T[:, 0], 1]) - (V[T[:, 1], 1] - V[T[:, 0], 1]) * (V[T[:, 2], 0] - V[T[:, 0], 0])).sum() / 2) if len(T) else 0.0
             if abs(at - g.area) > max(5.0, 0.02 * g.area): sys.exit(f'ERRO: {cam}/{cl} tem {g.area:.0f} m² e os triângulos somam {at:.0f} m²; malha não gravada')
             if not len(T): continue
-            W = paredes(V, T, outras, cl, alem)
+            W = paredes(V, T, borda, cl, alem)
             ref, s = referencias(V, cam, ruas, zona, rede['nos'])
             ref = [novo[r] if r >= 0 else -1 - novoNo[-1 - r] for r in ref]
             V, T, ref, s, ordem = renumerar(V, T, ref, s)

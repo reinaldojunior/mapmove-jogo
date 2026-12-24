@@ -34,7 +34,10 @@ Passar as opções na própria linha, nunca com `export`: elas mudariam o result
 - Inspetor: 0 defeito de chão, rua sobre a prova, casa na pista, vão baixo, viaduto sem pilar, obra na pista e córrego coberto. Ficam
   frestas pequenas entre calçada e grama (mesmo tipo das outras provas) e dois pontos com a rua rente à calçada (4 e 5 cm).
 - Robô que desvia: 5 km sem penalidade a 4:00/km e a 5:00/km.
-- Peso na qualidade baixa: pior ponto com 471 desenhos e 674 mil triângulos (limites 728 e 730 mil).
+- Peso na qualidade baixa: pior ponto com 472 desenhos e 690 mil triângulos (limites 728 e 730 mil).
+- Torcida: 64 trechos tinham gente em pé dentro do córrego; agora nenhum (item `gente-no-corrego` do inspetor).
+- Bocas de rua pavimentadas até a pista (sobrava um buraco de até meio metro) e guia clara nas ruas que passam por cima do córrego.
+- Inspetor igual antes e depois em Americana, Campinas, Interlagos, Upar e Rústica (menor distância de cada uma).
 - A marginal colada na avenida (2,5–3,4 km e 4,1 km) fica como rua paralela de verdade: olhada em foto, sem emenda.
 
 ## Falta
