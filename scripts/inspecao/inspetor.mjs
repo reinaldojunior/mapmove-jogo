@@ -25,6 +25,11 @@
 //   chao-longe-acima   o chão de longe do Mundo Real (a malha grossa da área toda, que aparece onde a de perto acaba, a
 //                      ~400 m do corredor) acima do chão de perto, na faixa nivelada da prova (até ~50 m): na emenda abre
 //                      uma fresta e aparece o fundo (a câmera fica sempre do lado de dentro: abaixo não abre) (ex.: Americana 5K, 2,9 km: a prova num corte de 5 m, a de longe seguia o relevo cru)
+//   vao-baixo          viaduto por cima da prova com menos de 5,5 m livres (o que passa mais alto está certo, não conta)
+//   vao-sem-pilar      tabuleiro de viaduto com mais de 45 m sem apoio
+//   obra-na-pista      pilar, muro ou parede do canal dentro da faixa da prova (até 7,4 m do eixo)
+//   canal-coberto      rua, calçada, grama ou asfalto da prova tapando a água do canal aberto
+//                      (os quatro: Ribeirão Preto, onde a prova passa 4 vezes debaixo de viaduto e corre ao lado do córrego)
 //   asfalto-sobreposto duas peças de asfalto urbano uma sobre a outra na mesma altura (pisca no celular)
 //   calcada-sobre-asfalto  calçada urbana por cima do asfalto
 //                      (os três: vista de cima em grade de 25 cm, conta em superficies.mjs; só com --urbano, até
@@ -246,6 +251,29 @@ for (const slug of provas) {
           if (ambos && menor >= 4.5) continue;
           const q = pts.reduce((m, v) => (pista.elevacao(v.s) > pista.elevacao(m.s) ? v : m));
           achados.push({ tipo: 'rua-no-muro', s: q.s, d: q.d, mais: pista.elevacao(q.s) });
+        }
+      }
+      const RB = J.ribeirao?.();
+      if (RB?.grupo) {
+        RB.grupo.updateMatrixWorld(true); visual?.updateMatrixWorld(true); const cima = new T.Vector3(0, 1, 0), ray2 = new T.Raycaster();
+        for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += 1) {
+          const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
+          for (const d of [-7.2, -5, -2.5, 0, 2.5, 5, 7.2]) {
+            const x = q.x + rx * d, z = q.z + rz * d; if (pista.pertoDe(x, z, 30).dist < Math.abs(d) - 1) continue;
+            ray2.set(new T.Vector3(x, q.y + 0.2, z), cima); const t = ray2.intersectObject(RB.grupo, true)[0]; if (t && t.distance + 0.2 < 5.45) achados.push({ tipo: 'vao-baixo', s, d, mais: 5.5 - t.distance - 0.2 });
+            ray2.set(new T.Vector3(x, q.y + 4, z), baixo); const o = ray2.intersectObject(RB.grupo, true)[0]; if (o && o.point.y > q.y - 0.02) achados.push({ tipo: 'obra-na-pista', s, d, mais: o.point.y - q.y });
+          }
+        }
+        for (const v of RB.viadutos) {
+          const S = [v.P[v.v0].s, ...v.apoios.map((a) => a.s), v.P[v.v1].s]; S.forEach((b, i) => { if (i && b - S[i - 1] > 45) { const p = v.P[Math.round((v.v0 + v.v1) / 2)], o = pista.pertoDe(p.x, p.z, 200); achados.push({ tipo: 'vao-sem-pilar', s: o.s, d: 0, mais: b - S[i - 1] }); } });
+          for (const a of v.apoios) for (const c of a.colunas) { const o = pista.pertoDe(a.x + a.rx * c, a.z + a.rz * c, 40); if (o.dist < 7.95) achados.push({ tipo: 'obra-na-pista', s: o.s, d: o.dist, mais: 7.95 - o.dist }); }
+        }
+        let ux = 1e9, uz = 1e9; // (a camada urbana só é refeita a cada 60 m, e um ponto a cada ~12 m: 600 pontos levavam minutos)
+        for (const p of RB.canal) for (let i = 2; i < p.length - 2; i += 6) {
+          const [x, z] = p[i], o = pista.pertoDe(x, z, 80); if (!(o.dist < 80) || o.s < DE || o.s > ATE) continue;
+          if (Math.hypot(x - ux, z - uz) > 60) { J.urbano()?.atualizar(x, z, 1e12, true); if (urb) urb.updateMatrixWorld(true); ux = x; uz = z; }
+          ray2.set(new T.Vector3(x, o.y !== undefined ? o.y + 60 : 200, z), baixo); const h = ray2.intersectObjects([urb, visual].filter(Boolean), true).find((k) => !k.object.isInstancedMesh);
+          if (h && h.point.y > m.altura(x, z) - 3) achados.push({ tipo: 'canal-coberto', s: o.s, d: -o.dist, mais: h.point.y - m.altura(x, z), mat: h.object.material.name, x: +x.toFixed(1), z: +z.toFixed(1) });
         }
       }
       if (D.prova?.()?.interlagos) {

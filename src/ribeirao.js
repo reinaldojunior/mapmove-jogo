@@ -18,6 +18,7 @@ export const BEIRA = 7.6; // fim da calçada da prova
 export const FUNDO = 1.05; // da beira do canal à água
 const LIVRE_PILAR = 7.9; // face do pilar ao eixo da prova
 const RAIO_PILAR = 0.55;
+const SOBRA = 0.15; // o asfalto da prova fica até 12 cm acima do chão medido debaixo do tabuleiro
 const ATERRO = 3; // tabuleiro mais baixo que isso: rampa em aterro com muro
 
 const mix = (a, b, t) => a + (b - a) * t;
@@ -50,7 +51,7 @@ export function perfilDoViaduto({ linha, larg, perto, chao }) {
   }
   const i0 = P.findIndex((p) => p.sobre), i1 = P.length - 1 - [...P].reverse().findIndex((p) => p.sobre), L = P.at(-1).s, y0 = P[0].chao + 0.06, y1 = P.at(-1).chao + 0.06;
   if (i0 < 0) return null; // não passa por cima da prova: não é daqui
-  const reta = (s) => mix(y0, y1, s / L), preciso = Math.max(...P.slice(i0, i1 + 1).map((p) => p.chao)) + GABARITO + VIGA;
+  const reta = (s) => mix(y0, y1, s / L), preciso = Math.max(...P.slice(i0, i1 + 1).map((p) => p.chao)) + GABARITO + VIGA + SOBRA;
   const a = Math.max(0, i0 - 1), b = Math.min(P.length - 1, i1 + 1), ya = Math.max(preciso, reta(P[a].s)), yb = Math.max(preciso, reta(P[b].s));
   for (const p of P) {
     p.y = p.s <= P[a].s ? mix(y0, ya, rampa(p.s / (P[a].s || 1))) : p.s >= P[b].s ? mix(y1, yb, rampa((L - p.s) / (L - P[b].s || 1))) : mix(ya, yb, (p.s - P[a].s) / (P[b].s - P[a].s || 1));
@@ -63,12 +64,16 @@ export function perfilDoViaduto({ linha, larg, perto, chao }) {
 
 // apoios do vão: a cada 14 a 32 m, com todos os pilares fora da rua da prova, da calçada, do canal e das outras ruas
 export function apoiosDoViaduto(v, { perto, livre }) {
-  const col = v.larg > 15 ? [-v.larg / 2 + 2.2, 0, v.larg / 2 - 2.2] : [-v.larg / 2 + 2.6, v.larg / 2 - 2.6], out = [];
-  const serve = (p) => col.every((d) => { const x = p.x + p.rx * d, z = p.z + p.rz * d; return perto(x, z) >= LIVRE_PILAR + RAIO_PILAR && livre(x, z, RAIO_PILAR + 0.3); });
+  // desenhos de apoio, do preferido ao último: pórtico, dois pilares juntos, pilar único (com a rua de lado passando embaixo, o
+  // pórtico largo não achava lugar e o tabuleiro da Diederichsen ficava 164 m no ar)
+  const w = v.larg / 2, jeitos = [v.larg > 15 ? [-w + 2.2, 0, w - 2.2] : [-w + 2.6, w - 2.6], [-w / 2, w / 2], [-w / 4, w / 4], [0], [-w + 1.2, w - 1.2], [w / 2], [-w / 2]], out = [];
+  const cabe = (p, col) => col.every((d) => { const x = p.x + p.rx * d, z = p.z + p.rz * d; return perto(x, z) >= LIVRE_PILAR + RAIO_PILAR && livre(x, z, RAIO_PILAR + 0.3); })
+    && [0, 0.5, 1].every((t) => { const d = mix(col[0] - 1, col.at(-1) + 1, t); return perto(p.x + p.rx * d, p.z + p.rz * d) >= LIVRE_PILAR + 0.5; }); // a travessa desce 1 m abaixo da viga: também fica fora da prova
+  const jeito = (p) => jeitos.find((c) => cabe(p, c));
   let ant = v.P[v.v0].s; const fim = v.P[v.v1].s;
   while (fim - ant > 32) {
-    const c = v.P.slice(v.v0, v.v1 + 1).filter((p) => p.s > ant + 9 && p.s < fim - 9 && serve(p)); if (!c.length) break;
-    const dentro = c.filter((p) => p.s <= ant + 32), p = dentro.length ? dentro.at(-1) : c[0]; out.push({ ...p, colunas: col }); ant = p.s;
+    const c = v.P.slice(v.v0, v.v1 + 1).filter((p) => p.s > ant + 9 && p.s < fim - 9).map((p) => ({ ...p, colunas: jeito(p) })).filter((p) => p.colunas); if (!c.length) break;
+    const dentro = c.filter((p) => p.s <= ant + 32), bons = dentro.filter((p) => p.s > ant + 16 && p.colunas === jeitos[0]), p = bons.at(-1) || dentro.at(-1) || c[0]; out.push(p); ant = p.s;
   }
   return out;
 }
@@ -109,7 +114,7 @@ export function mascaraDoCanal(canal, folga = 0.25) {
 }
 
 export const verdeEm = (meia) => Math.max(0, Math.min(1, (meia - 2.6) / 1)); // 0 = parede de concreto, 1 = barranco de capim
-const COR = { capim: 0x5a7436, capimAlto: 0x6d8443, capimPe: 0x3f4d29, concreto: 0xb7b2a6, concretoUmido: 0x6f7063, topo: 0xc9c4b8, boca: 0x15181a, asfalto: 0x3a3b3e };
+const COR = { capim: 0x66753a, capimAlto: 0x7f8a49, capimPe: 0x47502f, concreto: 0xb7b2a6, concretoUmido: 0x6f7063, topo: 0xc9c4b8, boca: 0x15181a, asfalto: 0x3a3b3e };
 const cores = Object.fromEntries(Object.entries(COR).map(([k, v]) => [k, new THREE.Color(v)]));
 
 // dados: percurso.json da camada urbana (canal e viadutos); mundo: criarMundo; pista: PistaReal
@@ -124,14 +129,17 @@ export function prepararRibeirao({ dados, mundo, pista }) {
     // lugar tomado pelo canal ou pelo viaduto (árvore, casa, poste, banco)
     ocupa: (x, z, folga = 0) => distanciaAoCanal(canal, x, z) < 0.7 + folga || noViaduto(x, z, 0.8 + folga),
     // livreDasRuas(x, z, folga): fora do leito das ruas da camada urbana (para os pilares)
-    montar({ scene, livreDasRuas = () => true, nivel = 0 }) {
+    montar({ scene, livreDasRuas = () => true, piso = () => null, nivel = 0 }) {
       grupo = new THREE.Group(); grupo.name = 'ribeirao'; scene.add(grupo);
       const altura = (x, z) => mundo.altura(x, z), por = (m, mat, o = {}) => { const g = m.geometria?.() ?? m; if (!g) return null; const me = new THREE.Mesh(g, mat); Object.assign(me, o); g.computeBoundingSphere(); grupo.add(me); soltar.push(g); return me; };
       if (canal.length) {
         const mk = mascaraDoCanal(canal), tx = new THREE.DataTexture(mk.dados, mk.W, mk.H, THREE.RedFormat); tx.magFilter = tx.minFilter = THREE.LinearFilter; tx.unpackAlignment = 1; tx.needsUpdate = true; soltar.push(tx); mundo.abrir?.(tx, mk.info);
         tAgua = TX.agua(nivel > 1 ? 128 : 256); tAgua.repeat.set(1 / 5, 1 / 5); soltar.push(tAgua);
         const matAgua = new THREE.MeshStandardMaterial({ color: 0x4a5a4c, roughness: 0.16, metalness: 0.15, normalMap: tAgua, normalScale: new THREE.Vector2(0.22, 0.22) }); soltar.push(matAgua);
-        for (const p of canal) montarCanal(p, altura, por, matAgua, nivel);
+        // a grama da malha é desenhada com prioridade (polygonOffset -2/-4) e a lateral dela, vista de dentro do canal, sai preta:
+        // a mureta precisa de prioridade maior
+        const matCanal = matObra.clone(); Object.assign(matCanal, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }); soltar.push(matCanal);
+        for (const p of canal) montarCanal(p, altura, piso, por, matAgua, nivel, matCanal);
       }
       viadutos = linhas.map((v) => { const r = perfilDoViaduto({ linha: v.linha, larg: v.larg, perto, chao: altura }); return r && { ...r, nome: v.nome, apoios: apoiosDoViaduto(r, { perto, livre: (x, z, f) => distanciaAoCanal(canal, x, z) > f + 0.4 && livreDasRuas(x, z, f) }) }; }).filter(Boolean);
       for (const v of viadutos) montarViaduto(v, por);
@@ -145,9 +153,12 @@ export function prepararRibeirao({ dados, mundo, pista }) {
   return api;
 }
 
-function montarCanal(p, altura, por, matAgua, nivel) {
+function montarCanal(p, altura, piso, por, matAgua, nivel, matCanal) {
   const E = comEixos(p.map(([x, z, m]) => ({ x, z, m }))).filter((_, i, l) => i % 2 === 0 || i === l.length - 1);
-  for (const e of E) { e.hE = altura(e.x - e.rx * (e.m + 0.9), e.z - e.rz * (e.m + 0.9)); e.hD = altura(e.x + e.rx * (e.m + 0.9), e.z + e.rz * (e.m + 0.9)); }
+  // beira: a altura do que encosta no canal, com a grama e a calçada da malha (15 a 20 cm acima do chão: a lateral delas aparecia
+  // como uma faixa preta por cima da mureta)
+  const lado = (e, sd) => Math.max(...[0.3, 0.9].map((a) => { const x = e.x + e.rx * sd * (e.m + a), z = e.z + e.rz * sd * (e.m + a), y = piso(x, z); return y === null ? altura(x, z) : Math.max(y - 0.12, altura(x, z)); }));
+  for (const e of E) { e.hE = lado(e, -1); e.hD = lado(e, 1); }
   // a água corre lisa: a menor beira em volta, alisada
   E.forEach((e, i) => { const v = E.slice(Math.max(0, i - 5), i + 6); e.a0 = Math.min(...v.map((q) => Math.min(q.hE, q.hD))); });
   E.forEach((e, i) => { const v = E.slice(Math.max(0, i - 5), i + 6); e.y = v.reduce((t, q) => t + q.a0, 0) / v.length - FUNDO; });
@@ -167,7 +178,7 @@ function montarCanal(p, altura, por, matAgua, nivel) {
     }
     if (nivel < 2) moitas(m, parte);
     if (k === 0) boca(m, parte[0], -1); if (k + POR >= E.length - 1) boca(m, parte.at(-1), 1);
-    por(m, matObra, { receiveShadow: true });
+    por(m, matCanal, { receiveShadow: true });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(ag, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals();
     por(g, matAgua, { receiveShadow: true });
   }
@@ -217,8 +228,8 @@ function montarViaduto(v, por) {
     m.caixa(Q(F - 0.1, 4.2), [p.rx, p.rz], 0.06, 3.4, 0.06, C.poste); m.caixa(Q(F - 0.75, 7.75), [p.rx, p.rz], 0.7, 0.05, 0.05, C.poste); m.caixa(Q(F - 1.6, 7.8), [p.rx, p.rz], 0.35, 0.07, 0.14, C.metal);
   }
   for (const a of v.apoios) {
-    const topo = a.y - VIGA - 0.05, larT = Math.abs(a.colunas[0]) + 1;
-    m.caixa([a.x, topo - 0.5, a.z], [a.rx, a.rz], larT, 0.5, 0.75, C.concretoEscuro);
+    const topo = a.y - VIGA - 0.05, meio = (a.colunas[0] + a.colunas.at(-1)) / 2, larT = (a.colunas.at(-1) - a.colunas[0]) / 2 + 1;
+    m.caixa([a.x + a.rx * meio, topo - 0.5, a.z + a.rz * meio], [a.rx, a.rz], larT, 0.5, 0.75, C.concretoEscuro);
     for (const d of a.colunas) { // pilar redondo de 12 lados
       const cx = a.x + a.rx * d, cz = a.z + a.rz * d, y0 = a.chaoMin - 0.8, N = 12;
       for (let i = 0; i < N; i++) { const p = (k) => [cx + Math.cos(k * 2 * Math.PI / N) * RAIO_PILAR, cz + Math.sin(k * 2 * Math.PI / N) * RAIO_PILAR], [x0, z0] = p(i), [x1, z1] = p(i + 1); m.quad([x0, y0, z0], [x0, topo - 0.9, z0], [x1, topo - 0.9, z1], [x1, y0, z1], C.muroPe, C.concreto, C.concreto, C.muroPe); }

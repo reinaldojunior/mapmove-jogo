@@ -123,7 +123,7 @@ const PROVAS = [
   // quase plano (9 m de subida); desenho plano, como Americana e Campinas
   { slug: 'circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13', cidade: 'Ribeirão Preto', relevo: 0, nome: 'Corrida de Ribeirão Preto',
     mundo: '/mundo/circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13/', urbano: '/urbano/circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13/percurso.json',
-    curto: 'Corrida de Ribeirão', dificuldade: 'facil', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, retornoGuiado: true, foraDoDesafio: true, chaoLimpo: true, ribeirao: true },
+    curto: 'Corrida de Ribeirão', dificuldade: 'facil', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, retornoGuiado: true, foraDoDesafio: true, chaoLimpo: true, buscaLarga: true, ribeirao: true },
   // pista do Autódromo de Interlagos, no sentido da Fórmula 1, largada e chegada na reta dos boxes: 1, 2 e 3 voltas.
   // A prova não tem GPS no Portal: o percurso vem da pista do OpenStreetMap (gerado pelo volta-interlagos.py, na pasta de scripts de percurso)
   { slug: 'corrida-em-interlagos', cidade: 'São Paulo', relevo: 0, autodromo: true, interlagos: true, local: '/locais/corrida-em-interlagos.json',
@@ -5911,6 +5911,7 @@ function* passosDoPercurso(escolha) {
       autodromo: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.autodromo,
       vikings: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.vikings,
       noite: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite,
+      ribeirao: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.ribeirao,
       interlagos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.interlagos,
       terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
       retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
@@ -5983,7 +5984,7 @@ function montarMundo(escolha, semCidade = false) {
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : cfg?.interlagos ? (x, z, f) => semArvoreNaCidade(x, z, f) || arvoreNaRuaDaMalha(x, z, 1) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.ocupa(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
-        circuito: !!cfg?.interlagos, encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1,
+        circuito: !!cfg?.interlagos, encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1, buscaLarga: !!cfg?.buscaLarga,
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
@@ -5994,7 +5995,7 @@ function montarMundo(escolha, semCidade = false) {
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
       if (urb) urbano = criarConstrucoesUrbanas({ gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? ribeirao.ocupa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
       cidadeNova?.montar();
-      if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f) }); definirTabuleirosDeFora(ribeirao.tabuleiros()); }
+      if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); }
     } catch (e) {
       if (naCidade) { // só a cidade falhou: remonta sem ela e o Mundo Real continua
         console.warn('cidade nova (fica o cenário original):', e); try { cidadeNova?.descartar(); } catch { /* montada pela metade */ } cidadeNova = null; return montarMundo(escolha, true);

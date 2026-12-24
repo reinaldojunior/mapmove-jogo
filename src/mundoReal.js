@@ -76,7 +76,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false, circuito = false }) {
+export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, buscaLarga = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false, circuito = false }) {
   const { D, imgSat, SAT, COB, CASAS } = dados; let { REL } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -258,9 +258,10 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
 
   // amostras do caminho em volta da célula de 25 m: as 9 vizinhas. No circuito, até 100 m (memória por célula): alturaAbs mistura o chão com o
   // leito até 90 m, e com 25 a 50 m de alcance a outra parte da pista sumia da conta no meio da encosta (paredão de 10 a 19 m, 2,4 km)
+  // buscaLarga: o mesmo nas provas de rua novas (Ribeirão: degrau de até 3 m a 25-50 m da pista, conforme a célula). Nas publicadas fica como está
   const viz = new Map(), emVolta = (a, b) => {
     const k = chave(a, b); let l = viz.get(k); if (l) return l;
-    l = []; const r = circuito ? 4 : 1; for (let da = -r; da <= r; da++) for (let db = -r; db <= r; db++) { const h = hash.get(chave(a + da, b + db)); if (h) for (const i of h) l.push(i); }
+    l = []; const r = circuito || buscaLarga ? 4 : 1; for (let da = -r; da <= r; da++) for (let db = -r; db <= r; db++) { const h = hash.get(chave(a + da, b + db)); if (h) for (const i of h) l.push(i); }
     viz.set(k, l); return l;
   };
   // ponto do caminho mais perto: d = distância ao eixo, ra = altura do leito ali (interpolada ao longo)

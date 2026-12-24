@@ -407,6 +407,13 @@ def preencher_vaos(A, S, G, vizinho=Polygon(), faixa=None):
     return S, G
 
 
+def so_poligonos(g):
+    """um recorte pode deixar linhas soltas junto dos polígonos (coleção mista): nela o contains() responde sempre falso e a
+    partição jogava fora a superfície inteira, sem avisar (Ribeirão: 3 linhas de 3 m levaram 161 mil m² de calçada)"""
+    if g.is_empty or g.geom_type in ('Polygon', 'MultiPolygon'): return g
+    return unary_union([p for p in g.geoms if p.geom_type in ('Polygon', 'MultiPolygon')])
+
+
 def particao(superf):
     """faces do plano, já cortadas umas pelas outras: a borda entre duas superfícies vizinhas é a mesma linha nas duas
     (os mesmos vértices), senão a emenda entre a malha do asfalto e a da calçada abre fresta de 1 mm"""
@@ -600,6 +607,7 @@ def main():
     pedacos = json.load(open(o.percurso)).get('canal') or []
     canal = unary_union([Polygon([lado(p, i, s) for s in (1, -1) for i in (range(len(p)) if s > 0 else range(len(p) - 1, -1, -1))]).buffer(0) for p in pedacos]) if pedacos else None
     ruas, zona, superf, tocos, alem = gerar(rede, regiao, eixo.buffer(7.4) if eixo is not None else None, o.terra, canal)
+    superf = {k: so_poligonos(g) for k, g in superf.items()}
     usadas = sorted(e for e in ruas if not isinstance(e, tuple)); novo = {e: i for i, e in enumerate(usadas)}
     nos_usados = sorted({n for e in usadas for n in ruas[e]['nos'] if n >= 0}); novoNo = {n: i for i, n in enumerate(nos_usados)}
     tudo = unary_union([g for g in superf.values() if not g.is_empty])
@@ -624,6 +632,9 @@ def main():
             g = superf.get((cam, cl))
             if g is None or g.is_empty: continue
             V, T = triangular(faces[cl], limites, eixo)
+            # trava: a soma dos triângulos tem de bater com a superfície; faltando pedaço, para com erro em vez de publicar buraco
+            at = float(np.abs((V[T[:, 1], 0] - V[T[:, 0], 0]) * (V[T[:, 2], 1] - V[T[:, 0], 1]) - (V[T[:, 1], 1] - V[T[:, 0], 1]) * (V[T[:, 2], 0] - V[T[:, 0], 0])).sum() / 2) if len(T) else 0.0
+            if abs(at - g.area) > max(5.0, 0.02 * g.area): sys.exit(f'ERRO: {cam}/{cl} tem {g.area:.0f} m² e os triângulos somam {at:.0f} m²; malha não gravada')
             if not len(T): continue
             W = paredes(V, T, outras, cl, alem)
             ref, s = referencias(V, cam, ruas, zona, rede['nos'])

@@ -13,6 +13,7 @@
 #   VIADUTOS=a+b,c+d:45:0   vias do OSM que passam POR CIMA da prova (as duas mãos juntas com +): saem das ruas (senão a malha põe
 #                     asfalto sobre a pista, o defeito de Campinas) e viram um tabuleiro só no campo `viadutos`, que o jogo
 #                     levanta. :45:0 = a rampa segue 45 m na rua depois da ponta inicial da primeira via e 0 m depois da final
+#   SEM_PATIO=1       corredor de estacionamento e entrada de garagem não viram rua (tinham 5 m de asfalto, calçada e fim no nada)
 #   LIMPA_PISTA=1     tira contorno do Open Buildings que cai na pista da prova ou no córrego (detecção errada)
 import sys, os, json, math, subprocess, time
 import numpy as np
@@ -116,6 +117,7 @@ if os.environ.get('LIMPA_PISTA') == '1':
 # 4) cada quadrado
 casas, ruas, vistas, areas, falhas, viadutos = [], [], set(), [], [], []
 CLASSES = ['casa_telha', 'casa_laje', 'casa_simples', 'comercio', 'galpao', 'predio_res']
+SEM_PATIO = os.environ.get('SEM_PATIO') == '1'
 LARG = {'trunk': 16, 'primary_link': 8, 'secondary_link': 7, 'tertiary_link': 7, 'pedestrian': 6, 'primary': 15, 'secondary': 13, 'tertiary': 11, 'residential': 8, 'unclassified': 8, 'living_street': 7, 'service': 5}
 for n, (i, j) in enumerate(quad):
     W = f'{TRAB}/q_{i}_{j}'; os.makedirs(W, exist_ok=True)
@@ -152,6 +154,7 @@ for e in OSM:
     t, g = e.get('tags', {}), e.get('geometry') or []
     if len(g) < 2: continue
     # ruas: todas as da área (não só as do corredor das casas); ficam mais realistas e os carros têm por onde ir
+    if SEM_PATIO and t.get('service') in ('parking_aisle', 'driveway', 'drive-through'): continue
     if t.get('highway') in LARG and t.get('area') != 'yes' and t.get('tunnel') != 'yes':
         # pista dupla (uma via por sentido): cada via com a metade da largura; com o número de faixas, 3,4 m cada
         w = LARG[t['highway']]
