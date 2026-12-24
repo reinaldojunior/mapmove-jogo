@@ -1035,7 +1035,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   const mundo = {
     Y0, erroAjuste: erroMax, alturasPista, altura, cidade, // cidade = false: estrada de terra de 10 m (inspetor)
     // ponto dos dados (plano local do gerador, X leste, Z sul) → jogo; usado só para ler (camada urbana)
-    deDados: (X, Z) => T.de(X, Z),
+    deDados: (X, Z) => T.de(X, Z), paraDados: (x, z) => T.para(x, z),
     // altura do chão sem o canal do córrego (para a água dele)
     alturaSemCanal: (x, z) => alturaAbs(x, z, false) - Y0,
     // altura do chão sem o ajuste das ruas da reconstrução urbana (o perfil das ruas sai daqui)

@@ -7,6 +7,7 @@ import { materialDaCidade } from './materiais.js';
 import { montarTheatro, gradeDoEvento } from './theatro.js';
 import { criarMarcos, placasDosMarcos, geometriaDoMarco } from './marcos.js';
 import { criarPraca } from './praca.js';
+import { criarPontas } from './pontas.js';
 import { montarFachadas, materialDasFachadas, mapaCalcado, luzNoChao } from './fachadas.js';
 export { baixarCidade, cidadePronta };
 
@@ -86,7 +87,7 @@ export function semMiolo(geo) {
 export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 }) {
   const { indice } = dados, O = pista.paraLocal(...indice.origem), area = indice.area.map(([x, z]) => [O.x + x, O.z + z]), beira = beiraConvexa(area), cobre = (x, z) => beira(x, z) > 0;
   const noJogo = (l) => l.map(([x, z]) => [O.x + x, O.z + z]), caixa = [0, 1].map((e) => Math.min(...area.map((p) => p[e]))).concat([0, 1].map((e) => Math.max(...area.map((p) => p[e]))));
-  const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; const marcos = criarMarcos({ pista, altura: mundo.altura }), praca = criarPraca({ pista, mundo, nivel }); let material = null, malhas = [], monumentos = [], arvores = null, altura = null, ms = 0, matPredios = null, conta = null, pisos = [], texCalcada = null, matLuz = null;
+  const grupo = new THREE.Group(); grupo.name = 'cidade-nova'; const marcos = criarMarcos({ pista, altura: mundo.altura }), pontas = criarPontas(pista), praca = criarPraca({ pista, mundo, pontas, nivel }); let material = null, malhas = [], monumentos = [], arvores = null, altura = null, ms = 0, matPredios = null, conta = null, pisos = [], texCalcada = null, matLuz = null;
   // o chão antigo (satélite) é recortado dentro da área por planos de corte no material dele, sem mexer em src/mundoReal.js
   const planos = beira.lados.map(([nx, nz, px, pz]) => new THREE.Plane(new THREE.Vector3(-nx, 0, -nz), px * nx + pz * nz)), casinhas = [], cortados = new Set(), corteAntes = renderer.localClippingEnabled; let procurar = 40;
   function cortarChao() {
@@ -96,9 +97,10 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
   const trechos = []; if (Number.isFinite(pista.total)) for (let s = 0, a = null; s <= pista.total + 1; s += 1) { const q = pista.em(Math.min(s, pista.total)), d = cobre(q.x, q.z) && s < pista.total; if (d && a === null) a = s; if (!d && a !== null) { trechos.push([a, s]); a = null; } }
   return {
     cobre, trechos, grupo, marcos, praca,
+    naPonta: (x, z, folga) => pontas.dist(x, z) < folga, // na reta antes da largada ou depois da chegada
     placas: (lista) => placasDosMarcos(lista, pista),
     // onde não entra casa, árvore nem prédio genérico: a área nova e o contorno dos pontos turísticos
-    ocupa: (x, z) => cobre(x, z) || marcos.ocupa(x, z) || praca.ocupa(x, z),
+    ocupa: (x, z) => cobre(x, z) || pontas.dist(x, z) < 14 || marcos.ocupa(x, z) || praca.ocupa(x, z),
     // prédio do mapa antigo: sai quando a média dos cantos cai na área (a mesma regra do gerador)
     cobrePredio: (pts) => marcos.cobrePredio(pts) || cobre(pts.reduce((t, q) => t + q[0], 0) / pts.length, pts.reduce((t, q) => t + q[1], 0) / pts.length),
     // caixa dos monumentos que entram na calçada (geometria intacta; docs: opções para a quina do Theatro)
@@ -114,8 +116,8 @@ export function criarCidade({ scene, renderer, mundo, pista, dados, nivel = 0 })
     },
     // reconstrução urbana sem as ruas de dentro da área e do asfalto da praça (cópia: os dados originais ficam como estão)
     semAArea(urb) {
-      const dentro = (X, Z) => cobre(...mundo.deDados(X, Z)), semRua = (X, Z) => { const q = mundo.deDados(X, Z); return cobre(...q) || praca.noAsfalto(...q); }, centro = (p) => dentro(p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length);
-      return { ...urb, ruas: (urb.ruas || []).flatMap((r) => linhaFora(r[1], semRua).map((l) => [r[0], l, ...r.slice(2)])), aguas: (urb.aguas || []).filter((p) => !centro(p)), campos: (urb.campos || []).filter((p) => !centro(p)) };
+      const dentro = (X, Z) => cobre(...mundo.deDados(X, Z)), semRua = (X, Z) => { const q = mundo.deDados(X, Z); return cobre(...q) || praca.noAsfalto(...q) || pontas.noEixo(...q); }, centro = (p) => dentro(p.reduce((t, q) => t + q[0], 0) / p.length, p.reduce((t, q) => t + q[1], 0) / p.length);
+      return { ...urb, ruas: (urb.ruas || []).flatMap((r) => linhaFora(pontas.desviar(r[1].map(([X, Z]) => mundo.deDados(X, Z)), r[0]).map(([x, z]) => mundo.paraDados(x, z)), semRua).map((l) => [r[0], l, ...r.slice(2)])), aguas: (urb.aguas || []).filter((p) => !centro(p)), campos: (urb.campos || []).filter((p) => !centro(p)) };
     },
     // a qualidade caiu no meio da corrida: vale já para o detalhe do monumento (as texturas esperam a próxima largada)
     definirNivel(n) { for (const m of monumentos) m.userData.definirQualidade(n); },
