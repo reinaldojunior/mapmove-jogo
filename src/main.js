@@ -21,6 +21,8 @@ import { criarVitrine } from './vitrine.js';
 import { criarBandana } from './bandana.js';
 import { criarCeu } from './ceu.js';
 import * as TX from '../teste-grafico/texturas.js';
+import { criarCidade, baixarCidade, cidadePronta, modoCidade, usaCidadeNova } from './cidade/index.js';
+import { repetirPecas, juntarPecas, soltarPecas, congelar } from './cidade/leve.js';
 import * as CL from './clima.js';
 import { CEUS } from './ceus.js';
 import { refinarDistancias, repetirVolta, chegadaNaLargada } from './refino.js';
@@ -119,8 +121,14 @@ const PROVAS = [
   { slug: 'corrida-em-interlagos', cidade: 'São Paulo', relevo: 0, autodromo: true, interlagos: true, local: '/locais/corrida-em-interlagos.json',
     mundo: '/mundo/corrida-em-interlagos/', urbano: '/urbano/corrida-em-interlagos/percurso.json',
     nome: 'Corrida em Interlagos', curto: 'Interlagos', dificuldade: 'media' }, // sobe e desce: a volta tem 43 m de desnível
+  // Corrida da Virada (nome do jogo, sem a marca da prova real): 15 km no centro de São Paulo, do percurso de 2025
+  // (GPX de referência) ajustado às ruas do OpenStreetMap; prova do próprio jogo, como Interlagos (nada no Portal)
+  { slug: 'corrida-da-virada-sp', cidade: 'São Paulo', relevo: 0, local: '/locais/corrida-da-virada-sp.json',
+    mundo: '/mundo/corrida-da-virada-sp/', urbano: '/urbano/corrida-da-virada-sp/percurso.json', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6,
+    cidade3d: '/cidade/corrida-da-virada-sp/', cidadePadrao: 'nova', foraDoDesafio: true, cruzamentosLimpos: true, noite: true, nome: 'Corrida da Virada', curto: 'Virada SP', dificuldade: 'dificil' }, // a subida do km 12,4 ao 13,2 (+57 m)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
+const PROVAS_DO_DESAFIO = PROVAS.filter((p) => !p.foraDoDesafio); // a Virada não tem 5K/10K/21K; fora do sorteio, o desafio das outras não muda
 // percurso ajustado ao OSM (etapa 3): padrão em Sorocaba (PADRAO_AJUSTADO); ?percurso=ajustado / ?percurso=gps forçam (src/percursoAjustado.js)
 const MODO_PERCURSO = modoPercurso();
 // desenho das ruas a partir do mapa (etapa 4, modo de teste): ?ruas=osm liga, ?ruas=atual desliga; só com o percurso
@@ -158,6 +166,13 @@ const URBANO = (() => { try { return new URLSearchParams(location.search).get('u
 // créditos das fontes da reconstrução urbana (CC BY pede atribuição visível)
 if (URBANO) document.querySelectorAll('.creditos').forEach((el) => el.insertAdjacentHTML('beforeend', ' · Imagens CBERS-4A/INPE · Construções: Google Open Buildings (CC BY 4.0)'));
 let urbano = null;
+// cidade nova (src/cidade): padrão só na Corrida da Virada (`cidadePadrao`); ?cidade=original volta ao cenário original, ?cidade=nova força
+let cidadeNova = null;
+// ?cidade=nova&largar=11.3 (km): atalho para olhar o cenário sem correr a prova toda. A corrida feita por ele não conta para nada:
+// nem recorde, ranking, XP, desafio, fantasma ou gasto da mochila (ver iniciar, salvarPerfil e terminar)
+const LARGAR_KM = modoCidade() === 'nova' ? Math.max(0, Number(new URLSearchParams(location.search).get('largar')) || 0) : 0;
+let perfilAntesDoAtalho = null;
+const inicioDaProva = () => (prova && cidadeNova && LARGAR_KM ? Math.min(LARGAR_KM * 1000, pista.total - 200) : 0);
 
 // luz de ambiente gerada na hora (sem arquivo): dá brilho e reflexo aos materiais
 const LUZ = { env: null, envMundo: null };
@@ -213,7 +228,7 @@ function aplicarQualidade(n) {
   try { localStorage.setItem('mapmove-qualidade', String(n)); } catch { /* sem storage */ }
   if (typeof poeira !== 'undefined' && poeira) poeira.nivel(n);
   if (typeof montarTufos === 'function' && typeof estado !== 'undefined') montarTufos();
-  mundo?.definirNivel(n); urbano?.definirNivel(n); // relevo real: o chão e a mata seguem a qualidade (remontados aos poucos)
+  mundo?.definirNivel(n); urbano?.definirNivel(n); cidadeNova?.definirNivel(n); // relevo real: o chão e a mata seguem a qualidade (remontados aos poucos)
   if (typeof redimensionar === 'function') redimensionar();
 }
 
@@ -300,8 +315,8 @@ function animarChuva(dt) {
     const { parou, arco } = fasesDoArco(Math.max(0, estado.sMax) / pista.total);
     chuva.material.opacity = 0.45 * (1 - parou);
     chuva.visible = parou < 0.98;
-    ceu.material.uniforms.uEscuro.value = 0.9 - 0.5 * parou;
-    arcoIris.atualizar(camera.position, frente(estado.ang), arco);
+    if (prova?.noite) arcoIris.limpar(); // de noite a chuva só para: o céu não clareia nem tem arco-íris
+    else { ceu.material.uniforms.uEscuro.value = 0.9 - 0.5 * parou; arcoIris.atualizar(camera.position, frente(estado.ang), arco); }
   } else arcoIris.limpar();
   if (!chuva.visible) return;
   chuva.position.set(camera.position.x, camera.position.y - 6, camera.position.z);
@@ -813,6 +828,7 @@ function osmWorkerProcessar(slug, lat0, lng0) {
       const ouvir = ({ data }) => {
         if (data.tipo === 'osm_pronto' && data.slug === slug) {
           osmWorker.removeEventListener('message', ouvir);
+          if (!data.osm) cacheOsmWorker.delete(slug); // não baixou: a próxima largada tenta de novo
           resolve(data.osm);
         }
       };
@@ -1104,10 +1120,11 @@ function desenharLideres() {
     const m = prop('carro-picape');
     const painel = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.56), new THREE.MeshBasicMaterial({ map: L.texCrono }));
     painel.position.set(-1.2 / m.scale.x, 2.1 / m.scale.x, 0); painel.rotation.y = -Math.PI / 2; painel.scale.setScalar(1 / m.scale.x);
-    m.add(painel);
+    m.add(painel); L.painel = painel;
     const suporte = malha(G.caixa, mat(0x222222), -1.2 / m.scale.x, 1.75 / m.scale.x, 0); suporte.scale.set(0.1 / m.scale.x, 0.5 / m.scale.x, 1.6 / m.scale.x); m.add(suporte);
     L.carro.add(m); L.montado = true;
   }
+  if (cidadeNova && L.montado && !L.leve) { L.leve = true; juntarPecas(L.carro, [L.painel]); juntarPecas(L.moto, L.luzes); } // 87 peças da picape: 1 desenho por cor
   const pos = (obj, sAlvo, giro) => {
     const e = emEst(sAlvo), [rx, rz] = direita(e.ang);
     // capivara baterista no meio da rua (elevado da Meia): passam pela direita dela, abrindo aos poucos
@@ -1358,11 +1375,33 @@ const matRua = new THREE.MeshStandardMaterial({ map: texAsfalto, roughness: 0.95
 // largada dentro de um retorno, ida e volta encostadas), o asfalto dela cobre a linha e não sobra "borda no meio da rua"
 const BORDA_AZUL = [3.48, 3.72];
 const matBordaAzul = new THREE.MeshStandardMaterial({ color: 0x1e88ff, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
+// amostras (por s) em que o ponto a d metros do eixo cai no asfalto de outra passagem que cruza esta (mais de ~25° entre as duas)
+function naRuaDeOutra(amostras, d) {
+  const S = pista.s, X = pista.x, Z = pista.z, n = X.length, some = new Set(), L = R.MEIA_RUA - 0.45;
+  amostras.forEach((a, i) => {
+    const b = amostras[Math.min(amostras.length - 1, i + 1)], [rx, rz] = direita(a.ang), [tx, tz] = direita(b.ang), px = (a.x + rx * d + b.x + tx * d) / 2, pz = (a.z + rz * d + b.z + tz * d) / 2;
+    for (let j = 0; j < n - 1; j++) {
+      const ex = px - X[j], ez = pz - Z[j]; if (ex > 9 || ex < -9 || ez > 9 || ez < -9 || Math.abs(S[j] - a.s) < 40) continue;
+      const ux = X[j + 1] - X[j], uz = Z[j + 1] - Z[j], l2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, (ex * ux + ez * uz) / l2)); if (Math.hypot(ex - ux * t, ez - uz * t) > L) continue;
+      if (Math.abs(ux * rx + uz * rz) / Math.sqrt(l2) > 0.42) { some.add(a.s); break; }
+    }
+  });
+  return some;
+}
 function ruaComBorda(amostras, grupo, opts) {
   if (prova?.interlagos) { grupo.add(fita(amostras, -R.MEIA_RUA, R.MEIA_RUA, matPistaF1, { ...opts, uDe: [-R.MEIA_RUA, R.MEIA_RUA] })); linhasBrancasF1(amostras, grupo); zebrasDoAutodromo(amostras, grupo); return; }
   const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, o = { ...opts, uDe: [-M, M] }, mr = prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua;
   const mb = prova?.parque ? matMeioFio : prova?.terra ? matTerra : matBordaAzul; // no parque, meio-fio verde no lugar da linha azul
   const ob = prova?.terra ? o : {}; // na terra não há linha: a faixa da borda continua a textura da estrada
+  if (cidadeNova && Number.isFinite(pista.total)) { // esquina em que a prova passa duas vezes (Ipiranga com São João): a linha de uma passagem atravessava a rua da outra
+    grupo.add(fita(amostras, -b0, b0, mr, o));
+    for (const lado of [1, -1]) {
+      const de = (a, b) => (lado > 0 ? [a, b] : [-b, -a]), some = naRuaDeOutra(amostras, lado * (b0 + b1) / 2), pula = (a) => some.has(a), liso = 1.5 * lado; // liso: pedaço da textura sem a linha branca da beira
+      grupo.add(fita(amostras, ...de(b0, b1), mb, { pula }), fita(amostras, ...de(b1, M), mr, { ...o, pula }));
+      if (some.size) grupo.add(fita(amostras, ...de(b0, M), mr, { ...o, uDe: [liso - M, liso + M], pula: (a) => !pula(a) }));
+    }
+    return;
+  }
   const partes = [[-b0, b0, mr, o], [b1, M, mr, o], [-M, -b1, mr, o], [b0, b1, mb, ob], [-b1, -b0, mb, ob]];
   for (const [d0, d1, m, op] of partes) grupo.add(fita(amostras, d0, d1, m, op));
 }
@@ -1372,6 +1411,7 @@ function remendosDaRua(amostras, grupo) {
   const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA;
   const bur = buracosDaRua(amostras, pista, [[-b0, b0], [b1, M], [-M, -b1], [b0, b1], [-b1, -b0]]);
   if (!bur.length) return;
+  if (cidadeNova) { visual.userData.buracos = bur; grupo.add(remendosEmLeque(bur, matRua)); return; }
   const pos = [], uv = [], cor = [], idx = [], c = new THREE.Color();
   for (const { s, d0, d1 } of bur) {
     const base = pos.length / 3;
@@ -1391,6 +1431,25 @@ function remendosDaRua(amostras, grupo) {
   const m = new THREE.Mesh(geo, prova?.interlagos ? matPistaF1 : prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua); // Interlagos: asfalto da pista, não o de rua com tracejado
   m.receiveShadow = true;
   grupo.add(m);
+}
+// na cidade nova (esquinas de 90° em ladeira): o quadrado de um lado ao outro da quina torcia, subia até 24 cm por cima da pista e
+// às vezes virava de cabeça para baixo (triângulo preto). Aqui ele gira com a pista, em passos curtos, na altura do ponto mais perto dela
+function remendosEmLeque(bur, material, alto = -0.01) {
+  const M = R.MEIA_RUA, N = 8, pos = [], uv = [], cor = [], idx = [], c = new THREE.Color();
+  for (const { s, d0, d1 } of bur) {
+    const base = pos.length / 3, C = Math.max(1, Math.ceil((d1 - d0) / 1.5));
+    for (let i = 0; i <= N; i++) {
+      const sv = Math.min(pista.total, Math.max(0, s - 0.5 + i / N)), q = pista.em(sv), [rx, rz] = direita(q.ang); corInclinacao(q.inclinacao || 0, c);
+      for (let j = 0; j <= C; j++) { const d = d0 + (d1 - d0) * j / C, x = q.x + rx * d, z = q.z + rz * d, p = pista.pertoDe(x, z, 20), dy = p.y - q.y; pos.push(x, q.y + (dy < 0 && dy > -0.6 ? dy : 0) + alto, z); uv.push((d + M) / (2 * M), sv / 8); cor.push(c.r, c.g, c.b); }
+    }
+    for (let i = 0; i < N; i++) for (let j = 0; j < C; j++) { const a = base + i * (C + 1) + j, b = a + C + 1; for (const t of [[a, a + 1, b], [a + 1, b + 1, b]]) {
+      const [p, q, r] = t.map((k) => k * 3), cima = (pos[q + 2] - pos[p + 2]) * (pos[r] - pos[p]) - (pos[q] - pos[p]) * (pos[r + 2] - pos[p + 2]); // para que lado o triângulo olha
+      if (Math.abs(cima) > 1e-7) idx.push(...(cima > 0 ? t : [t[0], t[2], t[1]]));
+    } }
+  }
+  const geo = new THREE.BufferGeometry(), n = pos.length / 3; geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(Float32Array.from({ length: n * 3 }, (_, k) => +(k % 3 === 1)), 3)); geo.setIndex(idx);
+  const m = new THREE.Mesh(geo, material); m.receiveShadow = true; m.name = 'remendos'; return m;
 }
 const matCalcada = new THREE.MeshStandardMaterial({ map: texCalcada, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
 const matGrama = new THREE.MeshStandardMaterial({ map: texGrama, roughness: 1, depthWrite: false });
@@ -1549,6 +1608,15 @@ function bocasDaCalcada(amostras) {
     // um trecho por passagem: onde a prova passa duas vezes no mesmo lugar (21K, voltas), pontos da mesma boca caem
     // em voltas diferentes, e juntar tudo abria a calçada de 1,06 a 10,87 km
     pts.sort((p, q) => p.s - q.s);
+    // cidade nova: cada lado por si. Na rua que atravessa a prova os dois lados se anulavam na soma, a calçada não abria e o asfalto dela
+    // ficava 4 cm embaixo (4,45 km); com um canto só na faixa, abre 2,5 m para cada lado dele
+    if (cidadeNova) {
+      for (const lado of [1, -1]) {
+        const l = pts.filter((q) => q.d * lado > 0).map((q) => q.s);
+        for (let i = 0; i < l.length;) { let j = i + 1; while (j < l.length && l[j] - l[j - 1] <= 40) j++; const f = l[j - 1] - l[i] < 1 ? 2.5 : 1; r[lado].push([l[i] - f, l[j - 1] + f]); i = j; }
+      }
+      continue;
+    }
     for (let i = 0; i < pts.length;) {
       let j = i + 1; while (j < pts.length && pts[j].s - pts[j - 1].s <= 40) j++;
       const s0 = pts[i].s, s1 = pts[j - 1].s, soma = pts.slice(i, j).reduce((t, q) => t + Math.sign(q.d), 0);
@@ -1578,9 +1646,16 @@ function construirVisual() {
       if (mundo && (prova?.terra || tipo === 'grama')) continue; // Mundo Real: estrada de terra, beira e pasto são do mundo (src/mundoReal.js); na cidade ficam rua e calçada
       if (tipo === 'rua') { ruaComBorda(amoRua, visual, opts); continue; } // relevo real: a beira e o pasto são o chão do mundo
       // reconstrução urbana: a calçada da prova abre onde uma rua de verdade chega (o asfalto dela vem até a pista)
-      const bo = tipo === 'calcada' && typeof d0 === 'number' && [...(bocasUrbanas?.[Math.sign(d0 + d1)] || []), ...vaosBeira];
-      const pula = bo?.length ? (a, b) => bo.some(([s0, s1]) => b > s0 && a < s1) : null;
+      const bo = tipo === 'calcada' && typeof d0 === 'number' && [...(bocasUrbanas?.[Math.sign(d0 + d1)] || []), ...vaosBeira, ...(cidadeNova?.trechos || [])];
+      // (na beira da área reconstruída, que corta a rua de viés, a calçada antiga entra até o pedaço inteiro estar dentro: faltavam 4 m dela)
+      const pula = bo?.length ? (a, b) => bo.some(([s0, s1], k) => (cidadeNova && k >= bo.length - cidadeNova.trechos.length ? a >= s0 && b <= s1 : b > s0 && a < s1)) : null;
       const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts);
+      // cidade nova: na boca aberta, asfalto da beira da pista até o fim da calçada (a rua do mapa termina cortada de viés e sobrava um vão de
+      // grama ou piso); 2 cm abaixo da pista, a rua do mapa passa por cima
+      if (cidadeNova && tipo === 'calcada' && typeof d0 === 'number' && bocasUrbanas) {
+        const lado = Math.sign(d0 + d1), bocas = bocasUrbanas[lado], liso = 3.87 * lado, naArea = (s) => cidadeNova.trechos.some(([p, q]) => s >= p && s <= q);
+        if (bocas.length) visual.add(fita(amo, lado > 0 ? R.MEIA_RUA - 0.05 : d0, lado > 0 ? d1 : 0.05 - R.MEIA_RUA, matRua, { dy: -0.02, inclinacao: true, uDe: [liso - R.MEIA_RUA, liso + R.MEIA_RUA], pula: (a, b) => naArea((a + b) / 2) || !bocas.some(([s0, s1]) => b > s0 && a < s1) }));
+      }
       if (tipo === 'calcada' && typeof d0 === 'number') {
         const l = abertos[Math.sign(d0 + d1)], at = f.userData.ativo;
         for (let i = 0; i < amo.length - 1; i++) {
@@ -2021,7 +2096,7 @@ function posicionarCenario(item, s) {
       || (!!item.molde.torcida && CP.semTorcida(campinas.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
-  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z); // área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam)
+  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova && !!osm); // (sem o mapa, que é de onde vêm os prédios dela, ficam os genéricos) área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam); na cidade nova, em lugar nenhum: os do mapa já estão lá
   // malha unificada: poste, banco e cerca da fazenda fora do leito das ruas; na terra também a torcida (Rústica: a
   // rodovia passa a 9 m da estrada de terra na largada e na chegada, e a grade da torcida ficava no asfalto dela)
   // (a torcida em pé fica até 1,2 m para fora da grade, que tem 6,6 m: confere onde ficam as pessoas, nas pontas e no meio)
@@ -2033,7 +2108,7 @@ function posicionarCenario(item, s) {
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
   if (mundo && (item.molde.criar === arvoreDaBeira || item.molde.criar === eucaliptoDaFazenda)) item.obj.visible = false;
-  let y = mundo && Math.abs(item.d) > 4.6 ? mundo.altura(x, z) : p.y;
+  let y = mundo && Math.abs(item.d) > 4.6 ? alturaChao(x, z) : p.y;
   // malha unificada: em cima do piso dela quando cai sobre ele (o chão embaixo pode ficar mais baixo, escondido)
   if (urbano?.comMalha && !fora && Math.abs(item.d) > 4.6) { const yp = urbano.alturaPisoMalha(x, z); if (yp !== null && yp > y) y = yp; }
   item.obj.position.set(x, y, z);
@@ -2068,7 +2143,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { THREE, teloes: () => teloes.info(), heli: () => helicoptero.info(), heliVoar: () => helicoptero.voarAgora(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, interlagos: () => interlagos, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { THREE, mundo: () => mundo, cidade: () => cidadeNova, postes: () => postesDaProva(), teloes: () => teloes.info(), heli: () => helicoptero.info(), heliVoar: () => helicoptero.voarAgora(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, interlagos: () => interlagos, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
@@ -2125,7 +2200,7 @@ function colocar(e) {
   const [rx, rz] = direita(p.ang);
   const x = p.x + rx * e.d, z = p.z + rz * e.d;
   // relevo real: fora da estrada, no chão de verdade (o pasto sobe e desce ao lado dela)
-  const y = (mundo && Math.abs(e.d) > 4.6 ? mundo.altura(x, z) : p.y) + (e.dy || 0);
+  const y = (mundo && Math.abs(e.d) > 4.6 ? alturaChao(x, z) : p.y) + (e.dy || 0);
   const rotY = -p.ang + e.rot;
   if (e.imCone != null) {
     const hide = Math.abs(e.d) > R.LIMITE_CALCADA && pista.elevacao?.(e.s) > 0.3;
@@ -2501,6 +2576,16 @@ function gel(s, d) {
   return addEntidade({ tipo: 'gel', item: true, pontos: 50, obj: g, s, d, anima(t) { this.obj.children[0].rotation.y = t * 3; } });
 }
 
+// peças de um grupo reto (posto de água) numa curva: cada uma vai para o lugar dela pela pista, senão a haste da placa caía no meio da rua
+// (km 10 da Corrida da Virada). Se ainda assim ficar dentro do asfalto, recua até a beira
+function seguirACurva(g, s, lado) {
+  const p0 = emEst(s), [rx, rz] = direita(p0.ang);
+  for (const o of g.children) {
+    const d0 = o.position.x, ds0 = -o.position.z; let p, x, z, ds = ds0;
+    for (let k = 0; k < 12; k++, ds -= 2) { p = emEst(s + ds); const [ax, az] = direita(p.ang); x = p.x + ax * d0; z = p.z + az * d0; if (pista.pertoDe(x, z, 20).dist > Math.abs(d0) - 0.35) break; }
+    const dx = x - p0.x, dz = z - p0.z; o.position.x = dx * rx + dz * rz; o.position.z = -dx * rz + dz * rx; o.position.y += p.y - p0.y; o.rotation.y += p0.ang - p.ang;
+  }
+}
 // posto como nas provas: mesas com copos dentro da rua, encostadas numa lateral
 function postoHidratacao(s, lado) {
   const g = new THREE.Group();
@@ -2511,6 +2596,7 @@ function postoHidratacao(s, lado) {
   const haste = malha(G.cilindro, mat(0xdddddd), lado * 5.6, 1.4, 4); haste.scale.set(0.06, 2.8, 0.06); g.add(haste);
   const placa = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.65), new THREE.MeshBasicMaterial({ map: texHidratacao, side: THREE.DoubleSide }));
   placa.position.set(lado * 5.6, 2.9, 4); g.add(placa);
+  if (cidadeNova) seguirACurva(g, s, lado);
   addEntidade({ tipo: 'decor', fixo: !!prova, obj: achatar(g), s, d: 0 });
   for (const ds of [0, 9]) mesaAgua(s + ds, lado);
   postos.push({ s, lado, avisado: false });
@@ -2600,7 +2686,17 @@ function texLonaPortico(texto, cor, corTexto) {
 function portico(s, texto, { cor = '#ffd21f', corTexto = '#0b1d3a' } = {}) {
   // treliça de alumínio com a lona dos dois lados (src/objetos.js): 2 desenhos (antes 7), mesma altura e largura
   const tex = texLonaPortico(texto, cor, corTexto);
-  return addEntidade({ tipo: 'decor', fixo: true, obj: OBJ.porticoTrelica(tex), s, d: 0 });
+  const obj = OBJ.porticoTrelica(tex);
+  // embaixo do pórtico a luz do poste fica atrás da lona, e ela apagava: de noite a lona tem um pouco de luz própria
+  if (cidadeNova && prova?.noite) obj.traverse((o) => { if (o.material?.map === tex) { o.material.emissive.set(0xffffff); o.material.emissiveMap = tex; o.material.emissiveIntensity = 0.3; } });
+  return addEntidade({ tipo: 'decor', fixo: true, obj, s: cidadeNova ? lugarDoPortico(s) : s, d: 0 });
+}
+// cidade nova: na curva uma perna do pórtico caía dentro da pista (km 10 e km 11). Só o desenho anda, até onde as duas pernas e as bandeiras
+// ficam fora do asfalto; o quilômetro continua contado no mesmo ponto
+function lugarDoPortico(s) {
+  const folga = (sv) => { const p = emEst(sv), [rx, rz] = direita(p.ang); return Math.min(...[-4.4, 4.4].map((d) => pista.pertoDe(p.x + rx * d, p.z + rz * d, 20).dist)) + Math.min(0, Math.min(...[-5.6, 5.6].map((d) => pista.pertoDe(p.x + rx * d, p.z + rz * d, 20).dist)) - 5); };
+  for (let k = 0; k <= 24; k++) for (const q of k ? [s + k, s - k] : [s]) if (folga(q) > 4.25) return q;
+  return s;
 }
 
 // ─── GERAÇÃO DE OBSTÁCULOS AO LONGO DO CAMINHO ────────────────────────────────
@@ -2659,13 +2755,26 @@ function adicionarTravessa(t) {
   // avenida com canteiro: uma pista de cada lado do canteiro central
   const meios = t.vao ? [t.s - t.vao / 2, t.s + t.vao / 2] : [t.s];
   for (const sPista of meios) adicionarPistaTravessa(t, sPista);
+  if (cidadeNova && t.objs.length) { // cones, fiscais e faixa da mesma esquina num grupo só, com um desenho de cada
+    const g = new THREE.Group(), p = emEst(t.s); g.add(...t.objs); congelar(juntarPecas(repetirPecas(g, 1e6))); g.userData.esquina = [p.x, p.z]; t.objs = [g];
+  }
   for (const o of t.objs) grupoTravessas.add(o);
 }
 
+// cidade nova: do lado do canteiro da avenida a rua não chega na prova, e os cones ficavam em fila na grama. Só na esquina em que a prova
+// vira eles continuam (fecham a avenida que segue reto), uma vez por esquina
+function canteiroNaBoca(t, sPista, lado, emCurva) {
+  if (duplaEm(duplas, sPista)?.lado !== lado && duplaEm(duplas, sPista + 6)?.lado !== lado) return false;
+  return !emCurva || sPista > t.s || travessas.some((o) => o !== t && o.lados?.includes(lado) && o.s < t.s && t.s - o.s < 30);
+}
 function adicionarPistaTravessa(t, sPista) {
   if (t.terra) return cruzamentoDeTerra(t, sPista); // fazenda: carreador de terra e porteira
   const p = emEst(sPista);
   const [rx, rz] = direita(p.ang);
+  // `cruzamentosLimpos` (Corrida da Virada): a prova vira no cruzamento ou passa duas vezes nele, e o que fecha a rua para uma
+  // passagem caía no meio da outra. Cone e fiscal dentro da pista e faixa atravessada no meio da curva não são desenhados
+  const naPista = (x, z) => !!prova?.cruzamentosLimpos && pista.pertoDe(x, z, 20).dist < R.LIMITE_CALCADA;
+  const emCurva = !!prova?.cruzamentosLimpos && Math.cos(emEst(sPista + 6).ang - emEst(sPista - 6).ang) < Math.cos(Math.PI / 9);
   for (const lado of t.lados) {
     if (prova?.ruasOSM?.cruzamentos) continue; // ruas do mapa (4c): a rua que cruza de verdade já está desenhada
     if (urbanoNaProva()) continue; // reconstrução urbana (?urbano=1): a rua do mapa vem até a beira da calçada
@@ -2680,20 +2789,22 @@ function adicionarPistaTravessa(t, sPista) {
   if (t.principal) {
     // rua fechada para a prova: cones na boca da travessa e um fiscal de colete laranja
     for (const lado of t.lados) {
+      if (cidadeNova && canteiroNaBoca(t, sPista, lado, emCurva)) continue;
       for (let k = -2; k <= 2; k++) {
         const c = OBJ.coneDeRua(); c.rotation.y = k * 0.7; // 1 desenho por cone (antes 2)
         const q = emEst(sPista + k * 1.4), [qx, qz] = direita(q.ang);
         c.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 1.2), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 1.2));
-        t.objs.push(c);
+        if (!naPista(c.position.x, c.position.z)) t.objs.push(c);
       }
-      const fiscal = torcedor(null, Math.random() < 0.5 ? 'baixo' : 'acena', 0xff8c1a);
+      let fiscal = torcedor(null, Math.random() < 0.5 ? 'baixo' : 'acena', 0xff8c1a);
+      if (cidadeNova) { fiscal = achatar(fiscal); fiscal.userData.propria = true; } // 25 peças soltas viram 1 desenho (medido no piloto de São Paulo)
       const q = emEst(sPista + 4.2), [qx, qz] = direita(q.ang);
       fiscal.position.set(q.x + qx * lado * (R.LIMITE_CALCADA + 0.4), q.y, q.z + qz * lado * (R.LIMITE_CALCADA + 0.4));
       fiscal.rotation.y = -q.ang + (lado > 0 ? -Math.PI / 2 : Math.PI / 2);
-      t.objs.push(fiscal);
+      if (naPista(fiscal.position.x, fiscal.position.z)) { if (fiscal.userData.propria) fiscal.traverse((m) => m.geometry?.dispose()); } else t.objs.push(fiscal);
     }
     // faixa de pedestre atravessando a rua da prova, colada no asfalto (no modo ruas do mapa ela vem do OSM)
-    if (prova?.ruasOSM?.cruzamentos) return;
+    if (prova?.ruasOSM?.cruzamentos || emCurva || cidadeNova?.cobre(p.x, p.z)) return; // (cidade nova: as faixas são as mapeadas)
     const zebra = planoChao(8, 2.6, matZebra);
     zebra.position.set(p.x, p.y + 0.05, p.z);
     zebra.rotation.y = -p.ang;
@@ -2704,6 +2815,7 @@ function adicionarPistaTravessa(t, sPista) {
 
 function definirTravessas(lista) {
   for (const t of travessas) if (t.terra) for (const o of t.objs || []) descartarGrupo(o); // carreadores da fazenda: geometria própria
+  for (const t of travessas) for (const o of t.objs || []) if (o.userData.esquina) soltarPecas(o); else if (o.userData.propria) o.traverse((m) => m.geometry?.dispose());
   scene.remove(grupoTravessas);
   grupoTravessas = new THREE.Group();
   scene.add(grupoTravessas);
@@ -4265,7 +4377,7 @@ scene.add(grupoOSM);
 let chunksArvores = [];
 let pedalinhos = [];
 
-const alturaChao = (x, z) => (mundo ? mundo.altura(x, z) : pista.pertoDe(x, z).y);
+const alturaChao = (x, z) => cidadeNova?.altura(x, z) ?? (mundo ? mundo.altura(x, z) : pista.pertoDe(x, z).y);
 
 function malhaDePoligono(listas, material, dy, ordem) {
   const pos = [], uv = [];
@@ -4368,6 +4480,22 @@ function malhaDePredios(predios) {
   m.castShadow = true; m.receiveShadow = true;
   m.material.side = THREE.DoubleSide;
   return m;
+}
+
+// cidade nova: fachadas desenhadas por vão e andar, em quarteirões (src/cidade/fachadas.js). Sem ela, a malha de sempre
+function prediosDaProva(predios) {
+  if (!cidadeNova) return malhaDePredios(predios);
+  try { return prediosDaCidadeNova(predios); } catch (e) { console.warn('fachadas (ficam os prédios de sempre):', e); return malhaDePredios(predios.filter((b) => b.pts.length > 2 && !cidadeNova.cobrePredio(b.pts))); }
+}
+function prediosDaCidadeNova(predios) {
+  const lista = [];
+  for (const b of predios) {
+    if (/demolished|^no$|^roof$|^grandstand$/.test(b.t || '') || b.pts.length < 4 || cidadeNova.cobrePredio(b.pts)) continue;
+    const n = b.pts.length, cx = b.pts.reduce((t, q) => t + q[0], 0) / n, cz = b.pts.reduce((t, q) => t + q[1], 0) / n, perto = pista.pertoDe(cx, cz);
+    if (perto.dist < 12) continue; const d = b.pts.map(([x, z]) => pista.pertoDe(x, z).dist); if (d.some((v) => v < 9) || b.pts.some((q, i) => { const r = b.pts[(i + 1) % n], k = Math.ceil(Math.hypot(r[0] - q[0], r[1] - q[1]) / 6); for (let j = 0; j < k; j++) if (cidadeNova.naPonta(q[0] + (r[0] - q[0]) * j / k, q[1] + (r[1] - q[1]) * j / k, 9)) return true; return false; })) continue; // nada em cima da rua, nem depois da chegada (a mesma regra da malha antiga)
+    lista.push({ pts: b.pts, h: alturaPredio(b), t: b.t, s: perto.s, d, dist: Math.min(perto.dist, ...d) });
+  }
+  return congelar(cidadeNova.erguer(lista, osm.areas.filter((a) => ['parque', 'mata', 'grama', 'agua', 'esporte'].includes(a.tipo)).map((a) => a.pts), !!prova?.noite));
 }
 
 // árvores espalhadas nas áreas verdes: instanciadas em blocos de 120 m que somem de longe
@@ -4504,7 +4632,7 @@ function construirOSM() {
   const fechado = prova?.parque || prova?.autodromo || prova?.terra; // no parque, no autódromo e na fazenda não há prédio nem fachada
   const locais = fechado ? [] : colocarLocais();
   // Corrida de Americana: o prédio do mapa que cai em cima da fábrica, do lago ou do trilho não é desenhado
-  const predios = fechado ? null : malhaDePredios(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
+  const predios = fechado ? null : prediosDaProva(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
     && !(urbano && urbano.cobrePredio(b.pts.reduce((t, q) => t + q[0], 0) / b.pts.length, b.pts.reduce((t, q) => t + q[1], 0) / b.pts.length)) // já desenhado pela camada urbana
     && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))
     && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))));
@@ -4521,6 +4649,7 @@ function construirOSM() {
   if (predios) grupoOSM.add(predios);
   barcoViking = prova?.vikings ? montarBarcoViking() : null; // antes das árvores: abre a vista do barco
   if (!mundo) plantarArvores(); // relevo real: a mata vem dos dados
+  cidadeNova?.plantar(achatar(arvore(1)).children[0].geometry, matArvore);
   colocarPedalinhos();
   // com o mapa real, a faixa de grama da beira fica estreita para os parques e lagos aparecerem
   for (const gr of visual.userData.grama || []) visual.remove(gr);
@@ -5010,11 +5139,28 @@ function marcosDoParque() {
 // ─── AVENIDAS DE PISTA DUPLA: 3 FAIXAS, CANTEIRO DE GRAMA COM GUIAS E POSTES, A OUTRA PISTA AO LADO ──
 const matRuaFaixas = new THREE.MeshStandardMaterial({ map: texAsfaltoFaixas(true), roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6 });
 const matRuaOutra = new THREE.MeshStandardMaterial({ map: texAsfaltoFaixas(false), roughness: 0.95, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
-const matCanteiro = manchasDeGrama(new THREE.MeshStandardMaterial({ map: texGrama, color: 0xd8ecc8, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }));
+const CANTEIRO = 0xd8ecc8, CANTEIRO_NOITE = 0x9a8a88; // à noite, na cidade nova: tira o verde-limão que a luz do poste acende (a cor multiplica a textura)
+const matCanteiro = manchasDeGrama(new THREE.MeshStandardMaterial({ map: texGrama, color: CANTEIRO, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 }));
 const matGuia = new THREE.MeshStandardMaterial({ color: 0xc9c6bd, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -7 });
 const matCalcadaLisa = new THREE.MeshStandardMaterial({ color: 0xcfcac0, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
+// cidade nova: a avenida de 3 faixas usa o asfalto realista da rua comum (com o tracejado a cada terço); eram dois asfaltos diferentes e cada
+// esquina tinha uma emenda reta, clara de um lado e escura do outro. Nas outras provas volta o de sempre
+let texFaixasReais = null; const texFaixasDeSempre = [matRuaFaixas.map, matRuaOutra.map];
+function asfaltoDasFaixas(real) {
+  if (gfx2() || (matRuaFaixas.map === texFaixasDeSempre[0]) === !real) return;
+  if (real && !texFaixasReais) {
+    const base = TX.asfalto(nivel >= 2 ? 512 : 1024, false, true);
+    texFaixasReais = { n: base.normal, t: [true, false].map((azul) => { const c = document.createElement('canvas'), w = c.width = base.cor.image.width, h = c.height = base.cor.image.height, g = c.getContext('2d'), px = (x) => ((x + 4) / 8) * w, k = w / 512; g.drawImage(base.cor.image, 0, 0);
+      if (!azul) { g.fillStyle = 'rgba(255,255,255,0.75)'; for (const x of [-3.8, 3.8]) g.fillRect(px(x) - 4 * k, 0, 8 * k, h); }
+      g.fillStyle = 'rgba(255,255,255,0.85)'; for (const x of [-1.33, 1.33]) for (let y = 0; y < h; y += 256 * k) g.fillRect(px(x) - 5 * k, y + 30 * k, 10 * k, 140 * k);
+      const t = base.cor.clone(); t.image = c; t.needsUpdate = true; return t; }) };
+  }
+  [matRuaFaixas, matRuaOutra].forEach((m, i) => { m.map = real ? texFaixasReais.t[i] : texFaixasDeSempre[i]; m.normalMap = real ? texFaixasReais.n : null; m.normalScale.set(0.6, 0.6); m.needsUpdate = true; });
+}
 function construirAvenidas() {
+  asfaltoDasFaixas(!!cidadeNova);
   if (visual.userData.avenidas) visual.remove(visual.userData.avenidas);
+  matCanteiro.color.set(cidadeNova && prova?.noite ? CANTEIRO_NOITE : CANTEIRO);
   if (prova?.ruasOSM) return; // ruas do mapa (teste): as duas pistas da avenida já vêm do OpenStreetMap
   const grupo = new THREE.Group();
   visual.userData.avenidas = grupo;
@@ -5039,7 +5185,9 @@ function construirAvenidas() {
     for (let s = Math.max(t.s0, sub[0].s) + 15; s < Math.min(t.s1, sub[sub.length - 1].s) - 10; s += 40) {
       const p = emEst(s), du = duplaEm([t], s);
       if (!du || du.dist - OUTRA - M < 2.5) continue;
-      const meio = L * (M + 0.3 + (du.dist - OUTRA - 0.3)) / 2;
+      let meio = L * (M + 0.3 + (du.dist - OUTRA - 0.3)) / 2;
+      // cidade nova: fora de onde se pode correr (a calçada vai até 7,6 m); sem lugar para isso no canteiro, fica sem poste
+      if (cidadeNova && Math.abs(meio) < R.LIMITE_CALCADA + 0.9) { meio = L * (R.LIMITE_CALCADA + 0.9); if (Math.abs(meio) > du.dist - OUTRA - 0.9) continue; }
       // canteiro encolhido (outro trecho do percurso ao lado): sem poste
       { const a0 = sub.reduce((m, a) => (Math.abs(a.s - s) < Math.abs(m.s - s) ? a : m), sub[0]); if (!okMeio.get(a0) || (a0.lat && Math.abs(meio) > (L > 0 ? a0.lat.limD : a0.lat.limE) - 0.5)) continue; }
       const [rx, rz] = direita(p.ang);
@@ -5049,6 +5197,19 @@ function construirAvenidas() {
       grupo.add(poste);
     }
   }
+  if (cidadeNova) { emendarAvenidas(grupo, amostras); congelar(repetirPecas(grupo, 120)); } // 380 postes: um desenho por quadrado de 120 m
+}
+
+// cidade nova: entre dois pedaços da mesma avenida (até 45 m) e do último até depois da chegada voltava o asfalto de rua comum, em
+// corte reto; aqui as 3 faixas continuam. E o remendo das quinas usa o mesmo asfalto de 3 faixas
+function emendarAvenidas(grupo, amostras) {
+  const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, partes = [[-b0, b0], [b1, M], [-M, -b1]], T = [...duplas].sort((a, b) => a.s0 - b.s0), vaos = [];
+  T.forEach((t, i) => { const p = T[i + 1]; if (p && p.s0 - t.s1 > 0 && p.s0 - t.s1 <= 45) vaos.push([t.s1, p.s0]); });
+  if (T.length && T[0].s0 < 60) vaos.push([-60, T[0].s0]);
+  if (T.length && pista.total - T[T.length - 1].s1 < 60) vaos.push([T[T.length - 1].s1, pista.total + 80]);
+  for (const [a, b] of vaos) { const sub = amostras.filter((q) => q.s >= a - 5 && q.s <= b + 5); if (sub.length > 1) for (const [d0, d1] of partes) grupo.add(fita(sub, d0, d1, matRuaFaixas, { vCada: 8, inclinacao: true, dy: 0.03, uDe: [-M, M] })); }
+  const bur = (visual.userData.buracos || []).filter(({ s }) => T.some((t) => s >= t.s0 && s <= t.s1) || vaos.some(([a, b]) => s >= a && s <= b));
+  if (bur.length) grupo.add(remendosEmLeque(bur, matRuaFaixas, 0.02));
 }
 
 // ─── FACHADAS (IGREJA, ESCOLA, COMÉRCIO, POSTO) E MARCOS DA CIDADE ────────────
@@ -5150,10 +5311,11 @@ function virarParaPercurso(obj, x, z) {
 }
 
 function colocarLocais() {
-  const usados = [];
+  const usados = [], grupo = cidadeNova ? new THREE.Group() : grupoOSM;
   for (const [i, l] of (osm.locais || []).entries()) {
     const perto = pista.pertoDe(l.x, l.z, 200);
     if (perto.dist > 130 || perto.dist < 16) continue;
+    if (cidadeNova?.ocupa(l.x, l.z) || cidadeNova?.naPonta(l.x, l.z, 24)) continue; // o prédio da cidade nova está no lugar
     if (areaEm(osm, l.x, l.z)?.tipo === 'agua') continue;
     if (prova?.americana && AM.ocupado(pista, americana.faixas, l.x, l.z, 8)) continue; // fábrica, lago e trilho no lugar
     if (prova?.campinas && CP.ocupado(pista, campinas.faixas, l.x, l.z, 8)) continue; // surpresas de Campinas no lugar
@@ -5161,9 +5323,10 @@ function colocarLocais() {
     g.position.set(l.x, perto.y - 0.05, l.z);
     virarParaPercurso(g, l.x, l.z);
     g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
-    grupoOSM.add(g);
+    grupo.add(g);
     usados.push(l);
   }
+  if (cidadeNova) { grupoOSM.add(repetirPecas(grupo, 200)); congelar(grupo); }
   return usados;
 }
 
@@ -5440,7 +5603,7 @@ async function carregarOSM(distancia, pistaAlvo) {
     .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !sob.some((v) => Math.abs(v - t.s) < 25));
   definirTravessas(prova?.terra ? travessasDaFazenda() : prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro; na fazenda, só os carreadores do trator
   const lista = placasDoPercurso(osm, pistaAlvo, cruzamentos);
-  definirPlacas(prova?.campinas ? CP.semPlacaDaSurpresa(lista) : lista, semaforosDoPercurso()); // Campinas: sem a placa do ponto que virou surpresa
+  definirPlacas(prova?.campinas ? CP.semPlacaDaSurpresa(lista) : cidadeNova ? semNadaNaFrente(cidadeNova.placas(lista)) : lista, semaforosDoPercurso()); // Campinas: sem a placa do ponto que virou surpresa
   if (prova?.americana) afastarPlacaDoLago(); // Corrida de Americana: a placa do lago não fica atrás da do ponto turístico
 }
 
@@ -5538,11 +5701,20 @@ function criarPlaca(p) {
 // semáforo de coluna e braço com anteparo e palas (src/objetos.js): 2 desenhos, geometria compartilhada
 function criarSemaforo() { return OBJ.semaforo(); }
 
+// cidade nova: placa de rua que caía atrás do pórtico, da bandeira dele ou da placa de hidratação vai 44 m para trás
+function semNadaNaFrente(lista) {
+  const arcos = [pista.total, ...Array.from({ length: Math.floor((pista.total - 150) / 1000) }, (_, i) => (i + 1) * 1000)], agua = postosDaProva(prova.rotulo);
+  const tapada = (p) => arcos.some((s) => p.s > s - 14 && p.s < s + 30) || agua.some((q) => q.lado === p.lado && p.s > q.s - 6 && p.s < q.s + 30);
+  return lista.map((p) => (p.tipo === 'rua' && p.s > 80 && tapada(p) ? { ...p, s: p.s - 44 } : p));
+}
+// o braço do semáforo tampava o pórtico de quilômetro ou o da chegada para quem vem chegando
+const naFrenteDoPortico = (s) => (s > pista.total - 60) || s < 30 || (s % 1000 > 945 || s % 1000 < 12);
 function semaforosDoPercurso() {
   const lista = [];
   for (const [x, z] of osm.semaforos || []) {
     const perto = pista.pertoDe(x, z, 60);
     if (perto.dist > 25 || lista.some((o) => Math.abs(o.s - perto.s) < 30)) continue;
+    if (cidadeNova && naFrenteDoPortico(perto.s)) continue;
     lista.push({ s: perto.s, lado: 1 });
   }
   return lista;
@@ -5573,6 +5745,19 @@ function posicionarNaBeira(obj, s, lado, d) {
   return p;
 }
 
+// cidade nova: na esquina em que a prova vira, a coluna do semáforo caía dentro da pista (Ipiranga com São João, Praça da República): recua
+// até 24 m, para antes da curva; sem lugar, não aparece
+function lugarDoSemaforo(s, lado) {
+  for (let k = 0; k <= 24; k++) { const p = emEst(s - k), [rx, rz] = direita(p.ang), d = lado * (R.MEIA_RUA + 0.6); if (pista.pertoDe(p.x + rx * d, p.z + rz * d, 20).dist > R.MEIA_RUA + 0.4) return Math.max(1, s - k); }
+  return 0;
+}
+// inspetor (poste-na-pista): coluna de cada semáforo e pernas de cada pórtico de quilômetro, no lugar em que são desenhados
+function postesDaProva() {
+  const l = [], poe = (tipo, s, d) => { const p = emEst(s), [rx, rz] = direita(p.ang); l.push({ tipo, s, x: p.x + rx * d, z: p.z + rz * d }); };
+  for (const m of semaforos) { const s = cidadeNova && m.fora === undefined ? lugarDoSemaforo(m.s, m.lado) : m.fora ? 0 : m.s; if (s) poe('semaforo', s, m.lado * (R.MEIA_RUA + 0.6)); }
+  for (let km = 1000; km < pista.total; km += 1000) for (const d of [-4.4, 4.4]) poe('portico', cidadeNova ? lugarDoPortico(km) : km, d);
+  return l;
+}
 function atualizarPlacas(sCorredor) {
   for (const p of placas) {
     const perto = p.s > sCorredor - 30 && p.s < sCorredor + 260;
@@ -5592,7 +5777,8 @@ function atualizarPlacas(sCorredor) {
   }
   for (const m of semaforos) {
     const perto = m.s > sCorredor - 30 && m.s < sCorredor + 260;
-    if (perto && !m.obj) {
+    if (cidadeNova && perto && m.fora === undefined) m.fora = !(m.s = lugarDoSemaforo(m.s, m.lado));
+    if (perto && !m.obj && !m.fora) {
       m.obj = criarSemaforo();
       const e = posicionarNaBeira(m.obj, m.s, m.lado, R.MEIA_RUA + 0.6);
       m.obj.rotation.y = -e.ang;
@@ -5665,12 +5851,14 @@ function* passosDoPercurso(escolha) {
       parque: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.parque,
       autodromo: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.autodromo,
       vikings: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.vikings,
+      noite: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite,
       interlagos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.interlagos,
       terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
       retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
       americana: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.americana,
       campinas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.campinas,
       elevados: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.elevados,
+      cruzamentosLimpos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.cruzamentosLimpos,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
       ruasOSM: ruas && Math.abs(ruas.pistaTotal - pista.total) < 0.5 ? ruas : null };
     montarMundo(escolha);
@@ -5715,8 +5903,9 @@ function* passosDoPercurso(escolha) {
 // relevo real (src/mundoReal.js): só na prova que tem `mundo` em PROVAS e com os dados já baixados (prepararDadosMundo).
 // O chão, a mata, o capim e os açudes vêm dos dados; a estrada e a jogabilidade continuam as do jogo. A altura do desenho
 // do percurso passa a ser a do leito da estrada no relevo (a inclinação da corrida continua vindo do GPS)
-function montarMundo(escolha) {
-  mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null;
+function montarMundo(escolha, semCidade = false) {
+  let naCidade = false;
+  mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null;
   const base = escolha && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo, dados = base && dadosProntos(base);
   if (dados) {
     try {
@@ -5728,19 +5917,27 @@ function montarMundo(escolha) {
         : cfg?.campinas ? CP.faixasDasSurpresas(CP.surpresasDaProva(pista, escolha.distancia.rotulo)) : null;
       const naSurpresa = (x, z, folga = 0) => !!faixasAm?.length && AM.ocupado(pista, faixasAm, x, z, folga + 3);
       definirGfx2(PROVA_SLUG); // ?gfx=2 na Meia de Indaiatuba: prova de conceito gráfica
-      mundo = criarMundo({ gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
-        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z),
+      const cid = !semCidade && usaCidadeNova(cfg) && cidadePronta(cfg.cidade3d);
+      mundo = criarMundo({ soNasQuinas: !!cid, semPredios: !!cid, noite: !!cid && !!cfg.noite, gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
+        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.ocupa(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
-        encostasSuaves: !!cfg?.interlagos,
+        encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1,
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
-      const urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
+      let urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
+      if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
-    } catch (e) { console.warn('mundo real:', e); mundo?.descartar?.(); mundo = null; }
+      if (urb) urbano = criarConstrucoesUrbanas({ gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      cidadeNova?.montar();
+    } catch (e) {
+      if (naCidade) { // só a cidade falhou: remonta sem ela e o Mundo Real continua
+        console.warn('cidade nova (fica o cenário original):', e); try { cidadeNova?.descartar(); } catch { /* montada pela metade */ } cidadeNova = null; return montarMundo(escolha, true);
+      }
+      console.warn('mundo real:', e); cidadeNova?.descartar(); cidadeNova = null; urbano?.descartar(); urbano = null; mundo?.descartar?.(); mundo = null;
+    }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
   ajustarVista(estado.clima);
@@ -5775,13 +5972,25 @@ function arvoreDeInterlagos(x, z, folga = 0) {
   }
   return true;
 }
+// ruas do mapa numa grade de 25 m: (x, z) está a menos de r do eixo de alguma? (na cidade nova a mata do satélite nascia no asfalto)
+let idxRuas = null;
+function noAsfaltoDoMapa(x, z, r) {
+  if (idxRuas?.osm !== osm) {
+    const g = new Map(); for (const rua of osm.ruas) for (let i = 1; i < rua.pts.length; i++) { const [ax, az] = rua.pts[i - 1], [bx, bz] = rua.pts[i];
+      for (let a = Math.floor((Math.min(ax, bx) - 8) / 25); a <= Math.floor((Math.max(ax, bx) + 8) / 25); a++) for (let c = Math.floor((Math.min(az, bz) - 8) / 25); c <= Math.floor((Math.max(az, bz) + 8) / 25); c++) { const k = a * 100003 + c; if (!g.has(k)) g.set(k, []); g.get(k).push([ax, az, bx - ax, bz - az]); } }
+    idxRuas = { osm, g };
+  }
+  return (idxRuas.g.get(Math.floor(x / 25) * 100003 + Math.floor(z / 25)) || []).some(([ax, az, dx, dz]) => { const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < r; });
+}
 function semArvoreNaCidade(x, z, folga = 0) {
+  if (cidadeNova?.ocupa(x, z)) return true; // as árvores da área nova são as dela
   // Interlagos: no autódromo só nas matas, fileiras e árvores do mapa (src/interlagosArvores.js), a 20 m ou mais da pista e
   // fora das arquibancadas e prédios; o resto do autódromo fica sem árvore (pedido do dono)
   if (PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos && pista?.pertoDe(x, z, 170)) return !arvoreDeInterlagos(x, z, folga);
   if (urbano?.ocupa(x, z, folga)) return true; // lote da reconstrução urbana: nada de árvore em cima (as casinhas saem pela área toda, em semCasa)
   if (arvoreNaRuaDaMalha(x, z, folga)) return true; // nem no asfalto da malha unificada (Meia 6K, 4,42 km: árvores no meio da rua)
   if (!osm) return false;
+  if (cidadeNova && noAsfaltoDoMapa(x, z, 6 + folga)) return true;
   if (idxPredios?.osm !== osm) {
     const g = new Map();
     for (const b of osm.predios) {
@@ -5853,6 +6062,37 @@ function luzDoMundo(clima) {
     renderer.toneMappingExposure = 0.97;
   }
   ceu.material.uniforms.uSol.value.copy(SOL_OFFSET).normalize();
+  luzDaNoite();
+}
+// prova à noite (`noite` em PROVAS, Corrida da Virada): céu azul-marinho com o clarão da cidade no horizonte, luar
+// frio, janelas dos prédios acesas (parte delas, quente ou fria) e uma luz de poste que acompanha o corredor, para a
+// pista continuar legível. Roda no fim de luzDoMundo (depois de aplicarClima) e é desfeita nas outras provas
+const texJanelasNoite = textura(128, 256, (g, w, h) => {
+  g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+  let k = 11; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  for (let y = 12; y < h; y += 32) for (let x = 10; x < w; x += 30) {
+    const r = rnd(); if (r > 0.42) continue;
+    g.fillStyle = r < 0.08 ? '#9fe7ff' : r < 0.3 ? '#ffd58a' : '#fff1cf'; g.globalAlpha = 0.55 + rnd() * 0.45;
+    g.fillRect(x, y, 18, 20); g.globalAlpha = 1;
+  }
+});
+const luzPoste = new THREE.PointLight(0xffdcae, 0, 38, 1.3);
+luzPoste.position.set(0, 7.5, 0); sol.target.add(luzPoste);
+function luzDaNoite() {
+  const noite = !!prova?.noite;
+  matPredioOSM.emissiveMap = noite ? texJanelasNoite : null;
+  matPredioOSM.emissive.set(noite ? 0xffffff : 0x000000); matPredioOSM.emissiveIntensity = noite ? 1.1 : 1;
+  matPredioOSM.needsUpdate = true; ceu.material.uniforms.uNoite.value = 0;
+  luzPoste.intensity = noite ? 140 : 0; luzPoste.visible = noite; // apagada sai da conta: luz visível pesa em todo material, mesmo com força 0
+  if (!noite) return;
+  const u = ceu.material.uniforms;
+  u.uNoite.value = 1; u.uZenite.value.set(0x020611); u.uMeio.value.set(0x0a1630); u.uHorizonte.value.set(0x2a3557);
+  u.uCobertura.value = 0.25; u.uEscuro.value = 0.85;
+  scene.fog.color.set(0x161d33); scene.fog.near = 60; scene.fog.far = 240;
+  sol.color.set(0x9db4ff); sol.intensity = 0.7; // luar
+  hemi.color.set(0x5e6f9c); hemi.groundColor.set(0x1c1a20); hemi.intensity = 0.5;
+  scene.environmentIntensity = 0.35;
+  renderer.toneMappingExposure = 1.0;
 }
 function prepararPercurso(escolha) { for (const _ of passosDoPercurso(escolha)) { /* tudo de uma vez */ } }
 
@@ -6332,7 +6572,7 @@ function alternarMusica() {
 function aplicarEquipamento() {
   const ef = L.efeitos(perfil);
   const r = L.usarConsumiveis(perfil, { gelMax: R.GEL_MAX + ef.gelMax });
-  perfil = r.perfil; salvarPerfil();
+  if (!perfilAntesDoAtalho) { perfil = r.perfil; salvarPerfil(); }
   // geis = total no bolso; geisComprados = quantos deles vieram da mochila (os demais são da pista e somem no fim)
   Object.assign(estado, { fatorTenis: ef.velocidade, fatorAderenciaTenis: ef.aderencia, fatorSubidaTenis: ef.subida, ritmoAlvo: ef.ritmoAlvo, gelMax: R.GEL_MAX + ef.gelMax, relogio: ef.distanciaAgua, geis: r.geis, geisComprados: r.geis, isotonicos: r.isotonicos, garrafas: r.garrafas });
   const extras = [r.geis ? `⚡ ${r.geis} ${r.geis > 1 ? 'géis' : 'gel'} no bolso` : '', r.isotonicos ? `🥤 ${r.isotonicos} ${r.isotonicos > 1 ? 'isotônicos' : 'isotônico'}` : '', r.garrafas ? `🫙 ${r.garrafas} ${r.garrafas > 1 ? 'garrafinhas' : 'garrafinha'} de água` : '', ef.velocidade > 1 ? '👟 placa de carbono +3%' : '', ef.aderencia > 0 ? '👟 tênis de aderência' : '', ef.subida < 1 ? '🏔️ tênis de trilha' : '', ef.ritmoAlvo ? '⌚ pace-alvo ativo' : ''].filter(Boolean);
@@ -6347,6 +6587,8 @@ const DESCRICAO_CLIMA = {
   sol: 'Céu aberto e sol suave', calor: 'Sol forte e pouco vento', abafado: 'Calor com ar úmido', nublado: 'Céu encoberto e temperatura amena',
   chuva: 'Pista molhada e vento moderado', vento: 'Rajadas fortes no percurso', frio: 'Ar gelado e céu claro'
 };
+// a mesma previsão numa prova noturna
+const DESCRICAO_NOITE = { sol: 'Céu limpo e noite agradável', calor: 'Noite quente e pouco vento', abafado: 'Noite quente com ar úmido', frio: 'Ar gelado e céu limpo' };
 function indicadoresClima(c) {
   const pct = (f) => Math.round(Math.abs(f - 1) * 100);
   const sede = CL.fatorSede(c), energia = CL.fatorEnergiaClima(c);
@@ -6373,7 +6615,7 @@ $('#parceiros').addEventListener('click', (ev) => {
 
 function abrirClima(escolha) {
   escolhaDaLargada = escolha;
-  const desafioDia = DD.desafioDeHoje(PROVAS);
+  const desafioDia = DD.desafioDeHoje(PROVAS_DO_DESAFIO);
   const eDesafioDia = escolha?.tipo === 'prova' &&
     PROVA_SLUG === desafioDia.prova?.slug &&
     escolha.distancia?.rotulo === desafioDia.distancia;
@@ -6385,8 +6627,9 @@ function abrirClima(escolha) {
   $('#climaTitulo').textContent = ehProva ? (PROVAS.find((p) => p.slug === PROVA_SLUG)?.curto || dadosProva?.nome || 'Prova') : 'Treino de reta';
   $('#climaProva').textContent = ehProva ? `Previsão para a largada · ${alvo.distancia.rotulo}` : 'Previsão para o treino';
   $('#climaCeu').innerHTML = CEUS[c.id] || CEUS.sol;
-  $('#climaNome').textContent = c.nome;
-  $('#climaDesc').textContent = DESCRICAO_CLIMA[c.id] || '';
+  $('#climaNome').textContent = ehProva && c.id === 'sol' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite ? 'Céu limpo' : c.nome;
+  const deNoite = !!(ehProva && PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite);
+  $('#climaDesc').textContent = (deNoite && DESCRICAO_NOITE[c.id]) || DESCRICAO_CLIMA[c.id] || '';
   $('#climaTemp').textContent = c.temp;
   $('#climaUmid').textContent = `${c.umidade}% umidade`;
   $('#climaVento').textContent = `${c.vento} m/s`;
@@ -6460,9 +6703,10 @@ async function largar(escolha, clima) {
         mostrarProgresso(0.7, 'Baixando o relevo e o satélite…');
         await prepararDadosMundo(base).catch((e) => { console.warn('mundo real:', e); semRelevoReal = true; });
         const urb = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG)?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, ultimaEscolha?.distancia?.rotulo || '').catch((e) => console.warn('urbano:', e)); }
+        const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await baixarCidade(cid.cidade3d).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
-    if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch(() => {}); }
+    if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch((e) => console.warn('mapa:', e)); }
     iniciar(escolha, clima, { jaMontado: true });
     estado.modo = 'carregando'; // segura a contagem até a tela sair
     mostrarProgresso(0.93, 'Preparando os gráficos…'); await quadro(); await quadro();
@@ -6501,20 +6745,24 @@ function iniciar(escolha, clima, { jaMontado = false } = {}) {
   // só nas provas de Sorocaba, e em todas elas: num ponto sorteado, na contramão ou furando uma travessa
   estado.festaEm = prova && PROVA_SLUG === PROVA_DO_CARRO ? proximoCarroKm(0, true) : 0;
   // grava o ritmo da prova (posição a cada 10 s de prova) para virar fantasma num desafio
-  estado.gravacao = prova ? { passo: 10, amostras: [0], prox: 10 } : null;
+  estado.gravacao = prova && !inicioDaProva() ? { passo: 10, amostras: [0], prox: 10 } : null;
   // ranking: o servidor anota a hora da largada (confere depois se o tempo da prova cabe no tempo real)
   // e cada corrida leva um código próprio, para um reenvio não contar duas vezes
-  estado.nuvemCorrida = usuario
+  estado.nuvemCorrida = usuario && !inicioDaProva()
     ? { id: Conta.novoIdCorrida(), sessao: Conta.iniciarCorridaNuvem(prova ? prova.rotulo : 'treino').catch(() => null) }
     : null;
   // desafio fantasma só no mesmo percurso em que foi gravado (os fantasmas são do percurso de sempre)
   estado.desafioAtivo = !!(desafio && prova && desafio.prova === PROVA_SLUG && desafio.rotulo === prova.rotulo);
   if (estado.desafioAtivo) setTimeout(() => aviso(`👻 Desafio: ${desafio.nome} fez ${R.formatarTempo(desafio.tempo)}. Bata o fantasma!`, 'km', 3000), 5200);
+  if (!inicioDaProva() && perfilAntesDoAtalho) { perfil = perfilAntesDoAtalho; perfilAntesDoAtalho = null; } // largada normal depois de um atalho: volta a contar
+  if (inicioDaProva()) perfilAntesDoAtalho ||= perfil; // daqui até voltar à tela inicial nada é gravado
   aplicarEquipamento();
   atualizarHud();
   estado.modo = 'contagem';
   estado.chegada = CHEGADA.tempo;
-  { const p = emEst(-CHEGADA.metros); Object.assign(estado, { x: p.x, z: p.z, ang: p.ang, camAng: p.ang }); }
+  const s0 = inicioDaProva();
+  if (s0) { Object.assign(estado, { s: s0, sMax: s0, proximoSpawn: s0 + 70, proximoPosto: Math.ceil(s0 / 1000) * 1000, proximoKm: Math.ceil((s0 + 1) / 1000) * 1000, proximaTravessa: s0 + 140, kmAvisado: Math.floor(s0 / 1000) }); }
+  { const p = emEst(s0 - CHEGADA.metros); Object.assign(estado, { x: p.x, z: p.z, ang: p.ang, camAng: p.ang }); }
   estado.contagem = 3.999;
   estado.ultimoNumero = 4;
   mostrar(null);
@@ -6532,8 +6780,8 @@ function passoContagem(dt) {
   const s = estado;
   if (s.chegada > 0) {
     s.chegada = Math.max(0, s.chegada - dt);
-    const p = emEst(-CHEGADA.metros * (s.chegada / CHEGADA.tempo));
-    Object.assign(s, { x: p.x, z: p.z, ang: p.ang, s: 0, d: 0 });
+    const s0 = inicioDaProva(), p = emEst(s0 - CHEGADA.metros * (s.chegada / CHEGADA.tempo));
+    Object.assign(s, { x: p.x, z: p.z, ang: p.ang, s: s0, d: 0 });
     return;
   }
   s.contagem -= dt;
@@ -6795,6 +7043,7 @@ function subidaAte(p, ate) {
 }
 
 function terminar(titulo, concluiu = false) {
+  if (perfilAntesDoAtalho) { som.pararLoops(); mostrarInicio(); aviso('Fim do atalho de teste: esta corrida não conta', 'km', 3500); return; }
   if (concluiu) som.chegada(); else som.pararLoops();
   const s = estado;
   s.modo = 'fim';
@@ -7076,7 +7325,6 @@ function curvasGuiadas() { return !!(prova?.ajustado || prova?.autodromo || prov
 const RAIO_AUTO = 3; // m: raio máximo da curva automática, em qualquer velocidade
 const FREIO_RETORNO_AUTO = 0.85; // na curva automática mantém 85% da velocidade (a curva normal desce até 50%) // rad (~100°): acima disso, no percurso ajustado, a curva é automática
 const GIRO_POR_TOQUE = 0.22;
-
 function passo(dt) {
   const s = estado;
   s.t += dt;
@@ -7266,7 +7514,7 @@ function passo(dt) {
       }
       s.proximaTravessa += aleat(170, 330);
     }
-    for (const t of travessas) if (t.s < s.s - 60 && t.objs) { for (const o of t.objs) grupoTravessas.remove(o); t.objs = null; }
+    for (const t of travessas) if (t.s < s.s - 60 && t.objs) { for (const o of t.objs) { grupoTravessas.remove(o); if (o.userData.esquina) soltarPecas(o); } t.objs = null; }
     travessas = travessas.filter((t) => t.objs);
   }
 
@@ -7398,10 +7646,10 @@ function passo(dt) {
 function desenhar(dt) {
   const s = estado;
   tufos.atualizar(s.s, performance.now() / 1000, ondeTufo);
-  const chao = emEst(s.s).y;
-  corredor.g.position.set(s.x, chao + s.y, s.z);
+  const chao = emEst(s.s).y, degrau = cidadeNova?.degrau(s.x, s.z, s.d, chao) || 0;
+  corredor.g.position.set(s.x, chao + degrau + s.y, s.z);
   corredor.g.rotation.y = -s.ang;
-  corredor.sombra.position.set(s.x, chao + s.y * (podio.ativo() ? 1 : 0) + 0.08, s.z);
+  corredor.sombra.position.set(s.x, chao + degrau + s.y * (podio.ativo() ? 1 : 0) + 0.08, s.z);
   corredor.sombra.scale.setScalar(1 - Math.min(0.5, s.y / 4));
   const noAr = s.y > 0.05, agachado = s.agachado > 0;
   // desidratado e quase parando: anda (quem tem animação de caminhada)
@@ -7440,6 +7688,8 @@ function desenhar(dt) {
   ajustarCameraViaduto(camera.position, s.x, chao + s.y + 1.6, s.z);
   const alvo = emEst(s.s + cam.olhar);
   camera.lookAt(s.x + fx * cam.olhar, (alvo.y + chao) / 2 + 1.4, s.z + fz * cam.olhar);
+  // cidade nova: a contagem da largada abre no MASP e volta para o corredor antes do VAI (só a imagem)
+  if (cidadeNova && s.modo === 'contagem' && !inicioDaProva()) cidadeNova.marcos.abertura(CHEGADA.tempo - s.chegada + 3.999 - s.contagem, camera);
   // câmera livre só para os testes automáticos (fotos aéreas)
   if (s.camTeste) { camera.position.set(...s.camTeste.pos); camera.lookAt(...s.camTeste.alvo); scene.fog.far = 2000; }
   else if (podio.ativo()) { podio.camera(camera); podio.atualizar(Math.min(dt || 0.016, 0.05), performance.now() / 1000); }
@@ -7454,10 +7704,14 @@ function desenhar(dt) {
   if (poeira?.pontos.visible) atualizarPoeira(Math.min(dt || 0.016, 0.05));
   if (mundo) mundo.atualizar(s.x, s.z, Math.min(dt || 0.016, 0.05));
   urbano?.atualizar(s.x, s.z);
+  cidadeNova?.atualizar(s.x, s.z);
+  if (cidadeNova) for (const o of grupoTravessas.children) if (o.userData.esquina) o.visible = Math.hypot(o.userData.esquina[0] - s.x, o.userData.esquina[1] - s.z) < 320; // cone e fiscal mais longe que isso têm 2 pixels
+  if (vidroLeve !== !!(cidadeNova && nivel === 2)) document.body.classList.toggle('vidro-leve', vidroLeve = !vidroLeve); // qualidade baixa: HUD sem desfoque por cima do 3D
   if (prova?.interlagos) { teloes.desenhar(camera); helicoptero.atualizar(Math.min(dt || 0.016, 0.05)); atualizarBandeiras(); } // telões, helicóptero e fiscais
   renderer.render(scene, camera);
 }
 
+let vidroLeve = false;
 const relogio = new THREE.Clock();
 // a cada 3 s de corrida: abaixo de 40 quadros por segundo desce um nível. Sobe um nível de volta (a qualidade fica
 // guardada de uma vez para outra) depois de 4 medidas seguidas acima de 57, só se não desceu nesta sessão (sem
@@ -7482,19 +7736,19 @@ function medirDesempenho(dtReal) {
 // média do último segundo, pior quadro, qualidade gráfica e triângulos desenhados
 const mostradorFps = new URLSearchParams(location.search).get('fps') === '1' ? (() => {
   const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:99;font:12px monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:4px;pointer-events:none';
+  el.style.cssText = 'position:fixed;left:6px;bottom:22px;z-index:99;font:12px monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 6px;border-radius:4px;pointer-events:none';
   document.body.appendChild(el);
-  return { el, n: 0, soma: 0, pior: 0 };
+  return { el, n: 0, soma: 0, pior: 0, js: 0 };
 })() : null;
 function atualizarMostradorFps(dtReal) {
   const m = mostradorFps; m.n++; m.soma += dtReal; m.pior = Math.max(m.pior, dtReal);
   if (m.soma < 1) return;
-  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri · ${renderer.info.render.calls} dc${prova?.ruasOSM ? ' · ruas OSM' : ''}${urbano ? ` · urbano ${urbano.info().montagem}+${urbano.info().tempos.inicio ?? 0} ms` : ''}`;
-  m.n = 0; m.soma = 0; m.pior = 0;
+  m.el.textContent = `${(m.n / m.soma).toFixed(0)} fps · pior ${(m.pior * 1000).toFixed(0)} ms · código ${(m.js / m.n).toFixed(0)} ms · ${NIVEIS[nivel].nome} · ${(renderer.info.render.triangles / 1000).toFixed(0)}k tri · ${renderer.info.render.calls} dc${prova?.ruasOSM ? ' · ruas OSM' : ''}${urbano ? ` · urbano ${urbano.info().montagem}+${urbano.info().tempos.inicio ?? 0} ms` : ''}`;
+  m.n = 0; m.soma = 0; m.pior = 0; m.js = 0;
 }
 
 function loop() {
-  const dtReal = relogio.getDelta();
+  const dtReal = relogio.getDelta(), inicio = mostradorFps ? performance.now() : 0;
   const dt = Math.min(0.05, dtReal);
   medirDesempenho(dtReal);
   if (mostradorFps) atualizarMostradorFps(dtReal);
@@ -7504,6 +7758,7 @@ function loop() {
   if (estado.modo === 'jogando' || estado.modo === 'contagem') desenharMinimapa(); // gira junto: a cada quadro
   atualizarGota(dt);
   desenhar(dt);
+  if (mostradorFps) mostradorFps.js += performance.now() - inicio; // tempo do processador: se for quase o quadro inteiro, o gargalo não é a placa de vídeo
   requestAnimationFrame(loop);
 }
 
@@ -7714,6 +7969,7 @@ perfil = personagemValido(perfil);
 let _viradaTemporada = false;
 { const vt = TMP.verificarViradaTemporada(perfil); if (vt.perfil !== perfil) { perfil = vt.perfil; _viradaTemporada = vt.mudou; try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ } } }
 function salvarPerfil() {
+  if (perfilAntesDoAtalho) return; // atalho de teste: nada é gravado
   try { localStorage.setItem(CHAVE_PERFIL, JSON.stringify(perfil)); } catch { /* sem storage */ }
   agendarNuvem();
   // na tela inicial, saldo e treino do dia sempre atualizados (o botão de comprar depende dos Move$)
@@ -8105,7 +8361,7 @@ function mostrarEvolucao(metros, concluiu) {
       copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, geral: prova && estado.resultado ? estado.resultado.geral : 0 }));
   }
   if (concluiu && prova) {
-    const fonteTemp = DD.participouHoje(perfil) && DD.desafioDeHoje(PROVAS).prova?.slug === prova?.slug ? 'desafioDia' : 'corrida';
+    const fonteTemp = DD.participouHoje(perfil) && DD.desafioDeHoje(PROVAS_DO_DESAFIO).prova?.slug === prova?.slug ? 'desafioDia' : 'corrida';
     const pt = TMP.ganharPontos(perfil, fonteTemp);
     if (pt.ganhos) {
       perfil = pt.perfil;
@@ -8374,7 +8630,7 @@ function mostrarTemporada() {
 function mostrarDesafioDia() {
   const el = $('#cartaoDesafioDia');
   if (!el) return;
-  const desafio = DD.desafioDeHoje(PROVAS);
+  const desafio = DD.desafioDeHoje(PROVAS_DO_DESAFIO);
   if (!desafio.prova) { el.hidden = true; return; }
   const participou = DD.participouHoje(perfil);
   const rot = DD.rotuloDia();
@@ -8720,6 +8976,7 @@ $('#btnPainelVoltar').addEventListener('click', () => abrirPainel(null));
 $('#btnPersonagem').addEventListener('click', () => abrirLoja('personagem'));
 
 function mostrarInicio() {
+  if (perfilAntesDoAtalho) { perfil = perfilAntesDoAtalho; perfilAntesDoAtalho = null; }
   abrirPainel(null);
   estado.clima = null; aplicarClima(null); // tela inicial com o céu de sempre
   pelotao = []; estado.posicao = null;

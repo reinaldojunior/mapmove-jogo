@@ -65,3 +65,27 @@ carrinho de mecânico.
 
 Outros pendentes anotados: grama da curva depois da Reta Oposta parecendo pista (penalidade no km 1,84); gesto de
 virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de vidro; "caminho da JCL".
+
+## Do jogo "Low Sun" (texto de tela enviado em 12/2026; só as ideias, nada copiado)
+
+- **Rival com nome**: um corredor que aparece sempre, com provocação curta e revanche.
+- **Bônus de raspão**: pontos por passar bem perto de um obstáculo sem encostar.
+- **Gravar o trecho**: salvar alguns segundos da corrida para compartilhar.
+- **Uma luz quente forte por cena**: na Corrida da Virada, os postes e o Theatro aceso (etapa de iluminação).
+- Percurso curto (1 km) explica boa parte da qualidade visual dele: vale mais um trecho muito bem feito do que 16 km médios.
+
+## Corrida da Virada: depois do Theatro (cada item só com autorização)
+
+- ~~Janelas, lojas e entradas nos outros prédios~~ **feito na prova inteira e publicado em 24/12** (23/12/2026, `docs/graficos/fachadas.md`).
+- Iluminação definitiva: refletores no Theatro, postes e janelas acesas. Hoje a frente e a lateral da rua ficam escuras à noite.
+- Esculturas mais caprichadas no alto do Theatro.
+- Foto do telhado visto de cima e da lateral da praça: trocam as partes estimadas por reais (lista em `docs/graficos/theatro.md`).
+- ~~Interlagos e Corrida da Virada não abriam sem internet~~: corrigido em `vite.config.js`, publicado em 24/12.
+- Fotos que ajudariam: lateral voltada para a Praça Ramos e o telhado visto de cima.
+- FPS no celular: 22 a 25 na qualidade baixa (23/12/2026). Primeiro alívio na branch (`src/cidade/leve.js`); falta o usuário medir de novo.
+- Pontos turísticos do mapa oficial: feitos em 23/12/2026 na branch (`docs/graficos/marcos.md`). Fotos ajudariam a refinar MASP, Pacaembu e Copan.
+- Praça Charles Miller em frente ao estádio: feita em 23/12/2026 na branch (`docs/graficos/marcos.md`). Fotos ajudariam a acertar postes, vagas e árvores.
+- Árvores e postes do canteiro da Paulista na reta final.
+- Reta final na diagonal da Paulista: é o traçado do GPS; endireitar só com autorização.
+- Distância 15K não dá bônus de conclusão nem tem aba própria no ranking (entra em "Todas"): decisão do dono do projeto.
+- Pequenos desenhos que ficaram: lista no fim de `docs/graficos/revisao-da-prova.md`.

@@ -566,6 +566,16 @@ para a etapa 4, o novo desenho das ruas): relatório em `docs/percursos/etapa3/R
   relevo bloqueado → 3 tentativas + aviso. Quem ainda tem o service worker antigo recebe esta mudança pelo caminho
   antigo (recarrega na tela inicial); a partir dela, sempre a mais nova.
 
+## Corrida da Virada (publicada em 24/12/2026)
+
+Prova própria do jogo (15 km, noite, São Paulo), slug `corrida-da-virada-sp`; o nome da prova real tem direitos e não é usado.
+
+- Cidade nova é o padrão só nela (`cidadePadrao: 'nova'` na ficha em `PROVAS`); `?cidade=original` volta ao cenário simples. Código em
+  `src/cidade/`, documentos em `docs/graficos/` (o mais recente: `revisao-da-prova.md`).
+- Fora do desafio do dia (`foraDoDesafio`): não tem 5K, 10K nem 21K.
+- Teste: `?cidade=nova&largar=11.3` larga no km 11,3 e não conta; `?fps=1` mostra a fluidez.
+- Na branch e **não publicados**: karts de Interlagos, Vikings e Sorocaba realistas, freada nas curvas do autódromo.
+
 ## Próximos passos sugeridos
 
 - **Mapa noturno (combinado para mais tarde, 10/12/2026)**: o jogo só tem dia. Candidatas com GPS no Portal: 1ª Night Run

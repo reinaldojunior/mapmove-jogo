@@ -17,7 +17,7 @@ uniform float uTempo;
 uniform vec3 uSol;
 uniform vec3 uZenite, uMeio, uHorizonte;
 uniform float uCobertura;
-uniform float uEscuro;
+uniform float uEscuro; uniform float uNoite;
 varying vec3 vDir;
 float h(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float ruido(vec2 p) {
@@ -35,7 +35,7 @@ void main() {
   vec3 ceu = mix(uHorizonte, uMeio, smoothstep(0.0, 0.18, y));
   ceu = mix(ceu, uZenite, smoothstep(0.18, 0.75, y));
   float sol = max(dot(d, uSol), 0.0);
-  ceu += vec3(1.0, 0.95, 0.8) * (pow(sol, 300.0) * 1.2 + pow(sol, 12.0) * 0.18);
+  ceu += vec3(1.0, 0.95, 0.8) * (pow(sol, 300.0) * 1.2 + pow(sol, 12.0) * 0.18) * (1.0 - uNoite); // de noite não há sol: sem o clarão pardo
   // nuvens num "teto" plano: projeta a direção no plano das nuvens
   if (d.y > 0.0) {
     vec2 uv = d.xz / (d.y + 0.06) * 0.55 + vec2(uTempo * 0.006, uTempo * 0.002);
@@ -45,6 +45,7 @@ void main() {
     vec3 nuvem = mix(vec3(0.78, 0.82, 0.88), vec3(1.0), smoothstep(0.35, 0.75, base));
     nuvem = mix(nuvem, nuvem * vec3(0.55, 0.58, 0.62), uEscuro); // nuvem de chuva, carregada
     nuvem += vec3(1.0, 0.92, 0.75) * pow(sol, 6.0) * 0.25; // borda iluminada perto do sol
+    nuvem = mix(nuvem, mix(uHorizonte, uMeio, 0.4) * (0.75 + 0.5 * base), uNoite); // de noite: um pouco mais clara que o céu, na cor dele
     float some = smoothstep(0.0, 0.07, d.y); // somem bem rente ao horizonte, na névoa
     ceu = mix(ceu, nuvem, dens * some * 0.95);
   }
@@ -60,7 +61,7 @@ export function criarCeu({ oitavas = 5, cobertura = 0.5 } = {}) {
     uniforms: {
       uTempo: tempoVento, uSol: { value: new THREE.Vector3(0.4, 0.6, -0.7).normalize() },
       uZenite: { value: c(0x2f86f0) }, uMeio: { value: c(0x8ccaff) }, uHorizonte: { value: c(0xcfe9ff) },
-      uCobertura: { value: cobertura }, uEscuro: { value: 0 }
+      uCobertura: { value: cobertura }, uEscuro: { value: 0 }, uNoite: { value: 0 }
     },
     side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false
   });

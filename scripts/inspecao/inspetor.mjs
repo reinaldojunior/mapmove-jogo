@@ -31,6 +31,15 @@
 //                      --vista metros da prova, padrão 200; também conta, só para informação, as "ilhas": buraco de
 //                      40 a 400 m² todo cercado de piso, que pode ser ilha de verdade ou pedaço de canteiro que faltou)
 //
+//   com --cidade nova (piloto de São Paulo, src/cidade; só dentro da área dele):
+//   cidade-sobre-pista     chão ou volume da cidade nova por cima do asfalto da prova, ou mais de 11 cm acima do pé do corredor na calçada
+//   cidade-sem-chao        calçada da prova sem chão nenhum da cidade nova embaixo do corredor (buraco)
+//   e na prova inteira com a cidade nova (agentes de dezembro de 2026, Corrida da Virada):
+//   poste-na-pista         coluna de semáforo ou perna de pórtico dentro do asfalto de alguma passagem (ex.: km 10 e km 11, na curva)
+//   predio-sobre-pista     prédio, monumento ou objeto da cidade nova a mais de 0,5 m acima da rua ou da calçada, até depois da chegada
+//   parede-ao-lado         rua do mapa mais de 2,5 m acima da prova a menos de 14 m do eixo (ex.: 3,73 km, o Minhocão descia em parede)
+//   cidade-monumento       monumento que invade a calçada: a geometria fica intacta, então só é contado (não é defeito)
+//
 // uso (servidor de dev rodando: npx vite --port 5191 --strictPort):
 //   node scripts/inspecao/inspetor.mjs [--prova slug] [--dist 10K,21K] [--passo 2] [--fotos pasta] [--falhar]
 //   sem --prova: todas as provas com Mundo Real. --fotos: um print na câmera do jogo no começo de cada trecho com defeito.
@@ -39,6 +48,7 @@
 //   --de / --ate metros: só esse trecho da prova (para conferir um lugar).
 //   sem opção: o jogo como está publicado (camada urbana e malha unificada ligadas, desde 15/12).
 //   --urbano: camada urbana com as ruas antigas, sem a malha (?malha=0). --sem-urbano: sem a camada urbana (?urbano=0).
+//   --cidade original: a Corrida da Virada no cenário original (sem isso vale o padrão do jogo: nela, a cidade nova).
 //   --malha: igual a sem opção (ficou para os comandos antigos).
 // Depois da linha final a prova é desenhada reta mais um pouco (sem a malha unificada, 80 m): o inspetor varre também
 // até 50 m depois dela, enquanto houver desenho da prova (a câmera da chegada mostra esse pedaço; ex.: calçada de rua
@@ -58,6 +68,7 @@ const src = fs.readFileSync(new URL('../../src/main.js', import.meta.url), 'utf8
 const comMundo = [...src.matchAll(/\{ slug: '([^']+)'(?:(?!\{ slug:)[\s\S])*?mundo: '/g)].map((m) => m[1]);
 const provas = arg('--prova', null) ? [arg('--prova')] : comMundo;
 const distFiltro = arg('--dist', null)?.split(',');
+const CIDADE = arg('--cidade', '');
 const VISTA = +arg('--vista', 200), JSON_SAIDA = arg('--json', null), registro = [];
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -68,7 +79,7 @@ for (const slug of provas) {
   p.on('pageerror', (e) => console.log('  [erro na página]', e.message));
   await p.addInitScript((s) => localStorage.setItem('mapmove-prova', s), slug);
   const abrir = async () => {
-    await p.goto(`http://localhost:${PORTA}/${SEM_URBANO ? '?urbano=0' : MALHA ? '' : '?malha=0'}`, { waitUntil: 'load' }); // (padrão do jogo: urbano e malha)
+    await p.goto(`http://localhost:${PORTA}/${SEM_URBANO ? '?urbano=0' : MALHA ? '' : '?malha=0'}${CIDADE ? (SEM_URBANO || !MALHA ? '&' : '?') + 'cidade=' + CIDADE : ''}`, { waitUntil: 'load' }); // (padrão do jogo: urbano e malha)
     await p.waitForTimeout(4000);
     if (await p.isVisible('#btnPopupAgoraNao')) await p.click('#btnPopupAgoraNao');
     await p.click('#btnJogar'); await p.waitForTimeout(1200);
@@ -77,11 +88,13 @@ for (const slug of provas) {
   const dists = (await p.evaluate(() => [...document.querySelectorAll('#provaDistancias button')].map((x) => x.dataset.rotulo || x.textContent.trim())))
     .filter((d) => !distFiltro || distFiltro.some((f) => d.includes(f)));
   for (const [n, dist] of dists.entries()) {
-    if (n) await abrir();
+    if (n) { await p.setViewportSize(devices['Pixel 7'].viewport); await abrir(); }
     await p.locator('#provaDistancias button', { hasText: dist }).first().click();
-    await p.click('#btnCorrer');
+    await p.click('#btnCorrer'); await p.waitForTimeout(1500);
+    // sem placa de vídeo, desenhar a tela cheia durante a contagem é o que mais demora: a conferência é só de geometria, então a tela fica mínima
+    const tela = p.viewportSize(); await p.setViewportSize({ width: 80, height: 160 });
     await p.waitForSelector('#btnLargar', { state: 'visible', timeout: 600000 });
-    await p.click('#btnLargar');
+    await p.evaluate(() => document.querySelector('#btnLargar').click());
     await p.waitForFunction(() => window.__jogo.estado.modo === 'jogando', null, { timeout: 600000 });
     // o mapa (ruas transversais, placas) chega depois da largada: espera ele montar
     await p.waitForFunction(() => window.__jogo.osm?.() && window.__jogo.travessas().length > 0, null, { timeout: 120000 }).catch(() => console.log('  (sem ruas transversais nesta prova)'));
@@ -89,6 +102,7 @@ for (const slug of provas) {
     const r = await p.evaluate(async ([PASSO, ATE, DE, VISTA]) => {
       const J = window.__jogo, D = window.__dbg, m = J.mundo(), pista = J.pista(), T = D.THREE, cena = D.cena();
       if (!m) return { semMundo: true };
+      D.qualidade?.(0); // sempre na alta: sem placa de vídeo o jogo baixa a qualidade sozinho, monta a reconstrução urbana num raio menor, e a contagem mudava com a velocidade da máquina
       const urb = cena.getObjectByName('construcoesUrbanas');
       const bocas = J.travessas().flatMap((t) => (t.objs || []).flatMap((o) => { const a = []; o.updateMatrixWorld(true); o.traverse((c) => { if (c.isMesh) a.push(c); }); return a; }));
       const ray = new T.Raycaster(), baixo = new T.Vector3(0, -1, 0), achados = [];
@@ -161,6 +175,52 @@ for (const slug of provas) {
           }
         }
       }
+      // cidade nova (piloto): nada por cima da pista e chão em toda a calçada, dentro da área dela
+      const C = D.cidade?.(), monumentos = [];
+      if (C) {
+        C.grupo.updateMatrixWorld(true);
+        // topo da cidade em cada ponto: triângulos virados para cima, guardados em quadrados de 2 m junto à prova (o mesmo que um raio de
+        // cima para baixo, em segundos). O Theatro é conferido sempre no nível mais detalhado, não no que a câmera desenhou por último
+        const quadros = new Map(), Q = 2, chave = (i, j) => i * 100003 + j, v = [new T.Vector3(), new T.Vector3(), new T.Vector3()];
+        for (const [a, b] of C.trechos) for (let s = a; s <= b; s++) { const q = pista.em(s), n = Math.ceil((LIM + 3) / Q); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { const c = chave(Math.floor(q.x / Q) + i, Math.floor(q.z / Q) + j); if (!quadros.has(c)) quadros.set(c, []); } }
+        for (const o of C.grupo.children) if (o.isMesh && !o.isInstancedMesh && o.name !== 'grade-do-evento') { // (a grade da quina do Theatro fica na calçada de propósito: enfeite aprovado)
+          const P = o.geometry.attributes.position, I = o.geometry.index;
+          for (const [ini, n] of o.userData.faixas ? o.userData.faixas[2].slice(0, 5) : [[0, I.count]]) for (let i = ini; i < ini + n; i += 3) {
+            v.forEach((q, k) => q.fromBufferAttribute(P, I.getX(i + k)).applyMatrix4(o.matrixWorld)); const [A, B, D3] = v, det = (B.x - A.x) * (D3.z - A.z) - (D3.x - A.x) * (B.z - A.z); if (det > -1e-7) continue; // de lado ou virado para baixo
+            const t = [A.x, A.z, A.y, B.x, B.z, B.y, D3.x, D3.z, D3.y, det];
+            for (let a = Math.floor(Math.min(A.x, B.x, D3.x) / Q); a <= Math.floor(Math.max(A.x, B.x, D3.x) / Q); a++) for (let b = Math.floor(Math.min(A.z, B.z, D3.z) / Q); b <= Math.floor(Math.max(A.z, B.z, D3.z) / Q); b++) quadros.get(chave(a, b))?.push(t);
+          }
+        }
+        const topo = (x, z) => { let m = -Infinity; for (const [ax, az, ay, bx, bz, by, cx, cz, cy, det] of quadros.get(chave(Math.floor(x / Q), Math.floor(z / Q))) || []) { const p = ((x - ax) * (cz - az) - (cx - ax) * (z - az)) / det, q = ((bx - ax) * (z - az) - (x - ax) * (bz - az)) / det; if (p >= -1e-6 && q >= -1e-6 && p + q <= 1 + 1e-6) m = Math.max(m, ay + p * (by - ay) + q * (cy - ay)); } return m; };
+        for (const [a, b] of C.trechos) for (let s = Math.max(DE, a); s < Math.min(ATE, b); s += Math.min(1, PASSO)) {
+          const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
+          for (let d = -LIM; d <= LIM + 1e-6; d += 0.4) {
+            const x = q.x + rx * d, z = q.z + rz * d; if (!C.cobre(x, z)) continue;
+            if (Math.abs(pista.pertoDe(x, z, 30).dist - Math.abs(d)) > 0.3) continue; // dentro da curva: outro trecho está mais perto e manda
+            const h = topo(x, z), dy = h > -1e9 ? h - q.y : -99;
+            // o pé do corredor: no asfalto, a altura da pista; na calçada, a da guia e das rampas (degrau, o mesmo que o jogo desenha)
+            const pe = C.degrau(x, z, d, q.y), teto = pe + (Math.abs(d) < 3.6 ? 0.04 : 0.11); // (tinta da faixa de pedestre: 3 cm)
+            if (dy > teto) { if (dy > 3 && C.monumentoEm(x, z)) monumentos.push([Math.round(s), +d.toFixed(1)]); else achados.push({ tipo: 'cidade-sobre-pista', s, d, mais: dy - pe, x: +x.toFixed(1), z: +z.toFixed(1) }); }
+            else if (Math.abs(d) > 4.3 && dy < pe - 0.12) achados.push({ tipo: 'cidade-sem-chao', s, d, mais: Math.min(99, pe - dy), x: +x.toFixed(1), z: +z.toFixed(1) });
+          }
+        }
+      }
+      if (C?.grupo) {
+        for (const o of D.postes?.() || []) { if (o.s < DE || o.s > ATE) continue; const e = pista.pertoDe(o.x, o.z, 20); if (e.dist < 4.1) achados.push({ tipo: 'poste-na-pista', s: o.s, d: e.dist, mais: 4.1 - e.dist, mat: o.tipo }); }
+        C.grupo.updateMatrixWorld(true); const solidos = []; C.grupo.traverse((o) => { if (o.isMesh && !o.material.transparent && !/arvore|copa/.test(o.name)) solidos.push(o); });
+        for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total + ALEM); s += PASSO * 2) {
+          const q = emS(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)]; if (C.cobre(q.x, q.z)) continue; // dentro da área vale o item de cima
+          for (const d of [-7, -5, -2.5, 0, 2.5, 5, 7]) {
+            ray.set(new T.Vector3(q.x + rx * d, q.y + 160, q.z + rz * d), baixo); const h = ray.intersectObjects(solidos, false)[0];
+            if (h && h.point.y - q.y > 0.5) achados.push({ tipo: 'predio-sobre-pista', s, d, mais: h.point.y - q.y, mat: h.object.name });
+          }
+          if (urb) for (const d of [-14, -11.5, -9, 9, 11.5, 14]) {
+            const x = q.x + rx * d, z = q.z + rz * d; if (pista.pertoDe(x, z, 30).dist < Math.abs(d) - 1) continue;
+            ray.set(new T.Vector3(x, q.y + 60, z), baixo); const h = ray.intersectObject(urb, true).find((k) => !k.object.isInstancedMesh);
+            if (h && /asfalto|cruzamento/.test(h.object.material.name) && h.point.y - q.y > 2.5) achados.push({ tipo: 'parede-ao-lado', s, d, mais: h.point.y - q.y, x: +x.toFixed(1), z: +z.toFixed(1) });
+          }
+        }
+      }
       // elevado (pista.elevar): rua da reconstrução urbana que chega na prova onde ela está no alto bate no muro da
       // rampa (ex.: Meia 21K, 17,52 km: a alça encostava na descida a 2 m de altura). A que passa por baixo de um lado
       // ao outro com 4,5 m ou mais de altura é a rua de baixo do elevado e não conta
@@ -225,7 +285,7 @@ for (const slug of provas) {
           }
         }
       }
-      return { total: pista.total, alem: ALEM, achados, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
+      return { total: pista.total, alem: ALEM, achados, cidade: C ? { ...C.info(), monumentos: monumentos.length, monumentosEm: monumentos.length ? [monumentos[0][0], monumentos.at(-1)[0]] : null } : null, bocas: bocas.length, exemplo: bocas[0] && [bocas[0].position.toArray().map((v) => +v.toFixed(1)), bocas[0].geometry.type, bocas[0].material.side, bocas[0].parent?.parent === cena || bocas[0].parent === cena] };
     }, [PASSO, ATE, DE, VISTA]);
     if (process.env.DEPURAR) { console.log('bocas', r.bocas, JSON.stringify(r.exemplo)); for (const a of r.achados.filter((a) => a.tipo === 'urbano-sobre-pista')) console.log(' ', a.s, a.d.toFixed(1), a.mais.toFixed(2), a.mat); }
     if (r.semMundo) { console.log(`${slug} ${dist}: sem Mundo Real, pulado`); continue; }
@@ -253,7 +313,11 @@ for (const slug of provas) {
       });
       if (ex) {
         const buf = Buffer.from(ex.b64, 'base64'), tris = new Float32Array(buf.buffer, buf.byteOffset, buf.length / 4);
-        const t0 = Date.now(), m = medirSuperficies(tris, { faixa: ex.faixa });
+        // grade presa a múltiplos de 250 m: sem isso ela começava na beira do que estivesse montado, e o mesmo chão dava contas um pouco diferentes
+        let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+        for (let i = 0; i < tris.length; i++) { const k = i % 10; if (!k) continue; const e = (k - 1) % 3, v = tris[i]; if (e === 0) { if (v < x0) x0 = v; if (v > x1) x1 = v; } else if (e === 2) { if (v < z0) z0 = v; if (v > z1) z1 = v; } }
+        x0 = Math.floor(x0 / 250) * 250; z0 = Math.floor(z0 / 250) * 250;
+        const t0 = Date.now(), m = medirSuperficies(tris, { faixa: ex.faixa, x0, z0, x1, z1 });
         // metro da prova mais perto de cada defeito (grade de 50 m com os pontos do eixo)
         const G = 50, grade = new Map();
         for (const [x, z, d] of ex.faixa) { const k = Math.floor(x / G) + ',' + Math.floor(z / G); if (!grade.has(k)) grade.set(k, []); grade.get(k).push([x, z, d]); }
@@ -265,7 +329,7 @@ for (const slug of provas) {
           }
           return best;
         };
-        const filtra = (l) => l.map((a) => ({ ...a, ...perto(a.x, a.z) })).filter((a) => a.dist <= VISTA);
+        const filtra = (l) => l.map((a) => ({ ...a, ...perto(a.x, a.z) })).filter((a) => a.dist <= VISTA && a.s >= DE && a.s <= ATE); // (com --de/--ate, só o trecho pedido: o que está montado na largada não conta)
         sup = { frestas: filtra(m.frestas), sobreposto: filtra(m.sobreposto), invasao: filtra(m.invasao), ilhas: filtra(m.ilhas), area: m.area, ms: Date.now() - t0, tris: tris.length / 10 };
         const tipo = { frestas: 'fresta-urbana', sobreposto: 'asfalto-sobreposto', invasao: 'calcada-sobre-asfalto' };
         for (const [k, nome] of Object.entries(tipo)) for (const a of sup[k]) r.achados.push({ tipo: nome, s: a.s, d: 0, mais: a.m2, m2: true });
@@ -285,6 +349,7 @@ for (const slug of provas) {
     }
     console.log(`\n${slug} ${dist}${URBANO ? ' (urbano)' : ''}: ${(r.total / 1000).toFixed(2)} km (+ ${Math.round(r.alem)} m depois da chegada), ${trechos.length} trecho(s) com defeito`);
     const porTipo = {};
+    if (r.cidade) console.log('  cidade nova:', JSON.stringify(r.cidade)); else if (CIDADE) { console.log('  cidade nova pedida e não montada'); total++; }
     for (const t of trechos) {
       porTipo[t.tipo] = (porTipo[t.tipo] || 0) + 1;
       if (t.area) continue;
@@ -308,7 +373,7 @@ for (const slug of provas) {
     if (trechos.length) console.log('  resumo:', JSON.stringify(porTipo));
     total += trechos.length;
     if (FOTOS && trechos.length) {
-      fs.mkdirSync(FOTOS, { recursive: true });
+      fs.mkdirSync(FOTOS, { recursive: true }); await p.setViewportSize(tela);
       for (const t of trechos.filter((t) => !t.area).slice(0, 12)) {
         const s0 = Math.max(0, t.ini - 25);
         await p.evaluate((a) => {

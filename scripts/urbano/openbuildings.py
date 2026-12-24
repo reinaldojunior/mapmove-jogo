@@ -22,7 +22,23 @@ print('lendo', url)
 ctx = ssl.create_default_context(cafile=os.environ.get('CURL_CA_BUNDLE') or None)
 csv.field_size_limit(10 ** 8)
 saida = []
-with urllib.request.urlopen(url, context=ctx) as r:
+class Retomavel(io.RawIOBase):
+    # leitura em fluxo que continua de onde parou quando a conexão cai (arquivo de vários GB; o proxy às vezes corta):
+    # reabre com Range a partir do último byte lido, até 20 vezes
+    def __init__(self, url): self.url, self.pos, self.r, self.falhas = url, 0, None, 0
+    def readable(self): return True
+    def readinto(self, b):
+        while True:
+            try:
+                if self.r is None:
+                    self.r = urllib.request.urlopen(urllib.request.Request(self.url, headers={'Range': f'bytes={self.pos}-'}), context=ctx)
+                n = self.r.readinto(b); self.pos += n; return n
+            except (ConnectionError, OSError, urllib.error.URLError) as e:
+                self.falhas += 1; self.r = None
+                if self.falhas > 20: raise
+                print('conexão caiu em', self.pos, 'bytes; retomando', e)
+r = io.BufferedReader(Retomavel(url), 1 << 20)
+if True:
     for linha in csv.DictReader(io.TextIOWrapper(gzip.GzipFile(fileobj=r), 'utf-8')):
         la, lo = float(linha['latitude']), float(linha['longitude'])
         if not (la0 < la < la1 and lo0 < lo < lo1): continue

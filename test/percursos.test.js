@@ -312,7 +312,8 @@ test('distâncias · oficial, GPS, jogo hoje e geométrica separadas; o jogo nã
     }
   }
   // nenhum arquivo do jogo lê os dados ou scripts da etapa 2 (recordes e resultados continuam como estão)
-  for (const arq of fs.readdirSync(new URL('../src/', import.meta.url))) {
+  for (const arq of fs.readdirSync(new URL('../src/', import.meta.url), { recursive: true })) { // com as subpastas (src/cidade)
+    if (fs.statSync(new URL(`../src/${arq}`, import.meta.url)).isDirectory()) continue;
     const txt = fs.readFileSync(new URL(`../src/${arq}`, import.meta.url), 'utf8');
     assert.ok(!/dados\/(casados|elevacao|grafos)|scripts\/percurso/.test(txt), `src/${arq}`);
   }
