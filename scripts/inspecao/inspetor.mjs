@@ -31,6 +31,12 @@
 //                      --vista metros da prova, padrão 200; também conta, só para informação, as "ilhas": buraco de
 //                      40 a 400 m² todo cercado de piso, que pode ser ilha de verdade ou pedaço de canteiro que faltou)
 //
+//   só no autódromo de Interlagos (agentes de dezembro de 2026):
+//   rua-na-beira           rua interna do mapa a menos de 16 m do eixo da pista: abre a faixa verde e parece continuação da pista (ex.: 1,88 km)
+//   corredor-fora-do-asfalto  corredor mais de 12 cm acima ou abaixo do asfalto desenhado (ex.: 2ª volta, 4,94 km: 27 cm no ar)
+//   degrau-no-morro        chão que sobe ou desce mais de 6 m em 2 m (a encosta atrás do muro, no 4,13 km, tem 5,4), até 60 m da pista (ex.: 0,16 km: parede de 17,9 m no meio da colina)
+//   fiscal-enterrado       fiscal de pista mais de 35 cm fora do chão (ex.: 2,43 km: 4,8 m debaixo da terra)
+//
 //   com --cidade nova (piloto de São Paulo, src/cidade; só dentro da área dele):
 //   cidade-sobre-pista     chão ou volume da cidade nova por cima do asfalto da prova, ou mais de 11 cm acima do pé do corredor na calçada
 //   cidade-sem-chao        calçada da prova sem chão nenhum da cidade nova embaixo do corredor (buraco)
@@ -97,7 +103,7 @@ for (const slug of provas) {
     await p.evaluate(() => document.querySelector('#btnLargar').click());
     await p.waitForFunction(() => window.__jogo.estado.modo === 'jogando', null, { timeout: 600000 });
     // o mapa (ruas transversais, placas) chega depois da largada: espera ele montar
-    await p.waitForFunction(() => window.__jogo.osm?.() && window.__jogo.travessas().length > 0, null, { timeout: 120000 }).catch(() => console.log('  (sem ruas transversais nesta prova)'));
+    await p.waitForFunction(() => window.__jogo.osm?.() && (window.__jogo.travessas().length > 0 || window.__dbg.prova?.()?.autodromo), null, { timeout: 120000 }).catch(() => console.log('  (sem ruas transversais nesta prova)'));
     await p.waitForTimeout(2000);
     const r = await p.evaluate(async ([PASSO, ATE, DE, VISTA]) => {
       const J = window.__jogo, D = window.__dbg, m = J.mundo(), pista = J.pista(), T = D.THREE, cena = D.cena();
@@ -241,6 +247,19 @@ for (const slug of provas) {
           const q = pts.reduce((m, v) => (pista.elevacao(v.s) > pista.elevacao(m.s) ? v : m));
           achados.push({ tipo: 'rua-no-muro', s: q.s, d: q.d, mais: pista.elevacao(q.s) });
         }
+      }
+      if (D.prova?.()?.interlagos) {
+        const fita = []; visual?.traverse((o) => { if (o.isMesh) fita.push(o); }); cena.updateMatrixWorld(true);
+        for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += PASSO) {
+          const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
+          ray.set(new T.Vector3(q.x, q.y + 3, q.z), baixo); const a = ray.intersectObjects(fita, false)[0], dy = a ? q.y - a.point.y : 9;
+          if (Math.abs(dy) > 0.12) achados.push({ tipo: 'corredor-fora-do-asfalto', s, d: 0, mais: Math.abs(dy) });
+          if (urb) { if (s % 100 < PASSO) { J.urbano()?.atualizar(q.x, q.z, 1e12, true); urb.updateMatrixWorld(true); }
+            if (Math.round(s / PASSO) % 3 === 0) for (const d of [-15.5, -13, -10.5, -8.5, 8.5, 10.5, 13, 15.5]) { // (a cada 6 m: a rua mais estreita tem 5 m)
+              ray.set(new T.Vector3(q.x + rx * d, q.y + 60, q.z + rz * d), baixo); const h = ray.intersectObject(urb, true).find((k) => !k.object.isInstancedMesh); if (h) achados.push({ tipo: 'rua-na-beira', s, d, mais: Math.abs(d), mat: h.object.material.name }); } }
+          for (const l of [-1, 1]) for (let d = 10; d < 60; d += 2) { const y0 = m.altura(q.x + rx * d * l, q.z + rz * d * l), y1 = m.altura(q.x + rx * (d + 2) * l, q.z + rz * (d + 2) * l); if (Math.abs(y1 - y0) > 6) { achados.push({ tipo: 'degrau-no-morro', s, d: d * l, mais: Math.abs(y1 - y0) }); break; } }
+        }
+        for (const f of cena.getObjectByName('fiscais-bandeiras')?.children || []) { const o = pista.pertoDe(f.position.x, f.position.z, 60), dy = m.altura(f.position.x, f.position.z) - f.position.y; if (o.s >= DE && o.s <= ATE && Math.abs(dy) > 0.35) achados.push({ tipo: 'fiscal-enterrado', s: o.s, d: o.dist, mais: Math.abs(dy) }); }
       }
       // espelho d'água do Mundo Real por cima da pista (eixo e as duas beiras do asfalto)
       const M = J.mundo();

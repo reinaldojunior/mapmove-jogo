@@ -27,8 +27,8 @@ export function posicaoSafetyCar(sLider, volta, est, dt = 0) {
   if (uLider < SC.volta) est.voltou = false;
   if (est.gap > SC.gap) est.gap = Math.max(SC.gap, est.gap - SC.encosta * dt);
   if (u >= SC.entra[0] && u < SC.box + 1) {
-    const d = SC.pit * suave((u - SC.entra[0]) / (SC.entra[1] - SC.entra[0]));
-    return { s: sAlvo, d, naPista: d > -7.6 };
+    const L = SC.entra[1] - SC.entra[0], k = Math.max(0, Math.min(1, (u - SC.entra[0]) / L)), d = SC.pit * suave(k);
+    return { s: sAlvo, d, naPista: d > -7.6, giro: (SC.pit * 6 * k * (1 - k)) / L }; // giro: quanto ele anda de lado por metro
   }
   return { s: sAlvo, d: 0, naPista: true };
 }

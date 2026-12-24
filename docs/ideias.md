@@ -74,6 +74,15 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - **Uma luz quente forte por cena**: na Corrida da Virada, os postes e o Theatro aceso (etapa de iluminação).
 - Percurso curto (1 km) explica boa parte da qualidade visual dele: vale mais um trecho muito bem feito do que 16 km médios.
 
+## Interlagos: sugestões da auditoria (24/12/2026, só com autorização)
+
+- "Volta 2/3" no painel, nas provas de 8K e 12K (hoje só aparece o km).
+- Freada nas curvas do autódromo (na branch, não publicada): o aviso "Curva fechada: freando" repete dezenas de vezes a 3:00/km, o pelotão
+  freia em dobro e ela vale também para a Vikings (+83 s no 5K a 3:00/km): acertar isso antes de publicar.
+- A direção nova que vem com essa freada precisa de ajuste: com o robô de reação humana (0,25 s), a 3:00/km foram 20 penalidades na volta
+  (22 na versão do ar) e, a 5:00/km, o S do Senna passou de 0 em 41 tentativas (no ar) para 11 em 38.
+- Prédio dos boxes: base até o chão no fundo (hoje até 15 m de vão, só se vê de longe).
+
 ## Corrida da Virada: depois do Theatro (cada item só com autorização)
 
 - ~~Janelas, lojas e entradas nos outros prédios~~ **feito na prova inteira e publicado em 24/12** (23/12/2026, `docs/graficos/fachadas.md`).

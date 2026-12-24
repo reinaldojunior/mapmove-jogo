@@ -151,7 +151,7 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
 // rustico: prova na terra (Rústica): as casas viram casas de madeira da roça (tábua, telha de barro, sem laje, caixa
 // d'água, muro e portão de garagem; o terreiro é de terra batida)
 // evitar(x, z, folga): área reservada (as surpresas de Americana: fábrica, lago, trilho); casa com lote ali não entra
-export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, evitar = null }) {
+export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, livreDasRuas = null, evitar = null }) {
   const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
@@ -231,10 +231,12 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
   // ─── rede de ruas (src/redeRuas.js), perfil de cada rua e o chão acompanhando as ruas perto da prova ───
   // (vem antes das casas: elas se apoiam no chão já ajustado)
   const tRede = performance.now();
-  const BEIRA = 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
-  const MEIA = 4.3; // por baixo da beira do asfalto da prova (MEIA_RUA = 5,4; a linha azul vai até 3,72): no retorno em V a
+  // autódromo (Interlagos): as ruas internas param a 18 m do eixo da pista (abriam a faixa verde, da mesma cor da pista, e na saída da
+  // Ferradura seguiam reto onde a pista vira), rentes à grama e sem guia
+  const CORTE = 18, BEIRA = autodromo ? CORTE : 7.4; // beira da calçada da prova (LIMITE_CALCADA = 7,6)
+  const MEIA = autodromo ? CORTE : 4.3; // por baixo da beira do asfalto da prova (MEIA_RUA = 5,4; a linha azul vai até 3,72): no retorno em V a
   // beira de fora do asfalto da prova recua e a rua parava antes dela
-  const A = 0.08, C = 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
+  const A = 0.08, C = autodromo ? 0.04 : 0.2, S = 1.5; // asfalto e calçada acima do chão; saia para baixo
   const altB = mundo.alturaBase || mundo.altura; // chão sem o ajuste das ruas: o perfil das ruas sai daqui
   const ch2 = (i, j) => i * 100003 + j;
   const rede = montarRede((dados.ruas || []).map(([w, linha, tipo, ponte, mao = 0, fx = 0]) => ({ w, pts: linha.map(([X, Z]) => deDados(X, Z)), tipo, ponte, mao, fx })),
@@ -242,11 +244,12 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
     { pular: (n) => mundo.perto(n.x, n.z).d < BEIRA + 3 || n.contorno.some(([x, z]) => mundo.perto(x, z).d < BEIRA + 5.5) }); // (+ 2,5 m da calçada da esquina)
   const tGrafo = Math.round(performance.now() - tRede);
   const grossa = mundo.alturaVista?.grossa;
-  const dyDe = (x, z, yFino) => (grossa ? Math.max(0, grossa(x, z) - yFino) : 0);
+  // (autódromo: no máximo 60 cm; erguidas até 6 m no morro, as peças entortavam e viravam rampas soltas ao fundo)
+  const dyDe = (x, z, yFino) => (grossa ? Math.min(autodromo ? 0.6 : Infinity, Math.max(0, grossa(x, z) - yFino)) : 0);
   // ─── malha urbana unificada (?malha=unificada): asfalto, calçada e canteiro das ruas perto da prova saem prontos
   // (malhaUrbana.js) e o chão acompanha a malha. A rua antiga coberta pela malha sai (fica a pintura dela e a boca na
   // prova); a que fica de fora começa no corte reto da borda da malha, na altura do cruzamento de lá ───
-  const mu = dados.malha ? montarMalhaUnificada({ malha: dados.malha, deDados, altB, altR: rustico ? mundo.alturaRelevo : null, perto: mundo.perto, outra: (x, z) => mundo.outraPassagem(x, z, true), dyDe, BEIRA, MEIA, A, C, S,
+  const mu = dados.malha ? montarMalhaUnificada({ malha: dados.malha, deDados, altB, altR: rustico ? mundo.alturaRelevo : null, perto: mundo.perto, outra: autodromo ? null : (x, z) => mundo.outraPassagem(x, z, true), dyDe, BEIRA, MEIA, A, C, S, corte: autodromo ? CORTE : 0, livre: livreDasRuas,
     chaveDe: (x, z) => Math.floor(x / 250) * 100003 + Math.floor(z / 250), fimProva }) : null; // (= chaveDe dos pedaços de 250 m, abaixo)
   if (mu) {
     rede.nos.forEach((n) => { const m = mu.noDaMalha(n.x, n.z); if (m) { n.naMalha = true; n.yMalha = m.y; n.corteMalha = m.corte; } });
@@ -445,14 +448,14 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
     for (const [k, h0] of cel) {
       const i = Math.round(k / 100003), j = k - i * 100003, x = i * CELA, z = j * CELA; if (!pertoDaProva(x, z)) continue;
       let h = h0; for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const a = cel.get(ch2(i + u, j + v)); if (a !== undefined && a < h) h = a; }
-      const dd = mundo.perto(x, z).d; if (dd >= BEIRA + 1) carimbo(x, z, h - 0.12, 0.5, 0.9, dd < 30);
+      const dd = mundo.perto(x, z).d; if (dd >= BEIRA + (autodromo ? -3 : 1)) carimbo(x, z, h - (autodromo && dd < 26 ? 0.24 : 0.12), 0.5, 0.9, dd < 30);
     }
     // da beira da malha o chão volta ao de verdade numa distância proporcional ao corte ou aterro ali (1 m a cada 2,5 m,
     // de 5 a 25 m; antes 5 m fixos: parede quase em pé na rua do morro da Meia de Indaiatuba, 0,7 km)
     for (const [x, z, h] of mu.chao.borda()) if (pertoDaProva(x, z)) {
       const dd = mundo.perto(x, z).d; if (dd < BEIRA + 1) continue;
       let dh = 0; for (const [ox, oz] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) dh = Math.max(dh, Math.abs(altB(x + ox, z + oz) - h));
-      carimbo(x, z, h - 0.12, 1.5, 1.5 + Math.min(25, Math.max(5, dh * 2.5)), dd < 30);
+      carimbo(x, z, h - (autodromo && dd < 26 ? 0.24 : 0.12), 1.5, 1.5 + Math.min(25, Math.max(5, dh * 2.5)), dd < 30);
     }
   }
   rede.nos.forEach((n, i) => {
@@ -467,10 +470,29 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
     const v = perfil(rua), { ds } = cortes(rua), r0 = rua.w / 2 + 1;
     rua.amostras.forEach(([x, z], i) => { if (ds[i] >= BEIRA + rua.w / 2) carimbo(x, z, v[i] - 0.6, r0, r0 + 4, true, 1); });
   }
+  // lagos do autódromo: a água é um espelho só, 30 cm acima do ponto mais baixo da margem (seguia o morro e parecia uma laje em rampa, 7,5 m
+  // de uma ponta à outra); o chão desce até o fundo dentro dele e volta em barranco
+  const nivelDoLago = new Map();
+  if (autodromo) for (const polD of dados.aguas || []) {
+    const pol = polD.map(([X, Z]) => deDados(X, Z)); if (!pol.some(([x, z]) => pertoDaProva(x, z))) continue;
+    const y = Math.min(...pol.map(([x, z]) => altB(x, z))) + 0.3; nivelDoLago.set(polD, y);
+    const dentro = (x, z) => { let c = false; for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) if ((pol[i][1] > z) !== (pol[j][1] > z) && x < ((pol[j][0] - pol[i][0]) * (z - pol[i][1])) / (pol[j][1] - pol[i][1]) + pol[i][0]) c = !c; return c; };
+    const x0 = Math.min(...pol.map((p) => p[0])), x1 = Math.max(...pol.map((p) => p[0])), z0 = Math.min(...pol.map((p) => p[1])), z1 = Math.max(...pol.map((p) => p[1]));
+    pol.forEach(([ax, az], i) => { // margem: pontos a cada 2 m, com o barranco proporcional ao corte
+      const [bx, bz] = pol[(i + 1) % pol.length], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 2));
+      for (let k = 0; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n; carimbo(x, z, y - 0.5, 1, 1 + Math.min(20, Math.max(5, (altB(x, z) - y) * 2.5)), true); }
+    });
+    for (let x = Math.ceil(x0 / CELA) * CELA; x <= x1; x += CELA) for (let z = Math.ceil(z0 / CELA) * CELA; z <= z1; z += CELA) if (dentro(x, z)) carimbo(x, z, y - 1, 0.5, 0.9, true);
+  }
   const valor = (i, j, h) => { const b = blocos.get(ch2(Math.floor(i / BL), Math.floor(j / BL))); if (!b) return 0; const q = (i - Math.floor(i / BL) * BL) + (j - Math.floor(j / BL) * BL) * BL; return b.w[q] ? b.w[q] * (b.so[q] ? Math.min(0, b.y[q] - h) : b.y[q] - h) : 0; };
+  // autódromo: perto da pista (até 20 m, e aos poucos até 30, igual às ruas em malhaUrbana.js) as ruas não mexem no chão: o barranco de uma rua a 20 m levantava o chão até 35 cm por cima da faixa
+  // verde e enterrava a torcida (Bico de Pato, 3,0 km)
+  // (rebaixar vem antes de aterrar: 12 a 17 m; senão o barranco cobria a beira da rua)
+  const pesoDoAjuste = (x, z, sobe) => { const d = mundo.perto(x, z).d, t = Math.max(0, Math.min(1, sobe ? (d - CORTE - 2) / 10 : (d - 12) / 5)); return t * t * (3 - 2 * t); };
   if (blocos.size && mundo.definirAjuste) mundo.definirAjuste((x, z, h) => {
     const fx = x / CELA, fz = z / CELA, i = Math.floor(fx), j = Math.floor(fz), a = fx - i, b = fz - j;
-    return h + (1 - a) * (1 - b) * valor(i, j, h) + a * (1 - b) * valor(i + 1, j, h) + (1 - a) * b * valor(i, j + 1, h) + a * b * valor(i + 1, j + 1, h);
+    const y = h + (1 - a) * (1 - b) * valor(i, j, h) + a * (1 - b) * valor(i + 1, j, h) + (1 - a) * b * valor(i, j + 1, h) + a * b * valor(i + 1, j + 1, h);
+    return autodromo && y !== h ? h + (y - h) * pesoDoAjuste(x, z, y > h) : y;
   });
   const tempoRede = Math.round(performance.now() - tRede);
 
@@ -614,10 +636,12 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
   const matTintaB = tinta(0xdedbd2), matTintaA = tinta(0xd9a21e);
   matGrama.name = 'urbano-grama'; matTintaB.name = matTintaA.name = 'urbano-tinta';
   descartaveis.push(matGrama, matTintaB, matTintaA, tG.cor, tG.normal);
-  for (const m of [matAsfalto, matPasseio, matCruz, matGrama, matTintaB, matTintaA]) m.onBeforeCompile = (sh) => {
+  for (const m of [matAsfalto, matPasseio, matCruz, matGrama, matTintaB, matTintaA, matBeiraAut].filter(Boolean)) m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uSobe);
     sh.vertexShader = 'attribute float aDy; uniform vec2 uCentro, uFaixa;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n transformed.y += aDy * smoothstep(uFaixa.x, uFaixa.y, length(transformed.xz - uCentro));');
+    // beira das ruas do autódromo: o lado de trás da parede não inverte a luz (virava uma tira preta cortando a colina)
+    if (m === matBeiraAut) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); nonPerturbedNormal = normal;');
   };
   const pedaco = (x, z) => {
     const i = Math.floor(x / PED), j = Math.floor(z / PED), k = chave(i, j);
@@ -825,7 +849,7 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
     // (o relevo do satélite é de 30 m e o lago fica em baixada inclinada: um espelho reto só cobria uma parte)
     const [P, U] = aguaDe(cx, cz);
     const v2 = pol.map(([x, z]) => new THREE.Vector2(x, z)); if (THREE.ShapeUtils.isClockWise(v2)) v2.reverse();
-    const yA = (x, z) => mundo.altura(x, z) + 0.3;
+    const yA = nivelDoLago.has(polD) ? () => nivelDoLago.get(polD) : (x, z) => mundo.altura(x, z) + 0.3;
     const tri = (a, b, c, n = 0) => {
       const ab = Math.hypot(a[0] - b[0], a[1] - b[1]), bc = Math.hypot(b[0] - c[0], b[1] - c[1]), ca = Math.hypot(c[0] - a[0], c[1] - a[1]);
       if (Math.max(ab, bc, ca) > 6 && n < 12) {
@@ -888,7 +912,8 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
       // grama com a malha: luz de chão plano (canteiro em barranco ficava em facetas claras e escuras, um triângulo
       // de cada tom: a malha não divide vértices entre triângulos). Sem a malha nada muda
-      if (mu && mat === matGrama) { const n = geo.attributes.normal.array; for (let i = 0; i < n.length; i += 3) { n[i] = 0; n[i + 1] = 1; n[i + 2] = 0; } }
+      // (e a beira das ruas do autódromo: a parede dela em pé virava uma tira quase preta cortando as colinas)
+      if (mat === matBeiraAut || (mu && mat === matGrama)) { const n = geo.attributes.normal.array; for (let i = 0; i < n.length; i += 3) { n[i] = 0; n[i + 1] = 1; n[i + 2] = 0; } }
       if (dys) geo.setAttribute('aDy', new THREE.Float32BufferAttribute(dys, 1));
       const m = new THREE.Mesh(geo, mat); m.receiveShadow = true; m.visible = false; grupo.add(m); descartaveis.push(geo); p.malhas.push(m);
     }

@@ -186,6 +186,11 @@ export function criarTeloes(ctx) {
     }
     // ao vivo em todas as qualidades (na baixa, 2 quadros por segundo): o cartaz parado, azul-escuro, ficava preto de longe
     if (t.matTela.map !== t.rt.texture) { t.matTela.map = t.rt.texture; t.matTela.needsUpdate = true; }
+    // nenhum telão no quadro (atrás ou ao lado do corredor): não desenha a cena de novo à toa
+    if (visto && camera) {
+      const m = camera.matrixWorld.elements, fx = -m[8], fz = -m[10], l = Math.hypot(fx, fz) || 1;
+      visto = telas.some((tl) => { const dx = tl.x - camera.position.x, dz = tl.z - camera.position.z, d = Math.hypot(dx, dz); return tl.grupo.visible && (d < 25 || (dx * fx + dz * fz) / (d * l) > 0.45); });
+    }
     if (!visto) return; // de longe (telão à vista, mas fora do raioRender) 1 quadro por segundo: a tela nunca fica preta
     const agora = performance.now();
     if (agora < t.prox) return;
