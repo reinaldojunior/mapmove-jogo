@@ -370,6 +370,29 @@ export function criarSom() {
     }
   }
 
+  // sons curtos das surpresas da Run for Girls (src/rfg/*.js pede por nome); tudo sintetizado, ganho baixo (picos ~0,2)
+  const EFEITOS_RFG = {
+    brasa: (c, t) => { ruidoFiltrado(t, 'bandpass', 2600, 0.8, 0.05, 0.12); ruidoFiltrado(t + 0.07, 'highpass', 4500, 0.7, 0.03, 0.05); },
+    pregao: (c, t) => { for (const [dt, f] of [[0, 392], [0.22, 494], [0.44, 392], [0.8, 523]]) nota(t + dt, 'triangle', f, f * 1.02, 0.28, 0.1, { ataque: 0.02 }); },
+    manivela: (c, t) => { ruidoFiltrado(t, 'lowpass', 500, 1.5, 0.07, 0.22); nota(t, 'sawtooth', 90, 70, 0.2, 0.025, { ataque: 0.04 }); },
+    capivara: (c, t) => { nota(t, 'triangle', 780, 620, 0.12, 0.09, { ataque: 0.01 }); nota(t + 0.14, 'triangle', 820, 600, 0.14, 0.08, { ataque: 0.01 }); },
+    puxao: (c, t) => { nota(t, 'sawtooth', 160, 120, 0.2, 0.04, { ataque: 0.05 }); ruidoFiltrado(t, 'highpass', 3000, 0.7, 0.05, 0.08); },
+    splash: (c, t) => { ruidoFiltrado(t, 'bandpass', 1400, 0.6, 0.13, 0.35); ruidoFiltrado(t + 0.05, 'highpass', 3500, 0.7, 0.06, 0.2); nota(t, 'sine', 500, 180, 0.2, 0.06); },
+    rodinhas: (c, t) => { ruidoFiltrado(t, 'bandpass', 2200, 1.2, 0.05, 0.3); },
+    ollie: (c, t) => { nota(t, 'square', 140, 70, 0.07, 0.07); ruidoFiltrado(t + 0.4, 'lowpass', 900, 0.8, 0.1, 0.12); },
+    bola: (c, t) => { nota(t, 'sine', 210, 90, 0.12, 0.14, { ataque: 0.003 }); ruidoFiltrado(t, 'lowpass', 700, 0.8, 0.05, 0.06); },
+    apito: (c, t) => { nota(t, 'sine', 2900, 2950, 0.22, 0.08, { ataque: 0.01 }); },
+    torcida: (c, t) => { for (const [dt, f] of [[0, 520], [0.12, 600], [0.24, 560], [0.36, 680]]) nota(t + dt, 'sawtooth', f, f * 1.1, 0.4, 0.04, { ataque: 0.03 }); ruidoFiltrado(t, 'bandpass', 1800, 0.5, 0.05, 0.6); },
+    bandeirada: (c, t) => { for (const [dt, f] of [[0, 523], [0.14, 659], [0.28, 784]]) nota(t + dt, 'square', f, f, 0.2, 0.05, { ataque: 0.01 }); ruidoFiltrado(t, 'highpass', 4000, 0.7, 0.04, 0.2); },
+    lapis: (c, t) => { ruidoFiltrado(t, 'highpass', 5000, 0.8, 0.04, 0.07); ruidoFiltrado(t + 0.09, 'highpass', 5000, 0.8, 0.04, 0.07); },
+    sino: (c, t) => { for (const [k, g] of [[1, 0.2], [2.4, 0.09], [4.1, 0.04]]) nota(t, 'sine', 523 * k, 523 * k * 0.998, 2.2 / Math.sqrt(k), g, { ataque: 0.004 }); }
+  };
+  function efeito(nome) {
+    if (!pronto()) return;
+    const fn = EFEITOS_RFG[nome];
+    if (fn) try { fn(S.ctx, S.ctx.currentTime); } catch { /* sem o som */ }
+  }
+
   // a cada quadro: respiração (volume e ritmo) e torcida de fundo
   function atualizar({ correndo, progresso = 1, inclinacao = 0, energia = 100, velocidade = 2.2, torcida = 0 }) {
     if (!S.ctx || S.ctx.state !== 'running') return;
@@ -520,7 +543,7 @@ export function criarSom() {
   return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, conectarElemento, jatoCO2, carro, sirene,
     cascos, trator, helicoptero, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego,
     apitoTrem, apitoFabrica, tremVapor, quack,
-    sinoBonde, banda, ganso, aeromodelo, gol,
+    sinoBonde, banda, ganso, aeromodelo, gol, efeito,
     // estado dos loops da fazenda (para os testes)
     loops: () => ({ cascos: !!S.cascos, trator: !!S.trator, corrego: !!S.corrego, trem: !!S.trem, aero: !!S.aero }),
     get ligado() { return S.ligado; } };
