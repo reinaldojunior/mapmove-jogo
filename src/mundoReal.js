@@ -76,7 +76,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false }) {
+export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false, circuito = false }) {
   const { D, imgSat, SAT, COB, CASAS } = dados; let { REL } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -209,9 +209,12 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     for (let i = 0; i < N; i++) RA[i] += sobe[i];
   }
   // passagens repetidas (coladas na primeira, pista.dup): mesma altura da passagem de baixo, sem degrau
+  // circuito (Interlagos): a pista é desenhada uma vez só; a 2ª e a 3ª volta não entram na busca (o chão fica o mesmo do 4K) e a altura delas
+  // sai da 1ª, interpolada no fim (copiar a amostra mais perto, até 2,5 m adiante numa descida de 12%, punha o corredor 24 cm acima ou
+  // abaixo do asfalto e o chão até 16 cm por cima da faixa verde)
   const CEL = 25, hash = new Map(), chave = (a, b) => (a + 4000) * 16384 + (b + 4000);
-  for (let i = 0; i < N; i++) { const k = chave(Math.floor(PX[i] / CEL), Math.floor(PZ[i] / CEL)); if (!hash.has(k)) hash.set(k, []); hash.get(k).push(i); }
-  if (pista.dup) for (let i = 0; i < N; i++) if (pista.dup[i]) {
+  for (let i = 0; i < N; i++) { if (circuito && pista.dup?.[i]) continue; const k = chave(Math.floor(PX[i] / CEL), Math.floor(PZ[i] / CEL)); if (!hash.has(k)) hash.set(k, []); hash.get(k).push(i); }
+  if (pista.dup && !circuito) for (let i = 0; i < N; i++) if (pista.dup[i]) {
     let m = Infinity, bi = -1;
     for (const j of hash.get(chave(Math.floor(PX[i] / CEL), Math.floor(PZ[i] / CEL))) || []) {
       if (pista.dup[j] || Math.abs(j - i) < 20) continue;
@@ -253,19 +256,24 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   }
   const Y0 = RA[0]; // a largada fica na altura 0 do jogo
 
+  // amostras do caminho em volta da célula de 25 m: as 9 vizinhas. No circuito, até 100 m (memória por célula): alturaAbs mistura o chão com o
+  // leito até 90 m, e com 25 a 50 m de alcance a outra parte da pista sumia da conta no meio da encosta (paredão de 10 a 19 m, 2,4 km)
+  const viz = new Map(), emVolta = (a, b) => {
+    const k = chave(a, b); let l = viz.get(k); if (l) return l;
+    l = []; const r = circuito ? 4 : 1; for (let da = -r; da <= r; da++) for (let db = -r; db <= r; db++) { const h = hash.get(chave(a + da, b + db)); if (h) for (const i of h) l.push(i); }
+    viz.set(k, l); return l;
+  };
   // ponto do caminho mais perto: d = distância ao eixo, ra = altura do leito ali (interpolada ao longo)
   const perto = (x, z) => {
     const a = Math.floor(x / CEL), b = Math.floor(z / CEL); let m = Infinity, bi = -1;
-    for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) {
-      const l = hash.get(chave(a + da, b + db)); if (!l) continue;
-      for (const i of l) { const dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < m) { m = d; bi = i; } }
-    }
+    for (const i of emVolta(a, b)) { const dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < m) { m = d; bi = i; } }
     if (bi < 0) return { d: 99, i: -1, ra: 0 };
     const dx = x - PX[bi], dz = z - PZ[bi], ao = dx * FX[bi] + dz * FZ[bi], lat = -dx * FZ[bi] + dz * FX[bi];
     const t = ao / PS, j = Math.min(N - 1, Math.max(0, bi + Math.sign(t))), ra = RA[bi] + (RA[j] - RA[bi]) * Math.min(1, Math.abs(t));
     // s e lat: metro da prova e afastamento (+ = direita) aproximados pela amostra mais perto (camada urbana)
     return { d: Math.abs(ao) <= PS * 0.75 ? Math.abs(lat) : Math.sqrt(m), i: bi, ra, s: pista.s[bi] + ao, lat, x: PX[bi], z: PZ[bi] };
   };
+  if (circuito && pista.dup) for (let i = 0; i < N; i++) if (pista.dup[i]) { const p = perto(PX[i], PZ[i]); if (p.i >= 0 && p.d < 4) RA[i] = p.ra; }
   // outra passagem da prova perto de (x, z): o ponto do caminho mais perto a mais de 40 m (no percurso) do mais perto de
   // todos (ida e volta lado a lado, retorno). Mesmo formato de perto (d, ra, s, x e z do ponto do eixo); null se não houver. Só lê
   // aoLado: pula a passagem que corre em cima da mais perto (21K: segunda volta sobre a primeira), a menos de 6 m da linha
@@ -273,13 +281,10 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   const outraPassagem = (x, z, aoLado = false) => {
     const p = perto(x, z); if (p.i < 0) return null;
     const a = Math.floor(x / CEL), b = Math.floor(z / CEL), s0 = pista.s[p.i]; let m = Infinity, bi = -1;
-    for (let da = -1; da <= 1; da++) for (let db = -1; db <= 1; db++) {
-      const l = hash.get(chave(a + da, b + db)); if (!l) continue;
-      for (const i of l) {
-        if (Math.abs(pista.s[i] - s0) <= 40) continue;
-        if (aoLado && Math.abs(-(PX[i] - PX[p.i]) * FZ[p.i] + (PZ[i] - PZ[p.i]) * FX[p.i]) < 6) continue; // (de lado: mesma linha)
-        const dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < m) { m = d; bi = i; }
-      }
+    for (const i of emVolta(a, b)) {
+      if (Math.abs(pista.s[i] - s0) <= 40) continue;
+      if (aoLado && Math.abs(-(PX[i] - PX[p.i]) * FZ[p.i] + (PZ[i] - PZ[p.i]) * FX[p.i]) < 6) continue; // (de lado: mesma linha)
+      const dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < m) { m = d; bi = i; }
     }
     if (bi < 0) return null;
     const dx = x - PX[bi], dz = z - PZ[bi], ao = dx * FX[bi] + dz * FZ[bi], lat = -dx * FZ[bi] + dz * FX[bi];
@@ -457,7 +462,9 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
       for (let i = 0; i < h; i++) for (let j = 0; j < w; j++) {
         const v = i * w + j; if (Number.isNaN(hm[v])) continue;
         let m = Infinity; viz(i, j, (u) => { m = Math.min(m, Number.isNaN(hm[u]) ? pos[u * 3 + 1] + copa[u] + 0.6 : hm[u]); });
-        novo[v] = Math.min(pos[v * 3 + 1] + copa[v], m - 0.6) - copa[v];
+        // circuito: o próprio chão de perto, sem o menor da volta (o platô dos boxes ficava até 20 m abaixo e o céu aparecia por baixo do
+        // prédio, visto do Lago); a pista continua livre por baixarNaPista
+        novo[v] = circuito ? hm[v] - 0.6 - copa[v] : Math.min(pos[v * 3 + 1] + copa[v], m - 0.6) - copa[v];
       }
       for (let v = 0; v < w * h; v++) if (!Number.isNaN(novo[v])) pos[v * 3 + 1] = novo[v];
       faixaLonge = new Uint8Array(w * h); for (let v = 0; v < w * h; v++) if (!Number.isNaN(hm[v])) faixaLonge[v] = 1;
@@ -468,7 +475,8 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     g.setIndex(idx);
     { const P = g.attributes.position; for (let v = 0; v < P.count; v++) P.array[v * 3 + 1] += copa[v]; g.computeVertexNormals(); for (let v = 0; v < P.count; v++) P.array[v * 3 + 1] -= copa[v]; }
     g.setAttribute('aCopa', new THREE.BufferAttribute(copa, 1));
-    longe = { g, base: Float32Array.from(pos), passo: RP * k };
+    longe = { g, base: Float32Array.from(pos), passo: RP * k, w };
+    if (circuito) { baixarNaPista(pos); longe.base = Float32Array.from(pos); }
     const m = new THREE.Mesh(g, matLonge); m.frustumCulled = false; m.renderOrder = -3; grupo.add(m);
   }
 
@@ -477,6 +485,21 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   // 0,7 km: "a estrada ao fundo renderizando"). Cada vértice desce o tanto que o ajuste baixa o chão em volta dele (o
   // menor, até um passo da grade em volta: o triângulo dele chega até lá), mais 30 cm. Sobe só onde o ajuste sobe o chão em toda a volta (aterro debaixo da rua): a rua no
   // alto do aterro deixava ver a parede de baixo
+  // circuito: onde um triângulo da malha de longe (20 a 40 m) passaria por cima da pista, os três vértices dele descem o que falta
+  function baixarNaPista(Y) {
+    const { base: B, w } = longe, h = Y.length / 3 / w, ux = B[3] - B[0], uz = B[5] - B[2], vx = B[w * 3] - B[0], vz = B[w * 3 + 2] - B[2], det = ux * vz - uz * vx;
+    for (let volta = 0; volta < 3; volta++) for (let i = 0; i < N; i++) {
+      if (pista.dup?.[i]) continue;
+      // (e, a cada 20 m, na faixa nivelada até 60 m: abaixo do chão de perto)
+      for (const d of i % 4 ? [-9, 0, 9] : [-60, -50, -40, -30, -20, -9, 0, 9, 20, 30, 40, 50, 60]) {
+        const xM = PX[i] - FZ[i] * d, zM = PZ[i] + FX[i] * d, x = xM - B[0], z = zM - B[2], a = (x * vz - z * vx) / det, b = (z * ux - x * uz) / det, j = Math.floor(a), k = Math.floor(b);
+        if (j < 0 || k < 0 || j >= w - 1 || k >= h - 1) continue;
+        const fa = a - j, fb = b - k, o = k * w + j, T3 = fa + fb <= 1 ? [[o, 1 - fa - fb], [o + 1, fa], [o + w, fb]] : [[o + w + 1, fa + fb - 1], [o + w, 1 - fa], [o + 1, 1 - fb]];
+        let y = 0; for (const [v, p] of T3) y += Y[v * 3 + 1] * p;
+        const sobra = y - (Math.abs(d) <= 9 ? RA[i] - Y0 - 0.5 : alturaMalha(xM, zM) - 0.3); if (sobra > 0) for (const [v] of T3) Y[v * 3 + 1] -= sobra;
+      }
+    }
+  }
   function afundarLonge() {
     if (!longe) return;
     const P = longe.g.attributes.position, B = longe.base, L = longe.passo, OF = [-L, -L / 2, 0, L / 2, L], t0 = performance.now();
@@ -494,9 +517,10 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
       }
       let ny = mexe ? y - 0.3 : B[v * 3 + 1];
       // na faixa nivelada da prova (até ~50 m) só desce: lá a de longe tem de ficar abaixo da de perto (chao-longe-acima)
-      if (faixaLonge?.[v]) ny = Math.min(B[v * 3 + 1], ny, alturaMalha(x, z) - 0.6);
+      if (faixaLonge?.[v]) ny = circuito ? Math.min(ny, alturaMalha(x, z) - 0.6) : Math.min(B[v * 3 + 1], ny, alturaMalha(x, z) - 0.6);
       P.array[v * 3 + 1] = ny;
     }
+    if (circuito) baixarNaPista(P.array);
     P.needsUpdate = true; longe.g.computeBoundingSphere();
     longe.ms = Math.round(performance.now() - t0);
   }

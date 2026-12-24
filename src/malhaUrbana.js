@@ -41,13 +41,15 @@ export function reamostrar(L, passo = 3) {
   return out;
 }
 
+// corte (circuito de Interlagos): nenhuma superfície a menos de `corte` metros do eixo da prova (as ruas internas do autódromo abriam a faixa verde
+// e pareciam continuação da pista) nem onde livre(s, lat) < 0 (arquibancada, boxes, muro); perto do corte, a rua fica na altura do chão
 // fimProva (metro da linha final, só em prova que não é circuito): depois dela a prova não corta a malha (a esquina
 // da rua em que a prova termina fica inteira; a prova é desenhada só até ali, ver main.js)
 // altR (prova na terra): relevo real sem o nivelamento em volta da prova. A rua que corre junto da prova (a rodovia ao
 // lado da estrada de terra da Rústica, a 9–27 m dela) segue o relevo, alisado, e não é puxada para o nível da prova:
 // antes ela pegava a altura da faixa onde o chão passa do nível da estrada ao relevo (4,8 a 22 m do eixo), subia e
 // descia com a distância até a prova e tombava para o lado dela (Rústica 6K, 240 m: 1,1 m de um lado ao outro)
-export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15, RAMPA = 0.12 }) {
+export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15, RAMPA = 0.12, corte = 0, livre = null }) {
   const t0 = performance.now(), E = malha.escala || 1000;
 
   // ─── ruas: perfil (altura do meio), quanto sobe lá longe e se corre junto da prova, a cada amostra ───
@@ -152,8 +154,11 @@ export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null,
         f = dd - (cl === 'asfalto' ? MEIA : BEIRA);
         if (cam !== 'ponte') { const e = comEntre(x, z), b = altB0(x, z) + e.w * e.dh; h = b + (h - b) * liso((dd - (BEIRA + 2)) / 4) * (1 - e.w); }
       }
+      if (corte) {
+        f = Math.min(dd - corte, pp.i >= 0 && livre ? livre(pp.s, pp.lat) : 1e3); const b = altB0(x, z), l = liso((dd - corte - 2) / 10); h = b + 0.06 * (1 - l) + (h - b) * l; // (o chão usa a mesma mistura: pesoDoAjuste)
+      }
       // asfalto cortado na beira do asfalto da prova (MEIA): só fica debaixo da calçada da prova onde ela abre (definirBocas)
-      B[i] = cl === 'asfalto' && f === dd - MEIA ? 1 : 0; DD[i] = dd; if (pp.i >= 0) { PS[i] = pp.s; AX[i] = pp.x; AZ[i] = pp.z; }
+      B[i] = !corte && cl === 'asfalto' && f === dd - MEIA ? 1 : 0; DD[i] = dd; if (pp.i >= 0) { PS[i] = pp.s; AX[i] = pp.x; AZ[i] = pp.z; }
       // depois da linha final: G = quanto passou dela (a malha fica, ver fimProva)
       if (fimProva != null && pp.i >= 0 && pp.s > fimProva - 40) { G[i] = pp.s - fimProva; f = Math.max(f, G[i]); }
       // entre duas passagens da prova (ida e volta lado a lado, curva em U) com alturas que não cabem numa rampa de

@@ -64,9 +64,9 @@ export function criarBandeiras(scene) {
     enrolada: new THREE.MeshLambertMaterial({ color: 0xd9b400 }) };
   const grupo = new THREE.Group(); grupo.name = 'fiscais-bandeiras'; grupo.visible = false; scene.add(grupo);
   let fiscais = [], chegada = null;
-  function colocar(obj, s, d, emEst, direita) {
-    const e = emEst(s), [rx, rz] = direita(e.ang);
-    obj.position.set(e.x + rx * d, e.y, e.z + rz * d);
+  function colocar(obj, s, d, emEst, direita, altura) { // altura(x, z): o chão desenhado ali (ou null)
+    const e = emEst(s), [rx, rz] = direita(e.ang), x = e.x + rx * d, z = e.z + rz * d;
+    obj.position.set(x, altura?.(x, z) ?? e.y, z);
     obj.rotation.y = -e.ang + (d > 0 ? Math.PI / 2 : -Math.PI / 2); // de frente para a pista
     grupo.add(obj);
   }
@@ -80,13 +80,13 @@ export function criarBandeiras(scene) {
   }
   return {
     // postos: [{ s, d }] do plano de Interlagos; sChegada: s da linha (na volta); emEst/direita do jogo
-    montar(postos, sChegada, emEst, direita) {
-      this.limpar();
-      fiscais = postos.map((p) => { const f = fiscal(mats); colocar(f, p.s, p.d - Math.sign(p.d) * 1.5, emEst, direita); f.userData.s = p.s; return f; });
-      chegada = fiscal(mats); colocar(chegada, sChegada + 2, BAND.dChegada, emEst, direita);
+    montar(postos, sChegada, emEst, direita, altura = null) {
+      const antes = fiscais; if (antes.length !== postos.length) this.limpar(); // (montar roda duas vezes por largada: reaproveita os bonecos)
+      fiscais = postos.map((p, i) => { const f = (antes.length === postos.length && antes[i]) || fiscal(mats); colocar(f, p.s, p.d - Math.sign(p.d) * 1.5, emEst, direita, altura); f.userData.s = p.s; return f; });
+      chegada ||= fiscal(mats); colocar(chegada, sChegada + 2, BAND.dChegada, emEst, direita, altura);
       grupo.visible = true;
     },
-    limpar() { for (const f of [...fiscais, chegada]) if (f) grupo.remove(f); fiscais = []; chegada = null; grupo.visible = false; },
+    limpar() { for (const f of [...fiscais, chegada]) if (f) { grupo.remove(f); f.traverse((o) => { if (o.isMesh) o.geometry.dispose(); }); f.userData.pano.material.dispose(); } fiscais = []; chegada = null; grupo.visible = false; },
     // s: corredor (absoluto); volta, total; obstaculos: s absolutos; azul: alguém chegando para passar; t: tempo
     // devolve a bandeira que está sendo mostrada logo à frente (para o aviso na tela)
     atualizar({ s, volta, total, obstaculos, azul, t }) {
@@ -96,7 +96,7 @@ export function criarBandeiras(scene) {
       fiscais.forEach((f, k) => {
         let dP = adiante(sv, f.userData.s, volta); if (dP > volta - BAND.depois) dP -= volta;
         const tipo = bandeiraDoPosto({ dPosto: dP, obstaculos: obsV, posto: f.userData.s, azul });
-        mostrar(f, tipo, t, k);
+        f.visible = Math.abs(dP) < 400; mostrar(f, tipo, t, k);
         if (tipo && dP > 0 && !vista) vista = tipo;
       });
       if (chegada) {

@@ -27,6 +27,7 @@ export const TRECHOS = {
   retaInicio: 3950, // fim da Subida dos Boxes: começa a reta (Setor A à direita)
   retaFim: 560, // entrada do S do Senna
   boxes: [125, 556], // muro dos boxes, pit lane e prédio (à esquerda)
+  entradaBox: [221, 253], // vão no muro da pit lane por onde o safety car entra (src/safetyCar.js: ele atravessava o muro)
   predio: [150, 548], // garagens do prédio dos boxes
   retaOposta: [1030, 1600], // da saída da Curva do Sol até a freada do Lago
   passarela: 552 // passarela sobre a pista, antes do S (OSM: bridge=yes)
@@ -132,6 +133,38 @@ export const MUROS = [
   { s0: 1030, s1: 1250, lado: 1, d: 12, tipo: 'concreto' }, // começo da Reta Oposta
   { s0: 3560, s1: 3850, lado: 1, d: 12, tipo: 'concreto' } // Café / Subida dos Boxes, por fora
 ];
+
+// livre(s, d) para as ruas internas do mapa: metros até a arquibancada ou a área dos boxes mais perto (negativo: dentro dela). Uma rua
+// passava por baixo da arquibancada da Reta Oposta e atravessava o muro (1510 a 1650 m)
+export function livreDasEstruturas(pista) {
+  const V = comprimentoDaVolta(pista.total);
+  const zonas = [...arquibancadasDoMapa(pista, V), ...ARQ_PROVISORIAS].map((a) => ({ s0: a.s0 - 6, s1: a.s1 + 6, lado: a.lado, d: a.d1 + 5 }));
+  zonas.push({ s0: TRECHOS.boxes[0] - 35, s1: TRECHOS.boxes[1] + 30, lado: -1, d: 45 });
+  return (s, d) => {
+    let m = 1e3; const sv = mod(s, V);
+    for (const z of zonas) {
+      if (Math.sign(d) !== z.lado) continue;
+      const L = mod(z.s1 - z.s0, V), u = mod(sv - z.s0, V), fora = u <= L ? -Math.min(u, L - u) : Math.min(u - L, V - u); // < 0: dentro do trecho
+      m = Math.min(m, Math.max(fora, Math.abs(d) - z.d));
+    }
+    return m;
+  };
+}
+
+// curvas marcadas com placas de seta por fora: trechos com raio abaixo de ~165 m e giro de mais de ~35°, fora da reta dos boxes
+export function curvasMarcadas(pista, volta, { passo = 2, k = 0.006, giro = 0.6 } = {}) {
+  const out = [];
+  for (const lado of [-1, 1]) {
+    let ini = null, soma = 0;
+    const fecha = (s) => { if (ini !== null && Math.abs(soma) >= giro) out.push({ s0: ini, s1: s, fora: -lado, giro: soma }); ini = null; soma = 0; };
+    for (let s = 0; s <= volta; s += passo) {
+      const c = curvatura(pista, volta, s);
+      if (Math.sign(c) === lado && Math.abs(c) > k && !noTrecho(s, TRECHOS.retaInicio, TRECHOS.retaFim, volta)) { if (ini === null) ini = s; soma += c * passo; } else fecha(s);
+    }
+    fecha(volta);
+  }
+  return out.sort((a, b) => a.s0 - b.s0);
+}
 
 // tudo junto, na pista do jogo
 export function planoDeInterlagos(pista) {

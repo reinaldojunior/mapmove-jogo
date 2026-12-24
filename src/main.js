@@ -305,10 +305,13 @@ function aplicarClima(c) {
   sol.intensity = 3.25 * (1 - 0.6 * fechado);
   // asfalto molhado: mais escuro e brilhante
   for (const m of [matRua, matRuaFaixas, matRuaOutra]) { m.roughness = c?.chuva ? 0.38 : 0.95; m.color.setScalar(c?.chuva ? 0.78 : 1); }
+  matPistaF1.roughness = c?.chuva ? 0.38 : 0.9; matPistaF1.color.setScalar(c?.chuva ? 0.78 : 1); // Interlagos: a pista ficava seca na chuva
   ajustarVista(c);
   chuva.visible = !!c?.chuva;
   chuva.geometry.setDrawRange(0, [2800, 1600, 700][nivel] || 700);
 }
+// Interlagos: o arco-íris nasce na descida do Mergulho e a pista vira depois: fica no rumo da subida até a chegada, onde ele está mais forte
+const rumoDaChegada = () => { const a = pista.em(pista.total - 620), b = pista.em(pista.total - 120); return Math.atan2(b.x - a.x, -(b.z - a.z)); };
 function animarChuva(dt) {
   // provas com chuva: perto do fim ela vai parando, o céu clareia e aparece o arco-íris (a pista segue molhada)
   if (estado?.clima?.chuva && pista && Number.isFinite(pista.total) && estado.modo !== 'menu') {
@@ -316,7 +319,7 @@ function animarChuva(dt) {
     chuva.material.opacity = 0.45 * (1 - parou);
     chuva.visible = parou < 0.98;
     if (prova?.noite) arcoIris.limpar(); // de noite a chuva só para: o céu não clareia nem tem arco-íris
-    else { ceu.material.uniforms.uEscuro.value = 0.9 - 0.5 * parou; arcoIris.atualizar(camera.position, frente(estado.ang), arco); }
+    else { ceu.material.uniforms.uEscuro.value = 0.9 - 0.5 * parou; arcoIris.atualizar(camera.position, frente(prova?.interlagos ? rumoDaChegada() : estado.ang), arco); }
   } else arcoIris.limpar();
   if (!chuva.visible) return;
   chuva.position.set(camera.position.x, camera.position.y - 6, camera.position.z);
@@ -1073,7 +1076,8 @@ function desenharPelotao(dt) {
   // os mais perto do corredor (um pouco atrás até bem à frente) ganham um boneco
   // quem vem à frente ganha boneco primeiro e de longe (até ~240 m), para não "brotar" perto; atrás, só os colados (1 em 6 bonecos)
   const perto = prova?.parque ? escolherNoParque(s, n) : (() => {
-    const atras = pelotao.filter((c) => c.s <= s.s && c.s > s.s - 12).sort((a, b) => b.s - a.s).slice(0, Math.max(1, Math.floor(n / 6)));
+    const naLinha = !!prova?.interlagos && s.modo === 'contagem'; // na contagem todos estão atrás da linha: sem isso o pelotão só aparecia no VAI
+    const atras = pelotao.filter((c) => c.s <= s.s && c.s > s.s - 12).sort((a, b) => b.s - a.s).slice(0, naLinha ? n : Math.max(1, Math.floor(n / 6)));
     const frente = pelotao.filter((c) => c.s > s.s && c.s < s.s + 240).sort((a, b) => a.s - b.s).slice(0, n - atras.length);
     return [...frente, ...atras];
   })();
@@ -1082,7 +1086,7 @@ function desenharPelotao(dt) {
   for (const c of perto) {
     let p = npcPool.find((q) => q.npc === c);
     if (!p) { p = npcPool.slice(0, n).find((q) => !q.npc); if (!p) continue; p.npc = c; }
-    const e = emEst(c.s), [rx, rz] = direita(e.ang);
+    const e = emVolta(c.s), [rx, rz] = direita(e.ang);
     p.holder.position.set(e.x + rx * c.d, e.y + (c.y || 0), e.z + rz * c.d); // c.y: pulando um obstáculo
     p.holder.rotation.y = -e.ang;
     p.holder.visible = true;
@@ -1141,9 +1145,9 @@ function desenharLideres() {
     if (s.t < L.scT || !ativo) L.scEst = { gap: 52 };
     const p = posicaoSafetyCar(frente, IE.comprimentoDaVolta(pista.total), L.scEst, Math.max(0, Math.min(0.1, s.t - L.scT)));
     L.scT = s.t;
-    const e = emEst(p.s), [rx, rz] = direita(e.ang);
+    const e = emVolta(p.s), [rx, rz] = direita(e.ang);
     L.sc.position.set(e.x + rx * p.d, e.y, e.z + rz * p.d);
-    L.sc.rotation.y = -e.ang;
+    L.sc.rotation.y = -e.ang - Math.atan(p.giro || 0); // descendo para a pit lane, a frente aponta para onde ele vai
     L.sc.visible = ativo && p.s > s.s - 15 && p.s < s.s + 260;
     piscarSafetyCar(L.sc, s.t);
     L.carro.visible = false;
@@ -1307,6 +1311,14 @@ scene.add(fundo);
 
 // posição da pista também antes da largada e depois da chegada (segue reto)
 const emEst = (s) => posicaoEstendida(pista, s);
+// Interlagos: quem já cruzou a chegada (pelotão, safety car) segue pela pista, no começo da volta; reto, atravessava o muro da reta.
+// Só o desenho: o metro da prova de cada um não muda. A diferença de poucos metros entre a chegada e a largada some em 25 m
+const emVolta = (s) => {
+  if (!prova?.interlagos || !(s > pista.total)) return emEst(s);
+  const u = s - pista.total, a = pista.em(0), b = pista.em(pista.total), [fx, fz] = frente(a.ang), ds = (b.x - a.x) * fx + (b.z - a.z) * fz, e = pista.em(Math.max(0, u + ds)), k = Math.max(0, 1 - u / 25);
+  if (u + ds < 0) return emEst(s);
+  const c = pista.em(Math.max(0, ds)); return { ...e, x: e.x + (b.x - c.x) * k, y: e.y + (b.y - c.y) * k, z: e.z + (b.z - c.z) * k };
+};
 
 // quanto o percurso vira (rad) de um pouco atrás até alguns metros à frente de s: mede curvas fechadas e retornos.
 // Guardado a cada 4 m (o pelotão inteiro consulta a cada quadro); zera quando a pista muda.
@@ -1327,7 +1339,9 @@ function curvaEm(s) {
   return c;
 }
 
+// (Interlagos: menos da metade da força; a reta dos boxes é desenhada lisa, e o asfalto azul e vinho parecia mancha. A subida continua no painel)
 const corInclinacao = (inc, out) => {
+  if (prova?.interlagos) inc = Math.sign(inc) * (0.01 + Math.max(0, Math.min(0.06, Math.abs(inc) - 0.01)) * 0.4);
   if (inc > 0.01) { const f = Math.min(1, (inc - 0.01) / 0.06); out.setRGB(1, 1 - f * 0.48, 1 - f * 0.6); }
   else if (inc < -0.01) { const f = Math.min(1, (-inc - 0.01) / 0.06); out.setRGB(1 - f * 0.5, 1 - f * 0.25, 1); }
   else out.setRGB(1, 1, 1);
@@ -1626,6 +1640,19 @@ function bocasDaCalcada(amostras) {
   }
   return r;
 }
+// Interlagos: o fim da volta encosta no começo e a conta de largura (ceder a vez a outra rua) estreitava os últimos ~40 m: sumiam a faixa
+// verde e a linha branca atrás da largada, com um corte reto de cor. Só o desenho: largura inteira ali, 1 cm abaixo do começo onde os
+// dois se cobrem, e a cor da inclinação chega igual dos dois lados
+function emendaDaVolta(amostras) {
+  const V = IE.comprimentoDaVolta(pista.total), ref = amostras.find((a) => a.s >= V - 60), ini = pista.em(0).inclinacao || 0;
+  if (!ref?.lat) return;
+  for (const a of amostras) {
+    if (a.lat?.dup || a.s <= V - 50 || a.s > V + 12) continue;
+    a.lat = { ...ref.lat };
+    const f = Math.max(0, Math.min(1, (a.s - (V - 28)) / 24)); a.inclinacao = (a.inclinacao || 0) + (ini - (a.inclinacao || 0)) * f;
+    if (a.s > V - 10) a.y -= 0.012 * Math.min(1, (a.s - (V - 10)) / 4);
+  }
+}
 function construirVisual() {
   descartarGrupo(visual);
   scene.remove(visual);
@@ -1636,7 +1663,9 @@ function construirVisual() {
   const MATS = { rua: matRua, calcada: prova?.interlagos ? matBeiraF1 : prova?.parque ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
   matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;
-  const bocasUrbanas = urbano && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null;
+  // Interlagos: a faixa verde não abre para rua interna (src/construcoesUrbanas.js: elas param a 18 m da pista)
+  const bocasUrbanas = urbano && !prova?.interlagos && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null;
+  if (prova?.interlagos) emendaDaVolta(amostras);
   visual.userData.grama = [];
   const vaosBeira = mundo ? vaosDoParque() : []; // ponte do parque com o relevo real: sem beira boiando fora do guarda-corpo
   const abertos = { 1: [], [-1]: [] }; // trechos sem calçada da prova (boca de rua ou cedeu a vez a outro trecho), por lado
@@ -2109,6 +2138,8 @@ function posicionarCenario(item, s) {
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
   if (mundo && (item.molde.criar === arvoreDaBeira || item.molde.criar === eucaliptoDaFazenda)) item.obj.visible = false;
   let y = mundo && Math.abs(item.d) > 4.6 ? alturaChao(x, z) : p.y;
+  // Interlagos: sem grade de torcida onde o chão embaixo das pessoas (1 a 3 m atrás dela) foge da altura da grade
+  if (prova?.interlagos && mundo && item.molde.torcida && item.obj.visible) { const sd = Math.sign(item.d); if ([1, 3].some((m) => Math.abs(alturaChao(x + rx * sd * m, z + rz * sd * m) - y) > 0.35)) item.obj.visible = false; }
   // malha unificada: em cima do piso dela quando cai sobre ele (o chão embaixo pode ficar mais baixo, escondido)
   if (urbano?.comMalha && !fora && Math.abs(item.d) > 4.6) { const yp = urbano.alturaPisoMalha(x, z); if (yp !== null && yp > y) y = yp; }
   item.obj.position.set(x, y, z);
@@ -2827,6 +2858,7 @@ function definirTravessas(lista) {
 
 async function carregarTravessas(distancia, pistaAlvo) {
   if (prova?.terra) return definirTravessas(travessasDaFazenda()); // fazenda: só os carreadores do trator
+  if (prova?.interlagos) return definirTravessas([]); // sem o arquivo do mapa entravam ruas genéricas cruzando a pista
   const chave = `mapmove-travessas-v2-${PROVA_SLUG}-${distancia.rotulo}${sufixo(distancia)}`; // posições s dependem da pista
   let lista = lerRecorde(chave);
   if (!lista) {
@@ -4599,10 +4631,10 @@ function construirOSM() {
     plano.ocupadas = plano.arquibancadas.map((a) => ({ s0: a.s0 - 4, s1: a.s1 + 4, lado: a.lado, dMin: 0, dMax: a.d1 + 8 }));
     plano.ocupadas.push({ s0: IE.TRECHOS.boxes[0] - 30, s1: IE.TRECHOS.boxes[1] + 4, lado: -1, dMin: 0, dMax: 50 }); // boxes, pit lane e torre
     const T = IE.TRECHOS; // muro e alambrado das retas: nada do cenário genérico nasce em cima deles
-    plano.ocupadas.push({ s0: T.retaInicio, s1: T.retaFim, lado: 1, dMin: 7.8, dMax: 11 }, { s0: T.retaInicio, s1: T.boxes[0], lado: -1, dMin: 7.8, dMax: 11 },
+    plano.ocupadas.push({ s0: T.retaInicio, s1: T.retaFim, lado: 1, dMin: 7, dMax: 11 }, { s0: T.retaInicio, s1: T.boxes[0], lado: -1, dMin: 7, dMax: 11 },
       { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: 1, dMin: 10, dMax: 14 }, { s0: T.retaOposta[0], s1: T.retaOposta[1], lado: -1, dMin: 10, dMax: 14 });
     interlagos = montarInterlagos(pista, plano, { altura: (s) => emEst(s).y, soArquibancadas: true, retas: true, grid: true }); interlagos.plano = plano;
-    bandeiras.montar(plano.postos, 0, emEst, direita);
+    bandeiras.montar(plano.postos.map((p) => ({ ...p, d: Math.sign(p.d) * Math.min(Math.abs(p.d), 12.5) })), 0, emEst, direita, (x, z) => (mundo ? mundo.altura(x, z) : null)); // (o posto do mapa a 37 m da pista ficava dentro do morro)
     grupoOSM.add(interlagos.grupo);
     // horizonte de São Paulo ao longe (só com o Mundo Real: sem ele a câmera não enxerga tão longe)
     if (mundo) { horizonte = criarHorizonte(); grupoOSM.add(horizonte.malha); }
@@ -4613,6 +4645,8 @@ function construirOSM() {
     }
   }
   aguasCenario = []; trechosAgua = [];
+  // telões ao vivo, helicóptero de TV e fiscais: só em Interlagos (antes do "sem mapa": sem o arquivo do mapa eles faltavam, ou sobravam da prova anterior)
+  if (prova?.interlagos) { teloes.montar(); helicoptero.montar(); } else { teloes.limpar(); helicoptero.limpar(); bandeiras.limpar(); }
   if (!osm) return;
   const porTipo = {};
   if (!mundo) for (const a of osm.areas) (porTipo[a.tipo] ||= []).push(a.pts); // relevo real: chão, água e mata vêm dos dados
@@ -4639,8 +4673,6 @@ function construirOSM() {
   colocarMarcos();
   marcosDaFazenda(); // ponte no córrego e asfalto da rodovia (só na prova na terra)
   montarAmericana(); // fábrica de tecidos, lago com patos e garças e o trilho da maria-fumaça (só em Americana)
-  if (prova?.interlagos) teloes.montar(); else teloes.limpar(); // telões ao vivo (só em Interlagos)
-  if (prova?.interlagos) helicoptero.montar(); else { helicoptero.limpar(); bandeiras.limpar(); } // helicóptero de TV e fiscais (só em Interlagos)
   montarCampinas(); // caravela, bondinho, planetário, concha e as outras surpresas (só em Campinas)
   // a torre do mirante fica na beira do caminho: nenhuma árvore nasce em cima dela
   const mir = prova?.parque && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mirante;
@@ -5603,7 +5635,7 @@ async function carregarOSM(distancia, pistaAlvo) {
     .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !sob.some((v) => Math.abs(v - t.s) < 25));
   definirTravessas(prova?.terra ? travessasDaFazenda() : prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro; na fazenda, só os carreadores do trator
   const lista = placasDoPercurso(osm, pistaAlvo, cruzamentos);
-  definirPlacas(prova?.campinas ? CP.semPlacaDaSurpresa(lista) : cidadeNova ? semNadaNaFrente(cidadeNova.placas(lista)) : lista, semaforosDoPercurso()); // Campinas: sem a placa do ponto que virou surpresa
+  definirPlacas(prova?.campinas ? CP.semPlacaDaSurpresa(lista) : cidadeNova ? semNadaNaFrente(cidadeNova.placas(lista)) : prova?.interlagos ? lista.filter((p) => p.tipo === 'ponto' && /kart|aut[oó]dromo/i.test(p.nome)).map((p) => ({ ...p, semPlaca: true })) : lista, semaforosDoPercurso()); // Interlagos: sem placa de rua nem de praça do bairro (o aviso do Kartódromo continua). Campinas: sem a placa do ponto que virou surpresa
   if (prova?.americana) afastarPlacaDoLago(); // Corrida de Americana: a placa do lago não fica atrás da do ponto turístico
 }
 
@@ -5761,7 +5793,7 @@ function postesDaProva() {
 function atualizarPlacas(sCorredor) {
   for (const p of placas) {
     const perto = p.s > sCorredor - 30 && p.s < sCorredor + 260;
-    if (perto && !p.obj) {
+    if (perto && !p.obj && !p.semPlaca) {
       p.obj = criarPlaca(p);
       const e = posicionarNaBeira(p.obj, p.s, p.lado, R.LIMITE_CALCADA + 1.1);
       // de frente para quem vem correndo, um pouco virada para o meio da rua
@@ -5883,11 +5915,13 @@ function* passosDoPercurso(escolha) {
     const ini = emEst(6), fim = emEst(pista.total), mesmoLugar = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
     // fazenda: arco de eucalipto com tábua no lugar do pórtico azul e estacas de madeira nos km (nada sobre a pista)
     const arco = prova.terra ? arcoRustico : portico;
-    if (mesmoLugar) arco(6, 'LARGADA · CHEGADA', { cor: '#1fae5b', corTexto: '#ffffff' }).sAlt = [pista.total];
+    // (Interlagos: o pórtico aparece em toda passagem pela linha, não só na largada e na chegada)
+    const passagens = [pista.total]; if (prova.interlagos) { const V = IE.comprimentoDaVolta(pista.total); for (let s = V; s < pista.total - 60; s += V) passagens.push(s); }
+    if (mesmoLugar) arco(6, 'LARGADA · CHEGADA', { cor: '#1fae5b', corTexto: '#ffffff' }).sAlt = passagens;
     else arco(6, 'LARGADA', { cor: '#1fae5b', corTexto: '#ffffff' });
     for (let km = 1; km * 1000 < pista.total - 150; km++) (prova.terra ? estacaKm : portico)(km * 1000, `${km} KM`);
     if (!mesmoLugar) arco(pista.total, 'CHEGADA', { cor: '#e63946', corTexto: '#ffffff' });
-    const tapete = tapeteChip(6); if (!mesmoLugar) tapeteChip(pista.total); else if (tapete) tapete.sAlt = [pista.total];
+    const tapete = tapeteChip(6); if (!mesmoLugar) tapeteChip(pista.total); else if (tapete) tapete.sAlt = passagens;
     for (let km = 1; km * 1000 < pista.total - 300; km += 2) fotografo(km * 1000 + 18, Math.random() < 0.5 ? -1 : 1);
     { const sa = pista.total * 0.5, du = duplaEm(duplas, sa); ambulancia(sa, du ? -du.lado : (Math.random() < 0.5 ? -1 : 1)); }
     for (const p of postosDaProva(prova.rotulo)) postoHidratacao(p.s, p.lado);
@@ -5919,10 +5953,10 @@ function montarMundo(escolha, semCidade = false) {
       definirGfx2(PROVA_SLUG); // ?gfx=2 na Meia de Indaiatuba: prova de conceito gráfica
       const cid = !semCidade && usaCidadeNova(cfg) && cidadePronta(cfg.cidade3d);
       mundo = criarMundo({ soNasQuinas: !!cid, semPredios: !!cid, noite: !!cid && !!cfg.noite, gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
-        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.ocupa(x, z),
+        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : cfg?.interlagos ? (x, z, f) => semArvoreNaCidade(x, z, f) || arvoreNaRuaDaMalha(x, z, 1) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.ocupa(x, z),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
-        encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1,
+        circuito: !!cfg?.interlagos, encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1,
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
@@ -5930,7 +5964,7 @@ function montarMundo(escolha, semCidade = false) {
       if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos, evitar: naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
       cidadeNova?.montar();
     } catch (e) {
       if (naCidade) { // só a cidade falhou: remonta sem ela e o Mundo Real continua
@@ -6164,6 +6198,7 @@ function sinalizacaoDaCurva(c) {
   const longe = (x, z, m) => { for (let i = 0; i < perto.length; i += 2) if (Math.hypot(perto[i] - x, perto[i + 1] - z) < m) return false; return true; };
   const lado = c.giro > 0 ? 1 : -1; // lado da virada (direita do corredor = +1)
   c.cones = []; c.staffs = [];
+  if (prova?.interlagos) return; // no autódromo a curva é marcada pelas placas de seta (src/interlagosEstruturasModelos.js), não por cones de rua
   for (let k = 4; k <= 24; k++) {
     const qx = P.x + fx * k, qz = P.z + fz * k;
     if (!longe(qx, qz, 5)) continue;
