@@ -19,7 +19,7 @@ for (a, b) in sorted(tiles):
     f = f'{TD}/{a}_{b}.xml'
     if os.path.exists(f) and os.path.getsize(f) > 500: continue
     bbox = f'{b*T:.4f},{a*T:.4f},{(b+1)*T:.4f},{(a+1)*T:.4f}'
-    r = subprocess.run(['curl', '-sS', '--max-time', '90', '-A', 'MapmoveRun/1.0 (+https://mapmove.com.br)', '-o', f, '-w', '%{http_code}',
+    r = subprocess.run(['curl', '-sS', '--max-time', '90', '-A', os.environ.get('UA_OSM') or 'MapmoveRun/1.0 (+https://mapmove.com.br)', '-o', f, '-w', '%{http_code}',
                         f'https://api.openstreetmap.org/api/0.6/map?bbox={bbox}'], capture_output=True, text=True)
     if r.stdout != '200': print('falhou', bbox, r.stdout, r.stderr[:120])
     time.sleep(1.2)
@@ -69,12 +69,17 @@ def cls(t):
     if t.get('landuse') in ('residential', 'commercial', 'retail', 'industrial'): return 'bairro'
     return None
 
+ALTOS = float(os.environ.get('ALTOS', 0))  # ALTOS=350: de 140 m até ali entra só prédio alto (4 andares ou mais, apartamento, hotel ou escritório), que se vê da pista
+def alto(t):
+    try: n = float(t.get('building:levels') or 0)
+    except ValueError: n = 0
+    return n >= 4 or t.get('building') in ('apartments', 'hotel', 'office')
 out = collections.defaultdict(list)
 for wid, (refs, t) in ways.items():
     k = cls(t)
     if not k: continue
     g = geom(refs)
-    if len(g) < 2 or not perto(g, {'predio': 140, 'bairro': 250}.get(k, 300)): continue
+    if len(g) < 2 or not perto(g, {'predio': max(140, ALTOS) if alto(t) else 140, 'bairro': 250}.get(k, 300)): continue
     it = {'p': R6(g)}
     if k == 'predio':
         h = t.get('height') or t.get('building:height'); lv = t.get('building:levels')
@@ -94,11 +99,14 @@ for rid, (mem, t) in rels.items():
             if len(g) > 2 and perto(g, 300): out[k].append({'p': R6(g), 'nome': t['name']} if t.get('name') else {'p': R6(g)})
 out['arvore'] = [[round(a, 6), round(o, 6)] for a, o, t in nodes.values() if t.get('natural') == 'tree' and dist(a, o) < 60]
 
+# VIADUTOS=id,id: passam por cima da prova; ficam em `ponte`, mas não em `via` (senão o jogo abre cruzamento, cone e placa ali)
+# FORA_POI=regex: ponto de referência que não é o lugar de verdade ou é marca (não vira placa)
+POR_CIMA = {int(v) for v in os.environ.get('VIADUTOS', '').split(',') if v}
 RUAS = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street',
         'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link'}
 via = []
 for wid, (refs, t) in ways.items():
-    if t.get('highway') in RUAS:
+    if t.get('highway') in RUAS and int(wid) not in POR_CIMA:
         g = geom(refs)
         if len(g) < 2 or not any(dist(a, o) < 60 for a, o in g[::max(1, len(g) // 15)] + [g[-1]]): continue
         it = {'t': t['highway'], 'p': R5(g)}
@@ -144,7 +152,9 @@ for wid, (refs, t) in ways.items():
     if not g: continue
     d = min(dist(x, y) for x, y in g[::max(1, len(g) // 12)])
     if d < 220: add(t['name'], tp, sum(x for x, _ in g) / len(g), sum(y for _, y in g) / len(g), d)
-out['poi'] = sorted([p for p in pois.values() if not p['nome'].lower().startswith(('parquinho', 'play ', 'playground'))], key=lambda p: p['dist'])
+FORA_POI = os.environ.get('FORA_POI')
+if FORA_POI: import re
+out['poi'] = sorted([p for p in pois.values() if not p['nome'].lower().startswith(('parquinho', 'play ', 'playground')) and not (FORA_POI and re.search(FORA_POI, p['nome'], re.I))], key=lambda p: p['dist'])
 
 out['semaforo'] = sorted({n: [round(a, 6), round(o, 6)] for n, (a, o, t) in nodes.items()
                           if (t.get('highway') == 'traffic_signals' or t.get('crossing') == 'traffic_signals') and dist(a, o) < 80}.values())

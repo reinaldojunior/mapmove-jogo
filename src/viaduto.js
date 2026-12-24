@@ -41,13 +41,14 @@ const COR = {
   talude: 0x86b35a, taludePe: 0x8a7b57
 };
 const cor = (hex) => new THREE.Color(hex);
+export const CORES_OBRA = Object.fromEntries(Object.entries(COR).map(([k, v]) => [k, cor(v)]));
 
-const matObra = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.88, side: THREE.DoubleSide });
+export const matObra = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.88, side: THREE.DoubleSide });
 // junta de dilatação: faixa escura colada no asfalto (polygonOffset maior que o da rua)
 const matJunta = new THREE.MeshStandardMaterial({ color: 0x34353a, roughness: 0.6, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -10 });
 
 // ─── MONTADOR DE TRIÂNGULOS (sem índice, uma cor por vértice) ────────────────
-class Montador {
+export class Montador {
   constructor() { this.pos = []; this.cor = []; }
   tri(a, b, c, ca, cb = ca, cc = ca) {
     this.pos.push(...a, ...b, ...c);
@@ -73,7 +74,7 @@ class Montador {
 }
 
 // perfil transversal [[d, h, cor], ...] puxado ao longo das linhas `linhas` (cada uma { x, z, y, rx, rz })
-function extrudar(m, linhas, perfil) {
+export function extrudar(m, linhas, perfil) {
   for (let i = 0; i < linhas.length - 1; i++) {
     const A = linhas[i], B = linhas[i + 1];
     const pa = perfil(A), pb = perfil(B);
@@ -129,17 +130,20 @@ const matriz = (x, y, z, rotY, sy = 1) => new THREE.Matrix4().compose(new THREE.
 // ─── TABULEIROS PARA A CÂMERA ────────────────────────────────────────────────
 // trechos do tabuleiro (amostra a amostra): a câmera não pode entrar neles quando o corredor passa por baixo
 let tabuleiros = [];
+// viadutos que passam por cima da prova sem ela subir neles (src/ribeirao.js): { ax, az, bx, bz, fa, fb, meia, x0, x1, z0, z1 }
+let deFora = [];
+export function definirTabuleirosDeFora(lista) { deFora = lista || []; }
 
 // fundo do tabuleiro que cobre (x, z) — o mais baixo deles —, ou Infinity
 export function fundoDoTabuleiro(x, z) {
   let f = Infinity;
-  for (const t of tabuleiros) {
+  for (const lista of [tabuleiros, deFora]) for (const t of lista) {
     if (x < t.x0 || x > t.x1 || z < t.z0 || z > t.z1) continue;
     const dx = t.bx - t.ax, dz = t.bz - t.az, l2 = dx * dx + dz * dz || 1;
     const u = ((x - t.ax) * dx + (z - t.az) * dz) / l2;
     if (u < -0.02 || u > 1.02) continue;
     const ex = t.ax + dx * u - x, ez = t.az + dz * u - z;
-    if (ex * ex + ez * ez > (FORA + 0.6) ** 2) continue;
+    if (ex * ex + ez * ez > (t.meia ?? FORA + 0.6) ** 2) continue;
     f = Math.min(f, t.fa + (t.fb - t.fa) * Math.max(0, Math.min(1, u)));
   }
   return f;
@@ -150,7 +154,7 @@ export function fundoDoTabuleiro(x, z) {
 // do fundo das vigas e chega um pouco mais perto. A conta é contínua: conforme o tabuleiro "entra" na linha, a
 // altura permitida vai baixando sozinha, sem pulo.
 export function ajustarCameraViaduto(pos, x, yCabeca, z) {
-  if (!tabuleiros.length) return;
+  if (!tabuleiros.length && !deFora.length) return;
   const dx = pos.x - x, dy = pos.y - yCabeca, dz = pos.z - z;
   if (Math.abs(dx) + Math.abs(dz) > 80) return;
   let yMax = Infinity;

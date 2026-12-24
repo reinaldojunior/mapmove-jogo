@@ -221,7 +221,7 @@ def pegada_antiga(rede, tocos, sel, ate=30.0):
     return pecas
 
 
-def gerar(rede, regiao, faixa=None, terra=False):
+def gerar(rede, regiao, faixa=None, terra=False, canal=None):
     A, N = rede['arestas'], rede['nos']
     sel, tocos = selecionar(rede, regiao)
     ruas = {}
@@ -375,6 +375,8 @@ def gerar(rede, regiao, faixa=None, terra=False):
     # Na terra (--terra) não: entre a ida e a volta da estrada de terra a 12–15 m uma da outra sobrava uma tira estreita
     # de pasto que virava calçada solta (Rústica, 10K, 1,1 km)
     S0, G0 = preencher_vaos(A0, S0, G0, A1.union(S1).union(ALEM), None if terra else faixa)
+    # canal a céu aberto no canteiro (canal.py): grama e calçada param na beira dele
+    if canal is not None: S0, G0 = S0.difference(canal), G0.difference(canal)
     superf = {('chao', 'asfalto'): prec(A0), ('chao', 'calcada'): prec(S0), ('chao', 'grama'): prec(G0),
               ('ponte', 'asfalto'): prec(A1), ('ponte', 'calcada'): prec(S1)}
     return ruas, zona, superf, tocos, ALEM
@@ -574,6 +576,12 @@ def delta(l):
     return out
 
 
+def lado(p, i, s):
+    """beira do canal no ponto i (p = [[x, z, meia largura], ...]), do lado s"""
+    a, b = p[max(0, i - 1)], p[min(len(p) - 1, i + 1)]; l = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
+    return (p[i][0] - (b[1] - a[1]) / l * p[i][2] * s, p[i][1] + (b[0] - a[0]) / l * p[i][2] * s)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('percurso'); ap.add_argument('--saida', required=True)
@@ -589,7 +597,9 @@ def main():
         eixo = None; regiao = box(*[float(v) for v in o.caixa.split(',')]); origem = {'caixa': [float(v) for v in o.caixa.split(',')]}
     aqui = os.path.dirname(os.path.abspath(__file__))
     rede = json.loads(subprocess.run(['node', os.path.join(aqui, 'rede-dados.mjs'), o.percurso], check=True, capture_output=True).stdout)
-    ruas, zona, superf, tocos, alem = gerar(rede, regiao, eixo.buffer(7.4) if eixo is not None else None, o.terra)
+    pedacos = json.load(open(o.percurso)).get('canal') or []
+    canal = unary_union([Polygon([lado(p, i, s) for s in (1, -1) for i in (range(len(p)) if s > 0 else range(len(p) - 1, -1, -1))]).buffer(0) for p in pedacos]) if pedacos else None
+    ruas, zona, superf, tocos, alem = gerar(rede, regiao, eixo.buffer(7.4) if eixo is not None else None, o.terra, canal)
     usadas = sorted(e for e in ruas if not isinstance(e, tuple)); novo = {e: i for i, e in enumerate(usadas)}
     nos_usados = sorted({n for e in usadas for n in ruas[e]['nos'] if n >= 0}); novoNo = {n: i for i, n in enumerate(nos_usados)}
     tudo = unary_union([g for g in superf.values() if not g.is_empty])

@@ -24,7 +24,8 @@ test('a cidade nova é o padrão só na prova que pede; ?cidade=original volta a
 test('o atalho ?largar só vale com ?cidade=nova escrito no endereço, e a Virada fica fora do Desafio do Dia', () => {
   const s = fs.readFileSync('src/main.js', 'utf8');
   assert.match(s, /const LARGAR_KM = modoCidade\(\) === 'nova' \?/);
-  assert.match(s, /slug: 'corrida-da-virada-sp'[\s\S]{0,500}foraDoDesafio: true/); assert.equal((s.match(/foraDoDesafio: true/g) || []).length, 1);
+  assert.match(s, /slug: 'corrida-da-virada-sp'[\s\S]{0,500}foraDoDesafio: true/); assert.match(s, /slug: 'circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13'[\s\S]{0,700}foraDoDesafio: true/);
+  assert.equal((s.match(/foraDoDesafio: true/g) || []).length, 2); // só a Virada e Ribeirão (só 5K)
   assert.ok(!/desafioDeHoje\(PROVAS\)/.test(s)); // o sorteio usa a lista sem ela: o desafio das outras provas não muda
 });
 

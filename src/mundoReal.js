@@ -391,18 +391,19 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
             vec3 corP = pr.r * vec3(0.075, 0.077, 0.082) * mix(1.0, gA, 0.5) * mix(1.0, gB, 0.7) + pr.g * vec3(0.27, 0.26, 0.24) * mix(1.0, gA, 0.25) * mix(1.0, gB, 0.4) * (1.0 - 0.45 * jt) + pr.b * vec3(0.05, 0.085, 0.028) * grao + tinta * vec3(0.55);
             diffuseColor.rgb = mix(diffuseColor.rgb, corP / naPraca, min(1.0, naPraca)); cimento = max(cimento * (1.0 - naPraca), pr.r + pr.g + tinta); }`;
   const DADOS_GLSL = 'vec2 paraDados(vec2 p) { return vec2(dot(uAf1, vec3(p, 1.0)), dot(uAf2, vec3(p, 1.0))); }\n';
+  let corte = null; // buraco no chão (abrir): o canal de Ribeirão Preto; sem ele, o chão é o de sempre
   let calcada = null; // quintal e recuo calçados entre os prédios (só a cidade nova pede; sem ela o chão é o de sempre)
   function matChao(longe) {
     const m = new THREE.MeshStandardMaterial({ map: tCapim.cor, normalMap: longe ? null : tCapim.normal, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.96, metalness: 0 });
     m.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, uChao);
+      Object.assign(sh.uniforms, uChao, longe ? null : corte);
       sh.vertexShader = 'varying vec2 vMundo;\n' + (longe ? 'attribute float aCopa; uniform vec2 uCentro; uniform float uRaio;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         ${longe ? 'transformed.y += aCopa * smoothstep(uRaio + 60.0, uRaio + 300.0, length(transformed.xz - uCentro));' : ''}
         vMundo = (modelMatrix * vec4(transformed, 1.0)).xz;`);
-      sh.fragmentShader = 'uniform sampler2D uSat, uTerra, uMasc; uniform vec4 uArea, uMascInfo; uniform vec3 uAf1, uAf2; varying vec2 vMundo;\n' + DADOS_GLSL + sh.fragmentShader
+      sh.fragmentShader = (corte && !longe ? 'uniform sampler2D uCorte; uniform vec4 uCorteInfo;\n' : '') + 'uniform sampler2D uSat, uTerra, uMasc; uniform vec4 uArea, uMascInfo; uniform vec3 uAf1, uAf2; varying vec2 vMundo;\n' + DADOS_GLSL + sh.fragmentShader
         .replace('void main() {', `void main() {
           ${longe ? `{ ivec2 pc = ivec2(floor((vMundo - uMascInfo.xy) / ${PED.toFixed(1)}));
-            if (pc.x >= 0 && pc.y >= 0 && pc.x < int(uMascInfo.z) && pc.y < int(uMascInfo.w) && texelFetch(uMasc, pc, 0).r > 0.5) discard; }` : ''}`)
+            if (pc.x >= 0 && pc.y >= 0 && pc.x < int(uMascInfo.z) && pc.y < int(uMascInfo.w) && texelFetch(uMasc, pc, 0).r > 0.5) discard; }` : corte ? 'if (texture2D(uCorte, (vMundo - uCorteInfo.xy) / uCorteInfo.zw).r < 0.5) discard;' : ''}`)
         .replace('#include <map_fragment>', `
           vec2 dm = paraDados(vMundo);
           vec2 suv = vec2((dm.x - uArea.x) / uArea.z, 1.0 - (dm.y - uArea.y) / uArea.w);
@@ -422,6 +423,10 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
       if (calcada) { Object.assign(sh.uniforms, calcada); sh.fragmentShader = 'uniform sampler2D uCalc; uniform vec4 uCalcInfo;\n' + (calcada.uPraca ? 'uniform sampler2D uPraca; uniform vec4 uPracaInfo;\n' : '') + sh.fragmentShader; }
     };
     return m;
+  }
+  // textura: 1 canal, abaixo de 0,5 não há chão (só na malha de perto); info = [x0, z0, largura, altura] em metros do jogo
+  function abrir(textura, info) {
+    corte = { uCorte: { value: textura }, uCorteInfo: { value: new THREE.Vector4(...info) } }; matPerto.customProgramCacheKey = () => 'chao-aberto'; matPerto.needsUpdate = true;
   }
   // textura: 1 canal, 255 = calçado; info = [x0, z0, largura, altura] em metros do jogo
   // praca: { textura, info } da praça pintada (PRACA_GLSL), quando a prova tem uma
@@ -1091,7 +1096,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     // altura do chão sem o ajuste das ruas da reconstrução urbana (o perfil das ruas sai daqui)
     alturaBase, alturaRelevo,
     // ajuste(x, z, h) → nova altura do chão (o chão acompanha as ruas da reconstrução urbana); refaz o chão já montado
-    calcar,
+    calcar, abrir,
     // f(x, z, h) → altura nivelada, antes das ruas da reconstrução urbana (chamar antes de criá-la)
     nivelar(f) {
       plano = f; mundo.alturaVista.limpar(); mundo.refazer();

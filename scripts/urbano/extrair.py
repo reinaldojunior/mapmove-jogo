@@ -31,7 +31,7 @@ if not (os.path.exists(cacheOSM) and os.path.getsize(cacheOSM) > 100):
         print('overpass falhou', url, r.stdout[:80])
 if not os.path.exists(cacheOSM):  # Overpass fora do ar: API oficial do OSM (bbox pequena, XML com tudo)
     import xml.etree.ElementTree as ET
-    r = subprocess.run(['curl', '-sS', '--max-time', '90', '-A', 'MapmoveRun/1.0', f'https://api.openstreetmap.org/api/0.6/map?bbox={W},{S},{E},{N}'], capture_output=True)
+    r = subprocess.run(['curl', '-sS', '--max-time', '90', '-A', os.environ.get('UA_OSM') or 'MapmoveRun/1.0', f'https://api.openstreetmap.org/api/0.6/map?bbox={W},{S},{E},{N}'], capture_output=True)
     raiz = ET.fromstring(r.stdout); nos = {n.get('id'): (float(n.get('lat')), float(n.get('lon'))) for n in raiz.iter('node')}
     els = []
     for w in raiz.iter('way'):
@@ -50,6 +50,8 @@ for el in osm['elements']:
 json.dump({'centro': [cx, cz], 'lado': LADO, 'caixa': [X0, Z0, X1, Z1], 'predios': predios, 'ruas': ruas, 'outros': outros},
           open(f'{OUT}/osm.json', 'w'), ensure_ascii=False)
 print('OSM:', len(predios), 'prédios,', len(ruas), 'vias,', len(outros), 'outros')
+
+if os.environ.get('SEM_CBERS') == '1': sys.exit(0)  # sem o satélite do INPE: classificar.py estima só a cor do telhado
 
 # 2) CBERS-4A WPM PCA (INPE/BDC, CC BY 4.0), 2 m, reprojetado no plano local por janela (só o recorte é baixado)
 import rasterio

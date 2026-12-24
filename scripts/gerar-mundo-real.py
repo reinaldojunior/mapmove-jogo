@@ -121,7 +121,7 @@ if cidade.max() > 0.05:
         import subprocess
         for url in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'):
             for _ in range(3):
-                ok = subprocess.run(['curl', '-sf', '--max-time', '240', '-A', 'mapmove-mundo-real', '--data-urlencode', 'data=' + q, '-o', cache, url]).returncode == 0
+                ok = subprocess.run(['curl', '-sf', '--max-time', '240', '-A', os.environ.get('UA_OSM') or 'mapmove-mundo-real', '--data-urlencode', 'data=' + q, '-o', cache, url]).returncode == 0
                 if ok and open(cache, 'rb').read(1) == b'{': break
                 if os.path.exists(cache): os.remove(cache)
             if os.path.exists(cache): break
@@ -135,7 +135,7 @@ if cidade.max() > 0.05:
                 lo = W_
                 while lo < E_:
                     for tent in range(4):
-                        r = subprocess.run(['curl', '-sS', '--max-time', '120', '-A', 'MapmoveRun/1.0',
+                        r = subprocess.run(['curl', '-sS', '--max-time', '120', '-A', os.environ.get('UA_OSM') or 'MapmoveRun/1.0',
                                             f'https://api.openstreetmap.org/api/0.6/map?bbox={lo},{la},{min(E_, lo + PASSO_GEO)},{min(N_, la + PASSO_GEO)}'], capture_output=True)
                         if r.stdout[:5] == b'<?xml': break
                         time.sleep(5 * (tent + 1))
