@@ -126,6 +126,10 @@ const PROVAS = [
   { slug: 'corrida-da-virada-sp', cidade: 'São Paulo', relevo: 0, local: '/locais/corrida-da-virada-sp.json',
     mundo: '/mundo/corrida-da-virada-sp/', urbano: '/urbano/corrida-da-virada-sp/percurso.json', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6,
     cidade3d: '/cidade/corrida-da-virada-sp/', cidadePadrao: 'nova', foraDoDesafio: true, cruzamentosLimpos: true, noite: true, nome: 'Corrida da Virada', curto: 'Virada SP', dificuldade: 'dificil' }, // a subida do km 12,4 ao 13,2 (+57 m)
+  // Run for Girls (Piracicaba): largada no Parque Regional de Lazer do Bongue (Av. Jaime Pereira), 5K, 10K e 15K de rua pelo Bongue, Jupiá
+  // e o Parque da Rua do Porto (lago). O pino da prova no Portal (-22,725 / -47,649) está a ~4 km da largada: vale o GPS, que cai no parque certo
+  { slug: 'run-for-girls-2027-2027-03-07', cidade: 'Piracicaba', relevo: 0, nome: 'Run for Girls', curto: 'Run for Girls',
+    local: '/locais/run-for-girls-2027-2027-03-07.json', mundo: '/mundo/run-for-girls-2027-2027-03-07/', urbano: '/urbano/run-for-girls-2027-2027-03-07/percurso.json', dificuldade: 'facil' },
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 const PROVAS_DO_DESAFIO = PROVAS.filter((p) => !p.foraDoDesafio); // a Virada não tem 5K/10K/21K; fora do sorteio, o desafio das outras não muda
