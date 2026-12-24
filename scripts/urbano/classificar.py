@@ -9,14 +9,19 @@
 #  4. ao longo de cada rua, a largura do lote sai da repetição das cores do telhado (autocorrelação, 4,5–12 m);
 #  5. cada lote vira uma construção retangular de frente para a rua, com o fundo medido pela ocupação;
 #  6. classe pela área, cor do telhado e etiquetas do OSM; confiança 2 (OSM confirmado pelo CBERS), 1 (só CBERS), 0 (só OSM).
-import sys, json, math
+import sys, os, json, math
 import numpy as np
 from scipy import ndimage
 from PIL import Image, ImageDraw
 
 W = sys.argv[1]
 O = json.load(open(f'{W}/osm.json')); X0, Z0, X1, Z1 = O['caixa']; cx, cz = O['centro']; L = O['lado']
-A = np.load(f'{W}/cbers.npy').astype(np.float32)  # (3, H, Wd), 1 px = 1 m (amostrado de 2 m)
+# SEM_CBERS=1 (INPE fora do ar): posição, tamanho, recuo, loja e galpão continuam vindo do Open Buildings e do OSM; só a cor do
+# telhado é estimada, com sorteio fixo pela posição (55% telha; do resto, 45% laje: as proporções medidas em Campinas, Americana
+# e Indaiatuba com o CBERS). O Sentinel-2 não serve para isso: só concorda com o CBERS em 47 a 66% das casas
+SEM_CBERS = os.environ.get('SEM_CBERS') == '1'
+A = np.zeros((3, round(Z1 - Z0), round(X1 - X0)), np.float32) if SEM_CBERS else np.load(f'{W}/cbers.npy').astype(np.float32)  # (3, H, Wd), 1 px = 1 m (amostrado de 2 m)
+def sorteio(x, z, k): return (math.sin(x * 39.3467 + z * 11.1353 + k * 7.13) * 24634.6345) % 1
 H, Wd = A.shape[1:]
 r, g, b = A
 lum = (r + g + b) / 3
@@ -79,7 +84,6 @@ for bld in O['predios']:
 
 # 2a) Google Open Buildings (se o openbuildings.py rodou): contorno real de cada casa, tirado de imagem de alta resolução.
 #     Vira um retângulo alinhado com a rua mais perto (frente para ela); o CBERS só dá a cor do telhado.
-import os
 OB = json.load(open(f'{W}/ob.json'))['predios'] if os.path.exists(f'{W}/ob.json') else None
 if OB is not None:
     for o in OB:
@@ -110,6 +114,7 @@ if OB is not None:
         fx, fz = -lado * nx, -lado * nz
         cr, cg, cb = A[:, m].mean(1)
         telha = cr / cg >= 1.25 and cr - cb >= 8
+        if SEM_CBERS: telha = sorteio(x, z, 1) < 0.55
         area = larg * prof
         # espaço livre entre a frente da casa e a calçada (garagem/quintal da frente): ali vai o muro com portão
         hw = w['tags']['highway']
@@ -177,7 +182,9 @@ for i, w in enumerate(RUAS if OB is None else []):
                                 'modulo': round(mod, 2), 'conf': 1})
 # laje × simples: brilho do lote comparado com os lotes sem telha do mesmo quarteirão
 sem = [c for c in construcoes if c.get('classe') == 'casa_?']
-if sem:
+if sem and SEM_CBERS:
+    for c in sem: c['classe'] = 'casa_laje' if sorteio(c['x'], c['z'], 2) < 0.45 else 'casa_simples'
+elif sem:
     corte = float(np.percentile([sum(c['telhado']) / 3 for c in sem], 55))
     for c in sem: c['classe'] = 'casa_laje' if sum(c['telhado']) / 3 >= corte else 'casa_simples'
 # andares: o CBERS não mede altura. Lote estreito e colado no vizinho (geminado) costuma ser sobrado; o resto, térreo.

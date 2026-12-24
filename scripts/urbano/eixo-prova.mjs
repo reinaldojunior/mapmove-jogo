@@ -11,8 +11,8 @@ await p.addInitScript((s) => localStorage.setItem('mapmove-prova', s), slug);
 await p.goto(`http://localhost:${process.env.PORTA || 5191}/?urbano=1`); await p.waitForTimeout(4000);
 if (await p.isVisible('#btnPopupAgoraNao')) await p.click('#btnPopupAgoraNao');
 await p.click('#btnJogar'); await p.waitForTimeout(1200);
-await p.locator('#provaDistancias button', { hasText: DIST }).first().click(); await p.click('#btnCorrer');
-await p.waitForSelector('#btnLargar', { state: 'visible', timeout: 600000 }); await p.click('#btnLargar');
+await p.locator('#provaDistancias button', { hasText: DIST }).first().click(); await p.click('#btnCorrer'); await p.setViewportSize({ width: 120, height: 240 });
+await p.waitForSelector('#btnLargar', { state: 'visible', timeout: 600000 }); await p.evaluate(() => document.querySelector('#btnLargar').click());
 await p.waitForFunction(() => window.__jogo.estado.modo === 'jogando', null, { timeout: 600000 });
 const r = await p.evaluate(() => {
   const J = window.__jogo, m = J.mundo(), pista = J.pista();

@@ -98,3 +98,14 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - Reta final na diagonal da Paulista: é o traçado do GPS; endireitar só com autorização.
 - Distância 15K não dá bônus de conclusão nem tem aba própria no ranking (entra em "Todas"): decisão do dono do projeto.
 - Pequenos desenhos que ficaram: lista no fim de `docs/graficos/revisao-da-prova.md`.
+
+## Ribeirão Preto (24/12/2026, só com autorização)
+
+- Dez surpresas da cidade, com lugar, peso e risco de cada uma: `docs/percursos/ribeirao/EASTER-EGGS.md`. Os nº 1 a 5 (aviãozinho, Curupira, cano, relógio com a capivara, Pantera e Leão) estão publicados desde 24/12/2026; as outras cinco não foram aprovadas.
+- Câmera de 2,6 s no Estádio Santa Cruz durante a contagem (como o MASP na Virada): o estádio fica a 225 m e não aparece correndo.
+- Fachadas de dia nos prédios altos.
+
+## Interlagos: grama que falta (achado em 24/12/2026)
+
+- A malha publicada perdeu 1.375 m² de grama (11%) por um defeito do gerador, já corrigido em `scripts/urbano/malha.py`. Gerar de novo só com
+  autorização, porque a prova está no ar.

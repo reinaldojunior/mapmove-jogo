@@ -221,7 +221,7 @@ def pegada_antiga(rede, tocos, sel, ate=30.0):
     return pecas
 
 
-def gerar(rede, regiao, faixa=None, terra=False):
+def gerar(rede, regiao, faixa=None, terra=False, canal=None):
     A, N = rede['arestas'], rede['nos']
     sel, tocos = selecionar(rede, regiao)
     ruas = {}
@@ -375,6 +375,8 @@ def gerar(rede, regiao, faixa=None, terra=False):
     # Na terra (--terra) não: entre a ida e a volta da estrada de terra a 12–15 m uma da outra sobrava uma tira estreita
     # de pasto que virava calçada solta (Rústica, 10K, 1,1 km)
     S0, G0 = preencher_vaos(A0, S0, G0, A1.union(S1).union(ALEM), None if terra else faixa)
+    # canal a céu aberto no canteiro (canal.py): grama e calçada param na beira dele
+    if canal is not None: S0, G0 = S0.difference(canal), G0.difference(canal)
     superf = {('chao', 'asfalto'): prec(A0), ('chao', 'calcada'): prec(S0), ('chao', 'grama'): prec(G0),
               ('ponte', 'asfalto'): prec(A1), ('ponte', 'calcada'): prec(S1)}
     return ruas, zona, superf, tocos, ALEM
@@ -403,6 +405,13 @@ def preencher_vaos(A, S, G, vizinho=Polygon(), faixa=None):
     if novaS: S = unary_union([S] + novaS).difference(A).difference(vizinho)
     if novaG: G = unary_union([G] + novaG).difference(A).difference(S).difference(vizinho)
     return S, G
+
+
+def so_poligonos(g):
+    """um recorte pode deixar linhas soltas junto dos polígonos (coleção mista): nela o contains() responde sempre falso e a
+    partição jogava fora a superfície inteira, sem avisar (Ribeirão: 3 linhas de 3 m levaram 161 mil m² de calçada)"""
+    if g.is_empty or g.geom_type in ('Polygon', 'MultiPolygon'): return g
+    return unary_union([p for p in g.geoms if p.geom_type in ('Polygon', 'MultiPolygon')])
 
 
 def particao(superf):
@@ -574,6 +583,12 @@ def delta(l):
     return out
 
 
+def lado(p, i, s):
+    """beira do canal no ponto i (p = [[x, z, meia largura], ...]), do lado s"""
+    a, b = p[max(0, i - 1)], p[min(len(p) - 1, i + 1)]; l = math.hypot(b[0] - a[0], b[1] - a[1]) or 1
+    return (p[i][0] - (b[1] - a[1]) / l * p[i][2] * s, p[i][1] + (b[0] - a[0]) / l * p[i][2] * s)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('percurso'); ap.add_argument('--saida', required=True)
@@ -589,7 +604,10 @@ def main():
         eixo = None; regiao = box(*[float(v) for v in o.caixa.split(',')]); origem = {'caixa': [float(v) for v in o.caixa.split(',')]}
     aqui = os.path.dirname(os.path.abspath(__file__))
     rede = json.loads(subprocess.run(['node', os.path.join(aqui, 'rede-dados.mjs'), o.percurso], check=True, capture_output=True).stdout)
-    ruas, zona, superf, tocos, alem = gerar(rede, regiao, eixo.buffer(7.4) if eixo is not None else None, o.terra)
+    pedacos = json.load(open(o.percurso)).get('canal') or []
+    canal = unary_union([Polygon([lado(p, i, s) for s in (1, -1) for i in (range(len(p)) if s > 0 else range(len(p) - 1, -1, -1))]).buffer(0) for p in pedacos]) if pedacos else None
+    ruas, zona, superf, tocos, alem = gerar(rede, regiao, eixo.buffer(7.4) if eixo is not None else None, o.terra, canal)
+    superf = {k: so_poligonos(g) for k, g in superf.items()}
     usadas = sorted(e for e in ruas if not isinstance(e, tuple)); novo = {e: i for i, e in enumerate(usadas)}
     nos_usados = sorted({n for e in usadas for n in ruas[e]['nos'] if n >= 0}); novoNo = {n: i for i, n in enumerate(nos_usados)}
     tudo = unary_union([g for g in superf.values() if not g.is_empty])
@@ -610,12 +628,18 @@ def main():
     for cam in ('chao', 'ponte'):
         outras = {cl: g for (c, cl), g in superf.items() if c == cam}
         faces = particao(outras)
+        # rua no nível do chão que passa por cima do canal está na camada 'ponte': para a grama e a calçada que encostam nela vale como asfalto
+        # vizinho (guia clara); sem isso a borda virava saia, uma tira preta de 20 cm ao lado da rua
+        borda = {cl: unary_union([g, superf[('ponte', cl)]]) if ('ponte', cl) in superf else g for cl, g in outras.items()} if canal is not None and cam == 'chao' else outras
         for cl in ('asfalto', 'calcada', 'grama'):
             g = superf.get((cam, cl))
             if g is None or g.is_empty: continue
             V, T = triangular(faces[cl], limites, eixo)
+            # trava: a soma dos triângulos tem de bater com a superfície; faltando pedaço, para com erro em vez de publicar buraco
+            at = float(np.abs((V[T[:, 1], 0] - V[T[:, 0], 0]) * (V[T[:, 2], 1] - V[T[:, 0], 1]) - (V[T[:, 1], 1] - V[T[:, 0], 1]) * (V[T[:, 2], 0] - V[T[:, 0], 0])).sum() / 2) if len(T) else 0.0
+            if abs(at - g.area) > max(5.0, 0.02 * g.area): sys.exit(f'ERRO: {cam}/{cl} tem {g.area:.0f} m² e os triângulos somam {at:.0f} m²; malha não gravada')
             if not len(T): continue
-            W = paredes(V, T, outras, cl, alem)
+            W = paredes(V, T, borda, cl, alem)
             ref, s = referencias(V, cam, ruas, zona, rede['nos'])
             ref = [novo[r] if r >= 0 else -1 - novoNo[-1 - r] for r in ref]
             V, T, ref, s, ordem = renumerar(V, T, ref, s)

@@ -582,6 +582,14 @@ Volta inteira, voltas 2 e 3, chuva e código conferidos por cinco agentes; conse
 `docs/auditoria-ruas/INTERLAGOS.md`. Traçado, física, recordes e ranking iguais. Os karts e a freada nas curvas do autódromo
 ficaram de fora (continuam só na branch).
 
+## Ribeirão Preto realista (publicada em 24/12/2026)
+
+Mapa completo do 5K da 4ª etapa do Circuito Pague Menos: ruas, casas, córrego no canteiro e os dois viadutos. Publicada com autorização do dono. O que é, como
+refazer e o que falta: `docs/auditoria-ruas/RIBEIRAO.md`. Lições para os próximos mapas: `docs/percursos/LICOES-DE-MAPAS.md`.
+
+Cinco segredos da cidade, à esquerda da pista (sem obstáculo, sem ponto): Curupira (m 597), cano que jorra (m 1.441), aviãozinho de Santos
+Dumont (m 2.531), relógio do calor com a capivara (m 3.415) e Pantera com o Leão (m 4.757). Detalhes em `docs/percursos/ribeirao/EASTER-EGGS.md`.
+
 ## Próximos passos sugeridos
 
 - **Mapa noturno (combinado para mais tarde, 10/12/2026)**: o jogo só tem dia. Candidatas com GPS no Portal: 1ª Night Run

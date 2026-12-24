@@ -1,0 +1,22 @@
+// viadutos de src/ribeirao.js no relevo corrigido (chaoLimpo): vão, rampa, pilares; chão nivelado até 38 m do eixo e misturado até 90 m (como mundoReal.js)
+import fs from 'fs';
+const R=process.cwd()+'/', slug=process.argv[2];
+const { chaoSemPredios }=await import(R+'src/cidade/relevo.js'); const V=await import(R+'src/ribeirao.js');
+const D=JSON.parse(fs.readFileSync(`${R}public/mundo/${slug}/dados.json`)), b=fs.readFileSync(`${R}public/mundo/${slug}/relevo.bin`), U=JSON.parse(fs.readFileSync(`${R}public/urbano/${slug}/percurso.json`));
+const REL=Float32Array.from(new Int16Array(b.buffer,b.byteOffset,b.length/2),v=>v/10), {w,h,passo}=D.relevo, A=D.area, P=D.percursos['5K'], G=chaoSemPredios({chao:REL,w,h,passo,x0:A.x0,z0:A.z0,percurso:P});
+const em=(X,Z)=>{const j=(X-A.x0)/passo-.5,i=(Z-A.z0)/passo-.5,a=j|0,c=i|0,u=j-a,v=i-c,k=c*w+a;return(G[k]*(1-u)+G[k+1]*u)*(1-v)+(G[k+w]*(1-u)+G[k+w+1]*u)*v;};
+const E=[];{let ac=0;for(let i=1;i<P.length;i++){const[a,c]=P[i-1],[d,f]=P[i],L=Math.hypot(d-a,f-c),n=Math.max(1,Math.round(L/4));for(let k=0;k<n;k++)E.push([a+(d-a)*k/n,c+(f-c)*k/n]);ac+=L;}}
+const perto=(x,z)=>{let m=1e9,k=0;E.forEach((e,i)=>{const d=Math.hypot(e[0]-x,e[1]-z);if(d<m){m=d;k=i;}});return{m,k};};
+const br=E.map(e=>em(...e)), le=br.map((_,i)=>{let s=0,t=0;for(let k=-12;k<=12;k++){const q=Math.min(E.length-1,Math.max(0,i+k)),g=Math.exp(-k*k/50);s+=br[q]*g;t+=g;}return s/t;});
+const alt=(x,z)=>{const{m,k}=perto(x,z);const t=Math.max(0,Math.min(1,(m-38)/52)),q=t*t*(3-2*t);return le[k]*(1-q)+em(x,z)*q;};
+const canal=V.prepararCanal(U.canal,(x,z)=>[x,z]);
+const asf=(x,z)=>Math.min(...U.ruas.map(q=>{let m=1e9;for(let i=1;i<q[1].length;i++){const[a1,b1]=q[1][i-1],[c1,d1]=q[1][i],dx=c1-a1,dz=d1-b1,t=Math.max(0,Math.min(1,((x-a1)*dx+(z-b1)*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,Math.hypot(x-a1-dx*t,z-b1-dz*t));}return m-q[0]/2;}));
+for(const v of U.viadutos){const r=V.perfilDoViaduto({linha:v.p,larg:v.larg,perto:(x,z)=>perto(x,z).m,chao:alt});const ap=V.apoiosDoViaduto(r,{perto:(x,z)=>perto(x,z).m,livre:(x,z,f)=>V.distanciaAoCanal(canal,x,z)>f+.4&&asf(x,z)>f});
+ const s=[0,...ap.map(a=>a.s-r.P[r.v0].s),r.P[r.v1].s-r.P[r.v0].s], ru=ap.flatMap(a=>a.colunas.map(d=>asf(a.x+a.rx*d,a.z+a.rz*d)));
+ console.log(v.nome,`larg ${v.larg} comp ${r.comp.toFixed(0)} | vão ${r.vao.toFixed(2)} m | rampa máx ${(100*r.inclinacao).toFixed(1)}% | pontas ${r.P[0].y.toFixed(1)}/${r.P.at(-1).y.toFixed(1)} topo ${Math.max(...r.P.map(p=>p.y)).toFixed(1)} | degrau na ponta (tabuleiro − chão) ${(r.P[0].y-r.P[0].chao).toFixed(2)}/${(r.P.at(-1).y-r.P.at(-1).chao).toFixed(2)} | apoios ${ap.length}, maior vão entre apoios ${Math.max(...s.slice(1).map((q,i)=>q-s[i])).toFixed(0)} m | pilar ao asfalto de rua mín ${ru.length?Math.min(...ru).toFixed(1):'-'} m`);}
+if(process.argv.includes('--pontos'))for(const v of U.viadutos){const pe=(x,z)=>perto(x,z).m,r=V.perfilDoViaduto({linha:v.p,larg:v.larg,perto:pe,chao:alt}),col=v.larg>15?[-v.larg/2+2.2,0,v.larg/2-2.2]:[-v.larg/2+2.6,v.larg/2-2.6];let n={ok:0,prova:0,canal:0,rua:0},l=[];
+ for(const p of r.P.slice(r.v0,r.v1+1)){const q=col.map(d=>[p.x+p.rx*d,p.z+p.rz*d]),m=q.some(a=>pe(...a)<8.45)?'prova':q.some(a=>V.distanciaAoCanal(canal,...a)<=1.25)?'canal':q.some(a=>asf(...a)<=.85)?'rua':'ok';n[m]++;l.push(m[0]);}console.log(v.nome,JSON.stringify(n),l.join(''));}
+if(process.argv.includes('--pontos')){const v=U.viadutos[0],pe=(x,z)=>perto(x,z).m,r=V.perfilDoViaduto({linha:v.p,larg:v.larg,perto:pe,chao:alt}),B=v.larg/2;console.log('trecho no ar: %s–%s m de %s',r.P[r.v0].s.toFixed(0),r.P[r.v1].s.toFixed(0),r.comp.toFixed(0));
+ const quem={};for(const p of r.P.slice(r.v0,r.v1+1))for(const d of[-B+2.6,B-2.6]){const x=p.x+p.rx*d,z=p.z+p.rz*d;for(const q of U.ruas){let m=1e9;for(let i=1;i<q[1].length;i++){const[a1,b1]=q[1][i-1],[c1,d1]=q[1][i],dx=c1-a1,dz=d1-b1,t=Math.max(0,Math.min(1,((x-a1)*dx+(z-b1)*dz)/(dx*dx+dz*dz||1)));m=Math.min(m,Math.hypot(x-a1-dx*t,z-b1-dz*t));}if(m-q[0]/2<.85){const k=q[2]+' larg '+q[0]+' de '+q[1][0]+' a '+q[1].at(-1);(quem[k]??=[]).push(Math.round(p.s));}}}
+ for(const[k,l]of Object.entries(quem))console.log('  ',k,'| metros',Math.min(...l),'a',Math.max(...l),'|',l.length);
+ for(const cols of[[0],[-2,2],[-B+1,B-1],[-B+2.6,B-2.6],[-B-.2,B+.2]]){const ok=r.P.slice(r.v0,r.v1+1).filter(p=>cols.every(d=>{const x=p.x+p.rx*d,z=p.z+p.rz*d;return pe(x,z)>=8.45&&V.distanciaAoCanal(canal,x,z)>1.25&&asf(x,z)>.85;})).map(p=>Math.round(p.s));console.log('colunas em',cols.map(c=>+c.toFixed(1)),'cabem nos metros',ok.join(' ')||'nenhum');}}
