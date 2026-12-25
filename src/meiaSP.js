@@ -173,7 +173,8 @@ export function criarMeiaSP({ scene, pista, mundo, nivel = 0, maos = [] }) {
     const mapa = new Map(), folhas = folhagem(dados.folhas, uTempo, 0.3), tronco = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), prof = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: dados.folhas, alphaTest: 0.45, side: THREE.DoubleSide }); soltar.push(folhas, tronco, prof);
     let sem = 21; const r = () => { sem = sem * 16807 % 2147483647; return sem / 2147483647; }; let n = 0;
     for (const [la, lo, raio] of dados.plantas.arvores) {
-      const [x, z] = L([la, lo]), d = pista.pertoDe(x, z, 120)?.dist ?? 99, R = Math.min(raio * 1.12, (d - 4.6) / 0.95); // a copa pode passar por cima da calçada, nunca da faixa de corrida
+      const [x, z] = L([la, lo]), pp = pista.pertoDe(x, z, 120), d = pp?.dist ?? 99, R = Math.min(raio * 1.12, (d - (pp && pista.elevacao(pp.s) > 2 ? 8.4 : 4.6)) / 0.95); // ao lado de tabuleiro, nem por cima da calçada
+      // a copa pode passar por cima da calçada, nunca da faixa de corrida
       if (d < 7.9 || R < 1.7 || ocupa(x, z, 1) || !livre(x, z, 0.4)) continue;
       const k = `${Math.floor(x / LADO)},${Math.floor(z / LADO)}`; if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push({ x, z, y: altura(x, z), k: R / 4, h: Math.max(R / 4, Math.min(1.15, raio / 4)) * (0.92 + r() * 0.22), g: r() * 6.28, tom: r() }); n++;
     }
@@ -226,8 +227,9 @@ export function criarMeiaSP({ scene, pista, mundo, nivel = 0, maos = [] }) {
       for (const v of maos) {
         const pts = []; for (let i = 1; i < v.p.length; i++) { const [a, b] = [v.p[i - 1], v.p[i]]; for (const t of [0, 0.34, 0.67]) pts.push(mundo.deDados(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)); }
         const P = comEixos(pts.map(([x, z]) => ({ x, z }))), w = v.larg / 2, perto = (x, z) => pista.pertoDe(x, z, 40)?.dist ?? 99;
-        if (P.some((p) => perto(p.x, p.z) > 30)) continue; // a distância curta não passa ali
-        for (const p of P) { const c = [-w, 0, w].map((d) => altura(p.x + p.rx * d, p.z + p.rz * d)); p.chao = Math.max(...c); p.chaoMin = Math.min(...c); p.y = Math.max(pista.em(pista.pertoDe(p.x, p.z, 40).s).y, p.chao + 0.06); p.h = p.y - p.chaoMin; }
+        if (!v.alto && P.some((p) => perto(p.x, p.z) > 30)) continue; // a distância curta não passa ali
+        for (const p of P) { const c = [-w, 0, w].map((d) => altura(p.x + p.rx * d, p.z + p.rz * d)); p.chao = Math.max(...c); p.chaoMin = Math.min(...c); p.y = v.alto ? 0 : Math.max(pista.em(pista.pertoDe(p.x, p.z, 40).s).y, p.chao + 0.06); p.h = p.y - p.chaoMin; }
+        if (v.alto) { const Lv = P.at(-1).s, a = P[0].chao, b = P.at(-1).chao; for (const p of P) { p.y = Math.max(a + (b - a) * p.s / Lv + v.alto * sstep(Math.min(p.s, Lv - p.s), 0, 42), p.chao + 0.06); p.h = p.y - p.chaoMin; } } // viaduto ao lado da prova: sobe e desce nas próprias pontas
         let v0 = P.findIndex((p) => p.h > ATERRO), v1 = P.length - 1 - [...P].reverse().findIndex((p) => p.h > ATERRO); if (v0 < 0) continue; v0 = Math.max(1, v0); v1 = Math.min(P.length - 2, v1);
         const t = { P, larg: v.larg, v0, v1, umaMao: true }; t.apoios = apoiosDoViaduto(t, { perto, livre: () => true }); montarViaduto(t, (m, mat) => por(m.geometria(), mat, 'viaduto-outra-mao'));
       }

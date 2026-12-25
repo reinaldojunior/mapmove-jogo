@@ -48,7 +48,8 @@ SEM_PATIO=1 SEM_CBERS=1 SEM_CASAS=1 python3 scripts/urbano/percurso.py meia-de-s
 python3 scripts/urbano/malha.py public/urbano/meia-de-sao-paulo/percurso.json --eixo scripts/urbano/eixos/meiasp-21k.json --raio 250 --saida public/urbano/meia-de-sao-paulo/malha-21K.json
 ```
 
-Ordem depois do `percurso.py`: `maos.py` (tira do chão a outra mão dos viadutos e o fosso do Obelisco, que o mapa marca como água), as duas malhas,
+Ordem depois do `percurso.py`: `maos.py` (tira do chão a outra mão dos viadutos e o fosso do Obelisco, que o mapa marca como água), `viadutos.py`
+(alonga os viadutos por cima da prova até cobrirem as duas mãos e descerem em rampa; sobe os dois ao lado dela, 2,2 e 7,9 km), as duas malhas,
 `ruas.py`, `pisos.py <osm-tudo.json>` e `patios.py <relacoes.json>`. O `relacoes.json` são os prédios "relation" da API do OpenStreetMap
 (`[{ tags, fora, dentro }]`), mais a subestação da Marechal Deodoro (way 421477039, sem etiqueta de prédio), posta como `industrial` de 14 m. No
 `public/osm/`, também foram tirados à mão o anel de água do Obelisco e somados 272 prédios em volta do estádio (do `osm-tudo.json`).
