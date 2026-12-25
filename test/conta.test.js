@@ -41,3 +41,10 @@ test('prévia da Vercel: nenhuma gravação na conta, no ranking, no fantasma ne
     }
   } finally { delete globalThis.__MAPMOVE_PREVIA__; }
 });
+
+test('mesclarPerfis guarda o melhor tempo de cada percurso dos dois aparelhos', () => {
+  const r = (t) => ({ tempo_s: t });
+  const m = mesclarPerfis({ xp: 500, recordes: { a: r(100), b: r(300) } }, { xp: 10, recordes: { b: r(200), c: r(50) } });
+  assert.deepEqual(m.recordes, { a: r(100), b: r(200), c: r(50) });
+  assert.equal('recordes' in mesclarPerfis({ xp: 1 }, { xp: 2 }), false);
+});
