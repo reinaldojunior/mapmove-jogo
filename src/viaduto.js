@@ -177,7 +177,7 @@ export function ajustarCameraViaduto(pos, x, yCabeca, z) {
 // matAgua: material da água do resto do mapa (ganha uma cópia que grava profundidade)
 // alturaJunta: altura da junta de dilatação sobre o eixo { rua, calcada } (padrão = fita de sempre). No modo ruas do
 // mapa (?ruas=osm, etapa 4e) o asfalto é desenhado 6 cm acima e a calçada no nível da pista.
-export function construirViadutos({ pista, amostras, osm = null, matAgua = null, alturaJunta = { rua: 0.004, calcada: 0.066 } }) {
+export function construirViadutos({ pista, amostras, osm = null, matAgua = null, alturaJunta = { rua: 0.004, calcada: 0.066 }, abreNaAlca = false }) {
   tabuleiros = [];
   if (!pista?.elev || !amostras?.length) return null;
   const n = amostras.length;
@@ -186,7 +186,19 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
   if (!usar.some(Boolean)) return null;
   // lado só com barreira/muro onde a calçada está inteira (outro trecho colado ao lado no pé da rampa)
   const beiras = { [-1]: planoFita(amostras, -BEIRA, -BEIRA + 0.1), [1]: planoFita(amostras, BEIRA - 0.1, BEIRA) };
+  // abreNaAlca (Minhocão, Meia de São Paulo): sem mureta onde ela cairia dentro do tabuleiro de outra passagem da prova, na mesma altura (a alça
+  // que entra ou sai do elevado: a mureta de uma atravessava a pista da outra)
+  const dentroDeOutra = (lado, i) => {
+    const a = amostras[i], p = amostras[Math.max(0, i - 1)], q = amostras[Math.min(n - 1, i + 1)], [rx, rz] = direita(Math.atan2(q.x - p.x, -(q.z - p.z))), x = a.x + rx * lado * (BEIRA + 0.2), z = a.z + rz * lado * (BEIRA + 0.2);
+    for (const j of pista.segmentosPerto(x, z)) {
+      if (Math.abs(pista.s[j] - a.s) < 60 || Math.abs(pista.em(pista.s[j]).y - a.y) > 1.5) continue;
+      const dx = pista.x[j + 1] - pista.x[j], dz = pista.z[j + 1] - pista.z[j], t = Math.max(0, Math.min(1, ((x - pista.x[j]) * dx + (z - pista.z[j]) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(x - pista.x[j] - dx * t, z - pista.z[j] - dz * t) < BEIRA - 0.3) return true;
+    }
+    return false;
+  };
   const ladoInteiro = (lado, i) => {
+    if (abreNaAlca && dentroDeOutra(lado, i)) return false;
     const b = beiras[lado], k = lado < 0 ? 0 : 2;
     return Math.hypot(b.xz[i * 4 + k] - amostras[i].x, b.xz[i * 4 + k + 1] - amostras[i].z) > BEIRA - 0.3;
   };

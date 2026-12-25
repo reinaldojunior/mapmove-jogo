@@ -396,11 +396,17 @@ def preencher_vaos(A, S, G, vizinho=Polygon(), faixa=None):
     finos = [v for v in getattr(vaos, 'geoms', [vaos]) if v.geom_type == 'Polygon' and v.area < VAO_FINO_MAX]
     cand = unary_union(finos + [b for b in buracos if b.area < VAO_MAX])
     novaS, novaG = [], []
+    # a união e a área saíam de novo a cada vão (São Paulo: mais de 4 min); as peças são disjuntas, então basta somar as que tocam
+    def area_perto(g):
+        pcs = [q for q in getattr(g, 'geoms', [g]) if q.geom_type == 'Polygon' and not q.is_empty]; arv = shapely.STRtree(pcs)
+        def f(b): return sum(b.intersection(pcs[i]).area for i in arv.query(b))
+        return f
+    areaG, areaS = area_perto(G.union(vizinho)), area_perto(S)
     for v in getattr(cand, 'geoms', [cand]):
         if v.is_empty or v.geom_type != 'Polygon' or v.area >= VAO_FINO_MAX or v.area < 1e-6: continue
         if v.area >= VAO_MAX and v.buffer(-FECHA).area > 0.02 * v.area: continue  # grande e largo: não é vão fino
         borda = v.buffer(0.05)
-        (novaG if borda.intersection(G.union(vizinho)).area > borda.intersection(S).area else novaS).append(v)
+        (novaG if areaG(borda) > areaS(borda) else novaS).append(v)
     if faixa is not None: novaS, novaG = [v.difference(faixa) for v in novaS], [v.difference(faixa) for v in novaG]
     if novaS: S = unary_union([S] + novaS).difference(A).difference(vizinho)
     if novaG: G = unary_union([G] + novaG).difference(A).difference(S).difference(vizinho)
@@ -427,10 +433,11 @@ def particao(superf):
         for k, g in superf.items():
             if g.contains(q): out[k].append(f); break
         else: soltas.append(f)
+    gordas = {k: g.buffer(1e-6) for k, g in superf.items()} if soltas else {}
     # lasca de arredondamento entre duas superfícies (mais fina que 5 cm): fica com a vizinha de borda mais comprida
     for f in soltas:
         if f.area > 0.05 * f.length / 2 or f.area > 1.0: continue  # vão de verdade: fica vazio
-        viz = max(superf, key=lambda k: f.boundary.intersection(superf[k].buffer(1e-6)).length)
+        viz = max(superf, key=lambda k: f.boundary.intersection(gordas[k]).length)
         out[viz].append(f)
     return out
 

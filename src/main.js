@@ -25,7 +25,7 @@ import * as TX from '../teste-grafico/texturas.js';
 import * as CF from './chaoFoto.js';
 import * as TN from './torcida.js';
 import { criarCidade, baixarCidade, cidadePronta, modoCidade, usaCidadeNova } from './cidade/index.js';
-import { montarFachadas, materialDasFachadas } from './cidade/fachadas.js';
+import { montarFachadas, mapaCalcado, materialDasFachadas } from './cidade/fachadas.js';
 import { repetirPecas, juntarPecas, soltarPecas, congelar } from './cidade/leve.js';
 import * as CL from './clima.js';
 import { CEUS } from './ceus.js';
@@ -80,6 +80,10 @@ import * as OBJ from './objetos.js';
 import * as PT from './pontes.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto, definirTabuleirosDeFora } from './viaduto.js';
 import { prepararRibeirao, POR_CIMA } from './ribeirao.js';
+import TABULEIROS_SP from './meiaSPTabuleiros.json';
+import RUAS_SP from './meiaSPRuas.json';
+import MAOS_SP from './meiaSPMaos.json';
+import { criarMeiaSP, carregarMeiaSP, meiaSPPronta, placasDaMeiaSP } from './meiaSP.js';
 import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predioNoPosto, entradaDoPosto, baseDoPosto } from './postos.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
@@ -155,6 +159,10 @@ const PROVAS = [
     curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, maosSeparadas: true, rioEmDesnivel: true, runforgirls: true, mundoVivo: { em: ['5K'], calcada: 'placa' } }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
   // Maratona de Piracicaba: 5K e 10K do Parque da Rua do Porto, atravessando o rio pela ponte Pedro Chiquito e voltando do Engenho Central pela Ponte Pênsil
   // (as outras distâncias da prova têm largada em outro lugar e ainda não entraram). O pino do Portal está a 560 m da largada: vale o GPS
+  // Meia de São Paulo (15K e 21K, GPX do percurso de 2026): Ibirapuera, 23 de Maio, Centro, Minhocão e Pacaembu. Não está no Portal
+  { slug: 'meia-de-sao-paulo', cidade: 'São Paulo', relevo: 0, nome: 'Meia de São Paulo', curto: 'Meia de SP', local: '/locais/meia-de-sao-paulo.json',
+    mundo: '/mundo/meia-de-sao-paulo/', urbano: '/urbano/meia-de-sao-paulo/percurso.json', dificuldade: 'dificil', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true,
+    foraDoDesafio: true, chaoLimpo: true, cruzamentosLimpos: true, viadutosPorCima: true, meiaSP: true, calcadaCede: true, mundoVivo: { em: ['15K', '21K'], calcada: 'placa' } },
   { slug: '2-maratona-de-piracicaba-2027-05-02', cidade: 'Piracicaba', relevo: 0, nome: 'Maratona de Piracicaba', curto: 'Maratona Pira',
     local: '/locais/2-maratona-de-piracicaba-2027-05-02.json', mundo: '/mundo/2-maratona-de-piracicaba-2027-05-02/', urbano: '/urbano/2-maratona-de-piracicaba-2027-05-02/percurso.json', dificuldade: 'facil',
     curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, maosSeparadas: true, rioEmDesnivel: true, beiraDagua: true, leitoDoPercurso: true, vistaDoRio: true, corDaAgua: 0x5e5638, calcadaCede: true, foraDoDesafio: true, mundoVivo: { em: ['5K', '10K'], calcada: 'placa' },
@@ -201,6 +209,7 @@ const URBANO = (() => { try { return new URLSearchParams(location.search).get('u
 if (URBANO) document.querySelectorAll('.creditos').forEach((el) => el.insertAdjacentHTML('beforeend', ' · Imagens CBERS-4A/INPE · Construções: Google Open Buildings (CC BY 4.0)'));
 let urbano = null;
 // cidade nova (src/cidade): padrão só na Corrida da Virada (`cidadePadrao`); ?cidade=original volta ao cenário original, ?cidade=nova força
+let meiaSP = null, plantandoSP = false; // árvores e marcos da Meia de São Paulo (src/meiaSP.js)
 let ribeirao = null; // canal e viadutos de Ribeirão Preto (src/ribeirao.js)
 let lugaresPosto = []; // postos de combustível da prova (src/postos.js): lugar reservado antes das casas
 let cidadeNova = null;
@@ -1447,7 +1456,7 @@ function naRuaDeOutra(amostras, d, L = R.MEIA_RUA - 0.45) {
     for (let j = 0; j < n - 1; j++) {
       const ex = px - X[j], ez = pz - Z[j]; if (ex > 9 || ex < -9 || ez > 9 || ez < -9 || Math.abs(S[j] - a.s) < 40) continue;
       const ux = X[j + 1] - X[j], uz = Z[j + 1] - Z[j], l2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, (ex * ux + ez * uz) / l2)); if (Math.hypot(ex - ux * t, ez - uz * t) > L) continue;
-      if (Math.abs(ux * rx + uz * rz) / Math.sqrt(l2) > 0.42) { some.add(a.s); break; }
+      if (Math.abs(ux * rx + uz * rz) / Math.sqrt(l2) > (prova?.meiaSP ? 0.06 : 0.42)) { some.add(a.s); break; }
     }
   });
   return some;
@@ -1732,7 +1741,9 @@ function construirVisual() {
   matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;
   // Interlagos: a faixa verde não abre para rua interna (src/construcoesUrbanas.js: elas param a 18 m da pista)
-  const bocasUrbanas = urbano && !prova?.interlagos && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null;
+  const bocasUrbanas = urbano && !prova?.interlagos && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null, ruasSP = prova?.meiaSP && RUAS_SP[prova.rotulo];
+  // Meia de São Paulo: avenida mais larga que a pista, cruzamento e elevado: a calçada da prova vira rua (scripts/meia-sp/ruas.py)
+  if (ruasSP && bocasUrbanas) { const k = pista.total / ruasSP.total; for (const [lado, l] of [[1, ruasSP.d], [-1, ruasSP.e]]) bocasUrbanas[lado].push(...l.map(([a, b]) => [a * k, b * k])); }
   if (prova?.interlagos) emendaDaVolta(amostras);
   visual.userData.grama = [];
   const vaosBeira = mundo ? [...vaosDoParque(), ...pontes.filter((p) => p.tipo === 'pensil').map((p) => [p.s0, p.s1])] : []; // ponte do parque com o relevo real: sem beira boiando fora do guarda-corpo
@@ -1753,7 +1764,7 @@ function construirVisual() {
       // cidade nova: na boca aberta, asfalto da beira da pista até o fim da calçada (a rua do mapa termina cortada de viés e sobrava um vão de
       // grama ou piso); 2 cm abaixo da pista, a rua do mapa passa por cima
       // (Ribeirão também: a abertura era mais larga que a rua e, perto do córrego, sobrava um buraco de meio metro ao lado da pista)
-      if ((cidadeNova || prova?.ribeirao) && tipo === 'calcada' && typeof d0 === 'number' && bocasUrbanas) {
+      if ((cidadeNova || prova?.ribeirao || prova?.meiaSP) && tipo === 'calcada' && typeof d0 === 'number' && bocasUrbanas) {
         const lado = Math.sign(d0 + d1), bocas = bocasUrbanas[lado], liso = 3.87 * lado, naArea = (s) => !!cidadeNova?.trechos.some(([p, q]) => s >= p && s <= q);
         if (bocas.length) visual.add(fita(amo, lado > 0 ? R.MEIA_RUA - 0.05 : d0, lado > 0 ? d1 : 0.05 - R.MEIA_RUA, matRua, { dy: -0.02, inclinacao: true, uDe: [liso - R.MEIA_RUA, liso + R.MEIA_RUA], pula: (a, b) => naArea((a + b) / 2) || !bocas.some(([s0, s1]) => b > s0 && a < s1) }));
       }
@@ -2043,7 +2054,7 @@ function construirViadutos(amostras) {
   if (pontes.length && mundo) { const g = PT.construirPontes({ pista, pontes, amostras, altura: mundo.altura, osm, vizinhas: urbano?.pontesDaMalha() }); if (g) visual.add(g); return; }
   if (!pista.elev) { montarViadutos({ pista }); return; } // sem viaduto (limpa o da prova anterior)
   // ruas do mapa (4e): juntas de dilatação por cima do asfalto novo (6 cm acima) e da calçada nova
-  const g = montarViadutos({ pista, amostras, osm, matAgua: matRio, ...(prova?.ruasOSM ? { alturaJunta: { rua: ACIMA_RUA + 0.02, calcada: 0.02 } } : {}) });
+  const g = montarViadutos({ pista, amostras, osm, matAgua: matRio, abreNaAlca: !!prova?.meiaSP, ...(prova?.ruasOSM ? { alturaJunta: { rua: ACIMA_RUA + 0.02, calcada: 0.02 } } : {}) });
   if (g) visual.add(g);
 }
 
@@ -2221,7 +2232,7 @@ function posicionarCenario(item, s) {
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
   const noLotePosto = !!item.molde.predio && !fora && lugaresPosto.length > 0 && naFrenteDoPosto(lugaresPosto, x, z);
-  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova && !!osm); // (sem o mapa, que é de onde vêm os prédios dela, ficam os genéricos) área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam); na cidade nova, em lugar nenhum: os do mapa já estão lá
+  const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!(cidadeNova || prova?.meiaSP) && !!osm); // (sem o mapa, que é de onde vêm os prédios dela, ficam os genéricos) área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam); na cidade nova, em lugar nenhum: os do mapa já estão lá
   // malha unificada: poste, banco e cerca da fazenda fora do leito das ruas; na terra também a torcida (Rústica: a
   // rodovia passa a 9 m da estrada de terra na largada e na chegada, e a grade da torcida ficava no asfalto dela)
   // (a torcida em pé fica até 1,2 m para fora da grade, que tem 6,6 m: confere onde ficam as pessoas, nas pontas e no meio)
@@ -2276,7 +2287,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { THREE, cenario: () => cenario, torcida: () => torcidaNova, posicionarCenario, mundo: () => mundo, cidade: () => cidadeNova, postes: () => postesDaProva(), teloes: () => teloes.info(), heli: () => helicoptero.info(), karts: () => karts.info(), heliVoar: () => helicoptero.voarAgora(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, rfg: () => rfg, interlagos: () => interlagos, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas || o.userData.runforgirls) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { THREE, scene, camera, renderer, cenario: () => cenario, torcida: () => torcidaNova, posicionarCenario, mundo: () => mundo, cidade: () => cidadeNova, postes: () => postesDaProva(), teloes: () => teloes.info(), heli: () => helicoptero.info(), karts: () => karts.info(), heliVoar: () => helicoptero.voarAgora(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, rfg: () => rfg, interlagos: () => interlagos, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas || o.userData.runforgirls) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
@@ -4731,27 +4742,34 @@ function malhaDePredios(predios) {
 
 // cidade nova: fachadas desenhadas por vão e andar, em quarteirões (src/cidade/fachadas.js). Sem ela, a malha de sempre
 function prediosDaProva(predios) {
-  if (!cidadeNova && prova?.ribeirao && mundo) try { return prediosDeDia(predios); } catch (e) { console.warn('fachadas de dia (ficam os prédios de sempre):', e); return malhaDePredios(predios); }
+  if (!cidadeNova && (prova?.ribeirao || prova?.meiaSP) && mundo) try { return prediosDeDia(predios); } catch (e) { console.warn('fachadas de dia (ficam os prédios de sempre):', e); return malhaDePredios(predios); }
   if (!cidadeNova) return malhaDePredios(predios);
   try { return prediosDaCidadeNova(predios); } catch (e) { console.warn('fachadas (ficam os prédios de sempre):', e); return malhaDePredios(predios.filter((b) => b.pts.length > 2 && !cidadeNova.cobrePredio(b.pts))); }
 }
 // Ribeirão Preto, de dia: os prédios altos do mapa ganham sacada, vidro, cor e caixa-d'água; os baixos ficam como eram
-let matFachadasDia = null, nivelFachadasDia = -1;
+let matFachadasDia = null, nivelFachadasDia = -1, texCalcadoSP = null;
 function prediosDeDia(predios) {
   const altos = [], baixos = [], dist = ([x, z]) => pista.pertoDe(x, z).dist;
   for (const b of predios) {
-    const h = alturaPredio(b); if (h < ALTO_DE_DIA || b.pts.length < 4 || b.t === 'roof') { baixos.push(b); continue; }
+    if (meiaSP?.cobrePredio(b.pts)) continue;
+    const h = alturaPredio(b); if (h < (prova?.meiaSP ? 3 : ALTO_DE_DIA) || b.pts.length < 4 || b.t === 'roof') { baixos.push(b); continue; }
     const pts = b.pts, d = pts.map(dist), n = pts.length, c = pista.pertoDe(pts.reduce((t, q) => t + q[0], 0) / n, pts.reduce((t, q) => t + q[1], 0) / n); if (c.dist < 12 || d.some((v) => v < 9)) continue; // nada em cima da rua
     const y = pts.map(([x, z]) => mundo.altura(x, z)), fundo = Math.min(...y), menor = Math.min(...d);
-    altos.push({ aneis: [pts], fundo, rua: Math.min(y[d.indexOf(menor)], fundo + 6), h, t: b.t, s: c.s, dist: Math.min(c.dist, menor) });
+    altos.push({ aneis: [pts, ...(b.furos || [])], fundo, rua: Math.min(y[d.indexOf(menor)], fundo + 6), h, t: b.t, s: c.s, dist: Math.min(c.dist, menor), ...(prova?.meiaSP && { bairro: bairroDaMeiaSP(c.s) }) });
   }
   const g = new THREE.Group(), resto = malhaDePredios(baixos); g.name = 'fachadas-de-dia'; if (resto) g.add(resto);
   if (!altos.length) return g;
-  if (nivelFachadasDia !== nivel) { matFachadasDia?.userData.descartar(); matFachadasDia = materialDasFachadas(nivel, 0); nivelFachadasDia = nivel; }
-  const r = montarFachadas(altos, { bairro: 'avenida', dia: true, chao: (x, z) => urbano?.alturaPisoMalha(x, z) ?? mundo.altura(x, z), pertoDe: (x, z) => { const p = pista.pertoDe(x, z), e = pista.em(p.s); return { dist: p.dist, x: e.x, z: e.z }; } });
+  if (prova?.meiaSP) { // no meio da cidade o recuo entre a calçada e o prédio é cimento, não grama (parque, praça e gramado do mapa continuam verdes)
+    const verdes = osm.areas.filter((a) => ['parque', 'mata', 'grama', 'agua', 'esporte'].includes(a.tipo)).map((a) => a.pts), c = mapaCalcado([...altos.filter((b) => b.dist < 260).map((b) => b.aneis[0]), ...(meiaSP?.calcados() || [])], meiaSP ? verdes.filter((p) => meiaSP.verde(p)) : verdes, 2.5, 8);
+    texCalcadoSP?.dispose(); texCalcadoSP = new THREE.DataTexture(c.dados, c.W, c.H, THREE.RedFormat); texCalcadoSP.magFilter = texCalcadoSP.minFilter = THREE.LinearFilter; texCalcadoSP.unpackAlignment = 1; texCalcadoSP.needsUpdate = true; mundo.calcar(texCalcadoSP, c.info, null, meiaSP ? { grama: [1.5, 1.22, 0.8], piso: [1.3, 1.12, 0.92], uniforms: meiaSP.pisoFino(c, verdes.filter((p) => meiaSP.verde(p)), osm.areas.filter((a) => a.tipo === 'agua').map((a) => a.pts)) } : null);
+  }
+  const chaveDia = nivel + (prova?.meiaSP ? 10 : 0); if (nivelFachadasDia !== chaveDia) { matFachadasDia?.userData.descartar(); matFachadasDia = materialDasFachadas(nivel, 0, !!prova?.meiaSP); nivelFachadasDia = chaveDia; }
+  const r = montarFachadas(altos, { bairro: 'avenida', dia: true, cores: prova?.meiaSP ? 'sp' : null, chao: (x, z) => urbano?.alturaPisoMalha(x, z) ?? mundo.altura(x, z), pertoDe: (x, z) => { const p = pista.pertoDe(x, z), e = pista.em(p.s); return { dist: p.dist, x: e.x, z: e.z }; } });
   for (const geo of r.geometrias) { const m = new THREE.Mesh(geo, matFachadasDia); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; g.add(m); }
   g.userData.conta = r.conta; return g;
 }
+// Meia de São Paulo: Centro antigo (Sé, República, Campos Elíseos), avenidas com torres e os bairros de casas
+const bairroDaMeiaSP = (s) => (s > 6750 && s < 9900 || s > 14900 && s < 16700 ? 'centroDia' : s > 9900 && s < 14900 ? 'avenida' : 'bairro');
 const ALTO_DE_DIA = 12; // m: daqui para cima (4 andares) é prédio alto
 function prediosDaCidadeNova(predios) {
   const lista = [];
@@ -4857,7 +4875,7 @@ function construirOSM() {
   limparRfg(); // idem, Run for Girls
   interlagos?.descartar(); interlagos = null;
   horizonte?.descartar(); horizonte = null;
-  if (matFachadasDia && !prova?.ribeirao) { matFachadasDia.userData.descartar(); matFachadasDia = null; nivelFachadasDia = -1; } // saiu de Ribeirão: devolve a memória
+  if (matFachadasDia && !prova?.ribeirao && !prova?.meiaSP) { matFachadasDia.userData.descartar(); matFachadasDia = null; nivelFachadasDia = -1; texCalcadoSP?.dispose(); texCalcadoSP = null; } // saiu de Ribeirão: devolve a memória
   descartarGrupo(grupoOSM);
   scene.remove(grupoOSM);
   grupoOSM = new THREE.Group();
@@ -4926,6 +4944,7 @@ function construirOSM() {
   barcoViking = prova?.vikings ? montarBarcoViking() : null; // antes das árvores: abre a vista do barco
   if (!mundo) plantarArvores(); // relevo real: a mata vem dos dados
   cidadeNova?.plantar(achatar(arvore(1)).children[0].geometry, matArvore);
+  if (meiaSP && !meiaSP.arvores) { plantandoSP = true; try { meiaSP.montar((x, z, f) => !semArvoreNaCidade(x, z, f)); } catch (e) { console.warn('marcos e árvores da Meia de SP:', e); } plantandoSP = false; }
   colocarPedalinhos();
   // com o mapa real, a faixa de grama da beira fica estreita para os parques e lagos aparecerem
   for (const gr of visual.userData.grama || []) visual.remove(gr);
@@ -5436,7 +5455,7 @@ function asfaltoDasFaixas(real) {
 function construirAvenidas() {
   asfaltoDasFaixas(!!cidadeNova);
   if (visual.userData.avenidas) visual.remove(visual.userData.avenidas);
-  matCanteiro.color.set(cidadeNova && prova?.noite ? CANTEIRO_NOITE : CANTEIRO);
+  matCanteiro.color.set(cidadeNova && prova?.noite ? CANTEIRO_NOITE : prova?.meiaSP ? 0x66744f : CANTEIRO);
   if (prova?.ruasOSM) return; // ruas do mapa (teste): as duas pistas da avenida já vêm do OpenStreetMap
   const grupo = new THREE.Group();
   visual.userData.avenidas = grupo;
@@ -5591,6 +5610,7 @@ function colocarLocais() {
   for (const [i, l] of (osm.locais || []).entries()) {
     const perto = pista.pertoDe(l.x, l.z, 200);
     if (perto.dist > 130 || perto.dist < 16) continue;
+    if (prova?.meiaSP && l.tipo !== 'posto') continue; // escola, igreja e comércio: fica o prédio de verdade do mapa
     if (mundo && POSTOS[PROVA_SLUG] && l.tipo === 'posto') { usados.push(l); continue; } // o prédio do mapa sai e entra o posto no lote livre (montarPostos)
     if (noPosto(lugaresPosto, l.x, l.z, 9)) continue;
     if (cidadeNova?.ocupa(l.x, l.z) || cidadeNova?.naPonta(l.x, l.z, 24)) continue; // o prédio da cidade nova está no lugar
@@ -5883,7 +5903,9 @@ async function carregarOSM(distancia, pistaAlvo) {
   osm = osmDados;
   // viaduto: o trecho que passa por cima de outro trecho do percurso sobe (rampas suaves); o resto fica no chão
   // percurso ajustado (modo de teste): sem o viaduto falso de duas voltas sobrepostas (ver viadutosDoPercurso)
-  const viadutos = viadutosDoPercurso(osm, pistaAlvo, { mesmaPassagem: !!distancia.ajustado });
+  // Meia de São Paulo: as alturas do Minhocão e dos viadutos vêm prontas (a prova sobe, faz o retorno e volta por cima)
+  const tabela = prova?.meiaSP ? TABULEIROS_SP[distancia.rotulo] : null;
+  const viadutos = tabela ? pistaAlvo.elevarPorTabela(tabela) : viadutosDoPercurso(osm, pistaAlvo, { mesmaPassagem: !!distancia.ajustado });
   // elevado sobre rua (Etapa 5; só nas provas com `elevados`, hoje a Meia de Indaiatuba): a prova sobe na ponte do mapa
   // que passa por cima de uma rua, 6 m sobre ela, e o corredor sente a subida e a descida
   if (prova?.elevados && !distancia.ajustado) {
@@ -5893,7 +5915,7 @@ async function carregarOSM(distancia, pistaAlvo) {
       limites: [...cruz, ...ruasQueChegam(pistaAlvo, t.s0 - 200, t.s1 + 200)] })));
   }
   if (viadutos.length) {
-    pistaAlvo.elevar(viadutos, { altura: 7 });
+    if (!tabela) pistaAlvo.elevar(viadutos, { altura: 7 });
     construirVisual();
     for (const e of entidades) colocar(e);
   }
@@ -5909,10 +5931,10 @@ async function carregarOSM(distancia, pistaAlvo) {
   // sem rua transversal em cima do viaduto nem onde o percurso passa por baixo dele
   const sob = viadutos.flatMap((v) => v.sob);
   const cruzamentos = encontrarTravessas(pistaAlvo, osm.vias).map((t) => ({ ...t, carro: false }))
-    .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !PT.naPonte(pontes, t.s, 15) && !sob.some((v) => Math.abs(v - t.s) < 25));
+    .filter((t) => !(tabela && porBaixo(pistaAlvo, t.s)) && pistaAlvo.elevacao(t.s) < 0.3 && !PT.naPonte(pontes, t.s, 15) && !sob.some((v) => Math.abs(v - t.s) < 25));
   definirTravessas(prova?.terra ? travessasDaFazenda() : prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro; na fazenda, só os carreadores do trator
   const lista = placasDoPercurso(osm, pistaAlvo, cruzamentos);
-  definirPlacas(prova?.ribeirao ? umaPlacaPorNome(lista) : prova?.campinas ? CP.semPlacaDaSurpresa(lista) : prova?.runforgirls ? RG.semPlacaDaSurpresa(lista) : cidadeNova ? semNadaNaFrente(cidadeNova.placas(lista)) : prova?.interlagos ? lista.filter((p) => p.tipo === 'ponto' && /kart|aut[oó]dromo/i.test(p.nome)).map((p) => ({ ...p, semPlaca: true })) : lista, semaforosDoPercurso()); // Interlagos: sem placa de rua nem de praça do bairro (o aviso do Kartódromo continua). Campinas: sem a placa do ponto que virou surpresa
+  definirPlacas(prova?.meiaSP ? placasDaMeiaSP(lista, (s) => !porBaixo(pistaAlvo, s) && pistaAlvo.elevacao(s) < 0.3) : prova?.ribeirao ? umaPlacaPorNome(lista) : prova?.campinas ? CP.semPlacaDaSurpresa(lista) : prova?.runforgirls ? RG.semPlacaDaSurpresa(lista) : cidadeNova ? semNadaNaFrente(cidadeNova.placas(lista)) : prova?.interlagos ? lista.filter((p) => p.tipo === 'ponto' && /kart|aut[oó]dromo/i.test(p.nome)).map((p) => ({ ...p, semPlaca: true })) : lista, semaforosDoPercurso()); // Interlagos: sem placa de rua nem de praça do bairro (o aviso do Kartódromo continua). Campinas: sem a placa do ponto que virou surpresa
   if (prova?.americana) afastarPlacaDoLago(); // Corrida de Americana: a placa do lago não fica atrás da do ponto turístico
 }
 
@@ -6020,12 +6042,15 @@ function semNadaNaFrente(lista) {
 }
 // o braço do semáforo tampava o pórtico de quilômetro ou o da chegada para quem vem chegando
 const naFrenteDoPortico = (s) => (s > pista.total - 60) || s < 30 || (s % 1000 > 945 || s % 1000 < 12);
+// metro da prova debaixo de um viaduto (ribeirao.js): a rua de cima não cruza a pista
+const porBaixo = (p, s) => { if (!ribeirao) return false; const q = p.em(s); return ribeirao.ocupa(q.x, q.z, 5); };
 function semaforosDoPercurso() {
   const lista = [];
   for (const [x, z] of osm.semaforos || []) {
     const perto = pista.pertoDe(x, z, 60);
     if (perto.dist > 25 || lista.some((o) => Math.abs(o.s - perto.s) < 30)) continue;
     if (cidadeNova && naFrenteDoPortico(perto.s)) continue;
+    if (prova?.meiaSP && (perto.s > 2350 && perto.s < 6700 || pista.elevacao(perto.s) > 0.3 || porBaixo(pista, perto.s))) continue; // a 23 de Maio é via expressa; no elevado também não há semáforo
     lista.push({ s: perto.s, lado: 1 });
   }
   return lista;
@@ -6171,6 +6196,7 @@ function* passosDoPercurso(escolha) {
       vikings: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.vikings,
       noite: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite,
       ribeirao: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.ribeirao,
+      meiaSP: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.meiaSP,
       mundoVivo: mundoVivoDe(escolha.distancia.rotulo), // torcida, asfalto e calçada novos (já baixados em largar)
       voltaM: metrosDaVolta(escolha.distancia), // m da pista em que a segunda volta começa (0 = prova de uma volta)
       interlagos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.interlagos,
@@ -6239,7 +6265,7 @@ const chegadaAoLado = (cfg) => { if (!cfg?.maosSeparadas || !Number.isFinite(pis
 function montarMundo(escolha, semCidade = false) {
   let naCidade = false;
   vistasRio = []; pontes = escolha ? PT.pontesDaProva(pista, PROVAS.find((p) => p.slug === PROVA_SLUG)?.pontesDoRio) : [];
-  mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; segredos.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
+  mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; meiaSP?.descartar(); meiaSP = null; segredos.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
   const base = escolha && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo, dados = base && dadosProntos(base);
   if (dados) {
     try {
@@ -6262,15 +6288,16 @@ function montarMundo(escolha, semCidade = false) {
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       if (cfg?.vistaDoRio) vistasRio = PT.vistasDoRio(pista, (x, z) => mundo.aguaEm(x, z) > mundo.altura(x, z) + 0.2);
-      pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
+      pista.yChao = pista.vale ? mundo.alturasPista.map((v, i) => v - pista.vale[i]) : mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
       let urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, cfg.malhaDe?.[escolha.distancia.rotulo] || escolha.distancia.rotulo);
-      if (cfg?.ribeirao && urb) { ribeirao = prepararRibeirao({ dados: urb, mundo, pista }); segredos.definir(); } // canal no canteiro e viadutos por cima da prova
+      if ((cfg?.ribeirao || cfg?.viadutosPorCima) && urb) { ribeirao = prepararRibeirao({ dados: urb, mundo, pista }); if (cfg.ribeirao) segredos.definir(); } // canal no canteiro e viadutos por cima da prova
       if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
+      if (cfg?.meiaSP && meiaSPPronta()) meiaSP = criarMeiaSP({ scene, pista, mundo, nivel, maos: MAOS_SP }), meiaSP.nivelarPraca(); // antes das ruas; montada junto com o mapa (construirOSM): as árvores desviam dos prédios
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40 && !(cfg?.leitoDoPercurso && chegadaAoLado(cfg));
-      if (urb) urbano = criarConstrucoesUrbanas({ chaoFoto: prova.mundoVivo ? CF : null, beiraClara: !!cfg?.maosSeparadas, gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: foraDosPostos(naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? (x, z, f = 0) => ribeirao.ocupa(x, z, f) : cfg?.interlagos ? dentroDeInterlagos : null), corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ chaoFoto: prova.mundoVivo ? CF : null, beiraClara: !!cfg?.maosSeparadas || !!cfg?.meiaSP, gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: foraDosPostos(naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? (x, z, f = 0) => ribeirao.ocupa(x, z, f) : cfg?.interlagos ? dentroDeInterlagos : null), corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
       cidadeNova?.montar();
-      if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); segredos.montar(); }
+      if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); if (cfg.ribeirao) segredos.montar(); }
     } catch (e) {
       if (naCidade) { // só a cidade falhou: remonta sem ela e o Mundo Real continua
         console.warn('cidade nova (fica o cenário original):', e); try { cidadeNova?.descartar(); } catch { /* montada pela metade */ } cidadeNova = null; return montarMundo(escolha, true);
@@ -6324,6 +6351,7 @@ function noAsfaltoDoMapa(x, z, r) {
 }
 function semArvoreNaCidade(x, z, folga = 0) {
   if (cidadeNova?.ocupa(x, z)) return true; // as árvores da área nova são as dela
+  if (meiaSP && !plantandoSP && meiaSP.semMata(x, z)) return true; // perto da prova as árvores são as da referência
   if (ribeirao?.ocupa(x, z, folga)) return true; // nem dentro do canal nem debaixo do viaduto
   if (noPosto(lugaresPosto, x, z, 1 + folga)) return true; // nem no lote dos postos
   if (ribeirao && segredos.ocupaPonto(x, z, Math.min(1, folga))) return true; // nem na frente dos segredos de Ribeirão
@@ -7053,7 +7081,7 @@ async function largar(escolha, clima) {
         const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await baixarCidade(cid.cidade3d).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
     { const cfg = ultimaEscolha?.tipo === 'prova' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundoVivo; // sem rede: fica com a torcida e o chão de sempre
-      if (cfg?.em.includes(ultimaEscolha.distancia.rotulo)) { mostrarProgresso(0.7, 'Chamando a torcida…'); await Promise.all([CF.carregarChao(cfg.calcada, nivel), TN.carregarTorcida(nivel)]).catch((e) => console.warn('torcida e chão novos (ficam os de sempre):', e)); } }
+      if (cfg?.em.includes(ultimaEscolha.distancia.rotulo)) { mostrarProgresso(0.7, 'Chamando a torcida…'); await Promise.all([CF.carregarChao(cfg.calcada, nivel), TN.carregarTorcida(nivel), PROVAS.find((p) => p.slug === PROVA_SLUG)?.meiaSP && carregarMeiaSP()]).catch((e) => console.warn('torcida e chão novos (ficam os de sempre):', e)); } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
     if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch((e) => console.warn('mapa:', e)); }
     iniciar(escolha, clima, { jaMontado: true });
@@ -8116,7 +8144,7 @@ function desenhar(dt) {
   torcidaNova?.atualizar(camera, s, performance.now() / 1000, Math.min(dt || 0.016, 0.05));
   urbano?.atualizar(s.x, s.z);
   cidadeNova?.atualizar(s.x, s.z);
-  ribeirao?.atualizar(performance.now() / 1000);
+  ribeirao?.atualizar(performance.now() / 1000); meiaSP?.atualizar(s.x, s.z, performance.now() / 1000);
   if (prova?.ribeirao) { aviaozinho.atualizar(Math.min(dt || 0.016, 0.05)); segredos.atualizar(Math.min(dt || 0.016, 0.05)); }
   if (esquinaJunta()) for (const o of grupoTravessas.children) if (o.userData.esquina) o.visible = Math.hypot(o.userData.esquina[0] - s.x, o.userData.esquina[1] - s.z) < 320; // cone e fiscal mais longe que isso têm 2 pixels
   if (vidroLeve !== !!(cidadeNova && nivel === 2)) document.body.classList.toggle('vidro-leve', vidroLeve = !vidroLeve); // qualidade baixa: HUD sem desfoque por cima do 3D
