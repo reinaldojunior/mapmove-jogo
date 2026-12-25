@@ -109,3 +109,17 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 
 - A malha publicada perdeu 1.375 m² de grama (11%) por um defeito do gerador, já corrigido em `scripts/urbano/malha.py`. Gerar de novo só com
   autorização, porque a prova está no ar.
+
+## Sensação de jogo: tropeço, pouso e vibração (publicado em 25/12/2026)
+
+Ideias do site gamedev-cheatsheet.com (39 conceitos, sem modelos nem texturas) e do dono. Código em `src/impacto.js`; vale para todas as provas.
+
+- **Tropeço**: a câmera treme com ruído suave, começa forte e para em 0,5 s. Antes era um sorteio novo a cada quadro.
+- **Pouso do pulo**: a câmera cede 16 cm e volta em 0,4 s, com um anel de poeira no pé (respingo na chuva, terra na estrada de terra).
+- **Vibração do celular** (pedido do dono): toque curto no tropeço (cone, cachorro, capivara) e forte na batida (carro, bicicleta, barreira, mesa...).
+  Esbarrar em outro atleta não vibra. Só no Android: o iPhone não deixa página da internet vibrar.
+- **Fora, o dono não quis agora**: o boneco travar por um instante na batida.
+- **Não usar**: proteção depois da batida (mudaria tropeços e tempo da prova).
+- **Ainda possível**: a câmera virar igual em celular lento e rápido (`1 - Math.exp(-4 * dt)` no lugar de `Math.min(1, dt * 4)`).
+
+Nada disso mexe em velocidade, relógio, distância ou penalidade.

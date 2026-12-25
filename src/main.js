@@ -46,6 +46,7 @@ import { clone as clonarComOssos } from 'three/addons/utils/SkeletonUtils.js';
 import * as FZ from './fazenda.js';
 import * as FM from './fazendaModelos.js';
 import { criarPoeira, MAX_POR_NIVEL } from './poeira.js';
+import * as IM from './impacto.js';
 import * as AM from './americana.js';
 import * as AMM from './americanaModelos.js';
 import * as CP from './campinas.js';
@@ -3646,7 +3647,7 @@ function pisarNaLama(c, e) {
   e.pisada = true;
   const freando = s.freio > 0;
   s.v *= FZ.efeitoLama({ freando });
-  if (!freando) s.tremor = 0.15;
+  if (!freando) s.tremor = IM.somarTremor(s.tremor, IM.TREMOR.lama);
   const [fx, fz] = frente(s.ang);
   respingar(s.x, emEst(s.s).y, s.z, freando ? 6 : 16, [-fx, -fz]);
   aviso(freando ? '🟤 Passou devagar pela lama' : '🟤 Lama! Escorregou', freando ? '' : 'alerta', 1100);
@@ -3667,6 +3668,27 @@ function poeiraDoPelotao(dt) {
     poeira.emitir(e.x + rx * c.d, e.y, e.z + rz * c.d, 'npc', [-fx, -fz]);
     if (++n >= 8) break;
   }
+}
+// pouso do pulo (todas as provas): um anel de poeira em volta do pé; na chuva, respingo. Grupo próprio e pequeno, que só
+// é desenhado enquanto há poeira no ar. Vai junto com o corredor em parte do caminho, senão some atrás da câmera na hora.
+let tTremor = 0; // relógio do tremor da câmera, por tempo de quadro
+const poeiraPouso = criarPoeira(28);
+poeiraPouso.vento.tudo = true; poeiraPouso.puxar(0.9); poeiraPouso.pontos.visible = false; scene.add(poeiraPouso.pontos);
+function pousar(queda) {
+  const s = estado, forca = IM.forcaDoPouso(queda);
+  if (!forca) return;
+  s.pousoT = 0; s.pousoF = forca;
+  const chao = emEst(s.s).y, y = chao + (cidadeNova?.degrau(s.x, s.z, s.d, chao) || 0), [fx, fz] = frente(s.ang), junto = s.v * escalaTempo();
+  const tipo = s.clima?.chuva > 0 ? 'pousoMolhado' : prova?.terra && superficie(s.s, s.d) === 'terra' ? 'pousoTerra' : 'pouso';
+  poeiraPouso.vento.x = fx * junto * 0.72; poeiraPouso.vento.z = fz * junto * 0.72;
+  const n = nivel === 2 ? 8 : 13;
+  for (let k = 0; k < n; k++) { const a = ((k + Math.random() * 0.6) / n) * Math.PI * 2; poeiraPouso.emitir(s.x, y, s.z, tipo, [Math.cos(a), Math.sin(a)], 1); }
+  poeiraPouso.pontos.visible = true;
+}
+function atualizarPoeiraPouso(dt) {
+  poeiraPouso.escala(renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)));
+  poeiraPouso.atualizar(dt);
+  if (!poeiraPouso.info().vivas) poeiraPouso.pontos.visible = false;
 }
 // partículas andando com o vento (vem de clima.ventoDe, 0,3 × a força) e no tamanho certo para a tela
 function atualizarPoeira(dt) {
@@ -6281,7 +6303,7 @@ function reiniciar(jaMontado = false) {
     agachado: 0, geis: 0, geisComprados: 0, gelAtivo: 0, giroPend: 0, parado: 0, voltar: false, fase: 0, agua: 100, pontos: 0,
     energia: 100, energiaAvisada: false, passoIdx: 0, tropecos: 0, coposPegos: 0, paceBase: paceDoPerfil(), eixos: efeitosEixos(), maestria: efeitosMaestria(),
     fatorTenis: 1, fatorAderenciaTenis: 0, fatorSubidaTenis: 1, ritmoAlvo: false, gelMax: R.GEL_MAX, relogio: false, isotonicos: 0, garrafas: 0, saltoAnim: 0, saltandoCarro: false, freio: 0,
-    penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, kmAvisado: 0,
+    penal: 0, proximoSpawn: 70, proximoPosto: 1000, proximoKm: 1000, proximaTravessa: 140, tremor: 0, pousoT: 0, pousoF: 0, kmAvisado: 0,
     posicaoPior: null, sustoQQ: 0, guardaT: -9
   });
   batedor.s = null; batedor.v = 0; batedor.pulo = 0; batedor.d = FZ.BATEDOR.base;
@@ -7227,7 +7249,7 @@ function terminar(titulo, concluiu = false) {
   const s = estado;
   s.modo = 'fim';
   s.concluiu = concluiu;
-  s.tremor = concluiu ? 0 : 0.4;
+  s.tremor = concluiu ? 0 : IM.TREMOR.parada;
   hud.gota.hidden = true;
   const pontos = Math.floor(s.pontos);
   const dist = prova ? Math.min(s.sMax, pista.total) : s.sMax;
@@ -7665,6 +7687,7 @@ function passo(dt) {
     s.vy += R.PULO.gravidade * dt;
     s.y = Math.max(0, s.y + s.vy * dt);
     if (s.y === 0) {
+      pousar(-s.vy);
       s.vy = 0;
       if (s.saltandoCarro) { s.saltandoCarro = false; s.pontos += 30; aviso('🚗 Pulou o carro! +30'); }
       if (s.puloPend > 0) acao('pular');
@@ -7801,7 +7824,8 @@ function passo(dt) {
       e.atingido = true;
       s.v *= e.perda ?? R.PERDA_TROPECO; // galinhas-d'angola: perde menos
       s.tropecos++;
-      s.tremor = 0.35;
+      s.tremor = IM.somarTremor(s.tremor, IM.TREMOR.tropeco);
+      IM.vibrar(IM.vibracaoDe(e.tipo)); // só aqui: esbarrar em outro atleta não vibra
       aviso(`💥 ${e.motivo}!`, 'alerta', 1100);
       e.aoBater?.();
     }
@@ -7870,15 +7894,21 @@ function desenhar(dt) {
   s.camAng += difAngulo(s.ang, s.camAng) * Math.min(1, dt * 4);
   const [fx, fz] = frente(s.camAng);
   camera.position.set(s.x - fx * cam.tras, chao + s.y * 0.25 + cam.alto, s.z - fz * cam.tras);
+  let giro = 0;
   if (s.tremor > 0) {
-    s.tremor = Math.max(0, s.tremor - dt);
-    camera.position.x += (Math.random() - 0.5) * s.tremor;
-    camera.position.y += (Math.random() - 0.5) * s.tremor;
+    const tr = IM.tremorDaCamera(s.tremor, tTremor += dt || 0), [rx, rz] = direita(s.camAng);
+    camera.position.x += rx * tr.lado; camera.position.z += rz * tr.lado; camera.position.y += tr.alto; giro = tr.giro;
+    s.tremor = IM.cairTremor(s.tremor, dt);
+  }
+  if (s.pousoF > 0) { // pouso do pulo: a câmera cede um pouco e volta
+    camera.position.y += IM.cedida(s.pousoT, s.pousoF);
+    if ((s.pousoT += dt) >= IM.POUSO.dura) s.pousoF = 0;
   }
   // passando por baixo (ou ao lado) do viaduto, a câmera desce para não atravessar o tabuleiro
   ajustarCameraViaduto(camera.position, s.x, chao + s.y + 1.6, s.z);
   const alvo = emEst(s.s + cam.olhar);
   camera.lookAt(s.x + fx * cam.olhar, (alvo.y + chao) / 2 + 1.4, s.z + fz * cam.olhar);
+  if (giro) camera.rotateZ(giro);
   // cidade nova: a contagem da largada abre no MASP e volta para o corredor antes do VAI (só a imagem)
   if (cidadeNova && s.modo === 'contagem' && !inicioDaProva()) cidadeNova.marcos.abertura(CHEGADA.tempo - s.chegada + 3.999 - s.contagem, camera);
   // câmera livre só para os testes automáticos (fotos aéreas)
@@ -7893,6 +7923,7 @@ function desenhar(dt) {
   desenharFantasma(Math.min(dt || 0.016, 0.05));
   animarBarcoViking();
   if (poeira?.pontos.visible) atualizarPoeira(Math.min(dt || 0.016, 0.05));
+  if (poeiraPouso.pontos.visible) atualizarPoeiraPouso(Math.min(dt || 0.016, 0.05));
   if (mundo) mundo.atualizar(s.x, s.z, Math.min(dt || 0.016, 0.05));
   urbano?.atualizar(s.x, s.z);
   cidadeNova?.atualizar(s.x, s.z);

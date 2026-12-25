@@ -17,7 +17,11 @@ export const FONTES = {
   chamine: { n: 1, vida: 3.6, t0: 1.4, t1: 5.0, a0: 0.3, sobe: 1.6, tras: 0, lado: 0.7, tom: 2 },
   vapor: { n: 1, vida: 2.4, t0: 0.9, t1: 3.6, a0: 0.62, sobe: 3.4, tras: 0.6, lado: 0.5, tom: 3 },
   // Corrida de Campinas: o jato do chafariz da lagoa (sobe ~5 m e cai com a gravidade, branco-azulado)
-  agua: { n: 2, vida: 1.5, t0: 0.3, t1: 0.75, a0: 0.8, sobe: 9.5, tras: 0, lado: 0.9, tom: 4, gravidade: -9.8 }
+  agua: { n: 2, vida: 1.5, t0: 0.3, t1: 0.75, a0: 0.8, sobe: 9.5, tras: 0, lado: 0.9, tom: 4, gravidade: -9.8 },
+  // pouso do pulo (todas as provas): anel baixo que abre em volta do pé. Asfalto, terra e chão molhado
+  pouso: { n: 1, vida: 0.55, t0: 0.16, t1: 0.75, a0: 0.42, sobe: 0.55, tras: 1.9, lado: 0.3, tom: 5 },
+  pousoTerra: { n: 1, vida: 0.6, t0: 0.2, t1: 0.95, a0: 0.5, sobe: 0.6, tras: 2.0, lado: 0.3, tom: 0 },
+  pousoMolhado: { n: 1, vida: 0.42, t0: 0.09, t1: 0.16, a0: 0.75, sobe: 1.9, tras: 1.7, lado: 0.5, tom: 4, gravidade: -9.8 }
 };
 export const MAX_POR_NIVEL = [160, 96, 48];
 const easeOut = (k) => 1 - (1 - k) * (1 - k);
@@ -32,16 +36,20 @@ export function criarPoeira(max = MAX_POR_NIVEL[0]) {
   geo.setAttribute('alfa', new THREE.BufferAttribute(alfa, 1).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('tom', new THREE.BufferAttribute(tom, 1).setUsage(THREE.DynamicDrawUsage));
   const material = new THREE.ShaderMaterial({
-    uniforms: { uPx: { value: 300 } },
+    uniforms: { uPx: { value: 300 }, uPuxa: { value: 0 } },
     vertexShader: `
       attribute float tam; attribute float alfa; attribute float tom;
-      uniform float uPx;
+      uniform float uPx; uniform float uPuxa;
       varying float vAlfa; varying float vTom;
       void main() {
         vAlfa = alfa; vTom = tom;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         gl_PointSize = alfa > 0.0 ? tam * uPx / max(0.5, -mv.z) : 0.0;
         gl_Position = projectionMatrix * mv;
+        if (uPuxa > 0.0) { // só a profundidade vem uPuxa metros para perto da câmera: o chão não corta o disco ao meio
+          vec4 q = projectionMatrix * vec4(mv.xyz * (1.0 - uPuxa / max(1.0, -mv.z)), 1.0);
+          gl_Position.z = q.z / q.w * gl_Position.w;
+        }
       }`,
     fragmentShader: `
       varying float vAlfa; varying float vTom;
@@ -49,7 +57,7 @@ export function criarPoeira(max = MAX_POR_NIVEL[0]) {
         float r = length(gl_PointCoord - 0.5);
         float a = vAlfa * (1.0 - smoothstep(vTom > 0.5 && vTom < 1.5 ? 0.4 : 0.25, 0.5, r)); // barro de borda dura; poeira e fumaça macias
         if (a < 0.01) discard;
-        vec3 cor = vTom < 0.5 ? vec3(0.824, 0.655, 0.478) : vTom < 1.5 ? vec3(0.24, 0.14, 0.07) : vTom < 2.5 ? vec3(0.357) : vTom < 3.5 ? vec3(0.88, 0.88, 0.86) : vec3(0.86, 0.94, 1.0);
+        vec3 cor = vTom < 0.5 ? vec3(0.824, 0.655, 0.478) : vTom < 1.5 ? vec3(0.24, 0.14, 0.07) : vTom < 2.5 ? vec3(0.357) : vTom < 3.5 ? vec3(0.88, 0.88, 0.86) : vTom < 4.5 ? vec3(0.86, 0.94, 1.0) : vec3(0.74, 0.71, 0.66);
         gl_FragColor = vec4(cor, a);
       }`,
     transparent: true, depthWrite: false
@@ -57,7 +65,7 @@ export function criarPoeira(max = MAX_POR_NIVEL[0]) {
   const pontos = new THREE.Points(geo, material);
   pontos.frustumCulled = false; pontos.renderOrder = 2;
   let prox = 0, limite = max, vivas = 0;
-  const vento = { x: 0, z: 0 };
+  const vento = { x: 0, z: 0, tudo: false }; // tudo: leva também o que cai com gravidade (pouso do pulo)
 
   // emite em (x, y, z); `tras` = [fx, fz] unitário para trás de quem anda (ou null)
   function emitir(x, y, z, tipo, tras = null, n = null) {
@@ -89,9 +97,9 @@ export function criarPoeira(max = MAX_POR_NIVEL[0]) {
       vel[i * 3 + 1] += grav[i] * dt;
       const arrasto = grav[i] ? 1 : Math.max(0, 1 - 1.5 * dt); // a poeira perde o embalo; o barro voa
       vel[i * 3] *= arrasto; vel[i * 3 + 2] *= arrasto; if (!grav[i]) vel[i * 3 + 1] *= Math.max(0, 1 - 0.8 * dt);
-      pos[i * 3] += (vel[i * 3] + (grav[i] ? 0 : vento.x)) * dt;
+      pos[i * 3] += (vel[i * 3] + (grav[i] && !vento.tudo ? 0 : vento.x)) * dt;
       pos[i * 3 + 1] += vel[i * 3 + 1] * dt;
-      pos[i * 3 + 2] += (vel[i * 3 + 2] + (grav[i] ? 0 : vento.z)) * dt;
+      pos[i * 3 + 2] += (vel[i * 3 + 2] + (grav[i] && !vento.tudo ? 0 : vento.z)) * dt;
       const e = easeOut(k);
       tam[i] = t0[i] + (t1[i] - t0[i]) * e;
       alfa[i] = a0[i] * (1 - e);
@@ -112,6 +120,7 @@ export function criarPoeira(max = MAX_POR_NIVEL[0]) {
   return {
     pontos, emitir, atualizar, nivel, limpar, vento,
     escala(px) { material.uniforms.uPx.value = px; },
+    puxar(m) { material.uniforms.uPuxa.value = m; },
     info: () => ({ vivas, max: limite })
   };
 }
