@@ -144,7 +144,7 @@ const PROVAS = [
   // e o Parque da Rua do Porto (lago). O pino da prova no Portal (-22,725 / -47,649) está a ~4 km da largada: vale o GPS, que cai no parque certo
   { slug: 'run-for-girls-2027-2027-03-07', cidade: 'Piracicaba', relevo: 0, nome: 'Run for Girls', curto: 'Run for Girls',
     local: '/locais/run-for-girls-2027-2027-03-07.json', mundo: '/mundo/run-for-girls-2027-2027-03-07/', urbano: '/urbano/run-for-girls-2027-2027-03-07/percurso.json', dificuldade: 'facil',
-    runforgirls: true }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
+    curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, runforgirls: true }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', curvasFechadas: true, encostasSuaves: true, beiraDagua: true, passadasNivel: 6, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 const PROVAS_DO_DESAFIO = PROVAS.filter((p) => !p.foraDoDesafio); // a Virada não tem 5K/10K/21K; fora do sorteio, o desafio das outras não muda
@@ -1152,7 +1152,7 @@ function desenharLideres() {
   const pos = (obj, sAlvo, giro) => {
     const e = emEst(sAlvo), [rx, rz] = direita(e.ang);
     // capivara baterista no meio da rua (elevado da Meia): passam pela direita dela, abrindo aos poucos
-    const db = baterista.s == null ? 99 : Math.abs(sAlvo - baterista.s), k = Math.max(0, Math.min(1, (30 - db) / 22)), d = 0.6 + 2.9 * k * k * (3 - 2 * k);
+    const db = baterista.s == null ? 99 : Math.abs(sAlvo - baterista.s), k = Math.max(0, Math.min(1, (30 - db) / 22)), d = 0.6 + 2.9 * k * k * (3 - 2 * k) + desvioNaVolta(sAlvo);
     obj.position.set(e.x + rx * d, e.y, e.z + rz * d); obj.rotation.y = -e.ang + giro;
     obj.visible = ativo && sAlvo > s.s - 15 && sAlvo < s.s + 220;
   };
@@ -1443,7 +1443,7 @@ function ruaComBorda(amostras, grupo, opts) {
 // ponto sem rua, 1 cm abaixo da fita (onde encosta nela, a fita fica por cima), com a mesma textura e cor
 function remendosDaRua(amostras, grupo) {
   const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA;
-  const bur = buracosDaRua(amostras, pista, [[-b0, b0], [b1, M], [-M, -b1], [b0, b1], [-b1, -b0]]);
+  const bur = buracosDaRua(amostras, pista, [[-b0, b0], [b1, M], [-M, -b1], [b0, b1], [-b1, -b0]], { juntar: prova?.runforgirls ? 12 : 0 });
   if (!bur.length) return;
   if (cidadeNova) { visual.userData.buracos = bur; grupo.add(remendosEmLeque(bur, matRua)); return; }
   const pos = [], uv = [], cor = [], idx = [], c = new THREE.Color();
@@ -2007,7 +2007,7 @@ let areasSemArvore = [];
 let vistasLivres = []; // [s0, s1, lado]: trecho da beira sem árvores para ver um prédio marcante que vem chegando
 const naVistaLivre = (s, lado) => vistasLivres.some(([a, b, l]) => s >= a && s <= b && l === lado); // [x, z, raio] dos marcos da cidade: sem árvores nem enfeites em volta
 let zonas = null; // zonas do percurso (parque, cidade, livre) quando há dados do OpenStreetMap
-let duplas = []; // trechos de avenida com canteiro e outra pista ao lado (ver pistasDuplas)
+let duplas = [], duplasDesenhadas = []; // trechos de avenida com canteiro e outra pista ao lado (ver pistasDuplas); os que o jogo desenha
 const giroAleatorio = () => aleat(0, Math.PI * 2);
 const arvoreDaBeira = () => {
   const r = Math.random();
@@ -5334,7 +5334,7 @@ function construirAvenidas() {
   const MATS = { ruaFaixas: matRuaFaixas, ruaOutra: matRuaOutra, guia: matGuia, canteiro: matCanteiro, calcadaLisa: matCalcadaLisa };
   // a geometria das faixas (e os limites que não deixam invadir outro trecho do percurso) vem de src/faixas.js
   const ocupado = new Map();
-  for (const t of duplas) for (const sub of amostrasAvenida(t, amostras)) {
+  for (const t of duplasDesenhadas) for (const sub of amostrasAvenida(t, amostras)) {
     const { lista, okMeio } = faixasAvenida(t, sub, pista, ocupado);
     for (const [f0, f1, tipo, opts] of lista) {
       if (tipo === 'ruaFaixas') { // mesma fresta da borda azul da rua comum
@@ -5368,7 +5368,7 @@ function construirAvenidas() {
 // cidade nova: entre dois pedaços da mesma avenida (até 45 m) e do último até depois da chegada voltava o asfalto de rua comum, em
 // corte reto; aqui as 3 faixas continuam. E o remendo das quinas usa o mesmo asfalto de 3 faixas
 function emendarAvenidas(grupo, amostras) {
-  const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, partes = [[-b0, b0], [b1, M], [-M, -b1]], T = [...duplas].sort((a, b) => a.s0 - b.s0), vaos = [];
+  const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, partes = [[-b0, b0], [b1, M], [-M, -b1]], T = [...duplasDesenhadas].sort((a, b) => a.s0 - b.s0), vaos = [];
   T.forEach((t, i) => { const p = T[i + 1]; if (p && p.s0 - t.s1 > 0 && p.s0 - t.s1 <= 45) vaos.push([t.s1, p.s0]); });
   if (T.length && T[0].s0 < 60) vaos.push([-60, T[0].s0]);
   if (T.length && pista.total - T[T.length - 1].s1 < 60) vaos.push([T[T.length - 1].s1, pista.total + 80]);
@@ -5761,7 +5761,10 @@ async function carregarOSM(distancia, pistaAlvo) {
   const elevado = viadutos.find((v) => v.sobreRua);
   if (elevado) baterista.posicionar(pistaAlvo, emEst, elevado.s0 - 150, elevado.s1 + 150);
   zonas = zonasDoPercurso(osm, pistaAlvo);
-  duplas = prova?.ribeirao ? [] : pistasDuplas(osm, pistaAlvo); // Ribeirão: a outra pista da avenida é a própria volta da prova
+  // Ribeirão: a outra pista da avenida é a própria volta da prova. Run for Girls: a malha de ruas já desenha as duas pistas e o canteiro; por cima
+  // delas o asfalto liso de 3 faixas trocava no meio da rua (km 0,3 e 1,0) e o canteiro saía verde-limão
+  duplas = prova?.ribeirao ? [] : pistasDuplas(osm, pistaAlvo);
+  duplasDesenhadas = prova?.runforgirls ? [] : duplas; // (`duplas` continua valendo para não pôr torcida, árvore e poste na outra pista)
   construirOSM();
   // sem rua transversal em cima do viaduto nem onde o percurso passa por baixo dele
   const sob = viadutos.flatMap((v) => v.sob);
@@ -6027,6 +6030,7 @@ function* passosDoPercurso(escolha) {
       americana: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.americana,
       campinas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.campinas,
       runforgirls: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.runforgirls,
+      curvasSeguras: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.curvasSeguras,
       elevados: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.elevados,
       cruzamentosLimpos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.cruzamentosLimpos,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
@@ -6039,7 +6043,7 @@ function* passosDoPercurso(escolha) {
   }
   yield 'Desenhando a pista…';
   definirFaixas(prova ? prova.nome : 'CORRIDA DE RUA');
-  osm = null; zonas = null; duplas = [];
+  osm = null; zonas = null; duplas = []; duplasDesenhadas = [];
   construirVisual();
   yield 'Colocando as ruas em volta…';
   construirOSM();
@@ -6105,7 +6109,7 @@ function montarMundo(escolha, semCidade = false) {
       if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? ribeirao.ocupa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ beiraClara: !!cfg?.runforgirls, gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? ribeirao.ocupa : PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos ? dentroDeInterlagos : null, corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
       cidadeNova?.montar();
       if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); segredos.montar(); }
     } catch (e) {
@@ -6363,7 +6367,7 @@ function inicioCurvaAuto(s0) {
   const k = Math.round(s0 / 4);
   if (cacheAuto.k === k && cacheAuto.p === pista) return cacheAuto.v;
   let v = null;
-  for (let d = 4; d <= 120; d += 4) if (curvaEm(s0 + d) > RETORNO_AUTO) { v = s0 + d; break; }
+  for (let d = 4; d <= 120; d += 4) if (curvaEm(s0 + d) > limiteAuto()) { v = s0 + d; break; }
   cacheAuto = { k, p: pista, v };
   return v;
 }
@@ -7501,6 +7505,18 @@ const RETORNO_AUTO = 1.75;
 // minimapa e nada de obstáculo em volta. No percurso ajustado (teste) e no autódromo (Vikings Run: o traçado do Portal
 // tem meias-voltas de raio < 4 m que não dá para fazer no dedo)
 function curvasGuiadas() { return !!(prova?.ajustado || prova?.autodromo || prova?.terra || prova?.retornoGuiado); } // na fazenda os retornos de 140° viram curva automática (ver CONSTRUCAO.md)
+// curvasSeguras (Run for Girls): o GPS vai e volta em cima da mesma linha e há esquinas de 90° coladas no retorno; o robô com 0,25 s de reação saía
+// da pista em qualquer ritmo. A curva automática vale a partir de ~80°, a meia-volta começa por fora (senão não cabe na rua) e o dedo gira no máximo 30% a mais
+const AUTO_SEGURA = 1.4, POR_FORA = 2.4;
+const limiteAuto = () => (prova?.curvasSeguras ? AUTO_SEGURA : RETORNO_AUTO);
+// lado de fora da meia-volta logo à frente (−1 esquerda, 1 direita); 0 = não há, ou já passou da ponta
+function foraDoRetorno(s) { if (!prova?.curvasSeguras) return 0; const c = curvasDaPista().find((k) => k.retorno && k.s > s - 1 && k.s < s + 45); return c ? -Math.sign(c.giro) : 0; }
+// carro e moto da frente, logo depois da meia-volta: voltam pela mesma linha e vinham de encontro ao corredor; passam pelo lado de dentro
+function desvioNaVolta(s) {
+  if (!prova?.curvasSeguras) return 0;
+  const c = curvasDaPista().find((k) => k.retorno && k.s < s && k.s > s - 70); if (!c) return 0;
+  const m = s - c.s, k = Math.min(1, m / 8, (70 - m) / 20); return (-Math.sign(c.giro) * 2.4 - 0.6) * k * k * (3 - 2 * k);
+}
 const RAIO_AUTO = 3; // m: raio máximo da curva automática, em qualquer velocidade
 const FREIO_RETORNO_AUTO = 0.85; // na curva automática mantém 85% da velocidade (a curva normal desce até 50%) // rad (~100°): acima disso, no percurso ajustado, a curva é automática
 const GIRO_POR_TOQUE = 0.22;
@@ -7560,7 +7576,7 @@ function passo(dt) {
     // corredor a 6:00/km. Com o giro fixo, quanto mais rápido o jogador, mais aberta a curva: no kartódromo um Elite não
     // cabia nos esses de 13–20 m de raio nem com o dedo no máximo
     const ader = Math.min(1, CL.aderencia(cl) + s.fatorAderenciaTenis) * rapidez()
-      * (curvasGuiadas() ? Math.min(prova?.autodromo ? 1.3 : Infinity, Math.max(1, (s.v * escalaTempo()) / (R.mps(R.PACE_REF_GIRO) * escalaTempo()))) : 1);
+      * (curvasGuiadas() ? Math.min(prova?.autodromo || prova?.curvasSeguras ? 1.3 : Infinity, Math.max(1, (s.v * escalaTempo()) / (R.mps(R.PACE_REF_GIRO) * escalaTempo()))) : 1);
     // (autódromo: no máximo 30% a mais; dobrando a 3:00/km o dedo ficava nervoso demais e o corredor ziguezagueava até sair
     // da pista. As curvas fechadas pedem freada: velocidadeNaCurva)
     s.ang += giro * GIRO_RAD_S * ader * dt;
@@ -7577,12 +7593,12 @@ function passo(dt) {
     // rua; o jogador ainda desvia para os lados (com comando dele, a curva automática espera)
     if (curvasGuiadas()) {
       const c = curvaEm(s.s), difR = Math.abs(difAngulo(p.ang, s.ang));
-      if (c > RETORNO_AUTO) s.retornoAuto = true;
-      else if (s.retornoAuto && c < 1.2 && difR < 0.2) s.retornoAuto = false;
+      if (c > limiteAuto()) s.retornoAuto = true;
+      else if (s.retornoAuto && c < Math.min(1.2, limiteAuto() - 0.3) && difR < 0.2) s.retornoAuto = false;
       if (s.retornoAuto && Math.abs(giro) < 0.1 && Math.abs(s.giroPend) < 0.01) {
         // segue o rumo da pista no ponto em que está (sem mirar à frente: num retorno estreito isso cortaria a ponta),
         // corrigindo devagar só se estiver a mais de 1,5 m do meio
-        const d = s.d || 0, alvoAng = p.ang - Math.atan(0.3 * (d - Math.max(-1.5, Math.min(1.5, d))));
+        const d = s.d || 0, fora = foraDoRetorno(s.s), alvoAng = p.ang - Math.atan(0.3 * (d - (fora ? fora * POR_FORA : Math.max(-1.5, Math.min(1.5, d)))));
         // rapidez do giro: no mínimo a de sempre e, correndo rápido, o bastante para a volta caber em ~3 m de raio (no
         // autódromo há meias-voltas de raio < 4 m; com o giro fixo, um sub-elite abria até a beira e levava penalidade)
         const da = difAngulo(alvoAng, s.ang), max = Math.max(GIRO_RAD_S * 2.5 * ader, (s.v * escalaTempo()) / RAIO_AUTO) * dt;
@@ -7613,7 +7629,7 @@ function passo(dt) {
     // curva fechada ou retorno à frente (ou ainda virando): tira o pé sozinho, mais rápido do que o soltar normal
     let fCurva = R.fatorCurva(Math.max(curvaEm(s.s), Math.abs(difAngulo(p.ang, s.ang))));
     // curvas guiadas: na curva automática (retorno) quase não freia
-    if (curvasGuiadas() && (s.retornoAuto || curvaEm(s.s) > RETORNO_AUTO)) fCurva = Math.max(fCurva, FREIO_RETORNO_AUTO);
+    if (curvasGuiadas() && (s.retornoAuto || curvaEm(s.s) > limiteAuto())) fCurva = Math.max(fCurva, FREIO_RETORNO_AUTO);
     if (s.v > alvo * fCurva) s.v = Math.max(alvo * fCurva, s.v - R.CURVA.freio * dt);
     const vCurva = velocidadeNaCurva(s.s);
     if (s.v > vCurva) {
