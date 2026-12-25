@@ -313,7 +313,7 @@ export function faixasComuns(comMapa) {
 // Testa o eixo a cada `passo` m com afastamentos de -limite a +limite e devolve os pedaços sem asfalto de nenhuma das
 // `partes` ([d0, d1] desenhadas com planoFita, as mesmas da rua): [{ s, d0, d1 }] com uma folga de `entre` m de cada lado
 // (o remendo em main.js é um quadrado de asfalto um pouco abaixo da fita, para não brigar com ela onde se encostam)
-export function buracosDaRua(amostras, pista, partes, { passo = 0.5, limite = MEIA_RUA - 0.3, entre = 0.25 } = {}) {
+export function buracosDaRua(amostras, pista, partes, { passo = 0.5, limite = MEIA_RUA - 0.3, entre = 0.25, juntar = 0 } = {}) {
   const T = [];
   for (const [d0, d1] of partes) {
     const { xz, ativo } = planoFita(amostras, d0, d1);
@@ -345,5 +345,17 @@ export function buracosDaRua(amostras, pista, partes, { passo = 0.5, limite = ME
     }
     if (lo <= hi) out.push({ s, d0: Math.max(-MEIA_RUA, lo - entre), d1: Math.min(MEIA_RUA, hi + entre) });
   }
+  return juntar ? juntarBuracos(out, passo, juntar) : out;
+}
+// vão comprido e fino (entre a ida e a volta, ~10 cm): a busca de 25 em 25 cm acha só uma parte dele e o que sobrava virava um tracejado de
+// grama no asfalto (Run for Girls 15K, 5,58 km). Entre dois achados vizinhos (até `juntar` m, no mesmo afastamento) remenda também o meio
+export function juntarBuracos(bur, passo, juntar) {
+  const out = [];
+  bur.forEach((a, i) => {
+    out.push(a);
+    const b = bur[i + 1]; if (!b) return;
+    const v = b.s - a.s; if (v <= passo * 1.5 || v > juntar || Math.abs(a.d0 + a.d1 - b.d0 - b.d1) > 1.6) return;
+    for (let n = Math.round(v / passo), k = 1; k < n; k++) { const t = k / n; out.push({ s: a.s + v * t, d0: a.d0 + (b.d0 - a.d0) * t, d1: a.d1 + (b.d1 - a.d1) * t }); }
+  });
   return out;
 }

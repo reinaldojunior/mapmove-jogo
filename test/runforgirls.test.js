@@ -7,6 +7,7 @@ import { refinarDistancias } from '../src/refino.js';
 import { prepararOSM } from '../src/osm.js';
 import { encontrarTravessas } from '../src/travessas.js';
 import * as RG from '../src/runforgirls.js';
+import { juntarBuracos } from '../src/faixas.js';
 
 const SLUG = 'run-for-girls-2027-2027-03-07';
 const dados = JSON.parse(fs.readFileSync(new URL(`../dados/percursos/${SLUG}.json`, import.meta.url)));
@@ -104,4 +105,34 @@ test('run for girls: os modelos cabem na faixa reservada de cada surpresa', asyn
     assert.ok(m.largura <= o.larg + 0.01 && m.profundidade <= o.prof + 0.01, `${tipo}: modelo ${m.largura}x${m.profundidade} maior que a faixa ${o.larg}x${o.prof}`);
     m.descartar();
   }
+});
+
+// três queixas do dono com foto (25/12/2026): saía na grama na meia-volta, o asfalto trocava no meio da rua e as ruas ao fundo tinham borda preta
+test('run for girls: curva automática na meia-volta e na esquina, um asfalto só e beira da rua sem parede preta', () => {
+  const ler = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), main = ler('main.js'), urb = ler('construcoesUrbanas.js');
+  const ini = main.indexOf(`slug: '${SLUG}'`), ficha = main.slice(ini, main.indexOf('runforgirls: true', ini));
+  for (const f of ['retornoGuiado', 'curvasSeguras', 'encostasSuaves']) assert.match(ficha, new RegExp(`${f}: true`), f);
+  assert.equal((main.match(/curvasSeguras:\s*true/g) || []).length, 1, 'curvasSeguras só nesta prova: as outras não mudam');
+  assert.match(main, /curvasSeguras: !!PROVAS\.find/, 'a opção tem de chegar ao objeto prova');
+  assert.match(main, /const limiteAuto = \(\) => \(prova\?\.curvasSeguras \? AUTO_SEGURA : RETORNO_AUTO\)/);
+  assert.match(main, /duplasDesenhadas = prova\?\.runforgirls \? \[\] : duplas/); // `duplas` continua para a torcida não ficar na outra pista
+  assert.match(ficha, /cruzamentosLimpos: true/); // fila de cones atravessada na pista: 10K km 2,43 e 15K km 6,43
+  assert.match(main, /beiraClara: !!cfg\?\.runforgirls/);
+  // sem a chave própria o three reaproveita o programa do asfalto e a beira continua preta
+  assert.match(urb, /if \(beiraClara\) matGrama\.customProgramCacheKey/);
+});
+
+test('run for girls: cada distância tem uma meia-volta (o GPS vai e volta pela mesma linha)', () => {
+  const dif = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+  for (const [rot, onde] of [['5K', 2510], ['10K', 5188], ['15K', 5552]]) {
+    const p = pistas[rot]; let maior = 0;
+    for (let s = onde - 15; s <= onde + 15; s++) maior = Math.max(maior, dif(p.em(s - 10).ang, p.em(s + 10).ang));
+    assert.ok(maior > 2.6, `${rot}: giro ${maior.toFixed(2)} rad em ${onde} m`);
+  }
+});
+
+test('run for girls: o vão fino entre a ida e a volta é remendado inteiro, sem ligar buracos longe um do outro', () => {
+  const j = juntarBuracos([{ s: 10, d0: -3.5, d1: -3 }, { s: 14, d0: -3.3, d1: -2.8 }, { s: 14.5, d0: -3.3, d1: -2.8 }, { s: 40, d0: -3, d1: -2.5 }, { s: 42, d0: 2, d1: 2.5 }], 0.5, 12);
+  assert.equal(j.length, 5 + 7); // só entre 10 e 14: 14→14,5 já é vizinho, 14,5→40 é longe, 40→42 é do outro lado
+  assert.ok(j.every((b, i) => !i || b.s >= j[i - 1].s) && j.filter((b) => b.s > 10 && b.s < 14).every((b) => b.d0 >= -3.5 && b.d1 <= -2.8));
 });

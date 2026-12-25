@@ -151,7 +151,7 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
 // rustico: prova na terra (Rústica): as casas viram casas de madeira da roça (tábua, telha de barro, sem laje, caixa
 // d'água, muro e portão de garagem; o terreiro é de terra batida)
 // evitar(x, z, folga): área reservada (as surpresas de Americana: fábrica, lago, trilho); casa com lote ali não entra
-export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, livreDasRuas = null, evitar = null }) {
+export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, livreDasRuas = null, evitar = null, beiraClara = false }) {
   const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
@@ -641,8 +641,13 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
     sh.vertexShader = 'attribute float aDy; uniform vec2 uCentro, uFaixa;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n transformed.y += aDy * smoothstep(uFaixa.x, uFaixa.y, length(transformed.xz - uCentro));');
     // beira das ruas do autódromo: o lado de trás da parede não inverte a luz (virava uma tira preta cortando a colina)
+    // beiraClara (Run for Girls): o mesmo na grama da beira das estradas, que aparecia como uma borda preta grossa em volta do asfalto. Só na parede
+    // em pé; o chão deitado continua com o relevo da textura
+    if (m === matGrama && beiraClara) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 plano = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), cima = normalize(vNormal); if (abs(dot(plano, cima)) < 0.7) normal = cima; }`);
     if (m === matBeiraAut) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); nonPerturbedNormal = normal;');
   };
+  if (beiraClara) matGrama.customProgramCacheKey = () => 'urbano-grama-beira-clara'; // senão o three usa o programa do asfalto (mesma função acima, mesmo texto)
   const pedaco = (x, z) => {
     const i = Math.floor(x / PED), j = Math.floor(z / PED), k = chave(i, j);
     if (!pedacos.has(k)) pedacos.set(k, { k, cx: (i + 0.5) * PED, cz: (j + 0.5) * PED, rua: [[], [], []], pas: [[], [], []], cruz: [[], [], []], grama: [[], [], []], tinta: [[[], [], []], [[], [], []]], agua: [], campo: [[], [], []], ruas: new Set(), nos: new Set(), malhas: null });
