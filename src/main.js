@@ -2312,9 +2312,9 @@ const aviaozinho = criarAviaozinho({ scene, estado: () => estado, som: () => som
 // Ribeirão Preto: Curupira, cano lendário, relógio do calorão e a Pantera com o Leão (src/segredosRibeirao.js)
 const segredos = criarSegredosRibeirao({ scene, estado: () => estado, som: () => som, em: (s) => emEst(s), localizar: (la, lo) => pista.localizar(la, lo), volta: () => prova?.voltaM || 0, chao: (x, z) => urbano?.alturaPisoMalha(x, z) ?? (mundo ? mundo.altura(x, z) : alturaChao(x, z)),
   aviso: (...a) => aviso(...a), avisoLivre: () => $('#aviso').hidden, velocidade: () => estado.v * escalaTempo(), visao: () => [Math.tan(camera.fov * Math.PI / 360) * camera.aspect, CAMERAS[modoCamera].tras], carregar: (url) => gltfLoader.loadAsync(url), preparar: (cena) => prepararMalhaAtleta(cena) });
-// Maratona de Piracicaba: Engenho Central, Barcos do Divino, bonecos pescadores, carro da pamonha e pedalinhos (src/piracicaba.js)
+// Maratona de Piracicaba: Engenho Central, Barcos do Divino, bonecos pescadores, carro da pamonha e pedalinhos (src/piracicaba.js) e as surpresas (src/surpresasPiracicaba.js)
 const pira = criarPiracicaba({ scene, estado: () => estado, em: (s) => emEst(s), lugar: (la, lo) => pista.paraLocal(la, lo), passagens: (la, lo) => pista.passagensPerto(la, lo, 16), chao: (x, z) => urbano?.alturaPisoMalha(x, z) ?? (mundo ? mundo.altura(x, z) : alturaChao(x, z)),
-  agua: (x, z) => mundo?.aguaEm(x, z) ?? NaN, aviso: (...a) => aviso(...a), avisoLivre: () => $('#aviso').hidden, prop: (nome) => prop(nome), tocar: (nome) => som.efeito(nome) });
+  agua: (x, z) => mundo?.aguaEm(x, z) ?? NaN, aviso: (...a) => aviso(...a), avisoLivre: () => $('#aviso').hidden, prop: (nome) => prop(nome), tocar: (nome) => som.efeito(nome), ritmo: () => (estado.v > 0.5 ? 1000 / estado.v : 0), viola: (vol, canta) => som.cururu(vol, canta) });
 
 // fiscais de Interlagos: amarela com obstáculo depois do posto, azul com alguém chegando para te passar, quadriculada
 // na chegada; a primeira vez que cada uma aparece à frente, um aviso curto explica

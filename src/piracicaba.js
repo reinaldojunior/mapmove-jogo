@@ -6,6 +6,9 @@ import * as THREE from 'three';
 import { juntar } from './americanaModelos.js';
 import { geometriaPedalinho } from './campinasModelos.js';
 import { criarEngenho, dentroDoEngenho, lugaresDoEngenho } from './engenho.js';
+import { CX, CIL, CIL6, BOLINHA, CONE, COPA, CORNETA, cx, cil, bola, entre, posta, balde, pecasDoBoneco, ESCALA_BONECO } from './pecasPiracicaba.js';
+import { criarSurpresas } from './surpresasPiracicaba.js';
+export { pecasDoBoneco };
 
 // `onde` = ponto da prova ao lado do item; `lado` 1 = direita; `limpo` = [m antes, m depois] sem torcida nem árvore na `faixa` (m do eixo)
 export const ITENS = {
@@ -16,7 +19,7 @@ export const ITENS = {
   pedalinhos: { onde: [-22.726566, -47.662789], lado: 1, limpo: [60, 25], faixa: [7.4, 18], ver: 420, antes: 45, recado: '🦢 Os pedalinhos do lago vieram torcer' }
 };
 // cada grupo de bonecos: ponto da prova e afastamento (m, à direita)
-export const BONECOS = [{ onde: [-22.720921, -47.655031], d: 11.6, tipo: 0 }, { onde: [-22.721987, -47.655605], d: 11.8, tipo: 1 }, { onde: [-22.722814, -47.655999], d: 11.4, tipo: 2 }, { onde: [-22.723284, -47.65629], d: 11.8, tipo: 0 }, { onde: [-22.723674, -47.656536], d: 11.6, tipo: 1 }];
+export const BONECOS = [{ onde: [-22.720921, -47.655031], d: 11.6, tipo: 0 }, { onde: [-22.721987, -47.655605], d: 11.8, tipo: 1 }, { onde: [-22.722814, -47.655999], d: 11.4, tipo: 2 }, { onde: [-22.723284, -47.65629], d: 11.8, tipo: 0 }, { onde: [-22.723674, -47.656536], d: 11.6, tipo: 3 }];
 export const LIMPO_BONECOS = [48, 6]; // sem torcida na frente de cada grupo
 // barcos: caminho no rio e metros da prova (em relação à ponte) em que passam por cada ponto
 export const BARCOS = [
@@ -32,44 +35,14 @@ export const NA_AGUA = [ // pedalinhos: centro no lago, raio da volta (m) e quem
 ];
 export const ESCALA_PEDALINHO = 1.45, CALADO = 0.02;
 
-// ─── peças ───
-const CX = new THREE.BoxGeometry(1, 1, 1), CIL = new THREE.CylinderGeometry(1, 1, 1, 12), CIL6 = new THREE.CylinderGeometry(1, 1, 1, 6), BOLA = new THREE.SphereGeometry(1, 14, 10), BOLINHA = new THREE.SphereGeometry(1, 8, 6), CONE = new THREE.ConeGeometry(1, 1, 7);
-const COPA = new THREE.CylinderGeometry(0.78, 1, 1, 14), CORNETA = new THREE.CylinderGeometry(1, 0.28, 1, 16, 1, true), RISO = new THREE.TorusGeometry(1, 0.14, 5, 10, Math.PI);
-const cx = (cor, x, y, z, a, b, c, r) => [CX, cor, [x, y, z], [a, b, c], r], cil = (cor, x, y, z, r, h, rot, g = CIL) => [g, cor, [x, y, z], [r, h, r], rot], bola = (cor, x, y, z, a, b = a, c = a, g = BOLA) => [g, cor, [x, y, z], [a, b, c]];
-const _u = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0), _e = new THREE.Euler(), _q = new THREE.Quaternion();
-function entre(cor, a, b, raio, geo = CIL) { _u.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const L = _u.length(); _e.setFromQuaternion(_q.setFromUnitVectors(_y, _u.normalize())); return [geo, cor, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [raio, L, raio], [_e.x, _e.y, _e.z]]; }
-
-// boneco de pano com chapéu de palha (frente +z). pose: 'pe', 'acena' ou 'sentado'
-export function pecasDoBoneco({ pose = 'pe', camisa = 0xc8443a, lista = 0xf0e2c4, calca = 0x35507c, pano = 0xe7c79c, fita = 0xb8352f, vara = true } = {}) {
-  const PALHA = 0xdcb75e, PALHA2 = 0xc99f45, BOTA = 0x4a3527, p = [], S = pose === 'sentado', q = S ? 0.56 : 0.9, T = q + 0.33, H = q + 0.94;
-  for (const l of [-1, 1]) {
-    const j = S ? [l * 0.17, 0.55, 0.46] : [l * 0.13, 0.48, 0.03], pe = S ? [l * 0.18, 0.12, 0.5] : [l * 0.15, 0.1, 0];
-    p.push(entre(calca, [l * 0.12, q, 0], j, 0.115), bola(calca, ...j, 0.118, 0.118, 0.118, BOLINHA), entre(calca, j, pe, 0.105), bola(BOTA, pe[0], 0.075, pe[2] + 0.07, 0.1, 0.08, 0.17, BOLINHA));
-  }
-  p.push(bola(calca, 0, q, 0, 0.24, 0.17, 0.19), bola(camisa, 0, T, 0, 0.28, 0.36, 0.21), bola(camisa, 0, T + 0.2, 0, 0.27, 0.17, 0.18)); // barriga de estopa
-  for (const [y, r] of [[-0.12, 0.272], [0.02, 0.284], [0.16, 0.268]]) p.push([CIL, lista, [0, T + y, 0], [r, 0.035, r * 0.77]]); // listras
-  p.push(cil(fita, 0, T + 0.36, 0, 0.13, 0.09), bola(fita, 0, T + 0.29, 0.165, 0.055, 0.1, 0.022, BOLINHA)); // lenço no pescoço
-  const maos = { pe: [[-0.3, q + 0.12, 0.34], [0.3, q + 0.2, 0.36]], acena: [[-0.3, q + 0.12, 0.34], [0.5, H + 0.36, 0.1]], sentado: [[-0.2, q + 0.22, 0.44], [0.2, q + 0.26, 0.46]] }[pose];
-  maos.forEach((m, i) => { const l = i ? 1 : -1, o = [l * 0.26, T + 0.24, 0], c = i && pose === 'acena' ? [0.5, T + 0.3, 0.06] : [l * 0.38, T + 0.02, 0.1];
-    p.push(entre(camisa, o, c, 0.085), bola(camisa, ...c, 0.088, 0.088, 0.088, BOLINHA), entre(camisa, c, m, 0.078)); for (let k = 0; k < 5; k++) { const a = k * 1.256; _u.set(m[0] - c[0], m[1] - c[1], m[2] - c[2]).normalize(); p.push(entre(k % 2 ? PALHA : PALHA2, m, [m[0] + _u.x * 0.15 + Math.cos(a) * 0.05, m[1] + _u.y * 0.15 + Math.sin(a) * 0.05, m[2] + _u.z * 0.15 + Math.sin(a) * 0.03], 0.03, CONE)); } });
-  p.push(bola(pano, 0, H, 0, 0.215, 0.235, 0.205)); // cabeça: olhos de botão, bochecha, nariz e riso costurado
-  for (const l of [-1, 1]) p.push(cil(0x1d1a18, l * 0.08, H + 0.045, 0.186, 0.032, 0.03, [Math.PI / 2 - 0.05, 0, 0], CIL), bola(0xffffff, l * 0.08 + 0.011, H + 0.058, 0.203, 0.009, 0.009, 0.006, BOLINHA), bola(0xe58a78, l * 0.125, H - 0.045, 0.158, 0.04, 0.03, 0.02, BOLINHA));
-  p.push(bola(0xd59a72, 0, H - 0.005, 0.212, 0.032, 0.03, 0.03, BOLINHA), [RISO, 0x8c2f26, [0, H - 0.065, 0.182], [0.085, 0.07, 0.1], [0.25, 0, Math.PI]]);
-  for (let k = 0; k < 9; k++) { const a = Math.PI * (0.62 + k * 0.2); p.push(entre(k % 2 ? PALHA : PALHA2, [Math.sin(a) * 0.17, H + 0.13, Math.cos(a) * 0.16], [Math.sin(a) * 0.27, H - 0.06, Math.cos(a) * 0.25], 0.045, CONE)); } // cabelo de palha
-  p.push([CIL, PALHA, [0, H + 0.145, 0], [0.4, 0.03, 0.4], [-0.08, 0, 0.04]], [CIL, PALHA2, [0, H + 0.13, 0], [0.33, 0.03, 0.33], [-0.08, 0, 0.04]], [COPA, PALHA, [0, H + 0.24, 0], [0.225, 0.18, 0.225], [-0.08, 0, 0.04]], [CIL, fita, [0, H + 0.185, 0], [0.228, 0.05, 0.228], [-0.08, 0, 0.04]]);
-  if (vara) { const m = maos[pose === 'acena' ? 0 : 1], b = [m[0] + 0.04, m[1] + 0.02, m[2]], t = [m[0] + 0.3, m[1] + 1.75, m[2] + 2.5]; p.push(entre(0xb98a3f, [m[0] - 0.05, m[1] - 0.3, m[2] - 0.5], b, 0.026, CIL6), entre(0xcda258, b, t, 0.017, CIL6), entre(0xe9edf0, t, [t[0], 0.35, t[2] + 0.2], 0.006, CIL6), bola(0xe0362c, t[0], 0.5, t[2] + 0.19, 0.06, 0.08, 0.06, BOLINHA)); }
-  if (S) p.push(cx(0x9c7344, 0, 0.24, -0.04, 0.56, 0.46, 0.46), cx(0x7a5630, 0, 0.13, 0.195, 0.58, 0.07, 0.02), cx(0x7a5630, 0, 0.34, 0.195, 0.58, 0.07, 0.02)); // caixote
-  return p;
-}
-// peças postas em (x, z), giradas e aumentadas
-function posta(pecas, x, z, giro, k = 1) { const c = Math.cos(giro), s = Math.sin(giro), Q = new THREE.Quaternion().setFromAxisAngle(_y, giro), a = new THREE.Quaternion(); return pecas.map(([g, cor, [px, py, pz], e, r = [0, 0, 0]]) => { _e.setFromQuaternion(a.setFromEuler(_e.set(...r)).premultiply(Q)); return [g, cor, [x + (px * c + pz * s) * k, py * k, z + (-px * s + pz * c) * k], e.map((v) => v * k), [_e.x, _e.y, _e.z]]; }); }
-const balde = (x, z) => [[COPA, 0x5b8fb0, [x, 0.17, z], [0.2, 0.34, 0.2], [Math.PI, 0, 0]], cil(0x9fd0e0, x, 0.33, z, 0.18, 0.02), ...[0.5, 2.4].flatMap((a) => [entre(0xb9c4cc, [x, 0.25, z], [x + Math.cos(a) * 0.14, 0.58, z + Math.sin(a) * 0.14], 0.055, BOLINHA), entre(0x8b99a4, [x + Math.cos(a) * 0.13, 0.55, z + Math.sin(a) * 0.13], [x + Math.cos(a) * 0.17, 0.68, z + Math.sin(a) * 0.17], 0.07, CONE)])];
-export const ESCALA_BONECO = 1.5;
+const CAIXOTE = [cx(0x9c7344, 0, 0.24, -0.04, 0.56, 0.46, 0.46), cx(0x7a5630, 0, 0.13, 0.195, 0.58, 0.07, 0.02), cx(0x7a5630, 0, 0.34, 0.195, 0.58, 0.07, 0.02)];
 export const CENAS = [ // três cenas diferentes; frente +z
   [[{ pose: 'sentado', camisa: 0xc8443a, calca: 0x35507c, fita: 0x2c6a4b }, -1.5, 0, 0.35], [{ pose: 'acena', camisa: 0xe8b33a, lista: 0xb5642a, calca: 0x5a4632, pano: 0xc89566, fita: 0xb8352f }, 0.1, 0.5, -0.1], [{ pose: 'pe', camisa: 0x3f7f9c, calca: 0x6a5a44, pano: 0xedd3ae, fita: 0xe0a92c }, 1.7, -0.2, -0.35]],
   [[{ pose: 'pe', camisa: 0x4d8a4a, lista: 0xf0d35c, calca: 0x3b4660, pano: 0xa87650, fita: 0xc8443a }, -1.5, 0.1, 0.3], [{ pose: 'sentado', camisa: 0x7a5aa0, calca: 0x54483a, pano: 0xe7c79c, fita: 0xe8b33a }, 0.1, 0.2, 0], [{ pose: 'acena', camisa: 0xd9693a, lista: 0xfbe8c8, calca: 0x35507c, pano: 0xedd3ae, fita: 0x2f6fa8 }, 1.6, 0, -0.25]],
-  [[{ pose: 'acena', camisa: 0x2f6fa8, calca: 0x6a4a34, pano: 0xe7c79c, fita: 0xb8352f }, -1.6, 0, 0.3], [{ pose: 'pe', camisa: 0xd8577a, lista: 0xffffff, calca: 0x3b4660, pano: 0xc89566, fita: 0x3f9a8c }, 0, 0.4, 0.05], [{ pose: 'sentado', camisa: 0xd6c9a8, lista: 0x8a5a3a, calca: 0x40563c, pano: 0x8a5f42, fita: 0xc8443a }, 1.6, 0.1, -0.3]]
-].map((L) => () => juntar([...L.flatMap(([o, x, z, g]) => posta(pecasDoBoneco(o), x * ESCALA_BONECO, z * ESCALA_BONECO, g, ESCALA_BONECO)), ...balde(-0.9, 1.2), ...balde(1, 1.25)]));
+  [[{ pose: 'acena', camisa: 0x2f6fa8, calca: 0x6a4a34, pano: 0xe7c79c, fita: 0xb8352f }, -1.6, 0, 0.3], [{ pose: 'pe', camisa: 0xd8577a, lista: 0xffffff, calca: 0x3b4660, pano: 0xc89566, fita: 0x3f9a8c }, 0, 0.4, 0.05], [{ pose: 'sentado', camisa: 0xd6c9a8, lista: 0x8a5a3a, calca: 0x40563c, pano: 0x8a5f42, fita: 0xc8443a }, 1.6, 0.1, -0.3]],
+  // a do último grupo: o do caixote não está aqui, é a surpresa (src/surpresasPiracicaba.js)
+  [[{ pose: 'pe', camisa: 0x4d8a4a, lista: 0xf0d35c, calca: 0x3b4660, pano: 0xa87650, fita: 0xc8443a }, -1.6, 0.1, 0.3], [{ pose: 'acena', camisa: 0xd9693a, lista: 0xfbe8c8, calca: 0x35507c, pano: 0xedd3ae, fita: 0x2f6fa8 }, 1.7, 0, -0.25], [null, 0.1, 0.2, 0]]
+].map((L) => () => juntar([...L.flatMap(([o, x, z, g]) => posta(o ? pecasDoBoneco(o) : CAIXOTE, x * ESCALA_BONECO, z * ESCALA_BONECO, g, ESCALA_BONECO)), ...balde(-0.9, 1.2), ...balde(1, 1.25)]));
 
 // canoa comprida do Divino (proa em +x, linha d'água em y = 0): casco pintado, bancos, remos e o mastro da bandeira na proa
 export const CANOA = { comp: 9.4, boca: 1.7, borda: 0.62, piso: 0.2, mastro: [3.1, 5.3] };
@@ -125,8 +98,8 @@ export function noCaminho(em, pts, ds) { let i = 0; while (i < em.length - 2 && 
 
 // em(s): ponto da pista { x, y, z, ang }; lugar(lat, lon) = { x, z }; passagens(lat, lon) = [{ s }]; chao / agua (x, z): alturas; prop(nome): modelo do jogo;
 // `extras`: gente animada desenhada junto com a torcida (src/torcida.js)
-export function criarPiracicaba({ scene, estado, em, lugar, passagens, chao, agua, aviso, avisoLivre = () => true, prop = () => null, tocar = () => {} }) {
-  let els = null, lotes = null, grupo = null, t = 0, engenho = null; const soltar = [], gente = [];
+export function criarPiracicaba({ scene, estado, em, lugar, passagens, chao, agua, aviso, avisoLivre = () => true, prop = () => null, tocar = () => {}, ritmo = () => 0, viola = () => {} }) {
+  let els = null, lotes = null, grupo = null, t = 0, engenho = null; const soltar = [], gente = [], _y = new THREE.Vector3(0, 1, 0);
   const guarda = (o) => { soltar.push(o); return o; }, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), UK = new THREE.Vector3();
   const noLado = (s, d) => { const p = em(s), x = p.x + Math.cos(p.ang) * d, z = p.z + Math.sin(p.ang) * d; return { x, z, y: chao(x, z), ang: p.ang, ruaY: p.y }; };
 
@@ -137,6 +110,7 @@ export function criarPiracicaba({ scene, estado, em, lugar, passagens, chao, agu
     lotes = lugaresDoEngenho(lugar); const janelas = [];
     for (const el of Object.values(els)) for (const s of el.ss) if (el.k !== 'bonecos') janelas.push([s - el.c.limpo[0], s + el.c.limpo[1], el.c.lado, ...el.c.faixa]);
     els.bonecos.grupos = BONECOS.map((b) => ({ ...b, ss: passagens(...b.onde).map((q) => q.s).sort((x, y) => x - y) })); for (const g of els.bonecos.grupos) for (const s of g.ss) janelas.push([s - LIMPO_BONECOS[0], s + LIMPO_BONECOS[1], 1, 7.4, 15]);
+    surpresas.definir(); janelas.push(...surpresas.janelas());
     els.janelas = janelas.map(([a, b, lado, d0, d1]) => { const fita = []; for (let s = a; s <= b; s += 5) fita.push(em(s)); const xs = fita.map((p) => p.x), zs = fita.map((p) => p.z); return { a, b, lado, d0, d1, fita, caixa: [Math.min(...xs) - 24, Math.max(...xs) + 24, Math.min(...zs) - 24, Math.max(...zs) + 24] }; });
     return els;
   }
@@ -154,7 +128,9 @@ export function criarPiracicaba({ scene, estado, em, lugar, passagens, chao, agu
   }
 
   const ids = { f: ['f001', 'f006', 'f013', 'f014'], m: ['m019', 'm007', 'm012', 'm006'] };
-  function pessoa(i, clipe, cor) { const g = i % 2 ? 'f' : 'm', id = ids[g][(i * 3 + 1) % 4], p = { id, g, m: new THREE.Matrix4(), clipe: `${g}_${clipe}`, vel: 0.85 + (i % 5) * 0.07, fase: (i * 0.37) % 1, cor: new THREE.Color(cor), perto: 1, ver: false }; gente.push(p); return p; }
+  function pessoa(i, clipe, cor, quem = null) { const g = i % 2 ? 'f' : 'm', id = quem || ids[g][(i * 3 + 1) % 4], p = { id, g, m: new THREE.Matrix4(), clipe: `${g}_${clipe}`, vel: 0.85 + (i % 5) * 0.07, fase: (i * 0.37) % 1, cor: new THREE.Color(cor), perto: 1, ver: false }; gente.push(p); return p; }
+
+  const surpresas = criarSurpresas({ estado, em, lugar, passagens, chao, agua, aviso, avisoLivre, tocar, ritmo, viola, pessoa, noAlvo: (...a) => noAlvo(...a) });
 
   function montar() {
     desmontar(); if (!els) definir(); grupo = new THREE.Group(); grupo.name = 'piracicaba'; scene.add(grupo); const mat = guarda(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }));
@@ -182,8 +158,9 @@ export function criarPiracicaba({ scene, estado, em, lugar, passagens, chao, agu
       el.ps = NA_AGUA.map((c, i) => { const q = lugar(...c.onde), y = agua(q.x, q.z); return { ...c, ...q, y: Number.isFinite(y) ? y : chao(q.x, q.z), gira: i % 2 ? 1 : -1, fase: i * 1.7, quem: c.gente ? [-1, 1].map((l) => ({ l, p: pessoa(40 + i * 2 + (l > 0 ? 1 : 0), 'sit_chair_idle_relaxed_01', [0xd93434, 0xf0b428, 0x2a78cf, 0x2a9d62, 0xef8426, 0xe0588f][(i * 2 + (l > 0 ? 1 : 0)) % 6]) })) : [] }; });
       el.centro = lugar(...NA_AGUA[8].onde);
     }
+    surpresas.definir(); surpresas.montar(grupo, mat);
   }
-  function desmontar() { engenho?.descartar(); engenho = null; grupo?.removeFromParent(); for (const o of soltar) o.dispose?.(); soltar.length = 0; gente.length = 0; grupo = null; if (els) for (const el of Object.values(els)) el.g = null; }
+  function desmontar() { surpresas.limpar(); engenho?.descartar(); engenho = null; grupo?.removeFromParent(); for (const o of soltar) o.dispose?.(); soltar.length = 0; gente.length = 0; grupo = null; if (els) for (const el of Object.values(els)) el.g = null; }
   function limpar() { desmontar(); els = lotes = null; }
 
   // falta para a passagem mais próxima que ainda não ficou para trás
@@ -209,8 +186,8 @@ export function criarPiracicaba({ scene, estado, em, lugar, passagens, chao, agu
     m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.material = [].concat(o.material).map((x) => { if (!/^body(?!.*(white|black))/i.test(x.name)) return x; const n = guarda(x.clone()); n.color.setHex(0xd23a2a); return n; }); if (o.material.length === 1) o.material = o.material[0]; c.setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(M.multiplyMatrices(inv, o.matrixWorld)); b.union(c); } }); el.alto = b.max.y; el.teto.position.set(0.15, b.max.y - 0.05, 0);
   }
   function atualizar(dt) { // 'teste-manual' é a corrida do robô e das medições: os itens valem nela também
-    if (!grupo) return; const e = estado(); if (e.modo === 'pausa') return;
-    if (e.modo !== 'jogando' && e.modo !== 'teste-manual') { if (t) { t = 0; for (const el of Object.values(els)) if (el.k) { el.dito = el.visto = false; if (el.g) el.g.visible = false; } for (const p of gente) p.ver = false; } return; }
+    if (!grupo) return; const e = estado(); if (e.modo === 'pausa') { surpresas.calar(); return; }
+    if (e.modo !== 'jogando' && e.modo !== 'teste-manual') { if (t) { t = 0; surpresas.zerar(); for (const el of Object.values(els)) if (el.k) { el.dito = el.visto = false; if (el.g) el.g.visible = false; } for (const p of gente) p.ver = false; } return; }
     t += dt; for (const p of gente) p.ver = false;
     for (const el of Object.values(els)) {
       if (!el.k || !el.ss.length) continue; const { c } = el, falta = faltaDe(el.ss, e.s), longe = el.k === 'pedalinhos' ? Math.hypot(el.centro.x - e.x, el.centro.z - e.z) < 360 : falta < c.ver;
@@ -220,7 +197,8 @@ export function criarPiracicaba({ scene, estado, em, lugar, passagens, chao, agu
       else if (el.k === 'pamonha') { vestirCarro(el); const g = el.g; g.updateMatrixWorld(true); V.set(1.55, 0, -3.75).applyMatrix4(g.matrixWorld); const x = V.x, y = V.y, z = V.z; noAlvo(el.gente, x, y, z, Math.atan2(e.x - x, e.z - z)); el.gente.perto = Math.hypot(e.x - x, e.z - z) < 16 ? 0 : 1; if (falta < 80 && falta > 60 && !el.tocou) { el.tocou = true; tocar('pregao'); } if (falta > 100) el.tocou = false; }
       if (falta < c.antes && falta > -40) { el.visto = true; if (!el.dito && avisoLivre()) { el.dito = true; aviso(c.recado, '', 3000); } }
     }
+    surpresas.atualizar(t, faltaDe);
   }
   const extras = () => (grupo && estado().modo !== 'inicio' ? gente.filter((p) => p.ver) : []);
-  return { definir, montar, limpar, atualizar, semTorcida, ocupa, ocupaPonto, noEngenho, extras, els: () => els, info: () => els && { ...Object.fromEntries(Object.values(els).filter((el) => el.k).map((el) => [el.k, { s: el.ss.map(Math.round), visivel: !!el.g?.visible, visto: el.visto, dito: el.dito }])), gente: gente.filter((p) => p.ver).length, triangulos: engenho?.triangulos } };
+  return { definir, montar, limpar, atualizar, semTorcida, ocupa, ocupaPonto, noEngenho, extras, surpresas, els: () => els, info: () => els && { ...Object.fromEntries(Object.values(els).filter((el) => el.k).map((el) => [el.k, { s: el.ss.map(Math.round), visivel: !!el.g?.visible, visto: el.visto, dito: el.dito }])), surpresas: surpresas.info(), gente: gente.filter((p) => p.ver).length, triangulos: engenho?.triangulos } };
 }

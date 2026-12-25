@@ -137,17 +137,10 @@ Nada disso mexe em velocidade, relógio, distância ou penalidade.
 Os cinco pontos (Engenho Central, Barcos do Divino, bonecos pescadores, carro da pamonha e pedalinhos) foram autorizados e feitos em 25/12/2026, na branch
 de teste: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`.
 
-**Easter eggs para o dono aprovar (nada feito ainda)**. Todos no código, sem crédito. O 1 é parente da piracema que
-já existe na Run for Girls (peixes saltando com a plaquinha "o peixe para aqui"):
+As seis surpresas (peixe que para, Cobrona, boneco que não era boneco, chaminé, Noiva da Colina e duelo de cururu) também foram autorizadas e feitas, na
+branch de teste: mesmo documento.
 
-1. **O peixe que para** (lago, km 4,0): um peixe grande salta e para no ar segurando uma placa PARE. Piracicaba quer dizer "lugar onde o peixe para".
-2. **A Cobrona** (Rua do Porto, km 3,0): o rabo de uma cobra enorme sai do chão, balança e some. Lenda da cobra que dorme embaixo da cidade.
-3. **O boneco que não era boneco** (km 3,0): no último grupo, um dos pescadores levanta, dá tchau e fisga um peixe.
-4. **A chaminé acordou** (Engenho, km 2,1): a chaminé parada desde 1974 solta fumaça em forma de peixe.
-5. **A Noiva da Colina** (beira do rio, km 2,45): uma noiva com véu de neblina que se desfaz quando o corredor chega. É o apelido da cidade.
-6. **Duelo de cururu** (km 3 a 4): dois violeiros se desafiam e o verso fala do ritmo do corredor. Música própria.
-
-Reservas: a bola que escapa do campo de futebol (km 0,4) e volta sozinha para o gol; um lápis gigante desenha a caricatura do corredor na parede do Engenho (Salão Internacional de Humor, desde 1974).
+Reservas, sem autorização: a bola que escapa do campo de futebol (km 0,4) e volta sozinha para o gol; um lápis gigante desenha a caricatura do corredor na parede do Engenho (Salão Internacional de Humor, desde 1974).
 
 ## Provas com GPS no Portal que ainda não estão no jogo (consulta de 25/12/2026)
 

@@ -66,6 +66,24 @@ linha de visão da câmera até a água, metro a metro; no olho, os barcos ficar
 
 Texturas: `red_brick` e `clay_roof_tiles_03`, Poly Haven (CC0), em `public/texturas/engenho/`.
 
+## As seis surpresas (`src/surpresasPiracicaba.js`)
+
+Autorizadas em 25/12/2026, só na branch de teste. Só cenário, a mais de 8 m do eixo (teste automático em todos os momentos da animação), sem crédito.
+O andamento segue os metros que faltam, não o relógio: o jogo corre 6 vezes mais rápido que o real, e 60 m passam em menos de 4 segundos.
+
+| Surpresa | Onde (5K / 10K) | O que acontece | De onde veio |
+|---|---|---|---|
+| A chaminé acordou | km 1,87 a 2,06 / 6,77 a 6,96 | a chaminé do Engenho, parado desde 1974, solta um peixe de fumaça que nada no céu | Engenho Central |
+| Noiva da Colina | km 2,57 / 7,46, à direita | a noiva some na neblina quando o corredor chega | apelido da cidade; as versões da lenda variam |
+| O boneco que não era boneco | km 3,01 / 7,90, à direita | um pescador do último grupo levanta, acena, chega perto da calçada e fisga um peixe | bonecos da beira do rio |
+| A Cobrona | km 3,10 / 7,99, à direita | o chão treme, o rabo sai, balança e volta | lenda da cobra que dorme embaixo da cidade, com o rabo na Rua do Porto |
+| Duelo de cururu | km 3,77 / 8,64, à esquerda | dois violeiros num palco; o verso do aviso fala do ritmo do corredor | cururu, desafio cantado da região; **melodia e versos nossos** |
+| O peixe que para | km 4,29 / 9,16, à direita, no lago | um dourado salta, para no ar com a placa PARE e cai | Piracicaba = "lugar onde o peixe para" |
+
+- O peixe ia ficar no km 4,0, mas ali estão o posto de água e o pórtico do km 4. A noiva ia ficar no km 2,45, mas a curva e a ambulância a escondiam.
+- `pira.surpresas.fixar({ noiva: 70 })` no console prende uma surpresa num ponto da animação (metros que faltam), para fotografar de perto.
+- Lendas: A Província (memorial, "A Cobrona") e IHGP ("Noiva da Colina").
+
 ## Dúvidas para o dono
 
 - 5K, metros 760 a 915: o GPS corre na beira do rio, a uns 30 m da Av. Sérgio Caldaro; o 10K usa a avenida. Mantido como no Portal.
