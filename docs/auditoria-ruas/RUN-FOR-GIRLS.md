@@ -1,6 +1,6 @@
 # Run for Girls (Piracicaba) realista: Mundo Real, camada urbana, malha e surpresas
 
-**Situação: pronta no ramo de desenvolvimento, não publicada** (só vai para a `main` quando o dono mandar "publicar").
+**Situação: publicada em 24/12/2026** (40d8db7). A correção de 25/12 abaixo está só na branch, esperando o "publica" do dono.
 Prova nova no jogo, pedida em 24/12 ("vamos fazer o mapa desse, no modo realista e não cometa os mesmos erros;
 vamos criar easter eggs"). Antes não existia: o Portal tem a prova com GPS, o jogo não.
 
@@ -11,6 +11,35 @@ vamos criar easter eggs"). Antes não existia: o Portal tem a prova com GPS, o j
 - 12 surpresas ao lado do percurso, em lugares de verdade (detalhes em `docs/percursos/runforgirls/CONSTRUCAO.md`):
   pescadora do rio, torcida mirim, vôlei, capivaras, skatista, peixe no tambor, piracema, mini-engenho de cana, pamonha,
   rotatória da bandeirada, cavalete do Salão de Humor e santuário (esses dois só no 15K).
+
+## Correção de 25/12/2026 (cinco fotos do dono, 5K)
+
+| Queixa na foto | Causa | Correção (só nesta prova) |
+|---|---|---|
+| Passa reto na meia-volta e na esquina do km 2,45 a 2,52 e leva penalidade | o GPS vai e volta em cima da mesma linha (raio 0) e a prova nasceu sem `retornoGuiado`; o robô já saía da pista ali ("uma penalidade em cada", anotada em vez de corrigida) | `retornoGuiado` + `curvasSeguras`: curva automática a partir de 80°, a meia-volta começa pelo lado de fora, carro e moto voltam pelo lado de dentro |
+| O asfalto troca de cor no meio da rua (km 0,3 e 1,0), canteiro verde-limão | `pistasDuplas` pintava 3 faixas de asfalto liso por cima da malha de ruas, que já desenha as duas pistas | `duplasDesenhadas = []`; `duplas` continua servindo para não pôr torcida e poste na outra pista |
+| Borda preta grossa nas ruas ao fundo | a parede da beira da rua (material da grama, visto por trás) tinha a luz invertida | `beiraClara` em `src/construcoesUrbanas.js`, com chave de programa própria (sem ela o three reaproveita o do asfalto) |
+
+Achados e corrigidos no caminho: fila de cones atravessada na pista (10K km 2,43 e 15K km 6,43: `cruzamentosLimpos`), tracejado de grama no
+asfalto entre a ida e a volta (15K km 5,58: `juntarBuracos` em `src/faixas.js`) e chão por cima da pista (`encostasSuaves`, `passadasNivel: 6`,
+`buscaLarga`, `curvasFechadas`).
+
+Os painéis brancos do pórtico do km 1 são os refletores vistos de muito perto quando a câmera passa embaixo; é igual em todas as provas e não mudou.
+
+Conferência em 25/12/2026:
+
+| | 5K | 10K | 15K |
+|---|---|---|---|
+| defeitos no inspetor, publicada → corrigida | 31 → 26 | 42 → 32 | 60 → 42 |
+| o que sobrou | só frestas urbanas | só frestas urbanas | só frestas urbanas |
+| robô a 5:00/km, prova inteira | 0 penalidade | 0 penalidade | 0 penalidade |
+
+- Meia-volta e esquina do 5K, robô com 0,25 s de reação: passa a 3:00, 4:00, 5:00 e 6:00/km (antes saía em todos). No 10K, a 3:00/km o robô de
+  mão nervosa ainda sai em três curvas (km 2,45, 3,23 e 6,74); de 4:00 para cima passa em todas.
+- Fresta nova na lista do 5K e do 10K (km 1,59; 5,4 e 3,8 m²): é a ponta de grama do canteiro, a mesma que o 15K publicado já tinha; antes o canteiro
+  verde-limão ficava por cima. Não aparece na câmera do corredor.
+- Peso no modo baixo (5K): pior ponto 421 desenhos e 272 mil triângulos. 550 testes passam; as 11 provas abrem sem erro na versão montada.
+- Falta: celular de verdade.
 
 ## Pontos para o dono decidir
 
@@ -61,8 +90,7 @@ vamos criar easter eggs"). Antes não existia: o Portal tem a prova com GPS, o j
 
 ## Pendências
 
-- Chão sobre a pista de até 0,42 m (15K, km 8,47) e o urbano sobre a pista do 10K: conferir nas fotos do jogo antes de
-  publicar e, se aparecerem, tratar como em Americana (`chao-longe-acima` etc.).
+- ~~Chão sobre a pista de até 0,42 m (15K, km 8,47) e o urbano sobre a pista do 10K~~: resolvido em 25/12/2026.
 - As surpresas são vistas de lado: a câmera em pé do jogo mostra só uma faixa estreita ao lado da rua. Por isso os
   conjuntos estão a 125% e o mais perto possível da calçada.
 - Rodar o inspetor de novo depois de qualquer mudança de chão e conferir as fotos no celular.

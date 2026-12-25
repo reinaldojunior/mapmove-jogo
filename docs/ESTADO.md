@@ -590,6 +590,11 @@ refazer e o que falta: `docs/auditoria-ruas/RIBEIRAO.md`. Lições para os próx
 Cinco segredos da cidade, à esquerda da pista (sem obstáculo, sem ponto): Curupira (m 597), cano que jorra (m 1.441), aviãozinho de Santos
 Dumont (m 2.531), relógio do calor com a capivara (m 3.415) e Pantera com o Leão (m 4.757). Detalhes em `docs/percursos/ribeirao/EASTER-EGGS.md`.
 
+## Run for Girls: correção das fotos do dono (25/12/2026, só na branch)
+
+A prova foi publicada em 24/12 por outra sessão. Meia-volta automática, asfalto único, ruas sem borda preta e cones fora da pista; espera o
+"publica" do dono. Causas, números e o que falta: `docs/auditoria-ruas/RUN-FOR-GIRLS.md`.
+
 ## Próximos passos sugeridos
 
 - **Mapa noturno (combinado para mais tarde, 10/12/2026)**: o jogo só tem dia. Candidatas com GPS no Portal: 1ª Night Run

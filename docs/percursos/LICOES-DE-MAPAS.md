@@ -314,3 +314,16 @@ Na ordem. Reprovou num, conserta antes de ir para o próximo. `G` = pasta `guard
 - **Olhar de lado e de cima, não só da câmera do corredor:** o inspetor deu zero com 64 trechos de gente na água. Foto em 6 pontos por prova.
 - **O céu livre é estreito:** na tela em pé o painel cobre os 20% de cima e o horizonte fica a 35%. O que voa a 12 m só aparece a uns 64 m ou
   mais à frente; mais perto fica atrás do painel. Conferir com foto da câmera do jogo em 412 × 839 e 360 × 640.
+
+## 12. Lições da correção da Run for Girls (25/12/2026)
+
+- **Penalidade do robô não é nota de rodapé.** A prova foi ao ar com "uma penalidade em cada distância (retorno da avenida)" escrita no documento.
+  O jogador caiu no mesmo lugar no primeiro dia. Penalidade do robô no traçado = corrigir antes de publicar.
+- **Prova com meia-volta precisa de `retornoGuiado`**; se o GPS vai e volta na mesma linha, também de `curvasSeguras`. Provar com o robô a 3:00,
+  4:00, 5:00 e 6:00/km, com 0,25 s de reação, em todas as distâncias.
+- **Malha de ruas + avenida dupla:** não desenhar `pistasDuplas` por cima. Se tirar o desenho, manter a lista: ela é que impede a torcida de ficar na outra pista.
+- **Opções de chão das provas novas:** começar sempre com `curvasFechadas`, `encostasSuaves`, `passadasNivel: 6`, `buscaLarga` e `cruzamentosLimpos`.
+- **`boca-solta` do inspetor pode ser cone dentro da pista**: olhar a foto antes de tratar como rua torta.
+- **Material novo com `onBeforeCompile` igual ao de outro:** dar `customProgramCacheKey`, senão o three usa o programa do outro e a mudança não aparece.
+- **O inspetor imprime só os 8 piores trechos de cada tipo**: para comparar antes e depois, usar os totais ou `--json`.
+
