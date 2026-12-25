@@ -6762,11 +6762,11 @@ const DESCRICAO_NOITE = { sol: 'Céu limpo e noite agradável', calor: 'Noite qu
 function indicadoresClima(c) {
   const pct = (f) => Math.round(Math.abs(f - 1) * 100);
   const sede = CL.fatorSede(c), energia = CL.fatorEnergiaClima(c);
-  const hid = sede >= 1.15 ? ['i-gota', 'Hidratação', `+${pct(sede)}%`, 'água acaba mais rápido', sede >= 1.25 ? 'ruim' : 'medio']
+  const hid = sede >= 1.15 ? ['i-gota', 'Hidratação', `+${pct(sede)}%`, 'acaba mais rápido', sede >= 1.25 ? 'ruim' : 'medio']
     : sede <= 0.95 ? ['i-gota', 'Hidratação', `−${pct(sede)}%`, 'a água dura mais', 'bom']
     : ['i-gota', 'Hidratação', 'Normal', 'quase sem efeito', 'bom'];
   const ene = energia > 1 ? ['i-raio', 'Energia', `+${pct(energia)}%`, 'o calor cansa mais', energia >= 1.3 ? 'ruim' : 'medio'] : ['i-raio', 'Energia', 'Normal', 'sem gasto extra', 'bom'];
-  const ven = c.vento >= 3 ? ['i-vento', 'Vento', `${c.vento} m/s`, `contra: até ${Math.round(c.vento * 1.1)}% mais lento`, c.vento >= 6 ? 'ruim' : 'medio'] : ['i-vento', 'Vento', 'Fraco', 'sem efeito no ritmo', 'bom'];
+  const ven = c.vento >= 3 ? ['i-vento', 'Vento', `${c.vento} m/s`, `até ${Math.round(c.vento * 1.1)}% mais lento`, c.vento >= 6 ? 'ruim' : 'medio'] : ['i-vento', 'Vento', 'Fraco', 'sem efeito no ritmo', 'bom'];
   const pis = c.chuva ? ['i-pista-molhada', 'Pista', 'Molhada', 'curvas e pulo menores', 'ruim'] : ['i-pista', 'Pista', 'Seca', 'aderência normal', 'bom'];
   return [hid, ene, ven, pis];
 }
@@ -6783,7 +6783,8 @@ $('#parceiros').addEventListener('click', (ev) => {
   desenharParceiros();
 });
 
-function abrirClima(escolha) {
+// sem escolha (Recomeçar, Correr de novo): repete a última, para a previsão e a tela de carregamento dizerem a prova certa
+function abrirClima(escolha = ultimaEscolha) {
   escolhaDaLargada = escolha;
   const desafioDia = DD.desafioDeHoje(PROVAS_DO_DESAFIO);
   const eDesafioDia = escolha?.tipo === 'prova' &&
@@ -6792,10 +6793,9 @@ function abrirClima(escolha) {
   climaDaLargada = eDesafioDia ? DD.climaDeHoje(CL.CLIMAS) : CL.sortearClima();
   aplicarClima(climaDaLargada);
   const c = climaDaLargada, x = CL.explicarClima(c, perfil.consumiveis || {});
-  const alvo = escolha || ultimaEscolha;
-  const ehProva = alvo?.tipo === 'prova' && alvo.distancia;
+  const ehProva = escolha?.tipo === 'prova' && escolha.distancia;
   $('#climaTitulo').textContent = ehProva ? (PROVAS.find((p) => p.slug === PROVA_SLUG)?.curto || dadosProva?.nome || 'Prova') : 'Treino de reta';
-  $('#climaProva').textContent = ehProva ? `Previsão para a largada · ${alvo.distancia.rotulo}` : 'Previsão para o treino';
+  $('#climaProva').textContent = ehProva ? `Previsão para a largada · ${escolha.distancia.rotulo}` : 'Previsão para o treino';
   $('#climaCeu').innerHTML = CEUS[c.id] || CEUS.sol;
   $('#climaNome').textContent = ehProva && c.id === 'sol' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite ? 'Céu limpo' : c.nome;
   const deNoite = !!(ehProva && PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite);

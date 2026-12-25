@@ -24,7 +24,7 @@ html, body {
 /* no computador o jogo mantém o formato de celular */
 #palco {
   position: relative;
-  height: 100dvh;
+  height: 100%; /* e não 100dvh: no app instalado, o Chrome do Android conta a barra de navegação no dvh e o rodapé ficava atrás dela */
   width: min(100vw, calc(100dvh * 0.6)); /* celular com barra do navegador (ex.: 360×677) usa a largura toda */
   margin: 0 auto;
   overflow: hidden;
@@ -1349,7 +1349,7 @@ kbd {
 .eixo small { grid-column: 1 / -1; font-size: 11.5px; opacity: 0.8; line-height: 1.3; }
 
 /* arte do resultado para compartilhar */
-.cartao-card { width: min(420px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; background: #071a4a; }
+.cartao-card { width: min(420px, 100%); max-height: calc(100dvh - 84px); overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 10px; background: #071a4a; }
 .cartao-card > * { flex-shrink: 0; }
 .cartao-card h3 { margin: 0; font-size: 20px; }
 .cartao-previa { position: relative; width: min(100%, calc((100dvh - 440px) * 0.8)); min-width: 200px; aspect-ratio: 4 / 5; border-radius: 12px; overflow: hidden; background: #050f36; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
@@ -1670,7 +1670,7 @@ kbd {
   position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 5;
 }
 #btnLojaVoltar { background: linear-gradient(180deg, #2a64d6, #123b93); border: 2px solid rgba(255, 255, 255, 0.45); }
-.vitrine-palco { height: max(160px, min(52vh, 420px, 100dvh - 360px)); }
+.vitrine-palco { height: max(160px, min(52vh, 420px, 100dvh - 400px)); }
 @media (max-height: 640px) {
   .painel-provas .distancias { margin-bottom: 12px; }
   .inicio .hero { min-height: 96px; }
@@ -1682,7 +1682,7 @@ kbd {
 /* escolha da prova em celular comum (até ~930 de altura): com sete cidades na lista, o CORRER saía da tela */
 @media (min-height: 761px) and (max-height: 930px) {
   .seg-cidades { grid-auto-rows: 34px; }
-  .mapa-prova { height: clamp(96px, calc(100dvh - 730px), 178px); }
+  .mapa-prova { height: clamp(96px, calc(100dvh - 775px), 178px); }
   .painel-provas .prova-dica { display: none; }
   .painel-provas .rot-dist { margin-top: 12px; }
   .painel-provas .distancias button { height: 74px; }
