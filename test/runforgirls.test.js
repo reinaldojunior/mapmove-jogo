@@ -111,13 +111,13 @@ test('run for girls: curva automática na meia-volta e na esquina, um asfalto s�
   const ler = (f) => fs.readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), main = ler('main.js'), urb = ler('construcoesUrbanas.js');
   const ini = main.indexOf(`slug: '${SLUG}'`), ficha = main.slice(ini, main.indexOf('runforgirls: true', ini));
   for (const f of ['retornoGuiado', 'curvasSeguras', 'encostasSuaves']) assert.match(ficha, new RegExp(`${f}: true`), f);
-  assert.equal((main.match(/curvasSeguras:\s*true/g) || []).length, 1, 'curvasSeguras só nesta prova: as outras não mudam');
+  assert.equal((main.match(/curvasSeguras:\s*true/g) || []).length, 2, 'curvasSeguras só nesta prova e na Maratona de Piracicaba: as outras não mudam');
   assert.match(main, /curvasSeguras: !!PROVAS\.find/, 'a opção tem de chegar ao objeto prova');
   assert.match(main, /const limiteAuto = \(\) => \(prova\?\.curvasSeguras \? AUTO_SEGURA : RETORNO_AUTO\)/);
-  assert.match(main, /duplasDesenhadas = prova\?\.runforgirls \? \[\] : duplas/); // `duplas` continua para a torcida não ficar na outra pista
+  assert.match(main, /duplasDesenhadas = prova\?\.maosSeparadas \? \[\] : duplas/); // `duplas` continua para a torcida não ficar na outra pista
   assert.match(ficha, /maosSeparadas: true/); assert.match(main, /if \(prova\?\.maosSeparadas\) return out\.setRGB\(1, 1, 1\)/); // uma mão sobe e a outra desce: a cor da inclinação parecia asfalto trocado
   assert.match(ficha, /cruzamentosLimpos: true/); // fila de cones atravessada na pista: 10K km 2,43 e 15K km 6,43
-  assert.match(main, /beiraClara: !!cfg\?\.runforgirls/);
+  assert.match(main, /beiraClara: !!cfg\?\.maosSeparadas/);
   // sem a chave própria o three reaproveita o programa do asfalto e a beira continua preta
   assert.match(urb, /if \(beiraClara\) matGrama\.customProgramCacheKey/);
 });

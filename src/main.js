@@ -77,6 +77,7 @@ import * as IA from './interlagosArvores.js';
 import { criarHorizonte } from './horizonte.js';
 import { montarInterlagos } from './interlagosEstruturasModelos.js';
 import * as OBJ from './objetos.js';
+import * as PT from './pontes.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto, definirTabuleirosDeFora } from './viaduto.js';
 import { prepararRibeirao, POR_CIMA } from './ribeirao.js';
 import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predioNoPosto, entradaDoPosto, baseDoPosto } from './postos.js';
@@ -152,6 +153,12 @@ const PROVAS = [
   { slug: 'run-for-girls-2027-2027-03-07', cidade: 'Piracicaba', relevo: 0, nome: 'Run for Girls', curto: 'Run for Girls',
     local: '/locais/run-for-girls-2027-2027-03-07.json', mundo: '/mundo/run-for-girls-2027-2027-03-07/', urbano: '/urbano/run-for-girls-2027-2027-03-07/percurso.json', dificuldade: 'facil',
     curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, maosSeparadas: true, rioEmDesnivel: true, runforgirls: true, mundoVivo: { em: ['5K'], calcada: 'placa' } }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
+  // Maratona de Piracicaba: 5K e 10K do Parque da Rua do Porto, atravessando o rio pela ponte Pedro Chiquito e voltando do Engenho Central pela Ponte Pênsil
+  // (as outras distâncias da prova têm largada em outro lugar e ainda não entraram). O pino do Portal está a 560 m da largada: vale o GPS
+  { slug: '2-maratona-de-piracicaba-2027-05-02', cidade: 'Piracicaba', relevo: 0, nome: 'Maratona de Piracicaba', curto: 'Maratona Pira',
+    local: '/locais/2-maratona-de-piracicaba-2027-05-02.json', mundo: '/mundo/2-maratona-de-piracicaba-2027-05-02/', urbano: '/urbano/2-maratona-de-piracicaba-2027-05-02/percurso.json', dificuldade: 'facil',
+    curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, maosSeparadas: true, rioEmDesnivel: true, beiraDagua: true, leitoDoPercurso: true, vistaDoRio: true, corDaAgua: 0x5e5638, calcadaCede: true, foraDoDesafio: true, mundoVivo: { em: ['5K', '10K'], calcada: 'placa' },
+    pontesDoRio: [{ nome: 'Ponte Pedro Chiquito', tipo: 'concreto', de: [-22.7257336, -47.6661383], ate: [-22.7247408, -47.665928] }, { nome: 'Ponte Pênsil', tipo: 'pensil', de: [-22.7181395, -47.6551208], ate: [-22.7184579, -47.6540612] }] },
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', curvasFechadas: true, encostasSuaves: true, beiraDagua: true, passadasNivel: 6, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 const PROVAS_DO_DESAFIO = PROVAS.filter((p) => !p.foraDoDesafio); // a Virada não tem 5K/10K/21K; fora do sorteio, o desafio das outras não muda
@@ -1433,8 +1440,8 @@ const matRua = new THREE.MeshStandardMaterial({ map: texAsfalto, roughness: 0.95
 const BORDA_AZUL = [3.48, 3.72];
 const matBordaAzul = new THREE.MeshStandardMaterial({ color: 0x1e88ff, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
 // amostras (por s) em que o ponto a d metros do eixo cai no asfalto de outra passagem que cruza esta (mais de ~25° entre as duas)
-function naRuaDeOutra(amostras, d) {
-  const S = pista.s, X = pista.x, Z = pista.z, n = X.length, some = new Set(), L = R.MEIA_RUA - 0.45;
+function naRuaDeOutra(amostras, d, L = R.MEIA_RUA - 0.45) {
+  const S = pista.s, X = pista.x, Z = pista.z, n = X.length, some = new Set();
   amostras.forEach((a, i) => {
     const b = amostras[Math.min(amostras.length - 1, i + 1)], [rx, rz] = direita(a.ang), [tx, tz] = direita(b.ang), px = (a.x + rx * d + b.x + tx * d) / 2, pz = (a.z + rz * d + b.z + tz * d) / 2;
     for (let j = 0; j < n - 1; j++) {
@@ -1450,7 +1457,7 @@ function ruaComBorda(amostras, grupo, opts) {
   const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA, o = { ...opts, uDe: [-M, M] }, mr = prova?.parque ? matTrilha : prova?.terra ? matTerra : matRua;
   const mb = prova?.parque ? matMeioFio : prova?.terra ? matTerra : matBordaAzul; // no parque, meio-fio verde no lugar da linha azul
   const ob = prova?.terra ? o : {}; // na terra não há linha: a faixa da borda continua a textura da estrada
-  if (cidadeNova && Number.isFinite(pista.total)) { // esquina em que a prova passa duas vezes (Ipiranga com São João): a linha de uma passagem atravessava a rua da outra
+  if ((cidadeNova || prova?.calcadaCede) && Number.isFinite(pista.total)) { // esquina em que a prova passa duas vezes (Ipiranga com São João): a linha de uma passagem atravessava a rua da outra
     grupo.add(fita(amostras, -b0, b0, mr, o));
     for (const lado of [1, -1]) {
       const de = (a, b) => (lado > 0 ? [a, b] : [-b, -a]), some = naRuaDeOutra(amostras, lado * (b0 + b1) / 2), pula = (a) => some.has(a), liso = 1.5 * lado; // liso: pedaço da textura sem a linha branca da beira
@@ -1466,7 +1473,7 @@ function ruaComBorda(amostras, grupo, opts) {
 // ponto sem rua, 1 cm abaixo da fita (onde encosta nela, a fita fica por cima), com a mesma textura e cor
 function remendosDaRua(amostras, grupo) {
   const [b0, b1] = BORDA_AZUL, M = R.MEIA_RUA;
-  const bur = buracosDaRua(amostras, pista, [[-b0, b0], [b1, M], [-M, -b1], [b0, b1], [-b1, -b0]], { juntar: prova?.runforgirls ? 12 : 0 });
+  const bur = buracosDaRua(amostras, pista, [[-b0, b0], [b1, M], [-M, -b1], [b0, b1], [-b1, -b0]], { juntar: prova?.maosSeparadas ? 12 : 0 });
   if (!bur.length) return;
   if (cidadeNova) { visual.userData.buracos = bur; grupo.add(remendosEmLeque(bur, matRua)); return; }
   const pos = [], uv = [], cor = [], idx = [], c = new THREE.Color();
@@ -1728,7 +1735,7 @@ function construirVisual() {
   const bocasUrbanas = urbano && !prova?.interlagos && Number.isFinite(pista.total) ? bocasDaCalcada(amostras) : null;
   if (prova?.interlagos) emendaDaVolta(amostras);
   visual.userData.grama = [];
-  const vaosBeira = mundo ? vaosDoParque() : []; // ponte do parque com o relevo real: sem beira boiando fora do guarda-corpo
+  const vaosBeira = mundo ? [...vaosDoParque(), ...pontes.filter((p) => p.tipo === 'pensil').map((p) => [p.s0, p.s1])] : []; // ponte do parque com o relevo real: sem beira boiando fora do guarda-corpo
   const abertos = { 1: [], [-1]: [] }; // trechos sem calçada da prova (boca de rua ou cedeu a vez a outro trecho), por lado
   const desenharFita = (amo, acimaRua = 0) => {
     const amoRua = acimaRua ? amo.map((q) => ({ ...q, y: q.y + acimaRua })) : amo;
@@ -1738,8 +1745,11 @@ function construirVisual() {
       // reconstrução urbana: a calçada da prova abre onde uma rua de verdade chega (o asfalto dela vem até a pista)
       const bo = tipo === 'calcada' && typeof d0 === 'number' && [...(bocasUrbanas?.[Math.sign(d0 + d1)] || []), ...vaosBeira, ...(cidadeNova?.trechos || [])];
       // (na beira da área reconstruída, que corta a rua de viés, a calçada antiga entra até o pedaço inteiro estar dentro: faltavam 4 m dela)
-      const pula = bo?.length ? (a, b) => bo.some(([s0, s1], k) => (cidadeNova && k >= bo.length - cidadeNova.trechos.length ? a >= s0 && b <= s1 : b > s0 && a < s1)) : null;
-      const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts);
+      const pulaBoca = bo?.length ? (a, b) => bo.some(([s0, s1], k) => (cidadeNova && k >= bo.length - cidadeNova.trechos.length ? a >= s0 && b <= s1 : b > s0 && a < s1)) : null;
+      // a prova volta para uma avenida por onde já passou (Maratona de Piracicaba 10K, 4,49 km): a calçada de uma passagem atravessava o asfalto da outra
+      const cede = tipo === 'calcada' && typeof d0 === 'number' && prova?.calcadaCede ? new Set([0.15, 0.5, 0.85].flatMap((k) => [...naRuaDeOutra(amo, d0 + (d1 - d0) * k, R.MEIA_RUA)])) : null;
+      const pula = cede?.size ? (a, b) => cede.has(a) || !!pulaBoca?.(a, b) : pulaBoca;
+      const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts); if (tipo === 'calcada') f.name = 'calcadaDaProva'; // (nome para o inspetor)
       // cidade nova: na boca aberta, asfalto da beira da pista até o fim da calçada (a rua do mapa termina cortada de viés e sobrava um vão de
       // grama ou piso); 2 cm abaixo da pista, a rua do mapa passa por cima
       // (Ribeirão também: a abertura era mais larga que a rua e, perto do córrego, sobrava um buraco de meio metro ao lado da pista)
@@ -2030,11 +2040,18 @@ function malhasRuasOSM(dados) {
 
 // ─── VIADUTO / PONTE (estrutura em src/viaduto.js) ───────────────────────────
 function construirViadutos(amostras) {
+  if (pontes.length && mundo) { const g = PT.construirPontes({ pista, pontes, amostras, altura: mundo.altura, osm, vizinhas: urbano?.pontesDaMalha() }); if (g) visual.add(g); return; }
   if (!pista.elev) { montarViadutos({ pista }); return; } // sem viaduto (limpa o da prova anterior)
   // ruas do mapa (4e): juntas de dilatação por cima do asfalto novo (6 cm acima) e da calçada nova
   const g = montarViadutos({ pista, amostras, osm, matAgua: matRio, ...(prova?.ruasOSM ? { alturaJunta: { rua: ACIMA_RUA + 0.02, calcada: 0.02 } } : {}) });
   if (g) visual.add(g);
 }
+
+// pontes da prova sobre o rio (src/pontes.js): refeitas a cada largada, antes do Mundo Real
+let pontes = [], vistasRio = []; // vistasRio: [s0, s1, lado] sem torcida, para ver a água
+const vaosDoRio = () => pontes.map((p) => [p.s0, p.s1]);
+const noAlto = (s) => pista.elevacao?.(s) > 0.3 || (pontes.length > 0 && !!PT.naPonte(pontes, s, 1)); // em cima de viaduto ou ponte: nada fora da beira
+const semBeira = (s, d) => (Math.abs(d) > R.LIMITE_CALCADA && pista.elevacao?.(s) > 0.3) || (pontes.length > 0 && PT.foraDaPonte(pontes, s, d));
 
 // cenário reciclado numa janela à frente do corredor
 const JANELA = 300;
@@ -2185,7 +2202,7 @@ function posicionarCenario(item, s) {
   // Ribeirão: as pessoas ficam atrás da grade (até 2,2 m; 3,4 m com a segunda fileira) e, no trecho estreito, isso já é dentro do córrego
   const genteNoCorrego = !!ribeirao && !fora && !!item.molde.torcida && [1.2, nivel === 0 ? 3.4 : 2.2].some((m) => [-2.8, 0, 2.8].some((a) =>
     ribeirao.ocupa(x + rx * Math.sign(item.d) * m + Math.sin(p.ang) * a, z + rz * Math.sign(item.d) * m - Math.cos(p.ang) * a)));
-  const noViaduto = genteNoCorrego || (!!ribeirao && !fora && (item.molde.torcida ? segredos.semTorcida(s, Math.sign(item.d)) : segredos.ocupa(s, item.d, 0.4))) || pista.elevacao?.(s) > 0.3 || (!!ribeirao && !fora && ribeirao.ocupa(x, z, 0.3)); // (ou no canal e debaixo dos viadutos de Ribeirão)
+  const noViaduto = genteNoCorrego || (vistasRio.length > 0 && !!item.molde.torcida && vistasRio.some(([a, b, l]) => l === Math.sign(item.d) && s > a - 3 && s < b + 3)) || (!!ribeirao && !fora && (item.molde.torcida ? segredos.semTorcida(s, Math.sign(item.d)) : segredos.ocupa(s, item.d, 0.4))) || noAlto(s) || (!!ribeirao && !fora && ribeirao.ocupa(x, z, 0.3)); // (ou no canal e debaixo dos viadutos de Ribeirão)
   // prova no parque: nada de árvore, torcida ou banco dentro da água (lagos do mapa, ponte e barragem)
   // Corrida de Americana: nada de árvore, prédio genérico, poste ou banco em cima da fábrica, do lago e do trilho
   // e, na beira do lago, sem a grade da torcida na frente (com ela o espelho d'água, rente ao chão, não aparecia)
@@ -2328,7 +2345,7 @@ function colocar(e) {
   const y = (mundo && Math.abs(e.d) > 4.6 ? alturaChao(x, z) : p.y) + (e.dy || 0);
   const rotY = -p.ang + e.rot;
   if (e.imCone != null) {
-    const hide = Math.abs(e.d) > R.LIMITE_CALCADA && pista.elevacao?.(e.s) > 0.3;
+    const hide = semBeira(e.s, e.d);
     if (hide) {
       imCone.setMatrixAt(e.imCone, M4_ESCALA0);
     } else {
@@ -2342,7 +2359,7 @@ function colocar(e) {
   e.obj.position.set(x, y, z);
   e.obj.rotation.y = rotY;
   // em cima do viaduto não há nada fora da beira (ficaria flutuando)
-  if (Math.abs(e.d) > R.LIMITE_CALCADA && pista.elevacao?.(e.s) > 0.3) e.obj.visible = false;
+  if (semBeira(e.s, e.d)) e.obj.visible = false;
 }
 
 function cone(s, d) {
@@ -3563,6 +3580,13 @@ function guardaCorpo() {
   s.d = Math.sign(s.d) * FZ.PONTE.guarda; s.x = e.x + rx * s.d; s.z = e.z + rz * s.d;
   s.ang += difAngulo(e.ang, s.ang) * 0.5;
   if (s.t - (s.guardaT ?? -9) > 2) { s.guardaT = s.t; s.v *= 0.9; aviso('🪵 Guarda-corpo!', '', 1000); }
+}
+
+// ponte pênsil (src/pontes.js): o guarda-corpo segura o corredor; nas cabeceiras ele é levado para o meio aos poucos
+function guardaCorpoDaPonte() {
+  const s = estado, lim = PT.limiteLateral(pontes, s.s); if (!(Math.abs(s.d) > lim)) return;
+  const e = emEst(s.s), [rx, rz] = direita(e.ang);
+  s.d = Math.sign(s.d) * lim; s.x = e.x + rx * s.d; s.z = e.z + rz * s.d; s.ang += difAngulo(e.ang, s.ang) * 0.3;
 }
 
 // ─── extras da fazenda (DESIGN.md seção 15): arco rústico, estacas de km, placa da Rota dos Cavaleiros, torres ───
@@ -5880,12 +5904,12 @@ async function carregarOSM(distancia, pistaAlvo) {
   // Ribeirão: a outra pista da avenida é a própria volta da prova. Run for Girls: a malha de ruas já desenha as duas pistas e o canteiro; por cima
   // delas o asfalto liso de 3 faixas trocava no meio da rua (km 0,3 e 1,0) e o canteiro saía verde-limão
   duplas = prova?.ribeirao ? [] : pistasDuplas(osm, pistaAlvo);
-  duplasDesenhadas = prova?.runforgirls ? [] : duplas; // (`duplas` continua valendo para não pôr torcida, árvore e poste na outra pista)
+  duplasDesenhadas = prova?.maosSeparadas ? [] : duplas; // (`duplas` continua valendo para não pôr torcida, árvore e poste na outra pista)
   construirOSM();
   // sem rua transversal em cima do viaduto nem onde o percurso passa por baixo dele
   const sob = viadutos.flatMap((v) => v.sob);
   const cruzamentos = encontrarTravessas(pistaAlvo, osm.vias).map((t) => ({ ...t, carro: false }))
-    .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !sob.some((v) => Math.abs(v - t.s) < 25));
+    .filter((t) => pistaAlvo.elevacao(t.s) < 0.3 && !PT.naPonte(pontes, t.s, 15) && !sob.some((v) => Math.abs(v - t.s) < 25));
   definirTravessas(prova?.terra ? travessasDaFazenda() : prova?.parque || prova?.autodromo ? [] : cruzamentos); // no parque e no autódromo não há rua cruzando nem carro; na fazenda, só os carreadores do trator
   const lista = placasDoPercurso(osm, pistaAlvo, cruzamentos);
   definirPlacas(prova?.ribeirao ? umaPlacaPorNome(lista) : prova?.campinas ? CP.semPlacaDaSurpresa(lista) : prova?.runforgirls ? RG.semPlacaDaSurpresa(lista) : cidadeNova ? semNadaNaFrente(cidadeNova.placas(lista)) : prova?.interlagos ? lista.filter((p) => p.tipo === 'ponto' && /kart|aut[oó]dromo/i.test(p.nome)).map((p) => ({ ...p, semPlaca: true })) : lista, semaforosDoPercurso()); // Interlagos: sem placa de rua nem de praça do bairro (o aviso do Kartódromo continua). Campinas: sem a placa do ponto que virou surpresa
@@ -6054,7 +6078,7 @@ function atualizarPlacas(sCorredor) {
       // de frente para quem vem correndo, um pouco virada para o meio da rua
       p.obj.rotation.y = -e.ang + Math.PI / 2 - p.lado * 0.35;
       // nas esquinas fechadas a placa cairia em cima de outro trecho da rua
-      p.obj.visible = pista.pertoDe(p.obj.position.x, p.obj.position.z, 20).dist > R.LIMITE_CALCADA && !(pista.elevacao?.(p.s) > 0.3);
+      p.obj.visible = pista.pertoDe(p.obj.position.x, p.obj.position.z, 20).dist > R.LIMITE_CALCADA && !noAlto(p.s);
       grupoPlacas.add(p.obj);
     } else if (!perto && p.obj) soltarPlaca(p);
     if (p.tipo === 'ponto' && !p.avisado && sCorredor > (p.sPonto ?? p.s) - 5 && sCorredor < (p.sPonto ?? p.s) + 40) {
@@ -6156,6 +6180,7 @@ function* passosDoPercurso(escolha) {
       campinas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.campinas,
       runforgirls: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.runforgirls,
       curvasSeguras: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.curvasSeguras,
+      calcadaCede: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.calcadaCede, // a calçada não passa por cima do asfalto de outra passagem
       maosSeparadas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.maosSeparadas, // ida e volta em mãos separadas (separar-ida-volta.mjs)
       elevados: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.elevados,
       cruzamentosLimpos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.cruzamentosLimpos,
@@ -6180,7 +6205,7 @@ function* passosDoPercurso(escolha) {
   osmPronto = null;
   if (prova) {
     // percurso em circuito (chegada no mesmo lugar da largada): um pórtico só, "LARGADA · CHEGADA"
-    const ini = emEst(6), fim = emEst(pista.total), mesmoLugar = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
+    const ini = emEst(6), fim = emEst(pista.total), mesmoLugar = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40 && !chegadaAoLado(prova);
     // fazenda: arco de eucalipto com tábua no lugar do pórtico azul e estacas de madeira nos km (nada sobre a pista)
     const arco = prova.terra ? arcoRustico : portico;
     // (Interlagos: o pórtico aparece em toda passagem pela linha, não só na largada e na chegada)
@@ -6206,11 +6231,14 @@ function* passosDoPercurso(escolha) {
   if (!prova) { prepararFazenda(); prepararAmericana(); prepararCampinas(); prepararRfg(); } // limpa a da prova anterior
   $('#mapa').hidden = !prova;
 }
+// mãos separadas: a chegada fica na pista ao lado da largada (10,5 m). O pórtico único ficava só em cima da largada, e quem chegava passava ao lado dele
+const chegadaAoLado = (cfg) => { if (!cfg?.maosSeparadas || !Number.isFinite(pista?.total)) return false; const a = pista.em(0), b = pista.em(pista.total); return Math.hypot(a.x - b.x, a.z - b.z) > 6; };
 // relevo real (src/mundoReal.js): só na prova que tem `mundo` em PROVAS e com os dados já baixados (prepararDadosMundo).
 // O chão, a mata, o capim e os açudes vêm dos dados; a estrada e a jogabilidade continuam as do jogo. A altura do desenho
 // do percurso passa a ser a do leito da estrada no relevo (a inclinação da corrida continua vindo do GPS)
 function montarMundo(escolha, semCidade = false) {
   let naCidade = false;
+  vistasRio = []; pontes = escolha ? PT.pontesDaProva(pista, PROVAS.find((p) => p.slug === PROVA_SLUG)?.pontesDoRio) : [];
   mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; segredos.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
   const base = escolha && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo, dados = base && dadosProntos(base);
   if (dados) {
@@ -6228,18 +6256,19 @@ function montarMundo(escolha, semCidade = false) {
       lugaresPosto = lugaresDosPostos(pista, POSTOS[PROVA_SLUG]);
       mundo = criarMundo({ soNasQuinas: !!cid, semPredios: !!cid || !!cfg?.chaoLimpo, noite: !!cid && !!cfg.noite, gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : cfg?.interlagos ? (x, z, f) => semArvoreNaCidade(x, z, f) || arvoreNaRuaDaMalha(x, z, 1) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.ocupa(x, z) || noPosto(lugaresPosto, x, z, 5),
-        lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, rioEmDesnivel: !!cfg?.rioEmDesnivel, curvasFechadas: !!cfg?.curvasFechadas,
+        lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: [...vaosDoParque(), ...vaosDoRio()], leitoDoPercurso: !!cfg?.leitoDoPercurso, corDaAgua: cfg?.corDaAgua, beiraDagua: !!cfg?.beiraDagua, rioEmDesnivel: !!cfg?.rioEmDesnivel, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
         circuito: !!cfg?.interlagos, encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1, buscaLarga: !!cfg?.buscaLarga,
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
+      if (cfg?.vistaDoRio) vistasRio = PT.vistasDoRio(pista, (x, z) => mundo.aguaEm(x, z) > mundo.altura(x, z) + 0.2);
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
       let urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, cfg.malhaDe?.[escolha.distancia.rotulo] || escolha.distancia.rotulo);
       if (cfg?.ribeirao && urb) { ribeirao = prepararRibeirao({ dados: urb, mundo, pista }); segredos.definir(); } // canal no canteiro e viadutos por cima da prova
       if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
-      const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ chaoFoto: prova.mundoVivo ? CF : null, beiraClara: !!cfg?.runforgirls, gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: foraDosPostos(naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? (x, z, f = 0) => ribeirao.ocupa(x, z, f) : cfg?.interlagos ? dentroDeInterlagos : null), corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40 && !(cfg?.leitoDoPercurso && chegadaAoLado(cfg));
+      if (urb) urbano = criarConstrucoesUrbanas({ chaoFoto: prova.mundoVivo ? CF : null, beiraClara: !!cfg?.maosSeparadas, gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: foraDosPostos(naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? (x, z, f = 0) => ribeirao.ocupa(x, z, f) : cfg?.interlagos ? dentroDeInterlagos : null), corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
       cidadeNova?.montar();
       if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); segredos.montar(); }
     } catch (e) {
@@ -6261,8 +6290,8 @@ function urbanoNaProva() {
 // Mundo Real na terra (Rústica): nenhuma árvore nem capim no lote da reconstrução urbana nem no asfalto da malha unificada
 // (a mata do satélite chega até a rodovia ao lado da largada e da chegada: havia árvore no meio do asfalto, 6K 6,1 km).
 // O tronco e mais `folga` metros em cruz
-const arvoreNaRuaDaMalha = (x, z, folga = 0) => !!urbano?.comMalha
-  && [[0, 0], [folga, 0], [-folga, 0], [0, folga], [0, -folga]].some(([dx, dz]) => urbano.noLeitoDaMalha(x + dx, z + dz));
+const arvoreNaRuaDaMalha = (x, z, folga = 0) => !!urbano?.comMalha && (pontes.length > 0 && PT.sobPonteVizinha(urbano.pontesDaMalha(), x, z, folga + 3)
+  || [[0, 0], [folga, 0], [-folga, 0], [0, folga], [0, -folga]].some(([dx, dz]) => urbano.noLeitoDaMalha(x + dx, z + dz)));
 function semArvoreNaTerra(x, z, folga = 0) {
   if (!urbano) return false;
   return urbano.ocupa(x, z, folga) || arvoreNaRuaDaMalha(x, z, folga);
@@ -6489,7 +6518,10 @@ function sinalizacaoDaCurva(c) {
     break;
   }
   // o segundo, antes da curva, na calçada do lado de fora, apontando para onde virar
-  const B = emEst(c.s - 22), [bx, bz] = direita(B.ang), fora = -lado * (R.LIMITE_CALCADA + 0.6);
+  // (esquina logo depois de uma ponte: 22 m antes ainda é o vão, e ele ficava no ar, fora do guarda-corpo; vem para a margem ou não entra)
+  let antes = 22; while (antes >= 8 && pontes.length && PT.naPonte(pontes, c.s - antes, 3)) antes -= 2;
+  if (antes < 8) return;
+  const B = emEst(c.s - antes), [bx, bz] = direita(B.ang), fora = -lado * (R.LIMITE_CALCADA + 0.6);
   const sx = B.x + bx * fora, sz = B.z + bz * fora;
   if (longe(sx, sz, R.LIMITE_CALCADA + 0.2)) c.staffs.push({ x: sx, y: B.y, z: sz, ang: B.ang + Math.PI + lado * 0.5, lado: -lado });
 }
@@ -7776,6 +7808,7 @@ function passo(dt) {
     const q = pista.projetarCorrendo(s.x, s.z, s.s, W * dt);
     s.s = Math.max(-20, Math.min(q.s, s.s + avancoMax(W * dt))); s.d = q.d;
     if (prova?.terra) guardaCorpo(); // ponte de madeira: não sai pelo guarda-corpo
+    if (pontes.length) guardaCorpoDaPonte();
     s.sMax = Math.max(s.sMax, s.s);
     s.pontos += W * dt * 0.05;
     s.fase += dt * W * 0.6;
@@ -7961,7 +7994,7 @@ function passo(dt) {
     colocar(e);
     // pórticos e enfeites fixos só aparecem para quem está naquele trecho: na 2ª volta (ou na volta de um vai e vem)
     // o pórtico de "13 KM" da outra passagem fica no mesmo lugar e confundia
-    if (e.fixo) e.obj.visible = [e.s, ...(e.sAlt || [])].some((v) => v > s.s - 200 && v < s.s + 900) && !(Math.abs(e.d) > R.LIMITE_CALCADA && pista.elevacao?.(e.s) > 0.3);
+    if (e.fixo) e.obj.visible = [e.s, ...(e.sAlt || [])].some((v) => v > s.s - 200 && v < s.s + 900) && !semBeira(e.s, e.d);
     if (e.tipo === 'decor' || e.pego || e.atingido) continue;
     if (e.tipo === 'lama') { pisarNaLama(c, e); continue; }
     if (e.item) {

@@ -76,7 +76,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, rioEmDesnivel = false, curvasFechadas = false, buscaLarga = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false, circuito = false }) {
+export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, rioEmDesnivel = false, leitoDoPercurso = false, corDaAgua = 0x3d5f52, curvasFechadas = false, buscaLarga = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false, circuito = false }) {
   const { D, imgSat, SAT, COB, CASAS } = dados; let { REL } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -173,8 +173,10 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     FX[i] = dx / l; FZ[i] = dz / l;
   }
   { // leito da estrada: o chão alisado ao longo do caminho (±50 m, desvio de 20 m)
-    const bruto = new Float32Array(N); for (let i = 0; i < N; i++) bruto[i] = chao(PX[i], PZ[i]);
-    const sig = 20 / PS, J = Math.ceil(2.5 * sig), pesos = []; for (let k = -J; k <= J; k++) pesos.push(Math.exp(-(k * k) / (2 * sig * sig)));
+    // leitoDoPercurso (Maratona de Piracicaba): a altitude do próprio percurso, já corrigida (altitude-portal.py com AGUA=1 RAMPA=6 PASSAGENS=1). O
+    // relevo cru punha as duas pontes no nível do rio e um morro de 15 m no caminho plano do parque, que passa no pé da encosta
+    const bruto = new Float32Array(N); for (let i = 0; i < N; i++) bruto[i] = leitoDoPercurso ? pista.e[i] : chao(PX[i], PZ[i]);
+    const sig = (leitoDoPercurso ? 8 : 20) / PS, J = Math.ceil(2.5 * sig), pesos = []; for (let k = -J; k <= J; k++) pesos.push(Math.exp(-(k * k) / (2 * sig * sig)));
     for (let i = 0; i < N; i++) { let s = 0, w = 0; for (let k = -J; k <= J; k++) { const q = Math.min(N - 1, Math.max(0, i + k)); s += bruto[q] * pesos[k + J]; w += pesos[k + J]; } RA[i] = s / w; }
   }
   // retas lisas ({ volta, trechos: [[a, b], ...] }, s na volta; o trecho pode passar pela largada): o leito vira uma rampa
@@ -312,13 +314,14 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     const vira = new Float32Array(N); for (let i = 0; i < N; i++) { const a = Math.max(0, i - 3), b = Math.min(N - 1, i + 3); vira[i] = Math.acos(Math.max(-1, Math.min(1, FX[a] * FX[b] + FZ[a] * FZ[b]))); }
     quina = vira.map((_, i) => { let m = 0; for (let q = Math.max(0, i - 3); q <= Math.min(N - 1, i + 3); q++) m = Math.max(m, vira[q]); return sstep(m, 0.1, 0.44); });
   }
-  const alturaAbs = (x, z, comCanal = true) => {
-    const c = chao(x, z) - 2.4 * agua(x, z), { d, i, ra, s } = perto(x, z), k = comCanal ? canal(x, z) : 0;
+  // ruas = true: a altura para o perfil das ruas do mapa (alturaDasRuas), sem o buraco do vão da ponte nem o do rio
+  const alturaAbs = (x, z, comCanal = true, ruas = false) => {
+    const c = chao(x, z) - (ruas ? 0 : 2.4 * agua(x, z)), { d, i, ra, s } = perto(x, z), k = comCanal ? canal(x, z) : 0;
     if (i < 0) return c - k;
     if (cidade) {
       // beira d'água (beiraDagua): onde o chão é açude ou lago, o nivelamento em volta do caminho encolhe de 38 m para
       // 9 m (a beira da prova), e a água aparece dos dois lados em vez de ficar debaixo do chão nivelado
-      const ka = beiraDagua ? Math.min(1, agua(x, z) / 0.6) : 0;
+      const ka = beiraDagua && !ruas ? Math.min(1, agua(x, z) / 0.6) : 0;
       // curva fechada em ladeira (curvasFechadas): na beira de dentro o ponto mais perto do caminho é outro, mais alto, e o
       // chão passava a calçada (Mirim, 3,07 e 3,38 km: 40° em 10 m a 7%, 7 cm). Perto do caminho, o chão fica na altura
       // do ponto mais baixo a ±15 m (até 9 m do eixo; some até 14 m)
@@ -335,7 +338,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
           h += (h2 - h) * (q / (q + r || 1));
         }
       }
-      const v = vaos.length ? noVao(s) : 0;
+      const v = vaos.length && !ruas ? noVao(s) : 0;
       return v ? h + (c + (Math.min(c, ra - 2) - c) * (1 - sstep(d, 8, 16)) - h) * v : h;
     }
     const leito = ra + 0.1 * (1 - Math.min(1, (d / MEIA) ** 2)) - 0.35 * Math.exp(-(((d - 5.6) / 0.8) ** 2));
@@ -347,6 +350,9 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   // plano(x, z, h): praça nivelada da cidade nova (nivelar), antes das ruas; sem ela, nada muda
   let plano = null;
   const alturaBase = (x, z) => { const h = alturaAbs(x, z) - Y0; return plano ? plano(x, z, h) : h; };
+  // ponte sobre um rio de verdade (leitoDoPercurso): as ruas das cabeceiras pegavam a altura do buraco do vão numa ponta e a da prova na outra, e o
+  // cruzamento virava um monte de placas em pé (Maratona de Piracicaba 10K, 5,6 km: 340 m² de asfalto a mais de 30%)
+  const alturaDasRuas = leitoDoPercurso ? (x, z) => alturaAbs(x, z, true, true) - Y0 : null;
   // relevo real, sem o nivelamento em volta do caminho (rodovia ao lado da estrada de terra: segue o terreno dela)
   const alturaRelevo = (x, z) => chao(x, z) - 2.4 * agua(x, z) - canal(x, z) - Y0;
   // o chão debaixo da estrada fica 30 cm mais baixo (a estrada do jogo passa por cima sem o capim furar)
@@ -566,7 +572,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   const texOnda = TX.agua(256); texOnda.repeat.set(1 / 9, 1 / 9);
   descartaveis.push(mascAgua, texOnda);
   {
-    const m = new THREE.MeshStandardMaterial({ color: 0x3d5f52, roughness: 0.25, metalness: 0.1, normalMap: texOnda, normalScale: new THREE.Vector2(0.08, 0.08), envMapIntensity: 1.1 });
+    const m = new THREE.MeshStandardMaterial({ color: corDaAgua, roughness: 0.25, metalness: 0.1, normalMap: texOnda, normalScale: new THREE.Vector2(0.08, 0.08), envMapIntensity: 1.1 });
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, { uMA: { value: mascAgua }, uArea: uChao.uArea, uAf1: uChao.uAf1, uAf2: uChao.uAf2 });
       sh.vertexShader = 'varying vec2 vMundo;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vMundo = (modelMatrix * vec4(transformed, 1.0)).xz;');
@@ -1123,7 +1129,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     // altura do chão sem o canal do córrego (para a água dele)
     alturaSemCanal: (x, z) => alturaAbs(x, z, false) - Y0,
     // altura do chão sem o ajuste das ruas da reconstrução urbana (o perfil das ruas sai daqui)
-    alturaBase, alturaRelevo,
+    alturaBase, alturaRelevo, alturaDasRuas,
     // ajuste(x, z, h) → nova altura do chão (o chão acompanha as ruas da reconstrução urbana); refaz o chão já montado
     calcar, abrir,
     // f(x, z, h) → altura nivelada, antes das ruas da reconstrução urbana (chamar antes de criá-la)

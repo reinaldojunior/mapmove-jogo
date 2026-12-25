@@ -24,6 +24,10 @@
 //   casa-sobre-pista   casa da reconstrução urbana (corpo, muro, telhado; peças instanciadas) a mais de 0,5 m acima da
 //                      prova, até a beira da calçada (7,4 m) (ex.: Rústica 6K, 2,40 km: a casa dava os fundos para a
 //                      prova, o filtro olhava só a frente do lote e ela ficou no meio da estrada)
+//   calcada-na-pista   calçada de uma passagem da prova atravessada no asfalto de outra (Maratona de Piracicaba 10K, 4,49 km: a prova
+//                      volta para uma avenida por onde já passou)
+//   rua-torta          8 m² ou mais de asfalto ou calçada da malha em pé (mais de 50%) a até 40 m da prova: ruas de alturas diferentes
+//                      presas no mesmo cruzamento (Maratona de Piracicaba 10K, 5,56 km: um monte de placas cinza na cabeceira da ponte)
 //   chao-longe-acima   o chão de longe do Mundo Real (a malha grossa da área toda, que aparece onde a de perto acaba, a
 //                      ~400 m do corredor) acima do chão de perto, na faixa nivelada da prova (até ~50 m): na emenda abre
 //                      uma fresta e aparece o fundo (a câmera fica sempre do lado de dentro: abaixo não abre) (ex.: Americana 5K, 2,9 km: a prova num corte de 5 m, a de longe seguia o relevo cru)
@@ -306,6 +310,21 @@ for (const slug of provas) {
           e.obj.traverse((m) => { const g = m.isMesh && m.geometry.attributes.position; if (!g) return; const k = Math.max(1, Math.floor(g.count / 60));
             for (let i = 0; i < g.count; i += k) { V.fromBufferAttribute(g, i).applyMatrix4(m.matrixWorld); tot++; const o = pista.pertoDe(V.x, V.z, 30); if ((Math.abs(e.d || 0) > 5 || Math.abs(o.s - e.s) > 40) && o.dist < 4 && V.y - pista.em(o.s).y < 2.5) n++; } });
           if (n > tot * 0.05) achados.push({ tipo: 'objeto-na-outra-mao', s: e.s, d: e.d || 0, mais: n / tot }); } }
+      // calçada da própria prova atravessada na pista
+      const calc = []; visual?.traverse((o) => { if (o.isMesh && o.name === 'calcadaDaProva') { o.updateMatrixWorld(true); calc.push(o); } });
+      if (calc.length) for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += PASSO) {
+        const q = pista.em(s), [rx, rz] = [Math.cos(q.ang), Math.sin(q.ang)];
+        for (const d of [-2.8, 0, 2.8]) {
+          ray.set(new T.Vector3(q.x + rx * d, q.y + 1.5, q.z + rz * d), baixo); const h = ray.intersectObjects(calc, false)[0];
+          if (h && h.point.y > q.y - 0.1) achados.push({ tipo: 'calcada-na-pista', s, d, mais: h.point.y - q.y });
+        }
+      }
+      // ruas da malha em pé perto da prova, somadas por lugar
+      const tortas = []; for (const t of J.urbano()?.malhaTorta?.(0.5, 0.3) || []) {
+        const o = pista.pertoDe(t.x, t.z, 40); if (!o || o.dist > 40 || o.s < DE || o.s > ATE) continue;
+        const g = tortas.find((g) => Math.hypot(g.x - t.x, g.z - t.z) < 20); if (g) g.area += t.area; else tortas.push({ x: t.x, z: t.z, s: o.s, d: o.dist, area: t.area });
+      }
+      for (const g of tortas) if (g.area >= 8) achados.push({ tipo: 'rua-torta', s: g.s, d: g.d, mais: g.area, x: +g.x.toFixed(1), z: +g.z.toFixed(1) });
       // espelho d'água do Mundo Real por cima da pista (eixo e as duas beiras do asfalto)
       const M = J.mundo();
       if (M?.aguaEm) for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += PASSO) {

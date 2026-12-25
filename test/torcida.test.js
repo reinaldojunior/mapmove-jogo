@@ -40,9 +40,9 @@ test('na reta ninguém atrapalha a visão; dentro da curva fechada, sim', () => 
   assert.equal(tapaVista(curva, 109, x, -6, z), false, 'bem abaixo da rua não tampa');
 });
 
-test('só o 5K da Run for Girls e o de Ribeirão usam o material novo', () => {
-  const usos = [...MAIN.matchAll(/mundoVivo: \{ em: (\[[^\]]*\]), calcada: '(\w+)' \}/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(usos, [["['5K']", 'sextavada'], ["['5K']", 'placa']].sort((a, b) => usos.findIndex((u) => u[1] === a[1]) - usos.findIndex((u) => u[1] === b[1])));
+test('só o 5K da Run for Girls, o de Ribeirão e a Maratona de Piracicaba usam o material novo', () => {
+  const usos = [...MAIN.matchAll(/mundoVivo: \{ em: (\[[^\]]*\]), calcada: '(\w+)' \}/g)].map((m) => `${m[1]} ${m[2]}`).sort();
+  assert.deepEqual(usos, ["['5K', '10K'] placa", "['5K'] placa", "['5K'] sextavada"]);
 });
 
 test('texturas do chão e licenças estão na pasta', () => {
