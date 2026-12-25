@@ -117,3 +117,15 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - Voluntários, fiscais e torcida mirim ainda são os bonecos antigos: trocar pelos mesmos modelos da torcida.
 - Paredes com as texturas novas; janelas com sala atrás nos prédios da reconstrução urbana (prédio em ladeira precisa de base).
 - Tela de créditos com a licença do Rocketbox (MIT) quando a torcida entrar no jogo.
+
+## Sensação de jogo: o que tirar do gamedev-cheatsheet.com (25/12/2026, esperando aprovação)
+
+O site explica 39 conceitos de jogos; não tem modelos nem texturas. Conferido com o código de hoje:
+
+- **Já temos**: pulo pedido antes de pousar (`PULO_ANTECIPADO`, 0,22 s), movimento por tempo com teto de 0,05 s, objetos repetidos num desenho só,
+  versão leve de longe, cenário carregado por pedaços, texturas com relevo.
+- **Tremor do tropeço**: hoje é um sorteio novo a cada quadro (treme "elétrico"). Trocar por ruído suave que começa forte e morre em ~0,5 s.
+- **Impacto do tropeço**: segurar o boneco e a câmera por 50 a 80 ms. Só no desenho: relógio, distância e penalidade seguem.
+- **Pouso do pulo**: câmera e joelhos cedem um pouco e sai uma poeira dos pés.
+- **Câmera na curva**: `Math.min(1, dt * 4)` faz a câmera virar um pouco diferente em celular lento e rápido; `1 - Math.exp(-4 * dt)` iguala.
+- **Não usar**: proteção depois da batida (mudaria tropeços e tempo da prova).
