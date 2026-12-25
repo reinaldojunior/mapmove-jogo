@@ -17,6 +17,8 @@
 //                      bate no muro; a rua de baixo, que passa de um lado ao outro com 4,5 m ou mais, não conta
 //   pista-debaixo-dagua  espelho d'água do Mundo Real (açude do satélite) acima do asfalto da prova: a câmera afunda
 //                      (ex.: Mirim, 4,3 km: o caminho cruza a ponta da represa 2,4 m abaixo do nível dela)
+//   agua-no-canteiro    ida e volta em mãos separadas: espelho d'água acima do chão do canteiro entre as duas (Run for Girls, 10K, 3,5 km)
+//   objeto-na-outra-mao  ida e volta em mãos separadas: fotógrafo, ambulância ou posto de uma mão em cima do asfalto da outra (fração dele)
 //   arvore-na-rua-urbana  árvore da mata do Mundo Real com o tronco no asfalto da malha unificada (até --vista metros)
 //                      (ex.: Rústica 6K, 6,1 km: a mata do satélite chegava até a rodovia e nascia árvore no meio dela)
 //   casa-sobre-pista   casa da reconstrução urbana (corpo, muro, telhado; peças instanciadas) a mais de 0,5 m acima da
@@ -298,6 +300,12 @@ for (const slug of provas) {
         }
         for (const f of cena.getObjectByName('fiscais-bandeiras')?.children || []) { const o = pista.pertoDe(f.position.x, f.position.z, 60), dy = m.altura(f.position.x, f.position.z) - f.position.y; if (o.s >= DE && o.s <= ATE && Math.abs(dy) > 0.35) achados.push({ tipo: 'fiscal-enterrado', s: o.s, d: o.dist, mais: Math.abs(dy) }); }
       }
+      // ida e volta em mãos separadas: objeto parado (fotógrafo, ambulância, posto) de uma mão em cima do asfalto da outra
+      if (window.__dbg.prova()?.maosSeparadas) { const V = new T.Vector3();
+        for (const e of J.entidades()) { if (!e.obj || e.tipo !== 'decor' || e.s < DE || e.s > ATE) continue; let n = 0, tot = 0; e.obj.updateMatrixWorld(true);
+          e.obj.traverse((m) => { const g = m.isMesh && m.geometry.attributes.position; if (!g) return; const k = Math.max(1, Math.floor(g.count / 60));
+            for (let i = 0; i < g.count; i += k) { V.fromBufferAttribute(g, i).applyMatrix4(m.matrixWorld); tot++; const o = pista.pertoDe(V.x, V.z, 30); if ((Math.abs(e.d || 0) > 5 || Math.abs(o.s - e.s) > 40) && o.dist < 4 && V.y - pista.em(o.s).y < 2.5) n++; } });
+          if (n > tot * 0.05) achados.push({ tipo: 'objeto-na-outra-mao', s: e.s, d: e.d || 0, mais: n / tot }); } }
       // espelho d'água do Mundo Real por cima da pista (eixo e as duas beiras do asfalto)
       const M = J.mundo();
       if (M?.aguaEm) for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total); s += PASSO) {
@@ -305,6 +313,11 @@ for (const slug of provas) {
         for (const d of [-3.5, 0, 3.5]) {
           const n = M.aguaEm(q.x + rx * d, q.z + rz * d) - q.y;
           if (n > -0.05) { achados.push({ tipo: 'pista-debaixo-dagua', s, d, mais: n }); break; }
+        }
+        // canteiro entre a ida e a volta em mãos separadas (a outra mão a menos de 9 m deste ponto): água acima do chão dele
+        for (const d of [-5.4, 5.4]) {
+          const x = q.x + rx * d, z = q.z + rz * d, o = M.outraPassagem?.(x, z); if (!o || o.d > 9) continue;
+          const n = M.aguaEm(x, z) - M.altura(x, z); if (n > -0.02) achados.push({ tipo: 'agua-no-canteiro', s, d, mais: Math.max(0, n) });
         }
       }
       // chão de longe acima do de perto na faixa nivelada da prova (onde o Mundo Real acha a prova, até ~50 m; a cada 50 m

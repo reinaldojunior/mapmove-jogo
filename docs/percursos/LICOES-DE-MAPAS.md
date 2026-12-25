@@ -327,3 +327,21 @@ Na ordem. Reprovou num, conserta antes de ir para o próximo. `G` = pasta `guard
 - **Material novo com `onBeforeCompile` igual ao de outro:** dar `customProgramCacheKey`, senão o three usa o programa do outro e a mudança não aparece.
 - **O inspetor imprime só os 8 piores trechos de cada tipo**: para comparar antes e depois, usar os totais ou `--json`.
 
+## 13. Ida e volta pela mesma rua: separar as mãos (25/12/2026, Run for Girls)
+
+- **O GPS que vai e volta na mesma linha não serve cru para o jogo**: a meia-volta tem raio 0, os dois sentidos se cruzam de frente e o corredor não sabe
+  de que lado correr. Pedido do dono: "se vai fazer uma volta na mesma rua, tinha que dividir a rua". Quem faz isso é
+  `node scripts/percurso/separar-ida-volta.mjs <slug>`: cada mão vai para a sua pista do OpenStreetMap (ou metade da rua, com 10,5 m entre os eixos), a
+  volta sempre à esquerda de quem vai, a meia-volta vira um arco de ~5 m de raio e a ponta estica ou encolhe para a distância total ficar a mesma.
+- **O original não se perde**: `dados/percursos/<slug>.json` guarda o GPS do Portal; o script reescreve `public/locais` e a cópia do percurso em `public/mundo`
+  (sem ela o Mundo Real recusa a prova).
+- **Depois de separar, refazer tudo que depende do eixo**: `scripts/urbano/eixos`, as três malhas (`malha.py`), o lado e o afastamento das surpresas
+  (`livre-ao-lado.mjs` acusa a outra mão da prova) e o inspetor.
+- **Rotatória no meio da avenida**: se a volta contorna pela direita da ida, as duas se cruzariam na entrada e na saída; o script troca os lados (`trocarIlhas`).
+- **Cor da inclinação com as mãos lado a lado**: uma sobe (vinho) e a outra desce (azul), e parece asfalto trocado. `maosSeparadas` desliga a cor; o painel continua avisando.
+- **Rio ao lado da avenida**: o Mundo Real desenhava cada mancha de água num nível só (a mediana de quilômetros de rio), e o Piracicaba ficava até 4 m
+  acima da mão que passou a correr na margem. `rioEmDesnivel: true` na linha da prova faz o rio acompanhar o relevo (média de ±120 m) e ficar 2 m abaixo da
+  rua perto dela. **CONFERIR:** `pista-debaixo-dagua` = 0 e `agua-no-canteiro` = 0.
+- **Inspetor sem `--urbano`**: essa opção liga as ruas antigas, sem a malha (`?malha=0`), e acusa dezenas de sobreposições que ninguém vê no jogo. O modo
+  publicado é o sem opção nenhuma; no JSON, `malha` não pode ser `null`.
+- **Teste que chama a função com o argumento errado passa sempre**: o de "nenhuma outra passagem na faixa" dava x/z a quem espera latitude e longitude. Ver o teste falhar uma vez antes de confiar.

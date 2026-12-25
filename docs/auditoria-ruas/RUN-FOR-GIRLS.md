@@ -1,6 +1,6 @@
 # Run for Girls (Piracicaba) realista: Mundo Real, camada urbana, malha e surpresas
 
-**Situação: publicada em 24/12/2026** (40d8db7). A correção de 25/12 abaixo está só na branch, esperando o "publica" do dono.
+**Situação: publicada em 24/12/2026** (40d8db7). As duas correções de 25/12 abaixo estão só na branch, esperando o "publica" do dono.
 Prova nova no jogo, pedida em 24/12 ("vamos fazer o mapa desse, no modo realista e não cometa os mesmos erros;
 vamos criar easter eggs"). Antes não existia: o Portal tem a prova com GPS, o jogo não.
 
@@ -41,6 +41,27 @@ Conferência em 25/12/2026:
 - Peso no modo baixo (5K): pior ponto 421 desenhos e 272 mil triângulos. 550 testes passam; as 11 provas abrem sem erro na versão montada.
 - Falta: celular de verdade.
 
+## Ida e volta em mãos separadas (25/12/2026, mesma conversa)
+
+Pedido do dono: "se vai fazer uma curva, uma volta na mesma rua, tinha que dividir a rua pelo menos dentro do jogo".
+
+- **O que mudou no jogo**: onde a prova vai e volta pela mesma avenida, cada sentido corre na sua pista, com canteiro no meio, e a meia-volta virou um
+  retorno de verdade (arco de ~5 m de raio, com cones na ponta). Vale nas três distâncias.
+- **Como**: `scripts/percurso/separar-ida-volta.mjs` põe cada mão na sua pista do OpenStreetMap (ou em metade da rua) e reescreve
+  `public/locais/<slug>.json` e o percurso dentro de `public/mundo/<slug>/dados.json`. O GPS do Portal continua inteiro em `dados/percursos/<slug>.json`.
+- **O que não mudou**: distância (5.008 → 5.006 m, 9.954 → 9.956 m, 14.828 → 14.827 m) e subida acumulada (35, 58 e 77 m).
+- **Refeito por causa disso**: as três malhas de ruas, o lado das surpresas (as da ida ficam depois da outra mão) e a cor da inclinação, desligada nesta
+  prova (uma mão vinho e a outra azul parecia asfalto trocado).
+- **Achados no caminho e corrigidos**: Rio Piracicaba até 4,10 m acima da pista da volta (5K, km 2,85; `rioEmDesnivel`); água no canteiro (10K, km 3,56);
+  ambulância parada na ponta da meia-volta, fotógrafos em cima da outra mão e carro atravessando no retorno.
+- **Itens novos no inspetor**: `agua-no-canteiro` e `objeto-na-outra-mao`, os dois testados com o defeito posto de volta de propósito.
+
+| | 5K | 10K | 15K |
+|---|---|---|---|
+| trechos com defeito, antes → com as mãos separadas | 26 → 12 | 32 → 21 | 42 → 31 |
+| o que sobrou | só frestas urbanas | só frestas urbanas | só frestas urbanas |
+| robô a 5:00/km, prova inteira | 0 penalidade | 0 penalidade | 0 penalidade |
+
 ## Pontos para o dono decidir
 
 1. **Inclinação nova.** As alturas do GPS do Portal para esta prova são todas 0. Se o jogo usasse o GPS puro, a prova
@@ -64,7 +85,7 @@ Conferência em 25/12/2026:
 - `scripts/urbano/eixo-prova.mjs` e `malha.py --raio 250`: malhas de 5K (344 ruas), 10K (516) e 15K (760).
 - `src/runforgirls.js`, `src/rfg/*.js`, `som.efeito` e os ganchos em `src/main.js` (iguais aos de Campinas: faixas
   ocupadas nas árvores, prédios, casas da reconstrução, placas, avisos).
-- `dados/percursos/<slug>.json`: cópia do percurso do jogo para os testes.
+- `dados/percursos/<slug>.json`: percurso original do Portal (o jogo usa o de `public/locais/`, com as mãos separadas).
 
 ## Validação
 
