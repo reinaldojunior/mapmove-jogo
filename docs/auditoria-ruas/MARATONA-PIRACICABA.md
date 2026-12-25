@@ -43,6 +43,29 @@ Fontes da ponte: structurae.net/structures/piracicaba-suspension-footbridge e br
 
 **Não rodar `agua-seca.py` nesta prova**: ela toma o rio barrento (405.900 m²) e o lago do parque por campo.
 
+## Pontos da cidade ao lado da prova (`src/piracicaba.js` e `src/engenho.js`)
+
+Só cenário: nada é obstáculo, dá ponto ou fica a menos de 8 m do eixo. Tudo feito no código, sem crédito. Lugares por latitude e longitude,
+então valem no 5K e no 10K. Cada um dá um recado curto uma vez por corrida.
+
+| Ponto | Onde (5K) | O que é fato | O que é estimativa ou licença |
+|---|---|---|---|
+| Engenho Central | km 2,05 a 2,24, à esquerda | fundado em 1881, desativado em 1974, tombado em 1989; tijolo aparente; três galpões na planta do mapa; chaminé de 41 m | altura dos galpões, desenho das janelas, **lugar das duas chaminés** (o parque tem três) |
+| Barcos do Divino | rio, km 1,98 a 2,29 | festa desde 1826, encontro dos barcos desde 1862, bandeira vermelha com a pomba | roupa branca e pintura dos barcos; o encontro na Ponte Pênsil é escolha do jogo |
+| Bonecos pescadores | km 2,67 a 3,01, à direita, 5 grupos | bonecos de pano com roupa velha e vara na margem, tradição desde o fim dos anos 1970 | tamanho 1,5 vez maior para aparecer; ficam na grama, não na beira |
+| Carro da pamonha | km 4,20, à esquerda | tradição da cidade | texto próprio, sem a gravação conhecida |
+| Pedalinhos | lago do parque, km 3,95 a 5,0 | o atracadouro está no mapa | forma de cisne |
+
+Dois prédios do Engenho que estão no mapa **não foram desenhados**: o galpão comprido da beira do rio, que o GPS da prova atravessa, e o pequeno ao lado
+dele. Desviados para o lado, um tampava o rio e a ponte, e o outro entrava no teatro.
+
+A gente dos barcos e dos pedalinhos usa a mesma malha da torcida (`extras` em `criarTorcidaNova`), sem desenho a mais por pessoa.
+
+**Para achar de onde o rio aparece**: o nível da água fica 5 m abaixo da pista e o barranco tampa quase tudo. A posição dos barcos saiu de uma conta de
+linha de visão da câmera até a água, metro a metro; no olho, os barcos ficaram escondidos nas duas primeiras tentativas.
+
+Texturas: `red_brick` e `clay_roof_tiles_03`, Poly Haven (CC0), em `public/texturas/engenho/`.
+
 ## Dúvidas para o dono
 
 - 5K, metros 760 a 915: o GPS corre na beira do rio, a uns 30 m da Av. Sérgio Caldaro; o 10K usa a avenida. Mantido como no Portal.
@@ -59,3 +82,15 @@ Fontes da ponte: structurae.net/structures/piracicaba-suspension-footbridge e br
 - Robô: 5K a 5:00 e 3:00/km e 10K a 5:00, 4:00 e 3:00/km, do começo ao fim, sem penalidade e sem erro.
 - Run for Girls, por causa do pórtico: 5K sem defeito na pista. No 15K o item novo do inspetor achou `rua-torta` nos km 3,44, 5,98, 6,45 (50 m²) e 8,74:
   já existe na versão publicada; o conserto (`leitoDoPercurso`) fica para oferecer.
+
+Depois dos pontos da cidade (mesma data), a conferência foi refeita e o resultado não mudou:
+
+- Inspetor: 5K com as mesmas 13 frestas; 10K com as mesmas 26 frestas e 2 ruas inclinadas. Nada na pista.
+- Robô: 5K a 5:00/km e 10K a 4:00/km até o fim, sem penalidade e sem erro.
+- Peso na qualidade baixa, 5K, com os pontos novos ligados: pior ponto com 192 desenhos (metro 4.140) e 231 mil triângulos (metro 3.980).
+- **Cuidado ao medir**: o robô e as medições correm no modo `teste-manual`. Os pontos novos só valiam no modo `jogando`, então a primeira medição saiu
+  sem eles e os avisos não apareciam. Corrigido em `src/piracicaba.js`, com teste. As surpresas de Ribeirão (`segredosRibeirao.js`, `aviaozinho.js`)
+  e o helicóptero ainda têm essa condição: o peso medido lá não conta com eles.
+- Torcida: ninguém na pista nem tampando a curva. 5K: 458 grades e 2.693 pessoas (saíram as que tampavam os pontos novos).
+- As 12 provas do jogo abrem sem erro.
+- Não foi testado em celular de verdade.

@@ -132,16 +132,22 @@ Ideias do site gamedev-cheatsheet.com (39 conceitos, sem modelos nem texturas) e
 
 Nada disso mexe em velocidade, relógio, distância ou penalidade.
 
-## Maratona de Piracicaba: pontos conhecidos e surpresas (25/12/2026, só com autorização)
+## Maratona de Piracicaba: pontos conhecidos e surpresas
 
-Todos feitos no código, sem gastar créditos. Nada de marca nem de rosto de pessoa real.
+Os cinco pontos (Engenho Central, Barcos do Divino, bonecos pescadores, carro da pamonha e pedalinhos) foram autorizados e feitos em 25/12/2026, na branch
+de teste: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`.
 
-- **Engenho Central** (5K km 1,9 a 2,1; 10K km 6,8 a 7,0): galpões de tijolo e chaminé. Fundado em 1881, hoje centro cultural tombado. Forma dos prédios a conferir em foto.
-- **Bonecos pescadores na margem** (5K km 2,4 a 3,0): bonecos coloridos de roupa velha com vara de pescar, tradição da beira do rio desde o fim dos anos 1970,
-  criada por Elias Rocha. Genéricos, com o nome só na explicação.
-- **Barcos do Divino** (visíveis da Ponte Pênsil, km 2,3): barcos com bandeiras vermelhas; a festa existe desde 1826 e o encontro dos barcos desde 1862.
-- **Carro da pamonha** (km 4,2): perua com alto-falante no teto parada fora da pista; texto próprio, sem a gravação conhecida.
-- **Pedalinhos no lago do parque** (km 4,8 a 5,0, na chegada).
+**Easter eggs para o dono aprovar (nada feito ainda)**. Todos no código, sem crédito. O 1 é parente da piracema que
+já existe na Run for Girls (peixes saltando com a plaquinha "o peixe para aqui"):
+
+1. **O peixe que para** (lago, km 4,0): um peixe grande salta e para no ar segurando uma placa PARE. Piracicaba quer dizer "lugar onde o peixe para".
+2. **A Cobrona** (Rua do Porto, km 3,0): o rabo de uma cobra enorme sai do chão, balança e some. Lenda da cobra que dorme embaixo da cidade.
+3. **O boneco que não era boneco** (km 3,0): no último grupo, um dos pescadores levanta, dá tchau e fisga um peixe.
+4. **A chaminé acordou** (Engenho, km 2,1): a chaminé parada desde 1974 solta fumaça em forma de peixe.
+5. **A Noiva da Colina** (beira do rio, km 2,45): uma noiva com véu de neblina que se desfaz quando o corredor chega. É o apelido da cidade.
+6. **Duelo de cururu** (km 3 a 4): dois violeiros se desafiam e o verso fala do ritmo do corredor. Música própria.
+
+Reservas: a bola que escapa do campo de futebol (km 0,4) e volta sozinha para o gol; um lápis gigante desenha a caricatura do corredor na parede do Engenho (Salão Internacional de Humor, desde 1974).
 
 ## Provas com GPS no Portal que ainda não estão no jogo (consulta de 25/12/2026)
 

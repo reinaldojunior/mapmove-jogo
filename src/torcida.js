@@ -61,7 +61,7 @@ const eixoY = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), Q = new THREE
 
 // `faixas` = materiais das lonas; `geoGrade`/`matGrade` = a grade de sempre (src/objetos.js); `altura(x, z, y)` = chão no ponto; `livre(x, z)` = falso onde não
 // pode haver torcida (entrada do posto de combustível)
-export function criarTorcidaNova({ scene, faixas, geoGrade, matGrade, em, altura, nivel, livre = () => true, aoEixo = () => 99 }) {
+export function criarTorcidaNova({ scene, faixas, geoGrade, matGrade, em, altura, nivel, livre = () => true, aoEixo = () => 99, extras = null }) {
   const grupo = new THREE.Group(); grupo.name = 'torcida-nova'; scene.add(grupo); grupo.add(gente.grupo);
   const TETO = 96, ids = Object.keys(gente.pessoas), itens = new Set(); let n = nivel;
   const inst = (geo, mat, sombra) => { const m = new THREE.InstancedMesh(geo, mat, TETO); m.count = 0; m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grupo.add(m); return m; };
@@ -119,6 +119,7 @@ export function criarTorcidaNova({ scene, faixas, geoGrade, matGrade, em, altura
       }
     }
     grade.count = g; tablado.count = tb; for (const m of [grade, tablado, ...lonas]) if (m.count) m.instanceMatrix.needsUpdate = true;
+    if (extras) for (const p of extras()) lista.push(p); // gente das surpresas da cidade (barcos, pedalinhos...): a mesma malha da torcida
     gente.mostrar(lista, (p) => p.perto);
   }
   return {
