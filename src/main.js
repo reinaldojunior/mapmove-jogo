@@ -6762,11 +6762,11 @@ const DESCRICAO_NOITE = { sol: 'Céu limpo e noite agradável', calor: 'Noite qu
 function indicadoresClima(c) {
   const pct = (f) => Math.round(Math.abs(f - 1) * 100);
   const sede = CL.fatorSede(c), energia = CL.fatorEnergiaClima(c);
-  const hid = sede >= 1.15 ? ['i-gota', 'Hidratação', `+${pct(sede)}%`, 'água acaba mais rápido', sede >= 1.25 ? 'ruim' : 'medio']
+  const hid = sede >= 1.15 ? ['i-gota', 'Hidratação', `+${pct(sede)}%`, 'acaba mais rápido', sede >= 1.25 ? 'ruim' : 'medio']
     : sede <= 0.95 ? ['i-gota', 'Hidratação', `−${pct(sede)}%`, 'a água dura mais', 'bom']
     : ['i-gota', 'Hidratação', 'Normal', 'quase sem efeito', 'bom'];
   const ene = energia > 1 ? ['i-raio', 'Energia', `+${pct(energia)}%`, 'o calor cansa mais', energia >= 1.3 ? 'ruim' : 'medio'] : ['i-raio', 'Energia', 'Normal', 'sem gasto extra', 'bom'];
-  const ven = c.vento >= 3 ? ['i-vento', 'Vento', `${c.vento} m/s`, `contra: até ${Math.round(c.vento * 1.1)}% mais lento`, c.vento >= 6 ? 'ruim' : 'medio'] : ['i-vento', 'Vento', 'Fraco', 'sem efeito no ritmo', 'bom'];
+  const ven = c.vento >= 3 ? ['i-vento', 'Vento', `${c.vento} m/s`, `até ${Math.round(c.vento * 1.1)}% mais lento`, c.vento >= 6 ? 'ruim' : 'medio'] : ['i-vento', 'Vento', 'Fraco', 'sem efeito no ritmo', 'bom'];
   const pis = c.chuva ? ['i-pista-molhada', 'Pista', 'Molhada', 'curvas e pulo menores', 'ruim'] : ['i-pista', 'Pista', 'Seca', 'aderência normal', 'bom'];
   return [hid, ene, ven, pis];
 }
@@ -6783,7 +6783,8 @@ $('#parceiros').addEventListener('click', (ev) => {
   desenharParceiros();
 });
 
-function abrirClima(escolha) {
+// sem escolha (Recomeçar, Correr de novo): repete a última, para a previsão e a tela de carregamento dizerem a prova certa
+function abrirClima(escolha = ultimaEscolha) {
   escolhaDaLargada = escolha;
   const desafioDia = DD.desafioDeHoje(PROVAS_DO_DESAFIO);
   const eDesafioDia = escolha?.tipo === 'prova' &&
@@ -6792,10 +6793,9 @@ function abrirClima(escolha) {
   climaDaLargada = eDesafioDia ? DD.climaDeHoje(CL.CLIMAS) : CL.sortearClima();
   aplicarClima(climaDaLargada);
   const c = climaDaLargada, x = CL.explicarClima(c, perfil.consumiveis || {});
-  const alvo = escolha || ultimaEscolha;
-  const ehProva = alvo?.tipo === 'prova' && alvo.distancia;
+  const ehProva = escolha?.tipo === 'prova' && escolha.distancia;
   $('#climaTitulo').textContent = ehProva ? (PROVAS.find((p) => p.slug === PROVA_SLUG)?.curto || dadosProva?.nome || 'Prova') : 'Treino de reta';
-  $('#climaProva').textContent = ehProva ? `Previsão para a largada · ${alvo.distancia.rotulo}` : 'Previsão para o treino';
+  $('#climaProva').textContent = ehProva ? `Previsão para a largada · ${escolha.distancia.rotulo}` : 'Previsão para o treino';
   $('#climaCeu').innerHTML = CEUS[c.id] || CEUS.sol;
   $('#climaNome').textContent = ehProva && c.id === 'sol' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite ? 'Céu limpo' : c.nome;
   const deNoite = !!(ehProva && PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite);
@@ -8029,16 +8029,40 @@ async function carregarProva() {
     for (const d of dist) {
       const b = document.createElement('button');
       b.dataset.rotulo = d.rotulo;
-      const rec = lerRecorde(`mapmove-recorde-${PROVA_SLUG}-${d.rotulo}`);
-      const recValido = typeof rec === 'number' && rec > 0; // selo só com recorde de verdade nesta distância
-      b.innerHTML = `${recValido ? `<span class="rec"><svg><use href="#i-estrela"/></svg>${R.formatarTempo(rec)}</span>` : ''}<span class="km">${d.rotulo}</span><span class="sobe"><svg><use href="#i-montanha"/></svg>${d.subida_m ?? '?'} m</span>`;
+      b.innerHTML = `<span class="km">${d.rotulo}</span><span class="sobe"><svg><use href="#i-montanha"/></svg>${d.subida_m ?? '?'} m</span>`;
       b.addEventListener('click', () => selecionarDistancia(d));
       box.appendChild(b);
     }
+    atualizarSelosRecorde();
     selecionarDistancia(inicial);
+    buscarMeusTempos();
   } catch {
     $('#provaInfo').textContent = 'Não foi possível carregar o percurso agora. Tente de novo mais tarde.';
   }
+}
+
+// selo com o seu melhor tempo em cada distância: o menor entre este aparelho, o perfil e a conta (corridas de outro aparelho)
+const temposDaConta = {}; // 'prova/distância' → segundos
+function anotarMeuTempo(slug, rotulo, linhas) {
+  const meu = linhas?.find((r) => r.eu);
+  if (meu) temposDaConta[RC.chave(slug, rotulo)] = meu.tempo_s; else delete temposDaConta[RC.chave(slug, rotulo)];
+}
+function atualizarSelosRecorde() {
+  for (const b of $('#provaDistancias').children) {
+    const rotulo = b.dataset.rotulo, chv = RC.chave(PROVA_SLUG, rotulo);
+    const tempos = [lerRecorde(`mapmove-recorde-${PROVA_SLUG}-${rotulo}`), RC.lerRecorde(perfil, chv)?.tempo_s, usuario && temposDaConta[chv]]
+      .filter((t) => typeof t === 'number' && t > 0); // selo só com recorde de verdade nesta distância
+    b.querySelector('.rec')?.remove();
+    if (tempos.length) b.insertAdjacentHTML('afterbegin', `<span class="rec"><svg><use href="#i-estrela"/></svg>${R.formatarTempo(Math.min(...tempos))}</span>`);
+  }
+}
+async function buscarMeusTempos() {
+  if (!usuario || !dadosProva) return;
+  const slug = PROVA_SLUG;
+  await Promise.all(dadosProva.distancias.map(async (d) => {
+    try { anotarMeuTempo(slug, d.rotulo, await Conta.recordesDaProva(slug, d.rotulo)); } catch { /* sem rede: fica o do aparelho */ }
+  }));
+  atualizarSelosRecorde();
 }
 
 // ─── PRÉVIA DA PROVA: traçado real (GPS) e altimetria da distância escolhida ───
@@ -8065,6 +8089,7 @@ async function mostrarRecordesProva(d) {
   lista.innerHTML = '<li class="vazio">Carregando…</li>';
   let linhas;
   try { linhas = await Conta.recordesDaProva(slug, d.rotulo); } catch { linhas = null; }
+  if (linhas) { anotarMeuTempo(slug, d.rotulo, linhas); atualizarSelosRecorde(); }
   if (pedido !== pedidoRecordes) return; // trocou de prova ou distância enquanto carregava
   if (!linhas) { lista.innerHTML = '<li class="vazio">Não deu para carregar os melhores tempos agora.</li>'; return; }
   if (!linhas.length) { lista.innerHTML = `<li class="vazio">Ninguém completou os ${d.rotulo} ainda. O primeiro tempo é seu!</li>`; return; }
@@ -8295,6 +8320,7 @@ document.querySelectorAll('#fotoEscolha .foto-op').forEach((b) => b.addEventList
 async function entrouNaConta(u) {
   if (!u || usuario?.id === u.id) { usuario = u; mostrarConta(); return; }
   usuario = u; mostrarConta();
+  buscarMeusTempos();
   iniciarStrava();
   try {
     const nuvem = await Conta.lerPerfilNuvem(u);
@@ -9148,7 +9174,7 @@ function mostrarHeroi() {
   vitrine.mostrar(PERSONAGENS[perfil.personagem] ? perfil.personagem : 'portal', { anim: 'correr', angulo: 0.75 });
   vitrine.ligar();
 }
-$('#btnJogar').addEventListener('click', () => abrirPainel('provas'));
+$('#btnJogar').addEventListener('click', () => { atualizarSelosRecorde(); abrirPainel('provas'); });
 $('#btnTileTreino').addEventListener('click', () => abrirPainel('treino'));
 $('#btnTileConta').addEventListener('click', () => abrirPainel('conta'));
 $('#btnContaChip').addEventListener('click', () => abrirPainel('conta'));
