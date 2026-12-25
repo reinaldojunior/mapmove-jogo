@@ -79,6 +79,13 @@ export function separar(percurso, osmDados) {
     let m = 0, f = null; for (let k = Math.max(0, i - 20); k <= Math.min(n - 1, i + 20); k++) if (v[k] && (k < ponta) === (i < ponta)) { const t = suave(1 - Math.abs(p.s[k] - p.s[i]) / R); if (t > m) { m = t; f = v[k]; } }
     if (f) w[i] = [f[0] * m, f[1] * m];
   }
+  // o lado de dentro das esquinas dobra sobre si mesmo: corta o laço (o arco da meia-volta não entra)
+  const limpa = (q) => {
+  const cruza = (P, Q, S, T) => { const d = (Q[0] - P[0]) * (T[1] - S[1]) - (Q[1] - P[1]) * (T[0] - S[0]); if (Math.abs(d) < 1e-9) return null; const t = ((S[0] - P[0]) * (T[1] - S[1]) - (S[1] - P[1]) * (T[0] - S[0])) / d, u = ((S[0] - P[0]) * (Q[1] - P[1]) - (S[1] - P[1]) * (Q[0] - P[0])) / d; return t > 0 && t < 1 && u > 0 && u < 1 ? [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t] : null; };
+  for (let i = 0; i < q.length - 3; i++) for (let k = Math.min(q.length - 2, i + 24); k > i + 1; k--) { const c = cruza(q[i], q[i + 1], q[k], q[k + 1]); if (c) { q.splice(i + 1, k - i, [c[0], c[1], q[i][2], q[i][3]]); break; } }
+  // esquinas: média curta (SUAVE passadas, abre as curvas fechadas do GPS), sem mexer nas pontas nem em quem não foi deslocado
+  for (let pas = 0; pas < SUAVE; pas++) q = q.map((c, i) => { const d = typeof c[3] === 'number' && Math.hypot(...w[c[3]]) > 0.3; return !d || !i || i === q.length - 1 ? c : [(q[i - 1][0] + 2 * c[0] + q[i + 1][0]) / 4, (q[i - 1][1] + 2 * c[1] + q[i + 1][1]) / 4, c[2], c[3]]; });
+  return q; };
   const monta = (recuo) => {
     // fim da ida: `recuo` m antes da ponta; a volta começa em frente, do outro lado
     // (recuo negativo: a ponta vai mais para a frente, em linha reta pela mesma rua, para devolver os metros que as esquinas por dentro tiraram)
@@ -91,18 +98,16 @@ export function separar(percurso, osmDados) {
     const fimReta = pts.length;
     let b = ponta; while (b < n - 1 && ((p.x[b] + w[b][0] - A0[0]) * fx + (p.z[b] + w[b][1] - A0[1]) * fz) > 0.5) b++;
     for (let i = b; i < n; i++) pts.push([p.x[i] + w[i][0], p.z[i] + w[i][1], p.e[i], i]);
-    // o lado de dentro das esquinas dobra sobre si mesmo: corta o laço (o arco da meia-volta não entra)
-    const limpa = (q) => {
-    const cruza = (P, Q, S, T) => { const d = (Q[0] - P[0]) * (T[1] - S[1]) - (Q[1] - P[1]) * (T[0] - S[0]); if (Math.abs(d) < 1e-9) return null; const t = ((S[0] - P[0]) * (T[1] - S[1]) - (S[1] - P[1]) * (T[0] - S[0])) / d, u = ((S[0] - P[0]) * (Q[1] - P[1]) - (S[1] - P[1]) * (Q[0] - P[0])) / d; return t > 0 && t < 1 && u > 0 && u < 1 ? [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t] : null; };
-    for (let i = 0; i < q.length - 3; i++) for (let k = Math.min(q.length - 2, i + 24); k > i + 1; k--) { const c = cruza(q[i], q[i + 1], q[k], q[k + 1]); if (c) { q.splice(i + 1, k - i, [c[0], c[1], q[i][2], q[i][3]]); break; } }
-    // esquinas: média curta (SUAVE passadas, abre as curvas fechadas do GPS), sem mexer nas pontas nem em quem não foi deslocado
-    for (let pas = 0; pas < SUAVE; pas++) q = q.map((c, i) => { const d = typeof c[3] === 'number' && Math.hypot(...w[c[3]]) > 0.3; return !d || !i || i === q.length - 1 ? c : [(q[i - 1][0] + 2 * c[0] + q[i + 1][0]) / 4, (q[i - 1][1] + 2 * c[1] + q[i + 1][1]) / 4, c[2], c[3]]; });
-    return q; };
     return [...limpa(pts.slice(0, a + 1)), ...pts.slice(a + 1, fimReta), ...limpa(pts.slice(fimReta))];
   };
   const o = conversorLocal(...p.refLatLng), O = o(p.refLatLng[0], p.refLatLng[1]), k = 1e-3, la = o(p.refLatLng[0] + k, p.refLatLng[1]), lo = o(p.refLatLng[0], p.refLatLng[1] + k); // plano: inverte pelas derivadas
   const volta = ([x, z, e]) => [+(p.refLatLng[0] + (z - O.z) / (la.z - O.z) * k).toFixed(7), +(p.refLatLng[1] + (x - O.x) / (lo.x - O.x) * k).toFixed(7), +e.toFixed(1)];
-  if (ponta < 0) return { percurso, total: p.total, antes: p.total };
+  if (ponta < 0) {
+    if (!duas.some(Boolean)) return { percurso, total: p.total, antes: p.total };
+    // sem meia-volta, mas com um pedaço de rua repetido no sentido contrário (Maratona de Piracicaba 5K: a chegada volta pela rua da largada): só separa as mãos ali
+    const P = limpa(p.s.map((_, i) => [p.x[i] + w[i][0], p.z[i] + w[i][1], p.e[i], i])).map(volta);
+    return { percurso: P, total: new PistaReal(P, { exagero: 1.6 }).total, antes: p.total, separados: duas.reduce((t, d) => t + d, 0) };
+  }
   let melhor = null; for (let r = -40; r <= 80; r += 2.5) { const P = monta(r).map(volta), t = new PistaReal(P, { exagero: 1.6 }).total; if (!melhor || Math.abs(t - p.total) < Math.abs(melhor.total - p.total)) melhor = { percurso: P, total: t, recuo: r, antes: p.total, ponta: p.s[ponta], trocas }; }
   return melhor;
 }
@@ -126,7 +131,7 @@ if (process.argv[1]?.endsWith('separar-ida-volta.mjs')) {
   mundo.afimPercurso = T;
   for (const d of local.corrida_distancias) {
     const r = separar(ref.find((x) => x.rotulo === d.rotulo).percurso, osm); d.percurso = r.percurso; mundo.percursos[d.rotulo] = r.percurso.map((q) => [...dado(q[0], q[1]), q[2]]);
-    console.log(d.rotulo, `${r.antes.toFixed(0)} m -> ${r.total.toFixed(0)} m`, r.recuo != null ? `meia-volta em ${r.ponta.toFixed(0)} m, recuo ${r.recuo}, rotatórias trocadas ${r.trocas}` : 'sem meia-volta', r.percurso.length, 'pontos');
+    console.log(d.rotulo, `${r.antes.toFixed(0)} m -> ${r.total.toFixed(0)} m`, r.recuo != null ? `meia-volta em ${r.ponta.toFixed(0)} m, recuo ${r.recuo}, rotatórias trocadas ${r.trocas}` : `sem meia-volta${r.separados ? ', mãos separadas onde a rua se repete' : ''}`, r.percurso.length, 'pontos');
   }
   if (!/separad/.test(local.fonte)) local.fonte += '; ida e volta em mãos separadas (scripts/percurso/separar-ida-volta.mjs)';
   fs.writeFileSync(url(`public/locais/${slug}.json`), JSON.stringify(local)); fs.writeFileSync(url(`public/mundo/${slug}/dados.json`), JSON.stringify(mundo));

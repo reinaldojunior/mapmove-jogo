@@ -92,8 +92,9 @@ Conferir e contar ao dono, antes de seguir:
 
 - distância medida × anunciada; largada e chegada no lugar certo (o pino do Portal já errou por 1,3 km e por 4 km: **vale o GPS**);
 - dobras, espetos e troca de pista no GPS. Se houver mapa oficial da prova, comparar com ele;
-- altitude toda em 0: usar `scripts/percurso/altitude-portal.py` depois do passo 3 (ele grava a cidade "Piracicaba" no arquivo: corrigir) e
-  refazer o passo 3 com o resultado;
+- altitude toda em 0: usar `scripts/percurso/altitude-portal.py` depois do passo 3 e refazer o passo 3 com o resultado.
+  Opções na mesma linha: `AGUA=1` (ponte reta de uma margem à outra), `RAMPA=6` (corta ladeira falsa acima de 6%) e `PASSAGENS=1` (a mesma
+  altura onde a prova passa duas vezes);
 - ida e volta na mesma linha: `node scripts/percurso/separar-ida-volta.mjs <slug>` põe cada sentido na sua pista;
 - 10K que é o 5K em duas voltas: `voltas: { '10K': ['5K', 2] }` na entrada, sem arquivo novo.
 
@@ -144,6 +145,11 @@ Em `PROVAS`, no começo de `src/main.js`. Ponto de partida para prova de rua:
 | `maosSeparadas` | depois do `separar-ida-volta.mjs` |
 | `rioEmDesnivel` | rio que desce ao lado da avenida |
 | `beiraDagua` | caminho na beira de lago ou represa |
+| `pontesDoRio` | a prova atravessa um rio: lista de pontes, `concreto` ou `pensil`, com as duas pontas do mapa (`src/pontes.js`) |
+| `leitoDoPercurso` | com `pontesDoRio`: a pista e as ruas em volta seguem a altitude do percurso, não o buraco do rio |
+| `vistaDoRio` | a rua corre na beira do rio: abre janelas na torcida para ver a água |
+| `corDaAgua` | rio barrento ou água de outra cor |
+| `calcadaCede` | a prova volta para uma rua por onde já passou: a calçada não atravessa a pista |
 | `voltas`, `malhaDe` | uma distância é N voltas de outra e usa as mesmas ruas |
 | `terra`, `parque`, `autodromo` | estrada de terra, caminho de parque, pista de corrida |
 | `foraDoDesafio` | mantém o sorteio do desafio diário das outras provas como está |
@@ -154,7 +160,7 @@ Uma opção nova na ficha só vale depois de chegar ao objeto `prova`, montado e
 
 ```
 SEM_PATIO=1 SEM_CBERS=1 LIMPA_PISTA=1 python3 scripts/urbano/percurso.py $SL $W/urbano
-python3 scripts/urbano/agua-seca.py $SL --ver       # lago que não existe mais; sem --ver ele corrige
+python3 scripts/urbano/agua-seca.py $SL --ver       # lago que não existe mais; sem --ver ele corrige (rio barrento parece campo: aí não rodar)
 ```
 
 Passe as opções na própria linha, nunca com `export`. Com `data.inpe.br` liberado, tire o `SEM_CBERS=1` e informe a cena da região em
@@ -228,6 +234,8 @@ primeiro dia. O fps em celular de verdade só o dono mede: `?fps=1` no fim do li
 - Rio acima da pista ou enterrado, e lago que secou.
 - Placa demais, com marca ou com nome errado.
 - Asfalto trocando de cor no meio da rua.
+- Rua em pé ou calçada atravessada onde a prova passa duas vezes (o inspetor acusa como `rua-torta` e `calcada-na-pista`).
+- Pórtico de chegada só em cima da largada, com mãos separadas.
 
 A lista completa, com causa e como conferir, está em `docs/percursos/LICOES-DE-MAPAS.md`.
 

@@ -132,6 +132,17 @@ Ideias do site gamedev-cheatsheet.com (39 conceitos, sem modelos nem texturas) e
 
 Nada disso mexe em velocidade, relógio, distância ou penalidade.
 
+## Maratona de Piracicaba: pontos conhecidos e surpresas (25/12/2026, só com autorização)
+
+Todos feitos no código, sem gastar créditos. Nada de marca nem de rosto de pessoa real.
+
+- **Engenho Central** (5K km 1,9 a 2,1; 10K km 6,8 a 7,0): galpões de tijolo e chaminé. Fundado em 1881, hoje centro cultural tombado. Forma dos prédios a conferir em foto.
+- **Bonecos pescadores na margem** (5K km 2,4 a 3,0): bonecos coloridos de roupa velha com vara de pescar, tradição da beira do rio desde o fim dos anos 1970,
+  criada por Elias Rocha. Genéricos, com o nome só na explicação.
+- **Barcos do Divino** (visíveis da Ponte Pênsil, km 2,3): barcos com bandeiras vermelhas; a festa existe desde 1826 e o encontro dos barcos desde 1862.
+- **Carro da pamonha** (km 4,2): perua com alto-falante no teto parada fora da pista; texto próprio, sem a gravação conhecida.
+- **Pedalinhos no lago do parque** (km 4,8 a 5,0, na chegada).
+
 ## Provas com GPS no Portal que ainda não estão no jogo (consulta de 25/12/2026)
 
 - **Ainda vai acontecer**: 2ª Maratona de Piracicaba, 02/05/2027 (5K, 10K, 21K, 30K e 42K). O GPS vem sem altitude: usar o relevo real. O 42K mede 41,2 km.
