@@ -129,7 +129,8 @@ const PROVAS = [
   // quase plano (9 m de subida); desenho plano, como Americana e Campinas
   { slug: 'circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13', cidade: 'Ribeirão Preto', relevo: 0, nome: 'Corrida de Ribeirão Preto',
     mundo: '/mundo/circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13/', urbano: '/urbano/circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13/percurso.json',
-    curto: 'Corrida de Ribeirão', dificuldade: 'facil', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, retornoGuiado: true, foraDoDesafio: true, chaoLimpo: true, buscaLarga: true, ribeirao: true },
+    curto: 'Corrida de Ribeirão', dificuldade: 'facil', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, retornoGuiado: true, foraDoDesafio: true, chaoLimpo: true, buscaLarga: true, ribeirao: true,
+    voltas: { '10K': ['5K', 2] }, malhaDe: { '10K': '5K' } }, // 10K = duas voltas do 5K (o Portal só tem o 5K; a chegada fica 12 m antes da largada, no mesmo rumo); as ruas são as mesmas
   // pista do Autódromo de Interlagos, no sentido da Fórmula 1, largada e chegada na reta dos boxes: 1, 2 e 3 voltas.
   // A prova não tem GPS no Portal: o percurso vem da pista do OpenStreetMap (gerado pelo volta-interlagos.py, na pasta de scripts de percurso)
   { slug: 'corrida-em-interlagos', cidade: 'São Paulo', relevo: 0, autodromo: true, interlagos: true, local: '/locais/corrida-em-interlagos.json',
@@ -2247,10 +2248,10 @@ const podio = criarPodio(scene); // Interlagos: pódio com confete para quem ter
 let ultimaBandeira = { tipo: null, t: -99 };
 const helicoptero = criarHelicoptero({ scene, estado: () => estado, som: () => som, chao: (s) => emEst(s).y });
 // Ribeirão Preto: o aviãozinho antigo que voa ao lado do corredor na volta (src/aviaozinho.js)
-const aviaozinho = criarAviaozinho({ scene, estado: () => estado, som: () => som, em: (s) => emEst(s), localizar: (la, lo) => pista.localizar(la, lo), aviso: (...a) => aviso(...a), avisoLivre: () => $('#aviso').hidden,
+const aviaozinho = criarAviaozinho({ scene, estado: () => estado, som: () => som, em: (s) => emEst(s), localizar: (la, lo) => pista.localizar(la, lo), volta: () => prova?.voltaM || 0, aviso: (...a) => aviso(...a), avisoLivre: () => $('#aviso').hidden,
   velocidade: () => estado.v * escalaTempo(), tela: () => { const c = renderer.domElement.getBoundingClientRect(), h = $('#hudEnergiaBox').getBoundingClientRect(); return [c.height, h.bottom - c.top]; } }); // (medida uma vez, quando ele chega)
 // Ribeirão Preto: Curupira, cano lendário, relógio do calorão e a Pantera com o Leão (src/segredosRibeirao.js)
-const segredos = criarSegredosRibeirao({ scene, estado: () => estado, som: () => som, em: (s) => emEst(s), localizar: (la, lo) => pista.localizar(la, lo), chao: (x, z) => urbano?.alturaPisoMalha(x, z) ?? (mundo ? mundo.altura(x, z) : alturaChao(x, z)),
+const segredos = criarSegredosRibeirao({ scene, estado: () => estado, som: () => som, em: (s) => emEst(s), localizar: (la, lo) => pista.localizar(la, lo), volta: () => prova?.voltaM || 0, chao: (x, z) => urbano?.alturaPisoMalha(x, z) ?? (mundo ? mundo.altura(x, z) : alturaChao(x, z)),
   aviso: (...a) => aviso(...a), avisoLivre: () => $('#aviso').hidden, velocidade: () => estado.v * escalaTempo(), visao: () => [Math.tan(camera.fov * Math.PI / 360) * camera.aspect, CAMERAS[modoCamera].tras], carregar: (url) => gltfLoader.loadAsync(url), preparar: (cena) => prepararMalhaAtleta(cena) });
 
 // fiscais de Interlagos: amarela com obstáculo depois do posto, azul com alguém chegando para te passar, quadriculada
@@ -6010,6 +6011,11 @@ function postosDaProva(rotulo) {
 // montagem da corrida em etapas (o mesmo código, na mesma ordem): entre uma etapa e outra a tela de carregamento
 // pode se atualizar; cada pausa diz o que vem a seguir. prepararPercurso roda tudo de uma vez, como sempre
 let osmPronto = null; // ruas do mapa (chegam depois, de forma assíncrona)
+// Ribeirão 10K (`voltas`): a que metro da pista o corredor passa de novo pela largada
+function metrosDaVolta({ rotulo, percurso }) {
+  const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG); if (!cfg?.ribeirao || !cfg.voltas?.[rotulo]) return 0;
+  const p = pista.passagensPerto(percurso[0][0], percurso[0][1], 20); return p.length > 1 ? p[1].s - p[0].s : 0;
+}
 function* passosDoPercurso(escolha) {
   ultimaEscolha = escolha;
   barcoViking = null; // volta a ser montado com o mapa (só na Vikings Run)
@@ -6026,6 +6032,7 @@ function* passosDoPercurso(escolha) {
       vikings: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.vikings,
       noite: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite,
       ribeirao: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.ribeirao,
+      voltaM: metrosDaVolta(escolha.distancia), // m da pista em que a segunda volta começa (0 = prova de uma volta)
       interlagos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.interlagos,
       terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
       retornoGuiado: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.retornoGuiado,
@@ -6062,6 +6069,7 @@ function* passosDoPercurso(escolha) {
     const arco = prova.terra ? arcoRustico : portico;
     // (Interlagos: o pórtico aparece em toda passagem pela linha, não só na largada e na chegada)
     const passagens = [pista.total]; if (prova.interlagos) { const V = IE.comprimentoDaVolta(pista.total); for (let s = V; s < pista.total - 60; s += V) passagens.push(s); }
+    if (prova.voltaM) passagens.push(prova.voltaM + 6); // Ribeirão 10K: o pórtico também na virada da volta
     if (mesmoLugar) arco(6, 'LARGADA · CHEGADA', { cor: '#1fae5b', corTexto: '#ffffff' }).sAlt = passagens;
     else arco(6, 'LARGADA', { cor: '#1fae5b', corTexto: '#ffffff' });
     for (let km = 1; km * 1000 < pista.total - 150; km++) (prova.terra ? estacaKm : portico)(km * 1000, `${km} KM`);
@@ -6109,7 +6117,7 @@ function montarMundo(escolha, semCidade = false) {
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
       // (viaduto/elevado: o desenho sobe por cima do leito do relevo real)
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
-      let urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, escolha.distancia.rotulo);
+      let urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, cfg.malhaDe?.[escolha.distancia.rotulo] || escolha.distancia.rotulo);
       if (cfg?.ribeirao && urb) { ribeirao = prepararRibeirao({ dados: urb, mundo, pista }); segredos.definir(); } // canal no canteiro e viadutos por cima da prova
       if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
@@ -6890,7 +6898,7 @@ async function largar(escolha, clima) {
       if (base) {
         mostrarProgresso(0.7, 'Baixando o relevo e o satélite…');
         await prepararDadosMundo(base).catch((e) => { console.warn('mundo real:', e); semRelevoReal = true; });
-        const urb = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG)?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, ultimaEscolha?.distancia?.rotulo || '').catch((e) => console.warn('urbano:', e)); }
+        const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG), urb = URBANO && cfg?.urbano, rot = ultimaEscolha?.distancia?.rotulo || ''; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, cfg.malhaDe?.[rot] || rot).catch((e) => console.warn('urbano:', e)); }
         const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await baixarCidade(cid.cidade3d).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
@@ -6931,6 +6939,7 @@ function iniciar(escolha, clima, { jaMontado = false } = {}) {
   // carro desgovernado em ~1 a cada 3 provas, entre 30% e 70% do percurso
   festa = null;
   // só nas provas de Sorocaba, e em todas elas: num ponto sorteado, na contramão ou furando uma travessa
+  estado.avisouVolta = false;
   estado.festaEm = prova && PROVA_SLUG === PROVA_DO_CARRO ? proximoCarroKm(0, true) : 0;
   // grava o ritmo da prova (posição a cada 10 s de prova) para virar fantasma num desafio
   estado.gravacao = prova && !inicioDaProva() ? { passo: 10, amostras: [0], prox: 10 } : null;
@@ -7765,6 +7774,9 @@ function passo(dt) {
     if (Math.random() < 0.7 && livre(sCarro, 30) && !((prova?.ajustado || prova?.maosSeparadas) && pertoDeCurva(sCarro))) carro(sCarro, escolher(t.lados), incl); // modo novo e mãos separadas: nunca colado numa curva
   }
 
+  // prova em duas voltas (Ribeirão, 10K): avisa na virada, depois do aviso do 5º km
+  if (prova?.voltaM && !s.avisouVolta && s.s > prova.voltaM && (s.s > prova.voltaM + 300 || $('#aviso').hidden)) { s.avisouVolta = true; aviso('🔁 2ª volta: agora é a última!', 'km', 2600); }
+
   // dica ao chegar perto do posto
   for (const posto of postos) {
     if (!posto.avisado && posto.s - s.s < 70 && posto.s > s.s) {
@@ -8056,7 +8068,8 @@ async function carregarProva() {
     // mesma prova: voltas caem no mesmo lugar e as curvas não são cortadas (src/refino.js; nada muda no Portal)
     // distância que é N voltas de outra (ver `voltas` em PROVAS): monta a partir da volta certa; o Portal não muda
     for (const [alvo, [base, n]] of Object.entries(PROVAS.find((p) => p.slug === PROVA_SLUG)?.voltas || {})) {
-      const a = brutas.find((d) => d.rotulo === alvo), b = brutas.find((d) => d.rotulo === base);
+      const b = brutas.find((d) => d.rotulo === base); let a = brutas.find((d) => d.rotulo === alvo);
+      if (!a && b) brutas.push(a = { ...b, rotulo: alvo, km: b.km * n }); // (distância que o Portal não tem: Ribeirão Preto, 10K)
       if (a && b) Object.assign(a, { percurso: repetirVolta(b.percurso, n), subida_m: b.subida_m != null ? b.subida_m * n : a.subida_m });
     }
     // chegada pelo mesmo caminho da largada (ver `chegadaNaLargada` em PROVAS): encosta o fim no começo
