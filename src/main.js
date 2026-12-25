@@ -75,7 +75,7 @@ import { montarInterlagos } from './interlagosEstruturasModelos.js';
 import * as OBJ from './objetos.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto, definirTabuleirosDeFora } from './viaduto.js';
 import { prepararRibeirao, POR_CIMA } from './ribeirao.js';
-import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, entradaDoPosto, baseDoPosto } from './postos.js';
+import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predioNoPosto, entradaDoPosto, baseDoPosto } from './postos.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { criarConstrucoesUrbanas, carregarUrbano, urbanoPronto } from './construcoesUrbanas.js';
@@ -2178,6 +2178,7 @@ function posicionarCenario(item, s) {
       || (!!item.molde.torcida && RG.semTorcida(rfg.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
+  const noLotePosto = !!item.molde.predio && !fora && lugaresPosto.length > 0 && naFrenteDoPosto(lugaresPosto, x, z);
   const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!cidadeNova && !!osm); // (sem o mapa, que é de onde vêm os prédios dela, ficam os genéricos) área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam); na cidade nova, em lugar nenhum: os do mapa já estão lá
   // malha unificada: poste, banco e cerca da fazenda fora do leito das ruas; na terra também a torcida (Rústica: a
   // rodovia passa a 9 m da estrada de terra na largada e na chegada, e a grade da torcida ficava no asfalto dela)
@@ -2185,7 +2186,7 @@ function posicionarCenario(item, s) {
   const torcidaNaTerra = !!prova?.terra && !!item.molde.torcida, fx = Math.sin(p.ang), fz = -Math.cos(p.ang), sd = Math.sign(item.d);
   const naRuaMalha = !!urbano && !fora && (!!item.molde.foraDaRua ? urbano.noLeitoDaMalha(x, z)
     : torcidaNaTerra && [-3, 0, 3].some((a) => urbano.noLeitoDaMalha(x + rx * sd * 1.2 + fx * a, z + rz * sd * 1.2 + fz * a)));
-  item.obj.visible = !fora && !invade && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !naSurpresaRg && !(prova?.interlagos && IE.ocupado(interlagos?.plano, s, item.d)) && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
+  item.obj.visible = !fora && !invade && !noLotePosto && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !naSurpresaRg && !(prova?.interlagos && IE.ocupado(interlagos?.plano, s, item.d)) && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
     && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo) && !(prova?.interlagos && item.molde.semInterlagos)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
@@ -4831,7 +4832,7 @@ function construirOSM() {
   // Corrida de Americana: o prédio do mapa que cai em cima da fábrica, do lago ou do trilho não é desenhado
   const predios = fechado ? null : prediosDaProva(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
     && !(urbano && urbano.cobrePredio(b.pts.reduce((t, q) => t + q[0], 0) / b.pts.length, b.pts.reduce((t, q) => t + q[1], 0) / b.pts.length)) // já desenhado pela camada urbana
-    && !(lugaresPosto.length && b.pts.some(([x, z]) => noPosto(lugaresPosto, x, z)))
+    && !predioNoPosto(lugaresPosto, b.pts)
     && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))
     && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))
     && !(prova?.runforgirls && rfg.faixas.some((f) => RG.predioNaFaixa(pista, f, b.pts)))));

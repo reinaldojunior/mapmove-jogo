@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { PistaReal } from '../src/pista.js';
-import { POSTOS, MODELO_DO_POSTO, LOTE, CALCADA, coresDaProva, lugaresDosPostos, noPosto, baseDoPosto, entradaDoPosto } from '../src/postos.js';
+import { POSTOS, MODELO_DO_POSTO, LOTE, CALCADA, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predioNoPosto, baseDoPosto, entradaDoPosto } from '../src/postos.js';
 
 const ler = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url)));
 const provas = Object.keys(POSTOS).flatMap((slug) => ler(`../dados/percursos/${slug}.json`).distancias.map((d) => {
@@ -49,4 +49,11 @@ test('postos: a base fica acima do terreno e a entrada sobe da calçada ao piso,
     for (let i = 0; i < e.idx.length; i += 3) { const [a, b, c] = [0, 1, 2].map((k) => v(e.idx[i + k])); const ny = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]); assert.ok(ny > 0, `${nome}: triângulo ${i / 3} virado para baixo`); }
     for (let i = 0; i < e.pos.length; i += 3) assert.ok(e.pos[i + 1] > chao(e.pos[i], e.pos[i + 2]) + 0.04, nome);
   }
+});
+
+test('postos: prédio que pisa no lote sai, mesmo sem nenhum canto dentro dele', () => {
+  const l = provas[0].lugares[0], em = (a, b) => [l.x + l.ux * a + l.fx * b, l.z + l.uz * a + l.fz * b], ret = (a0, a1, b0, b1) => [em(a0, b0), em(a1, b0), em(a1, b1), em(a0, b1)];
+  assert.ok(predioNoPosto([l], ret(-40, 40, -30, 30)), 'lote inteiro dentro do prédio'); assert.ok(predioNoPosto([l], ret(-40, 40, -2, 2)), 'prédio atravessado no lote');
+  assert.ok(predioNoPosto([l], ret(5, 30, 0, 30)), 'canto dentro'); assert.ok(!predioNoPosto([l], ret(12, 30, 0, 30)), 'ao lado'); assert.ok(!predioNoPosto([], ret(-40, 40, -30, 30)));
+  const p = (d) => [l.px + l.fx * d, l.pz + l.fz * d]; assert.ok(naFrenteDoPosto([l], ...p(10))); assert.ok(naFrenteDoPosto([l], ...p(l.d))); assert.ok(!naFrenteDoPosto([l], ...p(-12)), 'o outro lado da rua fica');
 });

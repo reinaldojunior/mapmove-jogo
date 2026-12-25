@@ -31,6 +31,19 @@ export const noPosto = (lugares, x, z, folga = 0) => lugares.some((l) => {
   const dx = x - l.px, dz = z - l.pz, a = dx * l.ux + dz * l.uz, d = dx * l.fx + dz * l.fz;
   return Math.abs(a) < LOTE.frente / 2 + folga && d > (l.semEntrada ? l.d - LOTE.fundo / 2 - folga : CALCADA - 2) && d < l.d + LOTE.fundo / 2 + folga;
 });
+// da rua até o fundo do lote, com folga: o prédio sorteado na beira da rua não fica dentro nem na frente do posto
+export const naFrenteDoPosto = (lugares, x, z, folga = 6) => lugares.some((l) => {
+  const dx = x - l.px, dz = z - l.pz, d = dx * l.fx + dz * l.fz;
+  return Math.abs(dx * l.ux + dz * l.uz) < LOTE.frente / 2 + folga && d > 0 && d < l.d + LOTE.fundo / 2 + folga;
+});
+// o prédio (contorno pts) pisa no lote de algum posto? Vale o canto dele dentro do lote e também o lote dentro dele, sem canto nenhum
+const noContorno = (x, z, p) => { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) d = !d; return d; };
+export function predioNoPosto(lugares, pts) {
+  if (!lugares.length) return false;
+  if (pts.some(([x, z]) => noPosto(lugares, x, z))) return true;
+  for (const l of lugares) for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) if (noContorno(l.x + (l.ux * a * LOTE.frente + l.fx * b * LOTE.fundo) / 8, l.z + (l.uz * a * LOTE.frente + l.fz * b * LOTE.fundo) / 8, pts)) return true;
+  return false;
+}
 // altura da base do modelo: o asfalto dele fica 10 cm acima do ponto mais alto do terreno (a mureta cobre o resto)
 export function baseDoPosto(l, chao) {
   let m = -Infinity;

@@ -5,6 +5,14 @@ Resumo para quem continuar o projeto (pessoa ou Claude em outra conta/sessão). 
 
 Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
 
+## Só na branch de teste, esperando aprovação do dono (25/12/2026)
+
+- **Corredor Mapmove novo e itens da loja refeitos**: `docs/personagens/corredor-2026-12/` (prancha, arquivos, passo a passo
+  e medida padrão dos próximos personagens). Ainda não está ligado no jogo.
+- **Postos de combustível** em três cores em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`). Prédio do
+  mapa ou sorteado que caía no lote ou na frente dele sai.
+- **Prédios altos de dia** em Ribeirão. Faltam, antes de publicar: inspetor, robô, peso e abertura de todas as provas.
+
 ## O que é
 
 Jogo de corrida no celular (navegador) em percursos reais de provas de rua: o corredor segue o GPS da prova,

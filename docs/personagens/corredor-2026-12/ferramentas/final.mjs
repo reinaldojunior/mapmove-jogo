@@ -1,0 +1,7 @@
+// node final.mjs entrada.glb saida.glb lado "Clipe,Clipe" — só os clipes pedidos, textura WebP, malha Draco; mantém os materiais "corpo" e "tenis" separados
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { weld, dedup, prune, textureCompress, resample, draco } from '@gltf-transform/functions'; import draco3d from 'draco3dgltf'; import sharp from 'sharp'; import fs from 'node:fs';
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule(), 'draco3d.encoder': await draco3d.createEncoderModule() }), [, , e, s, lado, cl] = process.argv, d = await io.read(e), r = d.getRoot(), quer = cl.split(',');
+for (const a of r.listAnimations()) if (!quer.includes(a.getName())) a.dispose();
+for (const m of r.listMaterials()) m.setMetallicFactor(0).setRoughnessFactor(1).setMetallicRoughnessTexture(null).setNormalTexture(null).setEmissiveTexture(null).setEmissiveFactor([0, 0, 0]);
+await d.transform(dedup({ keepUniqueNames: true }), weld(), resample(), prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [+lado, +lado], quality: 86 }), draco({ quantizeTexcoord: 12 }));
+await io.write(s, d); console.log(fs.statSync(s).size, r.listAnimations().map((a) => a.getName()).join(' '), r.listMaterials().map((m) => m.getName()), r.listTextures().map((t) => [t.getSize(), t.getImage().length]), r.listMeshes()[0].listPrimitives().map((p) => p.getIndices().getCount() / 3));
