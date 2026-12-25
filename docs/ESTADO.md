@@ -590,11 +590,11 @@ refazer e o que falta: `docs/auditoria-ruas/RIBEIRAO.md`. Lições para os próx
 Cinco segredos da cidade, à esquerda da pista (sem obstáculo, sem ponto): Curupira (m 597), cano que jorra (m 1.441), aviãozinho de Santos
 Dumont (m 2.531), relógio do calor com a capivara (m 3.415) e Pantera com o Leão (m 4.757). Detalhes em `docs/percursos/ribeirao/EASTER-EGGS.md`.
 
-## Run for Girls: correção das fotos do dono (25/12/2026, só na branch)
+## Run for Girls: correção das fotos do dono (publicada em 25/12/2026)
 
 A prova foi publicada em 24/12 por outra sessão. Meia-volta automática, asfalto único, ruas sem borda preta e cones fora da pista. Ida e volta em mãos
-separadas nas três distâncias, com canteiro e retorno (`scripts/percurso/separar-ida-volta.mjs`, `maosSeparadas`, `rioEmDesnivel`). Espera o "publica"
-do dono. Causas, números e o que falta: `docs/auditoria-ruas/RUN-FOR-GIRLS.md`.
+separadas nas três distâncias, com canteiro e retorno (`scripts/percurso/separar-ida-volta.mjs`, `maosSeparadas`, `rioEmDesnivel`). Publicada com a
+aprovação do dono; karts, Vikings realista e Sorocaba realista continuam só na branch. Causas, números e o que falta: `docs/auditoria-ruas/RUN-FOR-GIRLS.md`.
 
 ## Próximos passos sugeridos
 

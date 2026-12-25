@@ -1,6 +1,6 @@
 # Run for Girls (Piracicaba) realista: Mundo Real, camada urbana, malha e surpresas
 
-**Situação: publicada em 24/12/2026** (40d8db7). As duas correções de 25/12 abaixo estão só na branch, esperando o "publica" do dono.
+**Situação: publicada em 24/12/2026** (40d8db7). As duas correções de 25/12 abaixo foram publicadas em 25/12/2026, com a aprovação do dono.
 Prova nova no jogo, pedida em 24/12 ("vamos fazer o mapa desse, no modo realista e não cometa os mesmos erros;
 vamos criar easter eggs"). Antes não existia: o Portal tem a prova com GPS, o jogo não.
 
