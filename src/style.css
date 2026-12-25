@@ -613,8 +613,8 @@ kbd {
 .cartao.ajuda ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.35; }
 
 /* ── tela inicial estilo jogo: fundo ilustrado, personagem 3D correndo, botões grossos e brilhantes ── */
-.tela.inicio, .tela.ranking-tela { background: #3c8ee8 url('/ui/fundo.svg') center / cover no-repeat; }
-.tela.inicio::before, .tela.ranking-tela::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 30, 80, 0.15), rgba(8, 24, 60, 0) 30%, rgba(8, 24, 60, 0.35) 70%, rgba(6, 18, 48, 0.7)); pointer-events: none; }
+/* o escurecido vai junto no fundo, e não num ::before: assim fica parado quando a tela rola */
+.tela.inicio, .tela.ranking-tela { background: linear-gradient(180deg, rgba(8, 30, 80, 0.15), rgba(8, 24, 60, 0) 30%, rgba(8, 24, 60, 0.35) 70%, rgba(6, 18, 48, 0.7)), #3c8ee8 url('/ui/fundo.svg') center / cover no-repeat; }
 .tela.inicio > *, .tela.ranking-tela > * { position: relative; }
 .tela.inicio { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); gap: 0; }
 .inicio .home { width: min(440px, 100%); min-height: 100%; display: flex; flex-direction: column; gap: 9px; }
@@ -955,7 +955,7 @@ kbd {
    cartão 3D com o traçado real (GPS) e a altimetria da distância escolhida; distâncias como botões 3D (a escolhida
    ganha aro ouro e sobe); botão ouro CORRER. Fundo: a cena do menu escurecida. Em tela baixa o mapa encolhe. */
 .tela.inicio[data-painel="provas"] { padding-left: 16px; padding-right: 16px; }
-.tela.inicio[data-painel="provas"]::before { background: linear-gradient(180deg, rgba(6, 20, 64, 0.35) 0%, rgba(6, 20, 64, 0.15) 30%, rgba(6, 20, 64, 0.55) 70%, rgba(6, 20, 64, 0.9) 100%); }
+.tela.inicio[data-painel="provas"] { background: linear-gradient(180deg, rgba(6, 20, 64, 0.35) 0%, rgba(6, 20, 64, 0.15) 30%, rgba(6, 20, 64, 0.55) 70%, rgba(6, 20, 64, 0.9) 100%), #3c8ee8 url('/ui/fundo.svg') center / cover no-repeat; }
 .tela.inicio[data-painel="provas"] #btnPainelVoltar { display: none; }
 .inicio .painel.painel-provas { width: min(440px, 100%); min-height: 100%; display: none; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto auto 1fr auto; gap: 0; align-content: start; text-align: left; }
 .inicio[data-painel="provas"] .painel.painel-provas { display: grid; }
