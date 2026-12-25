@@ -1,7 +1,7 @@
 # Corredor Mapmove novo (12/2026)
 
 Piloto dos personagens refeitos: corpo proporcional, rosto sorrindo e **medidas pensadas para os itens da loja**.
-Ainda **não está no jogo**: entra só depois da aprovação do dono. O arquivo pronto é `corredor.glb` (378 KB; o atual usa
+Está ligado no jogo **só na branch de teste** (`src/itensPadrao.js`); publicar depende da aprovação do dono. O arquivo pronto é `corredor.glb` (378 KB; o atual usa
 três arquivos, ~3,2 MB), a prancha com cada item vestido é `provador-corredor.jpg` e a passada inteira, `corrida-fases.jpg`.
 
 ## Passo a passo

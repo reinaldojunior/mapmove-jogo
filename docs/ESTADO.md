@@ -7,8 +7,10 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 ## Só na branch de teste, esperando aprovação do dono (25/12/2026)
 
-- **Corredor Mapmove novo e itens da loja refeitos**: `docs/personagens/corredor-2026-12/` (prancha, arquivos, passo a passo
-  e medida padrão dos próximos personagens). Ainda não está ligado no jogo.
+- **Corredor Mapmove novo e itens da loja refeitos**: já ligado no jogo da branch (`public/modelos/corredor.glb`,
+  `src/itensPadrao.js`). Personagem com `padrao: true` usa os itens de `public/modelos/acessorios/padrao/`; os outros três
+  seguem com os antigos até serem refeitos. Prancha, passo a passo e medida padrão: `docs/personagens/corredor-2026-12/`.
+  Os `atleta-*.glb` antigos ficam no ar até a versão nova ter sido baixada por todos (quem está com o jogo aberto ainda os pede).
 - **Postos de combustível** em três cores em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`). Prédio do
   mapa ou sorteado que caía no lote ou na frente dele sai.
 - **Prédios altos de dia** em Ribeirão. Faltam, antes de publicar: inspetor, robô, peso e abertura de todas as provas.

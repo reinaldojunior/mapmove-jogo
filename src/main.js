@@ -19,6 +19,7 @@ import { rigarQuadrupede, animarQuadrupede } from './quadrupede.js';
 import { preencherBordas } from './textura.js';
 import { criarVitrine } from './vitrine.js';
 import { criarBandana } from './bandana.js';
+import { ITENS_PADRAO, ehTenis, carregarItemPadrao, prenderItem, calcar } from './itensPadrao.js';
 import { criarCeu } from './ceu.js';
 import * as TX from '../teste-grafico/texturas.js';
 import { criarCidade, baixarCidade, cidadePronta, modoCidade, usaCidadeNova } from './cidade/index.js';
@@ -602,8 +603,10 @@ function criarCorredor() {
 const ALTURA_ATLETA = 2.15;
 // personagens jogáveis: cada um com as animações de correr, parado e comemorar (yaw corrige a direção do arquivo)
 const PERSONAGENS = {
-  portal: { nome: 'Corredor Mapmove', desc: 'O atleta do simulador do Portal, com boné, óculos e colete.', emoji: '🏃',
-    anims: [['correr', 'atleta-corrida.glb', 0], ['parado', 'atleta-parado.glb', 37], ['comemorar', 'atleta-comemora.glb', 0]] },
+  portal: { nome: 'Corredor Mapmove', desc: 'Colete de prova e sorriso no rosto: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃',
+    // refeito em 12/2026 (docs/personagens/corredor-2026-12/): medida padrão, com os itens da loja feitos sobre o corpo dele
+    padrao: true,
+    arquivo: 'corredor.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
   corredora: { nome: 'Corredora',
     // a cabeça dela fica mais baixa no osso que a do antigo corredor liso (onde os acessórios foram calibrados)
     cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.93, oculos: { pos: [-0.006, 0.046, 0.048], tam: 0.08 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.15, largura: 0.62 } }, desc: 'Feita no Meshy: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾‍♀️',
@@ -750,6 +753,10 @@ function prop(nome) {
 
 // materiais do Meshy vêm com mapa de metal/brilho: com o sol do jogo viram manchas brancas; deixa foscos
 function prepararMalhaAtleta(model) {
+  // corpo, tênis e meia do corredor novo dividem a mesma imagem: a borda só pode ser preenchida fora de todos eles
+  const usam = new Map();
+  model.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m?.map) usam.set(m.map, [...(usam.get(m.map) || []), o.geometry]); });
+  calcar(model, false);
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.frustumCulled = false;
@@ -757,7 +764,7 @@ function prepararMalhaAtleta(model) {
       if (!m?.isMeshStandardMaterial) continue;
       // as peças da textura (pele, roupa) ficam coladas no atlas com uma borda branca entre elas, que vazava
       // e virava manchas brancas no celular: preenche a borda com a cor da peça vizinha
-      preencherBordas([m.map, m.normalMap, m.roughnessMap], [o.geometry], 8);
+      preencherBordas([m.map, m.normalMap, m.roughnessMap], usam.get(m.map) || [o.geometry], 8);
       // o Meshy picota o boneco em centenas de pedacinhos no atlas: ler sem misturar vizinhos (nem mipmaps)
       // evita que o branco da regata invada a pele quando o corredor fica pequeno na tela
       for (const t of [m.map, m.normalMap, m.roughnessMap]) {
@@ -766,7 +773,7 @@ function prepararMalhaAtleta(model) {
       }
       // o relevo picotado também gera brilhos falsos nas emendas: dispensa
       if (m.normalMap) { m.normalMap = null; m.needsUpdate = true; }
-      if (!m.metalnessMap) continue;
+      if (!m.metalnessMap && !/^(corpo|tenis|meia)$/.test(m.name)) continue;
       m.metalness = 0; m.metalnessMap = null;
       m.roughness = 1; m.envMapIntensity = 0.6;
       m.needsUpdate = true;
@@ -9258,7 +9265,8 @@ async function vestirAtleta() {
   if (!a || !Object.keys(a.partes).length) return;
   const versao = ++versaoVestir;
   const ids = Object.values(perfil.usando || {}).filter((id) => ACESSORIOS_3D[id]);
-  const modelos = await Promise.all(ids.map((id) => (id === 'bandana' ? true : carregarAcessorio(id))));
+  const padrao = !!PERSONAGENS[a.id]?.padrao; // corredor novo: itens feitos sobre o corpo dele (src/itensPadrao.js)
+  const modelos = await Promise.all(ids.map((id) => (padrao && !ehTenis(id) ? carregarItemPadrao(gltfLoader, id) : id === 'bandana' ? true : carregarAcessorio(id))));
   if (versao !== versaoVestir) return;
   const v = new THREE.Vector3(), q = new THREE.Quaternion();
   // personagem de arquivo único: as partes dividem o mesmo boneco, veste uma vez só
@@ -9269,6 +9277,18 @@ async function vestirAtleta() {
     // cada acessório fica no sistema de eixos do osso (y ao longo do osso), compensando a escala do osso
     parte.model.updateMatrixWorld(true);
     const escModelo = parte.model.getWorldScale(new THREE.Vector3()).x;
+    if (padrao) {
+      ids.forEach((id, k) => {
+        if (!modelos[k]) return;
+        for (const cfg of ITENS_PADRAO[id]) {
+          const osso = parte.model.getObjectByName(cfg.osso);
+          const preso = osso && prenderItem(parte.model, cfg, modelos[k], parte.h * escModelo / osso.getWorldScale(v).x);
+          if (preso) parte.acessorios.push(preso);
+        }
+      });
+      calcar(parte.model, ids.some((id, k) => ehTenis(id) && modelos[k]));
+      continue;
+    }
     const ajuste = PERSONAGENS[a.id]?.cabeca;
     ids.forEach((id, k) => {
       if (!modelos[k]) return;
