@@ -1,0 +1,6 @@
+// node rua.mjs prefixo LxA nivel '[{"nome":..,"E":{},"cam":[[..],[..],fov]}]'
+import { createRequire } from 'node:module'; const { chromium } = createRequire('/home/user/mapmove-jogo/')('playwright');
+const [pre, tam, niv, js, porta = '5191'] = process.argv.slice(2), [w, h] = tam.split('x').map(Number), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block' })).newPage(), t0 = Date.now();
+p.on('pageerror', (e) => console.log('[erro]', e.message.slice(0, 600))); p.on('console', (m) => { const t = m.text(); if ((m.type() === 'error' || m.type() === 'warning') && !t.includes('ReadPixels')) console.log('[' + m.type() + ']', t.slice(0, 1500)); });
+await p.goto(`http://localhost:${porta}/cenario-50m/index.html?foto=1&q=${niv}`, { waitUntil: 'commit' }); await p.waitForFunction('window.pronto', null, { timeout: 70000 }); console.log('abriu', ((Date.now() - t0) / 1000).toFixed(1) + 's');
+for (const f of JSON.parse(js)) { console.log(f.nome, JSON.stringify(await p.evaluate((f) => { window.quadro(f); return window.quadro({ ...f, dt: 0.001 }); }, f))); await p.screenshot({ path: `./trabalho/fotos/${pre}-${f.nome}.png` }); } await b.close();

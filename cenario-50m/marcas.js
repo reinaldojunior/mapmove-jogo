@@ -1,0 +1,25 @@
+// Marcas de uso desenhadas por código num atlas 4×4 (transparente): 0 bueiro, 1 grelha, 2 remendo, 3 óleo,
+// 4–6 escorridos, 8 rachadura, 9 pétalas, 10 folhas e pétalas, 11 sujeira de sarjeta.
+import * as THREE from 'three';
+import { sorteio } from './rua.js';
+
+export function pintarMarcas(aniso) {
+  const L = 256, c = document.createElement('canvas'); c.width = c.height = L * 4; const x = c.getContext('2d'), R = sorteio(5);
+  const cel = (n, f) => { x.save(); x.translate((n % 4) * L, Math.floor(n / 4) * L); x.beginPath(); x.rect(0, 0, L, L); x.clip(); f(); x.restore(); };
+  const borrao = (px, py, r, cor, a) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, `rgba(${cor},${a})`); g.addColorStop(1, `rgba(${cor},0)`); x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2); };
+  cel(0, () => { // tampa de ferro com relevo
+    borrao(128, 128, 128, '12,12,12', 0.55); x.fillStyle = '#6d6a65'; x.beginPath(); x.arc(128, 128, 108, 0, 7); x.fill(); x.fillStyle = '#1d1c1b'; x.beginPath(); x.arc(128, 128, 101, 0, 7); x.fill(); x.fillStyle = '#4b4845'; x.beginPath(); x.arc(128, 128, 96, 0, 7); x.fill(); x.save(); x.beginPath(); x.arc(128, 128, 82, 0, 7); x.clip();
+    for (let i = -8; i < 9; i++) for (let j = -8; j < 9; j++) { x.save(); x.translate(128 + i * 17 + (j & 1) * 8, 128 + j * 15); x.rotate(((i + j) & 1) ? 0.785 : -0.785); x.fillStyle = '#232120'; x.fillRect(-7, -1.5, 14, 5); x.fillStyle = '#7d7872'; x.fillRect(-7, -3, 14, 4); x.restore(); } x.restore(); x.strokeStyle = '#2a2827'; x.lineWidth = 3; x.beginPath(); x.arc(128, 128, 84, 0, 7); x.stroke(); for (const a of [0.4, 3.54]) { x.fillStyle = '#0d0d0d'; x.beginPath(); x.ellipse(128 + Math.cos(a) * 70, 128 + Math.sin(a) * 70, 9, 5, a, 0, 7); x.fill(); }
+  });
+  cel(1, () => { x.fillStyle = '#8d8a84'; x.fillRect(6, 6, 244, 244); x.fillStyle = '#0b0b0b'; x.fillRect(26, 22, 204, 212); for (let i = 0; i < 9; i++) { x.fillStyle = '#5c5854'; x.fillRect(26, 26 + i * 24, 204, 11); x.fillStyle = '#807b75'; x.fillRect(26, 26 + i * 24, 204, 3); } x.fillStyle = '#5c5854'; x.fillRect(120, 22, 14, 212); });
+  cel(2, () => { x.fillStyle = 'rgba(20,20,22,0.36)'; x.beginPath(); x.moveTo(20, 16); for (let i = 1; i < 9; i++) x.lineTo(20 + i * 27, 15 + R() * 2); for (let i = 1; i < 9; i++) x.lineTo(237 - R() * 2, 16 + i * 28); for (let i = 1; i < 9; i++) x.lineTo(236 - i * 27, 240 - R() * 2); x.closePath(); x.fill(); x.strokeStyle = 'rgba(8,8,9,0.6)'; x.lineWidth = 3; x.stroke(); for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(${R() < 0.5 ? '120,118,112' : '8,8,8'},${R() * 0.4})`; x.fillRect(22 + R() * 212, 18 + R() * 218, 1.6, 1.6); } });
+  cel(3, () => { for (let i = 0; i < 26; i++) { const a = R() * 6.28, d = R() * R() * 90; borrao(128 + Math.cos(a) * d * 0.6, 128 + Math.sin(a) * d, 10 + R() * 34, '10,9,9', 0.07 + R() * 0.06); } });
+  for (const n of [4, 5, 6]) cel(n, () => { // água escorrida: riscos que somem para baixo, sem borda reta
+    for (let i = 0; i < 46; i++) { const px = 128 + (R() + R() - 1) * 104, w = 2 + R() * 13, h = 60 + R() * R() * 190, a = 0.05 + R() * 0.16, g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, `rgba(38,34,28,${a})`); g.addColorStop(0.35, `rgba(44,40,33,${a * 0.75})`); g.addColorStop(1, 'rgba(48,44,36,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(px - w / 2, 0); x.lineTo(px + w / 2, 0); x.lineTo(px + w * 0.2 + (R() - 0.5) * 3, h); x.lineTo(px - w * 0.2, h); x.fill(); } });
+  cel(8, () => { x.lineCap = 'round'; const ramo = (px, py, a, n, w) => { for (let i = 0; i < n; i++) { const q = 7 + R() * 9, nx = px + Math.cos(a) * q, ny = py + Math.sin(a) * q; x.strokeStyle = 'rgba(8,8,8,0.72)'; x.lineWidth = w * (1 - i / n * 0.6); x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke(); px = nx; py = ny; a += (R() - 0.5) * 0.9; if (w > 1.6 && R() < 0.24) ramo(px, py, a + (R() < 0.5 ? 1 : -1) * (0.6 + R() * 0.6), 4 + R() * 7, w * 0.55); } }; ramo(118, 14, 1.5, 20, 3); });
+  const petala = (cor) => { const px = 14 + R() * 228, py = 14 + R() * 228, d = Math.hypot(px - 128, py - 128); if (d > 112 * Math.sqrt(R() * 0.4 + 0.6)) return; x.save(); x.translate(px, py); x.rotate(R() * 6.3); x.fillStyle = cor; x.beginPath(); x.ellipse(0, 0, 2.2 + R() * 1.6, 1.2 + R(), 0, 0, 7); x.fill(); x.restore(); };
+  cel(9, () => { for (let i = 0; i < 210; i++) petala(['#a78fe0', '#8f74cf', '#c3b0ee', '#7a62b4'][Math.floor(R() * 4)]); });
+  cel(10, () => { for (let i = 0; i < 120; i++) petala(['#a78fe0', '#8a6d3a', '#b3923f', '#c3b0ee', '#6f7a34'][Math.floor(R() * 5)]); });
+  cel(11, () => { for (let i = 0; i < 34; i++) borrao(150 + R() * 90, 20 + R() * 216, 8 + R() * 26, '30,26,20', 0.12 + R() * 0.12); for (let i = 0; i < 60; i++) { x.fillStyle = ['#7b6233', '#94743a', '#57602b', '#9c9486'][Math.floor(R() * 4)]; x.save(); x.translate(150 + R() * 100, 12 + R() * 232); x.rotate(R() * 6); x.fillRect(-3, -1, 3 + R() * 4, 1.6 + R() * 1.6); x.restore(); } });
+  const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t;
+}
