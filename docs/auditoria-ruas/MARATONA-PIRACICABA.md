@@ -47,3 +47,15 @@ Fontes da ponte: structurae.net/structures/piracicaba-suspension-footbridge e br
 
 - 5K, metros 760 a 915: o GPS corre na beira do rio, a uns 30 m da Av. Sérgio Caldaro; o 10K usa a avenida. Mantido como no Portal.
 - O ponto do Portal para a largada fica a 562 m do começo do GPS (Rua Alidor Pecorari).
+
+## Conferência (25/12/2026)
+
+- Inspetor, 5K e 10K: nenhum defeito na pista. Ficam frestas pequenas na malha de ruas (a maior tem 14 m², a 93 m da pista) e, no 10K,
+  dois pedaços de rua inclinados no km 0,78 (12 m² cada, a 14 e 22 m da pista).
+  Causa: uma quadra de 23 m com 4 m de desnível entre dois cruzamentos planos. Inclinar a placa do cruzamento resolveu ali e piorou o km 5,65: desfeito.
+- Peso na qualidade baixa, 5K: pior ponto com 162 desenhos e 222 mil triângulos (limites 728 e 729.788).
+- Torcida: ninguém na pista, na calçada da prova, flutuando ou tampando a curva (5K: 541 grades e 3.211 pessoas). Antes, cinco pessoas ficavam na
+  calçada por dentro da curva do metro 292 do 10K; agora a grade que entra na calçada da prova não é montada (`aoEixo` em `src/torcida.js`, vale para toda prova Mundo Vivo).
+- Robô: 5K a 5:00 e 3:00/km e 10K a 5:00/km, do começo ao fim, sem penalidade e sem erro.
+- Run for Girls, por causa do pórtico: 5K sem defeito na pista. No 15K o item novo do inspetor achou `rua-torta` nos km 3,44, 5,98, 6,45 (50 m²) e 8,74:
+  já existe na versão publicada; o conserto (`leitoDoPercurso`) fica para oferecer.

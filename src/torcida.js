@@ -61,7 +61,7 @@ const eixoY = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), Q = new THREE
 
 // `faixas` = materiais das lonas; `geoGrade`/`matGrade` = a grade de sempre (src/objetos.js); `altura(x, z, y)` = chão no ponto; `livre(x, z)` = falso onde não
 // pode haver torcida (entrada do posto de combustível)
-export function criarTorcidaNova({ scene, faixas, geoGrade, matGrade, em, altura, nivel, livre = () => true }) {
+export function criarTorcidaNova({ scene, faixas, geoGrade, matGrade, em, altura, nivel, livre = () => true, aoEixo = () => 99 }) {
   const grupo = new THREE.Group(); grupo.name = 'torcida-nova'; scene.add(grupo); grupo.add(gente.grupo);
   const TETO = 96, ids = Object.keys(gente.pessoas), itens = new Set(); let n = nivel;
   const inst = (geo, mat, sombra) => { const m = new THREE.InstancedMesh(geo, mat, TETO); m.count = 0; m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grupo.add(m); return m; };
@@ -76,7 +76,8 @@ export function criarTorcidaNova({ scene, faixas, geoGrade, matGrade, em, altura
     const lado = Math.sign(item.d), o = item.obj.position, q = em(item.s), fx = Math.sin(q.ang), fz = -Math.cos(q.ang), rx = Math.cos(q.ang), rz = Math.sin(q.ang);
     // a grade deita na ladeira: a altura nas duas pontas dá a inclinação
     let ya = altura(o.x + fx * 3, o.z + fz * 3, o.y), yb = altura(o.x - fx * 3, o.z - fz * 3, o.y); // (sem Mundo Real, as duas são a da pista)
-    const baixo = q.y - (ya + yb) / 2, sobe = baixo > DEGRAU && baixo < FUNDO, livreAqui = [-3.3, 0, 3.3].every((a) => livre(o.x + fx * a + rx * lado, o.z + fz * a + rz * lado));
+    const baixo = q.y - (ya + yb) / 2, sobe = baixo > DEGRAU && baixo < FUNDO, livreAqui = [-3.3, 0, 3.3].every((a) => livre(o.x + fx * a + rx * lado, o.z + fz * a + rz * lado)
+      && aoEixo(o.x + fx * a, o.z + fz * a) > 7.1); // por dentro da curva fechada ou ao lado da outra mão, a ponta da grade entrava na calçada da prova
     item.y = o.y; item.tablado = null;
     if (baixo >= FUNDO || baixo < -1.5 || !livreAqui) { item.gente = []; item.base = null; return; }
     if (sobe) { ya = em(item.s + 3).y + CALCADA; yb = em(item.s - 3).y + CALCADA; }
@@ -87,7 +88,7 @@ export function criarTorcidaNova({ scene, faixas, geoGrade, matGrade, em, altura
     item.faixa = Math.floor(sorteio(item.s + 7)() * lonas.length);
     item.gente = sortearGrade(item.s, lado, ids, NIVEL[0].gente).map((g, k) => {
       const f = g.fora * lado, x = o.x + rx * f + fx * g.ao, z = o.z + rz * f + fz * g.ao, y = sobe ? yg + (ya - yb) / 6 * g.ao : altura(x, z, o.y);
-      if (Math.abs(y - yg) > 0.7 || tapaVista(em, item.s, x, y, z)) return null; // barranco, ou no caminho do olhar na curva
+      if (Math.abs(y - yg) > 0.7 || aoEixo(x, z) < 7.6 || tapaVista(em, item.s, x, y, z)) return null; // barranco, na calçada da prova ou no caminho do olhar na curva
       const gen = generoDe(g.id), ang = -q.ang - lado * Math.PI / 2 + g.giro;
       return { ...g, k, x, y, z, ang, m: new THREE.Matrix4(), clipe: `${gen}_${g.calmo}`, clipe2: `${gen}_${g.festa}`, mistura: 0, cor: CORES[g.cor], perto: 1 };
     }).filter(Boolean);
