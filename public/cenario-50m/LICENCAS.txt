@@ -1,7 +1,7 @@
 MATERIAL DE TERCEIROS DESTA PASTA
 =================================
 
-1) Pasta gente/ (pessoas, roupas e movimentos): Microsoft Rocketbox Avatar Library
+1) Torcida, agora em /modelos/torcida/ (pessoas, roupas e movimentos): Microsoft Rocketbox Avatar Library
    https://github.com/microsoft/Microsoft-Rocketbox
    Malhas reduzidas, texturas reduzidas e recoloridas, logotipos retirados, sorriso aplicado. Licença MIT, texto abaixo:
 

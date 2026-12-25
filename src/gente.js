@@ -1,14 +1,14 @@
 // Torcida nova: pessoas do Microsoft Rocketbox (MIT) com movimento capturado, todas animadas na placa de vídeo.
 // Cada pessoa é um InstancedMesh por nível de detalhe; os ossos de todos os movimentos ficam numa textura pequena
 // (meia precisão, com o filtro linear fazendo a passagem entre os quadros). `aAnim` = (linha inicial, quadros,
-// velocidade, fase) e `aCor` = cor da camiseta (a = 0: roupa original).
+// velocidade, fase) e `aCor` = cor da camiseta (a = quanto do segundo movimento, `aAnim2`, entra).
 import * as THREE from 'three';
 
 const uTempo = { value: 0 };
 export const relogioDaGente = (t) => { uTempo.value = t; };
 
 const PARS = /* glsl */`
-attribute vec4 aJunta; attribute vec4 aPeso; attribute vec4 aAnim; attribute vec4 aCor;
+attribute vec4 aJunta; attribute vec4 aPeso; attribute vec4 aAnim; attribute vec4 aAnim2; attribute vec4 aCor;
 uniform sampler2D uOssos; uniform vec2 uTamOssos; uniform float uTempo;
 varying vec4 vCor; varying vec2 vPele;
 mat4 ossoEm(float j, float linha) {
@@ -16,15 +16,17 @@ mat4 ossoEm(float j, float linha) {
   vec4 a = texture2D(uOssos, vec2(u / uTamOssos.x, v)), b = texture2D(uOssos, vec2((u + 1.0) / uTamOssos.x, v)), c = texture2D(uOssos, vec2((u + 2.0) / uTamOssos.x, v));
   return mat4(a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0);
 }
-mat4 pele() {
-  float linha = aAnim.x + mod(uTempo * QPS * aAnim.z + aAnim.w * aAnim.y, aAnim.y - 1.0);
+mat4 peleDe(vec4 an) {
+  float linha = an.x + mod(uTempo * QPS * an.z + an.w * an.y, an.y - 1.0);
   mat4 m = ossoEm(aJunta.x, linha) * aPeso.x;
   if (aPeso.y > 0.02) m += ossoEm(aJunta.y, linha) * aPeso.y;
   #if N_PESOS > 2
   if (aPeso.z > 0.02) m += ossoEm(aJunta.z, linha) * aPeso.z;
   #endif
   return m / m[3][3];
-}`;
+}
+// aAnim2 = segundo movimento; aCor.a = quanto dele entra (0 = só o primeiro): a pessoa passa de um para o outro sem pulo
+mat4 pele() { float w = aCor.a; if (w < 0.004) return peleDe(aAnim); if (w > 0.996) return peleDe(aAnim2); return peleDe(aAnim) * (1.0 - w) + peleDe(aAnim2) * w; }`;
 
 function vestir(mat, u, pesos) {
   mat.defines = { ...(mat.defines || {}), QPS: '15.0', N_PESOS: pesos };
@@ -94,7 +96,8 @@ export async function carregarGente(base, { ids = null, max = 40, sombra = true,
       g.setAttribute('aPeso', new THREE.BufferAttribute(le(buf, Uint8Array, l.q, l.nv * 4).slice(), 4, true));
       g.setIndex(new THREE.BufferAttribute(le(buf, Uint16Array, l.t, l.nt * 3).slice(), 1));
       const an = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4), cor = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
-      an.setUsage(THREE.DynamicDrawUsage); cor.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAnim', an); g.setAttribute('aCor', cor);
+      const an2 = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+      for (const a of [an, an2, cor]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAnim', an); g.setAttribute('aAnim2', an2); g.setAttribute('aCor', cor);
       const pesos = k ? 2 : 3, m = vestir(fosco ? new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ map, roughness: 0.82, metalness: 0, side: THREE.DoubleSide }), u, pesos);
       const me = new THREE.InstancedMesh(g, m, max); me.count = 0; me.frustumCulled = false; me.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       me.castShadow = sombra && !k; me.receiveShadow = true;
@@ -103,16 +106,17 @@ export async function carregarGente(base, { ids = null, max = 40, sombra = true,
     });
     pessoas[p.id] = { ...p, lods, inicio: O.inicio, clipes: Object.keys(O.inicio) };
   }));
-  // lista = [{ id, m: Matrix4, clipe, vel, fase, cor }]; `perto(item)` diz se usa o modelo detalhado; `dz` desloca a cópia
+  // lista = [{ id, m: Matrix4, clipe, vel, fase, cor, clipe2, mistura }]; `detalhe(item)` = 0 usa o modelo detalhado, 1 o leve
   function mostrar(lista, detalhe) {
     for (const p of Object.values(pessoas)) for (const l of p.lods) l.count = 0;
     for (const it of lista) {
       const p = pessoas[it.id]; if (!p) continue;
       const l = p.lods[detalhe(it)], i = l.count; if (i >= max) continue;
       l.setMatrixAt(i, it.m); const [a, n] = p.inicio[it.clipe] || p.inicio[p.clipes[0]];
-      l.geometry.attributes.aAnim.setXYZW(i, a, n, it.vel, it.fase); l.geometry.attributes.aCor.setXYZW(i, it.cor.r, it.cor.g, it.cor.b, 1); l.count = i + 1;
+      const w = it.clipe2 ? it.mistura || 0 : 0, at = l.geometry.attributes; at.aAnim.setXYZW(i, a, n, it.vel, it.fase); at.aCor.setXYZW(i, it.cor.r, it.cor.g, it.cor.b, w);
+      if (w) { const [a2, n2] = p.inicio[it.clipe2] || [a, n]; at.aAnim2.setXYZW(i, a2, n2, it.vel, it.fase); } l.count = i + 1;
     }
-    for (const p of Object.values(pessoas)) for (const l of p.lods) if (l.count) { l.instanceMatrix.needsUpdate = true; l.geometry.attributes.aAnim.needsUpdate = true; l.geometry.attributes.aCor.needsUpdate = true; }
+    for (const p of Object.values(pessoas)) for (const l of p.lods) if (l.count) { l.instanceMatrix.needsUpdate = true; l.geometry.attributes.aAnim.needsUpdate = l.geometry.attributes.aAnim2.needsUpdate = true; l.geometry.attributes.aCor.needsUpdate = true; }
   }
   return { grupo, pessoas, mostrar };
 }

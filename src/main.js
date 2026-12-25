@@ -22,6 +22,8 @@ import { criarBandana } from './bandana.js';
 import { ITENS_PADRAO, ehTenis, carregarItemPadrao, prenderItem, calcar } from './itensPadrao.js';
 import { criarCeu } from './ceu.js';
 import * as TX from '../teste-grafico/texturas.js';
+import * as CF from './chaoFoto.js';
+import * as TN from './torcida.js';
 import { criarCidade, baixarCidade, cidadePronta, modoCidade, usaCidadeNova } from './cidade/index.js';
 import { montarFachadas, materialDasFachadas } from './cidade/fachadas.js';
 import { repetirPecas, juntarPecas, soltarPecas, congelar } from './cidade/leve.js';
@@ -132,7 +134,7 @@ const PROVAS = [
   // quase plano (9 m de subida); desenho plano, como Americana e Campinas
   { slug: 'circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13', cidade: 'Ribeirão Preto', relevo: 0, nome: 'Corrida de Ribeirão Preto',
     mundo: '/mundo/circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13/', urbano: '/urbano/circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13/percurso.json',
-    curto: 'Corrida de Ribeirão', dificuldade: 'facil', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, retornoGuiado: true, foraDoDesafio: true, chaoLimpo: true, buscaLarga: true, ribeirao: true,
+    curto: 'Corrida de Ribeirão', dificuldade: 'facil', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, retornoGuiado: true, foraDoDesafio: true, chaoLimpo: true, buscaLarga: true, ribeirao: true, mundoVivo: { em: ['5K'], calcada: 'sextavada' }, // torcida, asfalto e calçada de foto (em teste, só no 5K)
     voltas: { '10K': ['5K', 2] }, malhaDe: { '10K': '5K' } }, // 10K = duas voltas do 5K (o Portal só tem o 5K; a chegada fica 12 m antes da largada, no mesmo rumo); as ruas são as mesmas
   // pista do Autódromo de Interlagos, no sentido da Fórmula 1, largada e chegada na reta dos boxes: 1, 2 e 3 voltas.
   // A prova não tem GPS no Portal: o percurso vem da pista do OpenStreetMap (gerado pelo volta-interlagos.py, na pasta de scripts de percurso)
@@ -148,7 +150,7 @@ const PROVAS = [
   // e o Parque da Rua do Porto (lago). O pino da prova no Portal (-22,725 / -47,649) está a ~4 km da largada: vale o GPS, que cai no parque certo
   { slug: 'run-for-girls-2027-2027-03-07', cidade: 'Piracicaba', relevo: 0, nome: 'Run for Girls', curto: 'Run for Girls',
     local: '/locais/run-for-girls-2027-2027-03-07.json', mundo: '/mundo/run-for-girls-2027-2027-03-07/', urbano: '/urbano/run-for-girls-2027-2027-03-07/percurso.json', dificuldade: 'facil',
-    curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, maosSeparadas: true, rioEmDesnivel: true, runforgirls: true }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
+    curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, maosSeparadas: true, rioEmDesnivel: true, runforgirls: true, mundoVivo: { em: ['5K'], calcada: 'placa' } }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', curvasFechadas: true, encostasSuaves: true, beiraDagua: true, passadasNivel: 6, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 const PROVAS_DO_DESAFIO = PROVAS.filter((p) => !p.foraDoDesafio); // a Virada não tem 5K/10K/21K; fora do sorteio, o desafio das outras não muda
@@ -183,6 +185,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe9ff, 80, 230);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 700);
 let mundo = null; // relevo real da prova (montarMundo)
+let torcidaNova = null; // torcida das provas com `mundoVivo` (src/torcida.js)
 // reconstrução urbana (ruas, casas e malha da cidade ao lado da prova; só nas provas com `urbano`, hoje a Meia de
 // Indaiatuba): ligada por padrão desde 15/12. ?urbano=0 no endereço desliga (o jogo de antes, para comparar)
 const URBANO = (() => { try { return new URLSearchParams(location.search).get('urbano') !== '0'; } catch { return false; } })();
@@ -253,7 +256,7 @@ function aplicarQualidade(n) {
   try { localStorage.setItem('mapmove-qualidade', String(n)); } catch { /* sem storage */ }
   if (typeof poeira !== 'undefined' && poeira) poeira.nivel(n);
   if (typeof montarTufos === 'function' && typeof estado !== 'undefined') montarTufos();
-  mundo?.definirNivel(n); urbano?.definirNivel(n); cidadeNova?.definirNivel(n); // relevo real: o chão e a mata seguem a qualidade (remontados aos poucos)
+  mundo?.definirNivel(n); urbano?.definirNivel(n); cidadeNova?.definirNivel(n); torcidaNova?.definirNivel(n); // relevo real: o chão e a mata seguem a qualidade (remontados aos poucos)
   if (typeof redimensionar === 'function') redimensionar();
 }
 
@@ -1379,6 +1382,7 @@ function curvaEm(s) {
 // (Run for Girls: sem a cor. Com a ida e a volta lado a lado, uma mão sobe e a outra desce: vinho de um lado e azul do outro parecia asfalto trocado)
 const corInclinacao = (inc, out) => {
   if (prova?.maosSeparadas) return out.setRGB(1, 1, 1);
+  if (prova?.mundoVivo) inc = Math.sign(inc) * (0.01 + Math.max(0, Math.min(0.06, Math.abs(inc) - 0.01)) * 0.3); // asfalto de foto: 1% de subida virava asfalto marrom; fica só um tom nas ladeiras de verdade
   if (prova?.interlagos) inc = Math.sign(inc) * (0.01 + Math.max(0, Math.min(0.06, Math.abs(inc) - 0.01)) * 0.4);
   if (inc > 0.01) { const f = Math.min(1, (inc - 0.01) / 0.06); out.setRGB(1, 1 - f * 0.48, 1 - f * 0.6); }
   else if (inc < -0.01) { const f = Math.min(1, (-inc - 0.01) / 0.06); out.setRGB(1 - f * 0.5, 1 - f * 0.25, 1); }
@@ -1550,6 +1554,19 @@ function ruaReal(ligar) {
   matCalcada.map = ligar ? texRuaReal.c.cor : texCalcada; matCalcada.normalMap = ligar ? texRuaReal.c.normal : null; matCalcada.normalScale.set(0.5, 0.5);
   matCalcada.roughness = ligar ? 0.9 : 1;
   matRua.needsUpdate = matCalcada.needsUpdate = true;
+}
+// provas com `mundoVivo`: asfalto e calçada de foto (src/chaoFoto.js) por cima dos materiais acima; ao sair da prova volta tudo
+let tirarChaoDeFoto = null;
+function chaoDeFoto(ligar) {
+  tirarChaoDeFoto?.(); tirarChaoDeFoto = null; if (!ligar) return;
+  const simples = nivel >= 2, volta = [[matRua, 'rua'], [matRuaFaixas, 'faixas'], [matRuaOutra, 'outra'], [matRuaOSM, 'nenhuma'], [matRuaOSMToco, 'nenhuma'], [matAcostamentoOSM, 'nenhuma']].map(([m, p]) => CF.vestirAsfalto(m, p, simples));
+  // calçada da prova: u = largura (3,6 m), v = 4 m; a das ruas do mapa: 4 m por unidade
+  for (const [m, uM] of [[matCalcada, R.LIMITE_CALCADA - R.MEIA_RUA], [matCalcadaOSM, 4], [matCalcadaOSMToco, 4]]) {
+    const antes = { map: m.map, normalMap: m.normalMap, escala: m.normalScale.clone(), roughness: m.roughness, cor: m.color.clone() }, [cor, normal] = CF.texCalcadaFoto(uM, 4);
+    m.map = cor; m.normalMap = normal; m.normalScale.set(0.9, 0.9); m.roughness = 0.92; m.needsUpdate = true;
+    volta.push(() => { m.map = antes.map; m.normalMap = antes.normalMap; m.normalScale.copy(antes.escala); m.roughness = antes.roughness; m.color.copy(antes.cor); m.needsUpdate = true; cor.dispose(); normal.dispose(); });
+  }
+  tirarChaoDeFoto = () => volta.forEach((f) => f());
 }
 // prova no parque: caminho sem pintura de rua e grama no lugar da calçada (mesma geometria, só muda o material)
 const matBeiraParque = new THREE.MeshStandardMaterial({ map: texGrama, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
@@ -2076,8 +2093,8 @@ const MOLDES = [
   { passo: 7, d: 7.75, criar: (lado) => segmentoTorcida(lado), torcida: true, folga: 7.4, vao: 8, densidade: { parque: 0.3, livre: 0.75, cidade: 1 }, noAutodromo: 0.3, naTerra: 0.08 },
   { passo: 15, d: () => aleat(10.5, 12.5), criar: arvoreDaBeira, folga: 9.5, vao: 7, densidade: { parque: 1, livre: 0.9, cidade: 0.6 } },
   { passo: 17, d: () => aleat(19, 24), criar: () => predio(!!prova), predio: true, folga: 14, vao: 13, densidade: { parque: 0, livre: 0.12, cidade: 0.6 } },
-  { passo: 30, d: 8.6, criar: () => prop('poste'), folga: 8, vao: 4, densidade: { parque: 1, livre: 0.4, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true, foraDaRua: true },
-  { passo: 44, d: 9.8, criar: () => prop('banco'), folga: 9, vao: 4, densidade: { parque: 1, livre: 0.3, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true, foraDaRua: true },
+  { passo: 30, d: 8.6, atrasDaTorcida: 10.6, criar: () => prop('poste'), folga: 8, vao: 4, densidade: { parque: 1, livre: 0.4, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true, foraDaRua: true },
+  { passo: 44, d: 9.8, atrasDaTorcida: 11.6, criar: () => prop('banco'), folga: 9, vao: 4, densidade: { parque: 1, livre: 0.3, cidade: 0 }, rot: (lado) => lado * Math.PI / 2, foraDoAutodromo: true, foraDaTerra: true, foraDaRua: true },
   // fazenda (prova na terra): cerca de arame com mourões na beira, fora do limite da pista, e eucaliptos mais longe
   { passo: 6, d: 8.4, criar: () => cercaDeArame(6), folga: 8, vao: 6, terra: true, foraDaRua: true, densidade: { parque: 0.9, livre: 0.9, cidade: 0.9 }, naTerra: 0.92 },
   { passo: 11, d: () => aleat(18, 40), criar: eucaliptoDaFazenda, folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
@@ -2205,9 +2222,15 @@ function posicionarCenario(item, s) {
   if (urbano?.comMalha && !fora && Math.abs(item.d) > 4.6) { const yp = urbano.alturaPisoMalha(x, z); if (yp !== null && yp > y) y = yp; }
   item.obj.position.set(x, y, z);
   item.obj.rotation.y = -p.ang + (item.rot || 0);
+  if (item.molde.torcida) torcidaNova?.posicionar(item); // quem fica atrás da grade, na altura do chão dali
 }
+// chão desenhado num ponto fora da pista: o maior entre o relevo e o piso das ruas do mapa (y = o que vale sem Mundo Real)
+// (alturaVista.perto = o chão como ele é desenhado perto do corredor: fica até 25 cm abaixo do calculado, e a torcida antiga flutuava)
+const chaoDaTorcida = (x, z, y) => { if (!mundo) return y; const h = mundo.alturaVista.perto(x, z), p = urbano?.comMalha ? urbano.alturaPisoMalha(x, z) : null; return p !== null && p > h ? p : h; };
 
 function construirCenario() {
+  torcidaNova?.descartar(); torcidaNova = null;
+  if (prova?.mundoVivo && TN.torcidaPronta()) { const g = OBJ.gradeInteira(); torcidaNova = TN.criarTorcidaNova({ scene, faixas: matsFaixa, geoGrade: g.geo, matGrade: g.mat, em: emEst, altura: chaoDaTorcida, nivel, livre: (x, z) => !lugaresPosto.length || !naFrenteDoPosto(lugaresPosto, x, z) }); }
   for (const it of cenario) { descartarGrupo(it.obj); scene.remove(it.obj); }
   cenario = [];
   MOLDES.forEach((m, k) => {
@@ -2216,11 +2239,11 @@ function construirCenario() {
     const n = Math.ceil(JANELA / m.passo);
     for (const lado of [-1, 1]) {
       for (let i = 0; i < n; i++) {
-        const criado = m.criar(lado);
+        const criado = m.torcida && torcidaNova ? new THREE.Group() : m.criar(lado); // torcida nova: o grupo só marca o lugar da grade
         if (!criado) return; // modelo 3D ainda não carregou: esse tipo fica de fora desta vez
         const obj = criado.userData.pessoas ? BN.achatarTorcida(criado, criado.userData.pessoas, matTorcida) : achatar(criado);
         scene.add(obj);
-        const it = { obj, molde: m, k, d: lado * (typeof m.d === 'function' ? m.d() : m.d), rot: m.rot?.(lado), folga: m.folga, vao: m.vao, ciclo: n * m.passo };
+        const it = { obj, molde: m, k, d: lado * (typeof m.d === 'function' ? m.d() : torcidaNova && m.atrasDaTorcida || m.d), rot: m.rot?.(lado), folga: m.folga, vao: m.vao, ciclo: n * m.passo };
         posicionarCenario(it, -30 + i * m.passo + aleat(0, m.passo * 0.3));
         cenario.push(it);
       }
@@ -2235,7 +2258,7 @@ function atualizarCenario(sCorredor) {
 // ─── OBSTÁCULOS E ITENS (EM COORDENADAS DA PISTA: s AO LONGO, d PARA OS LADOS) ─
 
 let entidades = [];
-if (import.meta.env.DEV) window.__dbg = { THREE, cenario: () => cenario, posicionarCenario, mundo: () => mundo, cidade: () => cidadeNova, postes: () => postesDaProva(), teloes: () => teloes.info(), heli: () => helicoptero.info(), karts: () => karts.info(), heliVoar: () => helicoptero.voarAgora(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, rfg: () => rfg, interlagos: () => interlagos, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas || o.userData.runforgirls) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
+if (import.meta.env.DEV) window.__dbg = { THREE, cenario: () => cenario, torcida: () => torcidaNova, posicionarCenario, mundo: () => mundo, cidade: () => cidadeNova, postes: () => postesDaProva(), teloes: () => teloes.info(), heli: () => helicoptero.info(), karts: () => karts.info(), heliVoar: () => helicoptero.voarAgora(), imagemTelao: (plano) => teloes.imagem(plano), baterista: () => baterista, qualidade: (n) => aplicarQualidade(n), camera: () => camera, desenhar: (dt) => desenhar(dt), pista: () => pista, prova: () => prova, pelotao: () => pelotao, renderer: () => renderer, passo: (dt) => passo(dt), curva: (s) => curvaEm(s), ents: () => entidades, carro: (...a) => carro(...a), bicho: (s) => cachorro(s), caoJunto: () => caoJunto?.pos, npcs: () => npcPool.filter((p) => p.holder.visible).length, desenharPelotao: (dt) => desenharPelotao(dt), curvas: () => curvasDaPista(), npcDist: () => npcPool.filter((p) => p.holder.visible).map((p) => Math.round(p.npc.s - estado.s)), capivaraPronta: () => !!capivaraModelo, barco: () => barcoViking && { x: barcoViking.x, z: barcoViking.z }, estado: () => estado, cena: () => scene, em: (s) => emEst(s), clima: (id) => { estado.clima = { ...CL.CLIMAS.find((c) => c.id === id), ventoDe: 0 }; aplicarClima(estado.clima); }, desafio: (d) => { desafio = d; abrirDesafioQuandoPronto(); }, festa: (modo) => { estado.festaEm = estado.s + 1; estado.festaModo = modo; }, trav: () => travessas, fazenda: () => fazenda, americana: () => americana, campinas: () => campinas, rfg: () => rfg, interlagos: () => interlagos, batedorObj: () => batedor.c?.obj, poeira: () => poeira?.info(), batedor: () => batedor.s, superficie: (s, d) => superficie(s, d), forcar: (tipo, s, lado = -1) => criarDaFazenda({ tipo, s, lado, extra: {} }), orcamento: () => { const med = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }; const com = med(), fz = []; scene.traverse((o) => { if ((o.userData.fazenda || o.userData.americana || o.userData.campinas || o.userData.runforgirls) && o.visible) fz.push(o); }); fz.forEach((o) => { o.visible = false; }); const sem = med(); fz.forEach((o) => { o.visible = true; }); return { com, sem, extra: [com[0] - sem[0], com[1] - sem[1]] }; }, chao: (x, z) => { const r = new THREE.Raycaster(new THREE.Vector3(x, 500, z), new THREE.Vector3(0, -1, 0)); return r.intersectObjects(scene.children, true).filter((h) => h.object.isMesh).slice(0, 6).map((h) => [+h.point.y.toFixed(2), h.object.name || h.object.material?.name || h.object.material?.color?.getHexString(), h.object.receiveShadow, h.object.material?.type]); } }; // só no modo de desenvolvimento, para testes
 let postos = [];
 let travessas = [];
 // fazenda da prova na terra (montada em prepararFazenda) e a poeira; ficam aqui porque o cenário já as consulta
@@ -6084,6 +6107,8 @@ function metrosDaVolta({ rotulo, percurso }) {
   const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG); if (!cfg?.ribeirao || !cfg.voltas?.[rotulo]) return 0;
   const p = pista.passagensPerto(percurso[0][0], percurso[0][1], 20); return p.length > 1 ? p[1].s - p[0].s : 0;
 }
+// torcida, asfalto e calçada de foto: só na prova e na distância marcadas em PROVAS e com os arquivos já baixados
+const mundoVivoDe = (rotulo) => { const m = PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundoVivo; return m?.em.includes(rotulo) && CF.chaoPronto() ? m : null; };
 function* passosDoPercurso(escolha) {
   ultimaEscolha = escolha;
   barcoViking = null; // volta a ser montado com o mapa (só na Vikings Run)
@@ -6100,6 +6125,7 @@ function* passosDoPercurso(escolha) {
       vikings: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.vikings,
       noite: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite,
       ribeirao: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.ribeirao,
+      mundoVivo: mundoVivoDe(escolha.distancia.rotulo), // torcida, asfalto e calçada novos (já baixados em largar)
       voltaM: metrosDaVolta(escolha.distancia), // m da pista em que a segunda volta começa (0 = prova de uma volta)
       interlagos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.interlagos,
       terra: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra,
@@ -6191,7 +6217,7 @@ function montarMundo(escolha, semCidade = false) {
       if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40;
-      if (urb) urbano = criarConstrucoesUrbanas({ beiraClara: !!cfg?.runforgirls, gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: foraDosPostos(naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? (x, z, f = 0) => ribeirao.ocupa(x, z, f) : cfg?.interlagos ? dentroDeInterlagos : null), corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
+      if (urb) urbano = criarConstrucoesUrbanas({ chaoFoto: prova.mundoVivo ? CF : null, beiraClara: !!cfg?.runforgirls, gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: foraDosPostos(naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? (x, z, f = 0) => ribeirao.ocupa(x, z, f) : cfg?.interlagos ? dentroDeInterlagos : null), corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
       cidadeNova?.montar();
       if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); segredos.montar(); }
     } catch (e) {
@@ -6202,6 +6228,7 @@ function montarMundo(escolha, semCidade = false) {
     }
   }
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
+  chaoDeFoto(!!mundo && !!escolha && !!prova?.mundoVivo);
   ajustarVista(estado.clima);
 }
 // reconstrução urbana ligada e com os dados desta prova já baixados (as ruas transversais vêm dela)
@@ -6971,6 +6998,8 @@ async function largar(escolha, clima) {
         const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG), urb = URBANO && cfg?.urbano, rot = ultimaEscolha?.distancia?.rotulo || ''; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, cfg.malhaDe?.[rot] || rot).catch((e) => console.warn('urbano:', e)); }
         const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await baixarCidade(cid.cidade3d).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
+    { const cfg = ultimaEscolha?.tipo === 'prova' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundoVivo; // sem rede: fica com a torcida e o chão de sempre
+      if (cfg?.em.includes(ultimaEscolha.distancia.rotulo)) { mostrarProgresso(0.7, 'Chamando a torcida…'); await Promise.all([CF.carregarChao(cfg.calcada, nivel), TN.carregarTorcida(nivel)]).catch((e) => console.warn('torcida e chão novos (ficam os de sempre):', e)); } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
     if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch((e) => console.warn('mapa:', e)); }
     iniciar(escolha, clima, { jaMontado: true });
@@ -8020,6 +8049,7 @@ function desenhar(dt) {
   animarBarcoViking();
   if (poeira?.pontos.visible) atualizarPoeira(Math.min(dt || 0.016, 0.05));
   if (mundo) mundo.atualizar(s.x, s.z, Math.min(dt || 0.016, 0.05));
+  torcidaNova?.atualizar(camera, s, performance.now() / 1000, Math.min(dt || 0.016, 0.05));
   urbano?.atualizar(s.x, s.z);
   cidadeNova?.atualizar(s.x, s.z);
   ribeirao?.atualizar(performance.now() / 1000);

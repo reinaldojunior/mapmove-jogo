@@ -110,9 +110,10 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - A malha publicada perdeu 1.375 m² de grama (11%) por um defeito do gerador, já corrigido em `scripts/urbano/malha.py`. Gerar de novo só com
   autorização, porque a prova está no ar.
 
-## Do trecho de 50 m para as provas (25/12/2026, só com autorização)
+## Mundo Vivo: do trecho de 50 m para as provas (25/12/2026, só com autorização)
 
-- Trocar a torcida de todas as provas pela nova (`cenario-50m/gente.js` no lugar de `segmentoTorcida`). Campinas usa cor de time: a camiseta
-  aceita a cor.
-- Asfalto, calçada e paredes com as texturas novas; janelas com sala atrás nos prédios da reconstrução urbana.
+- Torcida, asfalto e calçada novos: em teste no 5K da Run for Girls e no de Ribeirão (`mundoVivo` em PROVAS). Falta levar para as outras
+  distâncias e provas. Campinas usa cor de time: a camiseta aceita a cor.
+- Voluntários, fiscais e torcida mirim ainda são os bonecos antigos: trocar pelos mesmos modelos da torcida.
+- Paredes com as texturas novas; janelas com sala atrás nos prédios da reconstrução urbana (prédio em ladeira precisa de base).
 - Tela de créditos com a licença do Rocketbox (MIT) quando a torcida entrar no jogo.

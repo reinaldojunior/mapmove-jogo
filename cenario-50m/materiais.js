@@ -3,14 +3,7 @@ import * as THREE from 'three';
 
 const imagem = async (url) => createImageBitmap(await (await fetch(url)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 
-// a imagem traz as camadas empilhadas; vira uma textura em camadas (um só desenho para todas as superfícies)
-export async function pilha(url, camadas, lado, srgb, aniso) {
-  const im = await imagem(url), c = document.createElement('canvas'); c.width = lado; c.height = lado * camadas;
-  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, lado, lado * camadas); im.close();
-  const t = new THREE.DataArrayTexture(new Uint8Array(x.getImageData(0, 0, lado, lado * camadas).data.buffer), lado, lado, camadas);
-  t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
-  t.generateMipmaps = true; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; c.width = c.height = 0; return t;
-}
+export { pilha } from '../src/chaoFoto.js'; // a mesma das provas
 export async function textura(url, { srgb = true, repetir = false, aniso = 4, flip = false } = {}) {
   const t = await new THREE.TextureLoader().loadAsync(url); t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repetir) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t;
 }

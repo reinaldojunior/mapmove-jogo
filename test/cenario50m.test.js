@@ -33,5 +33,7 @@ test('todo objeto pedido existe no pacote e a versão leve reduz', () => {
 
 test('a licença dos torcedores (MIT) vai junto com os arquivos', () => {
   const t = fs.readFileSync(new URL('LICENCAS.txt', P), 'utf8'); assert.match(t, /Copyright \(c\) 2020 Microsoft/); assert.match(t, /Permission is hereby granted/);
-  const g = JSON.parse(fs.readFileSync(new URL('gente/gente.json', P))); assert.equal(g.pessoas.length, 14); for (const p of g.pessoas) assert.ok(fs.existsSync(new URL(`gente/${p.id}.webp`, P)), p.id);
+  // os torcedores moram em modelos/torcida (as provas também usam); a licença vai na mesma pasta
+  const T = new URL('../modelos/torcida/', P), g = JSON.parse(fs.readFileSync(new URL('gente.json', T))); assert.equal(g.pessoas.length, 14); for (const p of g.pessoas) assert.ok(fs.existsSync(new URL(`${p.id}.webp`, T)), p.id);
+  const l = fs.readFileSync(new URL('LICENCA.txt', T), 'utf8'); assert.match(l, /Copyright \(c\) 2020 Microsoft/); assert.match(l, /Permission is hereby granted/);
 });

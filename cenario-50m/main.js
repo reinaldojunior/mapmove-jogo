@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { calcar } from '../src/itensPadrao.js';
-import { carregarGente, relogioDaGente } from './gente.js';
+import { carregarGente, relogioDaGente } from '../src/gente.js';
 import { pilha, textura, superficie, vidro, folhagem, ceuFoto } from './materiais.js';
 import { montarRua, pintarLetreiros, carregarObjetos, juntarObjetos, geometriaGrade, sorteio, COMPR, GUIA } from './rua.js';
 import { pintarMarcas } from './marcas.js';
@@ -47,7 +47,7 @@ function repetir(geo, geoLonge, mat, { sombra = null, recebe = true, molde = nul
 const [corP, relP, corC, relC, salas, texObj, texVerde, C, gente, objetos, letras, glb] = await Promise.all([
   pilha(BASE + 'parede.webp', 10, 512, true, Q.aniso), pilha(BASE + 'parede-r.webp', 10, 512, false, 2), pilha(BASE + 'chao.webp', 6, Q.chao, true, Q.aniso * 2), pilha(BASE + 'chao-r.webp', 6, Q.chao, false, 4),
   textura(BASE + 'salas.webp', { aniso: 1 }), textura(BASE + 'objetos.webp', { aniso: Q.aniso }), textura(BASE + 'verde.webp', { aniso: Q.aniso }), ceuFoto(BASE + 'ceu.jpg', giro),
-  carregarGente(BASE + 'gente/', { max: 48, aniso: Q.aniso }), carregarObjetos(BASE), pintarLetreiros(),
+  carregarGente('/modelos/torcida/', { max: 48, aniso: Q.aniso }), carregarObjetos(BASE), pintarLetreiros(),
   new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/')).loadAsync('/modelos/corredor.glb')
 ]);
 

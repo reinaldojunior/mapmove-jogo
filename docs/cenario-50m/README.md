@@ -24,8 +24,9 @@ liberado neste ambiente; as marcas de uso foram desenhadas por código).
 
 ## Como funciona
 
-- `gente.js`: os ossos de todos os movimentos ficam numa textura pequena por pessoa; cada pessoa é desenhada por instância, com
-  dois níveis de detalhe e cor de camiseta sorteada. Dá para levar para as provas no lugar de `segmentoTorcida` (`src/main.js`).
+- `src/gente.js` (arquivos em `public/modelos/torcida/`): os ossos de todos os movimentos ficam numa textura pequena por pessoa; cada
+  pessoa é desenhada por instância, com dois níveis de detalhe, cor de camiseta sorteada e passagem suave entre dois movimentos.
+  As provas usam os mesmos arquivos: ver "Mundo Vivo", abaixo.
 - `materiais.js`: texturas em camadas (um desenho para todas as paredes, um para todo o chão), vidro com sala atrás, folhagem com
   vento, céu fotográfico que também ilumina a cena.
 - `rua.js`: prédios com vãos de verdade, objetos e grades; versão leve (`longe`) para os trechos distantes e para a sombra.
@@ -51,3 +52,26 @@ Download: 5,8 MB no total (2,2 MB são os torcedores e movimentos; 2 MB, o chão
 `corrida.py`, `pacote.py` (torcida), `moveis.py`, `jaca.py`, `jaca2.py`, `arvore.py`, `atlas.py`, `emagrece.py`, `objetos.py`
 (objetos), `salas.py`, `superficies.py`, `ceu4k.py`. Trabalham numa pasta `./trabalho/`. `ferramentas/foto.mjs` e `pesos.mjs`
 tiram foto e medem com o servidor de dev na porta 5191.
+
+## Mundo Vivo: o material nas provas (`mundoVivo` em PROVAS, `src/main.js`)
+
+**Mundo Vivo** é o nome que o dono escolheu (25/12/2026) para este jeito de fazer as provas: o Mundo Real (percurso do GPS, altimetria e relevo
+de verdade) com o material novo apoiado em cima dele. Hoje: torcida, asfalto e calçada. Depois, com aprovação: fachadas e objetos de rua.
+
+Ligado só no **5K da Run for Girls** e no **5K de Ribeirão** (25/12/2026, na branch de teste). As outras distâncias e provas não mudam.
+O percurso, as distâncias, a altimetria e as regras são os mesmos: só trocam o desenho da torcida, do asfalto e da calçada.
+
+- `src/torcida.js`: quem decide onde há grade continua sendo o cenário (`posicionarCenario`). Este arquivo põe as pessoas:
+  - na altura do chão **desenhado** naquele ponto (`mundo.alturaVista.perto`); a grade se inclina com a ladeira. A torcida antiga usava a
+    altura calculada, até 25 cm acima do que aparece, e flutuava;
+  - onde o chão é de 0,45 a 1,9 m mais baixo que a rua, em cima de um tablado de evento na altura da calçada; mais fundo que isso, não há torcida;
+  - nunca no caminho entre a câmera e a pista depois da curva (`tapaVista`), nem na entrada dos postos de combustível;
+  - sempre a mais de 7,6 m do eixo da pista. Bancos e postes de praça passam para trás dela.
+- `src/chaoFoto.js`: asfalto e calçada de foto (`public/texturas/rua/`, Poly Haven, CC0; refeitos por `ferramentas/py/chao-provas.py`). O asfalto é
+  aplicado pela posição no mundo, então não estica na curva nem na emenda com as ruas do mapa; a pintura é a de sempre, feita no shader.
+- Sem rede na primeira vez, a prova abre com a torcida e o chão de sempre.
+
+Conferido em 25/12/2026, nas duas provas inteiras: inspetor sem defeito novo (12 trechos na Run for Girls e 18 em Ribeirão, só frestas e 2 ruas
+rentes à calçada, como antes); robô a 5:00/km sem penalidade; ninguém na pista nem tampando curva; trocar para o 10K volta ao visual de sempre.
+Peso da torcida no ponto mais pesado de Ribeirão (km 4,5), qualidade baixa: de 192 desenhos e 285 mil triângulos para 20 e 66 mil.
+`scripts/inspecao/torcida.mjs` e `scripts/inspecao/peso-torcida.mjs` refazem as duas contas. Falta o fps em celular de verdade.

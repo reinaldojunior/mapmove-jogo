@@ -151,7 +151,7 @@ function geoAguaUnica() { // fibrocimento: uma água, alto na frente, baixo no f
 // rustico: prova na terra (Rústica): as casas viram casas de madeira da roça (tábua, telha de barro, sem laje, caixa
 // d'água, muro e portão de garagem; o terreiro é de terra batida)
 // evitar(x, z, folga): área reservada (as surpresas de Americana: fábrica, lago, trilho); casa com lote ali não entra
-export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, livreDasRuas = null, evitar = null, beiraClara = false }) {
+export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, nivel = 0, corredor = [], fimProva = null, rustico = false, autodromo = false, livreDasRuas = null, evitar = null, beiraClara = false, chaoFoto = null }) {
   const t0 = performance.now();
   const grupo = new THREE.Group(); grupo.name = 'construcoesUrbanas'; scene.add(grupo);
   const descartaveis = [];
@@ -203,6 +203,7 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
   // ?gfx=2: fotos de asfalto (8 m por textura, como a de código) e calçada (a foto cobre 4,5 m; a UV conta 2,25 m)
   const tA = gfx2 ? { cor: texFoto('asfalto'), normal: texFoto('asfalto', { normal: true }) } : TX.asfalto(nivel >= 2 ? 256 : 512, false, true);
   const tC = gfx2 ? { cor: texFoto('calcada'), normal: texFoto('calcada', { normal: true }) } : TX.calcada(256);
+  if (chaoFoto) { const [cor, normal] = chaoFoto.texCalcadaFoto(2.25, 2.25); tC.cor.dispose(); tC.normal.dispose(); tC.cor = cor; tC.normal = normal; } // a mesma calçada da prova (a UV conta 2,25 m)
   if (gfx2) for (const t of [tC.cor, tC.normal]) t.repeat.set(0.5, 0.5);
   for (const t of [tA.cor, tA.normal, tC.cor, tC.normal]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; descartaveis.push(t); }
   const matAsfalto = new THREE.MeshStandardMaterial({ map: tA.cor, normalMap: tA.normal, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -647,6 +648,7 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
       { vec3 plano = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), cima = normalize(vNormal); if (abs(dot(plano, cima)) < 0.7) normal = cima; }`);
     if (m === matBeiraAut) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal = normalize(vNormal); nonPerturbedNormal = normal;');
   };
+  if (chaoFoto) { for (const m of [matAsfalto, matCruz]) chaoFoto.vestirAsfalto(m, 'nenhuma', nivel >= 2); matPasseio.normalScale.set(0.9, 0.9); } // o asfalto das ruas em volta é o mesmo da prova
   if (beiraClara) matGrama.customProgramCacheKey = () => 'urbano-grama-beira-clara'; // senão o three usa o programa do asfalto (mesma função acima, mesmo texto)
   const pedaco = (x, z) => {
     const i = Math.floor(x / PED), j = Math.floor(z / PED), k = chave(i, j);

@@ -1164,6 +1164,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
       const grossa = (x, z) => Math.max(naGrade(x, z, NIVEIS[0].passoLonge), naGrade(x, z, NIVEIS[1].passoLonge), naGrade(x, z, NIVEIS[2].passoLonge));
       const f = (x, z) => Math.max(alturaMalha(x, z), grossa(x, z));
       f.grossa = grossa; // só as grades grossas (barato: os cantos ficam guardados)
+      f.perto = (x, z) => naGrade(x, z, Q.passo); // a malha fina, perto do corredor, como a placa de vídeo desenha (triângulos entre os cantos da grade)
       f.limpar = () => memo.clear();
       return f;
     })(),

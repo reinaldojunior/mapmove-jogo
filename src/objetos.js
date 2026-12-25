@@ -221,6 +221,13 @@ export function gradeTorcida() {
   if (!geoGrade) montarGrade();
   return new THREE.Mesh(geoGrade, matGrade);
 }
+// torcida nova (src/torcida.js): a mesma grade, já com o tubo de cima, para desenhar todas de uma vez (instâncias)
+let geoGradeInteira = null;
+export function gradeInteira() {
+  if (!geoGrade) montarGrade();
+  geoGradeInteira ||= juntar([geoGrade, barra([0, 1.2, -3.3], [0, 1.2, 3.3], 0.04, 0xffffff)]);
+  return { geo: geoGradeInteira, mat: matGrade };
+}
 
 // ─── CONES DAS BOCAS DE TRAVESSA ──────────────────────────────────────────────
 // antes eram 2 malhas por cone (base + corpo); agora 1, com a geometria e o material compartilhados
