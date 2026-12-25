@@ -118,7 +118,7 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - Paredes com as texturas novas; janelas com sala atrás nos prédios da reconstrução urbana (prédio em ladeira precisa de base).
 - Tela de créditos com a licença do Rocketbox (MIT) quando a torcida entrar no jogo.
 
-## Sensação de jogo: tropeço, pouso e vibração (25/12/2026, na branch de teste, sem publicar)
+## Sensação de jogo: tropeço, pouso e vibração (publicado em 25/12/2026)
 
 Ideias do site gamedev-cheatsheet.com (39 conceitos, sem modelos nem texturas) e do dono. Código em `src/impacto.js`; vale para todas as provas.
 
@@ -131,3 +131,13 @@ Ideias do site gamedev-cheatsheet.com (39 conceitos, sem modelos nem texturas) e
 - **Ainda possível**: a câmera virar igual em celular lento e rápido (`1 - Math.exp(-4 * dt)` no lugar de `Math.min(1, dt * 4)`).
 
 Nada disso mexe em velocidade, relógio, distância ou penalidade.
+
+## Provas com GPS no Portal que ainda não estão no jogo (consulta de 25/12/2026)
+
+- **Ainda vai acontecer**: 2ª Maratona de Piracicaba, 02/05/2027 (5K, 10K, 21K, 30K e 42K). O GPS vem sem altitude: usar o relevo real. O 42K mede 41,2 km.
+- **Já aconteceram, estado de SP**: Corrida do Alvinegro, Piracicaba (5K, 10K, 15K); Pague Menos 8ª etapa, Valinhos (5K, 10K); Corrida Unimed
+  Americana (5K, 10K).
+- **Já aconteceram, outros estados**: Ilumina Running Energisa, Campo Grande (3K, 5K, 10K); Hoka Sunset Run, Manaus (5K, 10K); WTR Serra do Mar,
+  Petrópolis (30K, montanha); Noel Night Run, Chapecó (5K); Rústica de Getúlio Vargas (5K); Night Run Ampére (5K); Desafio das Araucárias, Campo
+  Erê (5K); CDS Night Run, Coronel Domingos Soares (5K); Corrida Villa Milani, São Domingos (5K); Desafio Jaborá (5K, o GPS mede 4,7 km).
+- Campo Grande e Manaus têm trechos longos sem ponto de GPS (753 m e 277 m): conferir o traçado antes.
