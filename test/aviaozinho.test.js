@@ -3,16 +3,17 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { PistaReal } from '../src/pista.js';
+import { repetirVolta } from '../src/refino.js';
 import { juntar } from '../src/americanaModelos.js';
 import { AVIAO, DURACAO, RECADO, adianteNaTela, posicaoNoVoo, pecasDoAviao, criarAviaozinho } from '../src/aviaozinho.js';
 
 const SL = 'circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13';
 const pista = new PistaReal(JSON.parse(fs.readFileSync(`dados/percursos/${SL}.json`)).distancias[0].percurso, { exagero: 0 });
-const montar = (pace = 300) => {
+const montar = (pace = 300, { pista: daProva = pista, volta = 0 } = {}) => {
   const e = { modo: 'jogando', s: 0, x: 0, z: 0, d: 0, v: 1000 / pace }, recados = [], sons = [];
-  const av = criarAviaozinho({ scene: new THREE.Scene(), estado: () => e, som: () => ({ aeromodelo: (v) => sons.push(v) }), em: (s) => pista.em(s), localizar: (a, b) => pista.localizar(a, b), aviso: (t) => recados.push([t, e.s]), velocidade: () => e.v * 6 });
+  const av = criarAviaozinho({ scene: new THREE.Scene(), estado: () => e, som: () => ({ aeromodelo: (v) => sons.push(v) }), em: (s) => daProva.em(s), localizar: (a, b) => daProva.localizar(a, b), aviso: (t) => recados.push([t, e.s]), velocidade: () => e.v * 6, volta: () => volta });
   av.montar();
-  const andar = (seg, dt = 1 / 30, cada) => { for (let k = 0; k < seg / dt; k++) { e.s += e.v * 6 * dt; const q = pista.em(e.s); e.x = q.x; e.z = q.z; av.atualizar(dt); cada?.(q); } };
+  const andar = (seg, dt = 1 / 30, cada) => { for (let k = 0; k < seg / dt; k++) { e.s += e.v * 6 * dt; const q = daProva.em(e.s); e.x = q.x; e.z = q.z; av.atualizar(dt); cada?.(q); } };
   const ir = (s) => { const q = pista.em(s); Object.assign(e, { s, x: q.x, z: q.z }); };
   return { e, av, recados, sons, andar, ir };
 };
@@ -61,4 +62,11 @@ test('voa sem trancos nas quinas do traçado e só lê o estado da corrida', () 
 test('modelo leve: até 6 mil triângulos em 3 desenhos', () => {
   const { armacao, pano } = pecasDoAviao(), tri = [armacao, pano].reduce((n, p) => n + juntar(p).attributes.position.count / 3, 0); assert.ok(tri < 6000, `${tri}`);
   const { av } = montar(); let malhas = 0; av.obj.traverse((o) => { if (o.isMesh) malhas++; }); assert.equal(malhas, 3);
+});
+
+test('10K em duas voltas: passa uma vez em cada volta, no mesmo lugar', () => {
+  const uma = JSON.parse(fs.readFileSync(`dados/percursos/${SL}.json`)).distancias[0].percurso, duas = new PistaReal(repetirVolta(uma, 2), { exagero: 0 });
+  const p = duas.passagensPerto(uma[0][0], uma[0][1], 20), V = p[1].s - p[0].s, { recados, andar, av, e } = montar(300, { pista: duas, volta: V });
+  assert.ok(Math.abs(duas.total - 2 * V) < 20, `volta de ${V} m em ${duas.total} m`);
+  andar(600); assert.ok(e.s > duas.total); assert.equal(recados.length, 2); assert.ok(Math.abs(recados[1][1] - recados[0][1] - V) < 40, JSON.stringify(recados)); assert.equal(av.info().pos, null);
 });

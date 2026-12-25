@@ -590,6 +590,9 @@ refazer e o que falta: `docs/auditoria-ruas/RIBEIRAO.md`. Lições para os próx
 Cinco segredos da cidade, à esquerda da pista (sem obstáculo, sem ponto): Curupira (m 597), cano que jorra (m 1.441), aviãozinho de Santos
 Dumont (m 2.531), relógio do calor com a capivara (m 3.415) e Pantera com o Leão (m 4.757). Detalhes em `docs/percursos/ribeirao/EASTER-EGGS.md`.
 
+**10K em duas voltas (em teste na branch, não publicado):** montado pelo jogo a partir do 5K, sem mexer no Portal; mesmas ruas, segredos nas
+duas voltas, recordes próprios.
+
 ## Run for Girls: correção das fotos do dono (publicada em 25/12/2026)
 
 A prova foi publicada em 24/12 por outra sessão. Meia-volta automática, asfalto único, ruas sem borda preta e cones fora da pista. Ida e volta em mãos

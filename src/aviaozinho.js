@@ -106,16 +106,17 @@ function modelo() {
 }
 
 // tela(): [altura da tela, fim do painel de cima] em px. em(s): ponto da pista { x, y, z }; localizar(lat, lng): { s }; aviso(texto, classe, ms); avisoLivre(): nenhum recado na tela
-export function criarAviaozinho({ scene, estado, som, em, localizar, aviso, avisoLivre = () => true, velocidade = () => 0, tela = () => [839, 165] }) {
-  let obj = null, s0 = null, t = -1, adiante = 0, guia = 0, d = 0, voou = false, recado = false;
+export function criarAviaozinho({ scene, estado, som, em, localizar, volta = () => 0, aviso, avisoLivre = () => true, velocidade = () => 0, tela = () => [839, 165] }) {
+  let obj = null, s0 = null, base = null, t = -1, adiante = 0, guia = 0, d = 0, voou = false, recado = false;
   const parar = () => { if (t >= 0) som()?.aeromodelo?.(0); t = -1; if (obj) obj.visible = false; };
-  function montar() { if (!obj) { obj = modelo(); scene.add(obj); } parar(); s0 = localizar(...AVIAO.inicio).s; voou = false; }
+  function montar() { if (!obj) { obj = modelo(); scene.add(obj); } parar(); const V = volta(); s0 = localizar(...AVIAO.inicio).s; if (V && s0 > V) s0 -= V; base = s0; voou = false; }
   function limpar() { parar(); s0 = null; }
   function atualizar(dt) {
     if (s0 === null) return;
     const e = estado();
     if (e.modo === 'pausa') { if (t >= 0) som()?.aeromodelo?.(0); return; }
-    if (e.modo !== 'jogando') { parar(); voou = false; return; }
+    if (e.modo !== 'jogando') { parar(); voou = false; s0 = base; return; }
+    if (t < 0 && volta() && s0 === base && e.s > s0 + 600) s0 = base + volta(); // prova em duas voltas: passa de novo na segunda
     if (t < 0) {
       if (e.s < s0 - 50) voou = false; // corrida nova
       if (voou || e.s < s0 || e.s > s0 + AVIAO.folga) return;

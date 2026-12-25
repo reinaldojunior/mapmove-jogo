@@ -11,9 +11,9 @@ function bonecoFalso() { // esqueleto mínimo: basta ter os ossos que o jogo mex
   const q = osso('Hips', null, 0, 1, 0); for (const [L, s] of [['Left', 1], ['Right', -1]]) { osso(`${L}Hand`, osso(`${L}ForeArm`, osso(`${L}Arm`, q, 0.2 * s, 0.5, 0), 0.3 * s, 0, 0), 0.3 * s, 0, 0); osso(`${L}Foot`, osso(`${L}Leg`, osso(`${L}UpLeg`, q, 0.1 * s, 0, 0), 0, -0.45, 0), 0, -0.45, 0); }
   cena.add(new THREE.Mesh(new THREE.BoxGeometry(0.6, 2, 0.4).translate(0, 1, 0), new THREE.MeshBasicMaterial())); return { scene: cena, animations: [new THREE.AnimationClip('Run_02', 1, [new THREE.VectorKeyframeTrack('Hips.position', [0, 1], [0, 1, 0, 0, 1, 0])])] };
 }
-function jogo({ falha = false } = {}) {
+function jogo({ falha = false, volta = 0 } = {}) {
   const estado = { modo: 'jogando', s: 0, d: 0, v: 1000 / 240, clima: { id: 'sol', temp: 24 } }, avisos = [];
-  const g = criarSegredosRibeirao({ scene: new THREE.Scene(), estado: () => estado, som: () => null, em: (s) => ({ x: 0, z: -s, ang: 0 }), localizar: (la) => ({ s: METROS[String(la)] }), chao: () => 0, aviso: (t) => avisos.push([Math.round(estado.s), t]), velocidade: () => estado.v * 6, carregar: () => (falha ? Promise.reject(new Error('sem rede')) : Promise.resolve(bonecoFalso())) });
+  const g = criarSegredosRibeirao({ scene: new THREE.Scene(), estado: () => estado, som: () => null, em: (s) => ({ x: 0, z: -s, ang: 0 }), localizar: (la) => ({ s: METROS[String(la)] }), volta: () => volta, chao: () => 0, aviso: (t) => avisos.push([Math.round(estado.s), t]), velocidade: () => estado.v * 6, carregar: () => (falha ? Promise.reject(new Error('sem rede')) : Promise.resolve(bonecoFalso())) });
   return { estado, avisos, g, corre(ate, dt = 1 / 30, cada) { while (estado.s < ate) { estado.s += estado.v * 6 * dt; g.atualizar(dt); cada?.(); } } };
 }
 const pronto = () => new Promise((r) => setTimeout(r, 5));
@@ -76,4 +76,12 @@ test('capivara do relógio é a 3D do jogo, deitada: barriga no chão, patas da 
   const g = capivaraDeitada({ scene: new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(2, 1.4, 0.8, 12, 8, 4).translate(0, 0.7, 0), new THREE.MeshBasicMaterial())) }), m = g.userData.malha; g.updateMatrixWorld(true);
   assert.ok(m.position.y < -0.4); for (const k of [0, 1]) assert.ok(m.skeleton.getBoneByName(`canela${k}`).getWorldPosition(new THREE.Vector3()).x > m.skeleton.getBoneByName(`coxa${k}`).getWorldPosition(new THREE.Vector3()).x + 0.2);
   const b = new THREE.Box3().setFromObject(g.userData.oculos), c = b.getCenter(new THREE.Vector3()); assert.ok(c.y > 0.7 && c.y < 1.3 && Math.abs(c.z) < 0.05, JSON.stringify(c));
+});
+test('10K em duas voltas: os quatro voltam na segunda, na mesma ordem, e a corrida nova começa do zero', async () => {
+  const V = 5010, j = jogo({ volta: V }); j.g.definir(); j.g.montar(); await pronto(); j.corre(V * 2);
+  assert.deepEqual(j.avisos.map(([, t]) => [...t][0]), ['👣', '🚰', '😎', '🐾', '👣', '🚰', '😎', '🐾']);
+  for (let i = 0; i < 4; i++) assert.ok(Math.abs(j.avisos[i + 4][0] - j.avisos[i][0] - V) < 25, `${j.avisos[i]} e ${j.avisos[i + 4]}`);
+  // espaço livre (torcida, árvore, poste) nas duas passagens, e só nelas
+  for (const s of [1440, V + 1440]) { assert.equal(j.g.semTorcida(s, -1), true); assert.equal(j.g.ocupa(s, -10), true); } assert.equal(j.g.semTorcida(V + 2500, -1), false);
+  j.estado.modo = 'inicio'; j.g.atualizar(0.1); Object.assign(j.estado, { modo: 'jogando', s: 0 }); j.avisos.length = 0; j.corre(V); assert.equal(j.avisos.length, 4);
 });

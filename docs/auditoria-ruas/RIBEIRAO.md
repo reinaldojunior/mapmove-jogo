@@ -1,6 +1,6 @@
 # Ribeirão Preto realista (Circuito Pague Menos, 4ª etapa, 5K, 13/06/2027)
 
-**Situação: em teste na branch, NÃO publicada.** Pedido do dono em 24/12/2026. Slug `circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13`.
+**Situação: 5K publicado em 24/12/2026. O 10K (duas voltas) está em teste na branch, NÃO publicado.** Slug `circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13`.
 
 ## O que a prova tem
 
@@ -9,6 +9,17 @@
 - **Córrego do Retiro Saudoso** no canteiro, à esquerda a prova toda (`src/ribeirao.js`, dados de `scripts/urbano/canal.py`).
 - **Dois viadutos por cima da pista**, cada um passado duas vezes: Ayrton Senna (1.062 e 2.342 m) e Antônio Diederichsen (1.316 e
   2.114 m), com pilares fora da pista, do córrego e das ruas. Vão livre de 5,65 m.
+
+## 10K: duas voltas do 5K (pedido do dono em 24/12/2026, só na branch)
+
+- O Portal só tem o 5K. O jogo monta o 10K com `voltas: { '10K': ['5K', 2] }` na lista de provas; o Portal não foi alterado.
+- A chegada do 5K fica 12 m antes da largada, no mesmo rumo: as duas voltas se emendam em linha reta. 10.024 m de pista, 18 m de subida.
+- Mesmas ruas do 5K: `malhaDe: { '10K': '5K' }` usa a `malha-5K.json` (nenhum arquivo novo para baixar). Em `dados.json`, `percursos['10K']`.
+- Pórtico e tapete da largada também na virada; aviso "2ª volta" depois do aviso do 5º km.
+- Os cinco segredos aparecem nas duas voltas, no mesmo lugar.
+- Recordes e ranking do 10K são próprios (a chave é a prova com a distância); os do 5K não mudam.
+- Conferido em 25/12/2026: inspetor do 10K só com frestas pequenas (20 trechos) e o do 5K igual ao publicado (18); robô a 5:00/km nos
+  10 km sem penalidade e sem erro.
 
 ## Como refazer os dados
 

@@ -137,15 +137,15 @@ function boneco(gltf, altura, preparar) {
 }
 
 // em(s): ponto da pista { x, z, ang }; chao(x, z): altura do que está desenhado; carregar(url): GLB; preparar(cena): material fosco
-export function criarSegredosRibeirao({ scene, estado, som, em, localizar, chao, aviso, avisoLivre = () => true, velocidade = () => 0, visao = () => [0.2835, 7.6], carregar, preparar }) {
+export function criarSegredosRibeirao({ scene, estado, som, em, localizar, volta = () => 0, chao, aviso, avisoLivre = () => true, velocidade = () => 0, visao = () => [0.2835, 7.6], carregar, preparar }) {
   let els = null, grupo = null, faisca = null, t = 0; const soltar = [], gltfs = {};
   const guarda = (o) => { soltar.push(o); return o; };
   const noLado = (s, d) => { const p = em(s), rx = Math.cos(p.ang), rz = Math.sin(p.ang), x = p.x - rx * d, z = p.z - rz * d; return { x, y: chao(x, z), z, ang: p.ang, fx: Math.sin(p.ang), fz: -Math.cos(p.ang), rx, rz }; };
   const mat = () => guarda(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
   // onde ficam (antes de montar o mundo: as árvores precisam saber)
-  function definir() { els = {}; for (const [k, c] of Object.entries(SEGREDOS)) { const s = localizar(...c.onde).s; const fita = []; for (let q = s - c.limpo[0]; q <= s + c.limpo[1]; q += 4) fita.push(em(q)); const xs = fita.map((p) => p.x), zs = fita.map((p) => p.z);
-    els[k] = { k, c, s, fita, caixa: [Math.min(...xs) - 20, Math.max(...xs) + 20, Math.min(...zs) - 20, Math.max(...zs) + 20], dito: false, visto: false }; } return els; }
-  const naFaixa = (el, s) => s > el.s - el.c.limpo[0] && s < el.s + el.c.limpo[1];
+  function definir() { els = {}; const V = volta(); for (const [k, c] of Object.entries(SEGREDOS)) { let s = localizar(...c.onde).s; if (V && s > V) s -= V; const fita = []; for (let q = s - c.limpo[0]; q <= s + c.limpo[1]; q += 4) fita.push(em(q)); const xs = fita.map((p) => p.x), zs = fita.map((p) => p.z);
+    els[k] = { k, c, s, ss: V ? [s, s + V] : [s], fita, caixa: [Math.min(...xs) - 20, Math.max(...xs) + 20, Math.min(...zs) - 20, Math.max(...zs) + 20], dito: false, visto: false }; } return els; }
+  const naFaixa = (el, s) => el.ss.some((q) => s > q - el.c.limpo[0] && s < q + el.c.limpo[1]);
   const semTorcida = (s, lado) => !!els && lado < 0 && Object.values(els).some((el) => naFaixa(el, s));
   // árvore, banco ou poste entre o corredor e o segredo; s e d (m do eixo, negativo = esquerda) do ponto
   const ocupa = (s, d, folga = 0) => !!els && d < 0 && Object.values(els).some((el) => naFaixa(el, s) && -d > el.c.faixa[0] - folga && -d < el.c.faixa[1] + folga);
@@ -193,7 +193,12 @@ export function criarSegredosRibeirao({ scene, estado, som, em, localizar, chao,
   function desmontar() { if (grupo) { for (const el of Object.values(els || {})) { el.b = el.bs = null; el.bicho?.removeFromParent(); el.bicho = null; } grupo.removeFromParent(); } for (const o of soltar) o.dispose?.(); soltar.length = 0; grupo = faisca = null; som()?.corrego?.(0); }
   function posMascotes() { const el = els.mascotes; Object.assign(el, { tb: 0, n: 0, tc: null, guia: el.s }); if (el.g) { el.g.position.set(el.q.x, el.q.y, el.q.z); el.g.rotation.y = Math.atan2(-el.q.fx, -el.q.fz); } }
   function limpar() { desmontar(); els = null; }
-  function zerar() { for (const el of Object.values(els)) { el.dito = el.visto = false; if (el.g) el.g.visible = false; } const c = els.curupira; c.t = -1; c.feito = false; if (c.pegadas) c.pegadas.count = 0; els.cano.jato.visible = false; els.relogio.temp = null; posMascotes(); faisca.limpar(); }
+  // o segredo volta ao começo no metro `s` (corrida nova, ou a segunda volta da mesma corrida)
+  function rearmar(el, s) {
+    el.s = s; el.dito = el.visto = false; if (el.g) el.g.visible = false;
+    if (el.k === 'curupira') { el.t = -1; el.feito = false; if (el.pegadas) el.pegadas.count = 0; } else if (el.k === 'cano') { el.jorro = 0; el.jato.visible = false; } else if (el.k === 'relogio') el.temp = null; else posMascotes();
+  }
+  function zerar() { for (const el of Object.values(els)) rearmar(el, el.ss[0]); faisca.limpar(); }
   const dizer = (el, quando) => { if (!el.dito && el.visto && quando && avisoLivre()) { el.dito = true; aviso(el.c.recado(estado().clima, el), '', 3200); } };
 
   const adiante = (el, larg) => { const e = estado(), [meia, tras] = visao(); return adianteNaBeira(el.c.d, meia, tras, e.d || 0, larg); };
@@ -221,10 +226,10 @@ export function criarSegredosRibeirao({ scene, estado, som, em, localizar, chao,
   function animarCano(el, falta, dt) {
     const treme = falta < CANO.treme && falta > CANO.jato - 8 ? 1 : falta <= CANO.jato && falta > -15 ? 0.35 : 0, jorra = falta < CANO.jato && falta > -25;
     el.cano.rotation.set(Math.sin(t * 47) * 0.022 * treme, 0, Math.sin(t * 39 + 1) * 0.028 * treme); el.cano.position.y = Math.abs(Math.sin(t * 31)) * 0.05 * treme;
-    el.k = jorra ? Math.min(1, (el.k || 0) + dt * 1.9) : 0; el.jato.visible = el.k > 0; if (jorra) el.visto = true;
-    el.jato.geometry.setDrawRange(0, el.idx / ANEIS * Math.ceil(ANEIS * el.k)); el.jato.scale.set(1 + 0.02 * Math.sin(t * 19), 1 + 0.015 * Math.sin(t * 23), 1);
-    if (el.k > 0 && Math.random() < dt * 34) { const cai = el.k >= 1 && Math.random() < 0.6; V.set(...pontoDoJato(cai ? 1 : 0.3 * el.k)).applyMatrix4(el.g.matrixWorld); faisca.solta(V.toArray(), 5, [0xf2fbff, 0xcfeaf7, 0xffffff], { forca: cai ? 2 : 1, sobe: cai ? 4.4 : 1.6, dura: 0.8, queda: -9, espalha: cai ? 1.2 : 0.6 }); }
-    som()?.corrego?.(el.k * Math.max(0, 1 - Math.abs(falta) / 120)); dizer(el, falta < 30);
+    el.jorro = jorra ? Math.min(1, (el.jorro || 0) + dt * 1.9) : 0; el.jato.visible = el.jorro > 0; if (jorra) el.visto = true;
+    el.jato.geometry.setDrawRange(0, el.idx / ANEIS * Math.ceil(ANEIS * el.jorro)); el.jato.scale.set(1 + 0.02 * Math.sin(t * 19), 1 + 0.015 * Math.sin(t * 23), 1);
+    if (el.jorro > 0 && Math.random() < dt * 34) { const cai = el.jorro >= 1 && Math.random() < 0.6; V.set(...pontoDoJato(cai ? 1 : 0.3 * el.jorro)).applyMatrix4(el.g.matrixWorld); faisca.solta(V.toArray(), 5, [0xf2fbff, 0xcfeaf7, 0xffffff], { forca: cai ? 2 : 1, sobe: cai ? 4.4 : 1.6, dura: 0.8, queda: -9, espalha: cai ? 1.2 : 0.6 }); }
+    som()?.corrego?.(el.jorro * Math.max(0, 1 - Math.abs(falta) / 120)); dizer(el, falta < 30);
   }
   function animarRelogio(el, falta, e, dt) {
     const c = e.clima, temp = Math.round(c?.temp ?? 24);
@@ -249,6 +254,7 @@ export function criarSegredosRibeirao({ scene, estado, som, em, localizar, chao,
     if (!grupo) return; const e = estado();
     if (e.modo === 'pausa') { som()?.corrego?.(0); return; }
     if (e.modo !== 'jogando') { if (t) { t = 0; zerar(); som()?.corrego?.(0); } return; }
+    for (const el of Object.values(els)) if (el.ss[1] && el.s !== el.ss[1] && e.s > el.s + 600) rearmar(el, el.ss[1]); // prova em duas voltas: tudo de novo na segunda
     t += dt; faisca.atualizar(dt); animarCurupira(els.curupira, e, dt);
     for (const k of ['cano', 'relogio', 'mascotes']) { const el = els[k], falta = (el.guia ?? el.s) - e.s, ver = falta < VER && falta > -40; if (!ver) { if (el.g.visible) { el.g.visible = false; if (k === 'cano') som()?.corrego?.(0); } continue; } if (!el.g.visible) { el.g.visible = true; el.g.updateMatrixWorld(true); } if (k === 'cano') animarCano(el, falta, dt); else if (k === 'relogio') animarRelogio(el, falta, e, dt); else animarMascotes(el, falta, e, dt); }
   }
