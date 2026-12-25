@@ -189,7 +189,10 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
   // abreNaAlca (Minhocão, Meia de São Paulo): sem mureta onde ela cairia dentro do tabuleiro de outra passagem da prova, na mesma altura (a alça
   // que entra ou sai do elevado: a mureta de uma atravessava a pista da outra)
   const dentroDeOutra = (lado, i) => {
-    const a = amostras[i], p = amostras[Math.max(0, i - 1)], q = amostras[Math.min(n - 1, i + 1)], [rx, rz] = direita(Math.atan2(q.x - p.x, -(q.z - p.z))), x = a.x + rx * lado * (BEIRA + 0.2), z = a.z + rz * lado * (BEIRA + 0.2);
+    const a = amostras[i], p = amostras[Math.max(0, i - 1)], q = amostras[Math.min(n - 1, i + 1)], [rx, rz] = direita(Math.atan2(q.x - p.x, -(q.z - p.z)));
+    return noTabuleiroDeOutra(a.x + rx * lado * (BEIRA + 0.2), a.z + rz * lado * (BEIRA + 0.2), a);
+  };
+  const noTabuleiroDeOutra = (x, z, a) => {
     for (const j of pista.segmentosPerto(x, z)) {
       if (Math.abs(pista.s[j] - a.s) < 60 || Math.abs(pista.em(pista.s[j]).y - a.y) > 1.5) continue;
       const dx = pista.x[j + 1] - pista.x[j], dz = pista.z[j + 1] - pista.z[j], t = Math.max(0, Math.min(1, ((x - pista.x[j]) * dx + (z - pista.z[j]) * dz) / (dx * dx + dz * dz || 1)));
@@ -260,11 +263,13 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
   }
   // ─ fundo da laje e vigas pré-moldadas (só nos vãos)
   for (const linhas of corridas(ehVao)) {
-    extrudar(m, linhas, () => [[-(FORA - 0.3), -LAJE, C.laje], [FORA - 0.3, -LAJE, C.laje]]);
+    // na alça, a outra passagem pode estar até 30 cm mais baixa: a laje desta saía por cima do asfalto dela
+    const topo = (l) => -LAJE - (abreNaAlca && [-FORA, -4, 4, FORA].some((d) => noTabuleiroDeOutra(l.x + l.rx * d, l.z + l.rz * d, l)) ? 0.5 : 0);
+    extrudar(m, linhas, (l) => [[-(FORA - 0.3), topo(l), C.laje], [FORA - 0.3, topo(l), C.laje]]);
     for (const v of VIGAS) {
       // alma escura junto da laje (sombra), mesa inferior clara: as vigas aparecem para quem passa por baixo
-      extrudar(m, linhas, () => [[v - 0.1, -LAJE, C.vigaAlma], [v - 0.1, -1.2, C.viga], [v - 0.32, -1.27, C.viga], [v - 0.32, -VIGA, C.viga],
-        [v + 0.32, -VIGA, C.viga], [v + 0.32, -1.27, C.viga], [v + 0.1, -1.2, C.viga], [v + 0.1, -LAJE, C.vigaAlma]]);
+      extrudar(m, linhas, (l) => [[v - 0.1, topo(l), C.vigaAlma], [v - 0.1, -1.2, C.viga], [v - 0.32, -1.27, C.viga], [v - 0.32, -VIGA, C.viga],
+        [v + 0.32, -VIGA, C.viga], [v + 0.32, -1.27, C.viga], [v + 0.1, -1.2, C.viga], [v + 0.1, topo(l), C.vigaAlma]]);
     }
   }
   // ─ encontros: cortina de concreto onde o aterro vira vão (fecha o aterro) e o berço onde apoiam as vigas
@@ -359,6 +364,7 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
       if (!l.lados[lado]) continue;
       const p = pista.em(s), [rx, rz] = direita(p.ang), d = lado * (FORA - 0.12);
       // braço para dentro: o modelo aponta para −x (lado direito); do lado esquerdo gira 180°
+      if (abreNaAlca && noTabuleiroDeOutra(p.x + rx * d, p.z + rz * d, { s, y: p.y })) continue;
       postes.push(matriz(p.x + rx * d, p.y + 0.87, p.z + rz * d, -p.ang + (lado > 0 ? 0 : Math.PI)));
     }
   }
@@ -367,6 +373,7 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
     for (const lado of [-1, 1]) {
       if (!l.lados[lado]) continue;
       const d = lado * (FORA - 0.085);
+      if (abreNaAlca && noTabuleiroDeOutra(l.x + l.rx * d, l.z + l.rz * d, l)) continue;
       montantes.push(matriz(l.x + l.rx * d, l.y + 0.85, l.z + l.rz * d, -l.ang));
     }
   }

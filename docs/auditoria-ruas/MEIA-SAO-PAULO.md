@@ -54,6 +54,13 @@ Ordem depois do `percurso.py`: `maos.py` (tira do chão a outra mão dos viaduto
 (`[{ tags, fora, dentro }]`), mais a subestação da Marechal Deodoro (way 421477039, sem etiqueta de prédio), posta como `industrial` de 14 m. No
 `public/osm/`, também foram tirados à mão o anel de água do Obelisco e somados 272 prédios em volta do estádio (do `osm-tudo.json`).
 
+## Alças do Minhocão e peso
+
+- Onde duas passagens da prova se juntam (9,85, 11,1, 12,7 e 14,9 km): `src/juncao.js` põe asfalto por baixo das duas (sobrava fresta) e
+  `src/viaduto.js` (`abreNaAlca`) tira mureta, poste e montante que cairiam na pista da outra e rebaixa a laje.
+- `src/fatiar.js` corta os 6 km de tabuleiro em quadrados de 240 m. Na qualidade média e baixa, prédio a mais de 1200 e 650 m não é desenhado.
+  Pior ponto na baixa, 21K: 427 desenhos e 688 mil triângulos (limite 728 e 730 mil; antes, 1.419 e 1,14 milhão).
+
 ## O que é estimativa
 
 - Altura de prédio sem número no mapa e o desenho das fachadas (o OSM não traz foto de fachada).
