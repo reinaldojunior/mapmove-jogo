@@ -25,6 +25,9 @@ export function mesclarPerfis(local, nuvem) {
   if (!local || typeof local.xp !== 'number') return nuvem;
   const peso = (p) => p.xp + (p.treinos || 0) + (p.corridas || 0);
   const [base, outro] = peso(local) >= peso(nuvem) ? [local, nuvem] : [nuvem, local];
+  // recordes: em cada percurso vale o melhor tempo dos dois
+  const recordes = { ...(outro.recordes || {}) };
+  for (const [k, r] of Object.entries(base.recordes || {})) if (!(recordes[k]?.tempo_s < r.tempo_s)) recordes[k] = r;
   const consumiveis = { ...(outro.consumiveis || {}) };
   for (const [k, v] of Object.entries(base.consumiveis || {})) consumiveis[k] = Math.max(v, consumiveis[k] || 0);
   return {
@@ -33,6 +36,7 @@ export function mesclarPerfis(local, nuvem) {
     inventario: { ...(outro.inventario || {}), ...(base.inventario || {}) },
     conquistas: { ...(outro.conquistas || {}), ...(base.conquistas || {}) },
     consumiveis,
+    ...(base.recordes || outro.recordes ? { recordes } : {}),
     usando: { ...(outro.usando || {}), ...(base.usando || {}) },
     ultimaCorrida: Math.max(base.ultimaCorrida || 0, outro.ultimaCorrida || 0)
   };

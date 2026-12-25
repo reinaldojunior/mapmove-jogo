@@ -1,6 +1,6 @@
 # Ribeirão Preto realista (Circuito Pague Menos, 4ª etapa, 5K, 13/06/2027)
 
-**Situação: 5K publicado em 24/12/2026. O 10K (duas voltas) está em teste na branch, NÃO publicado.** Slug `circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13`.
+**Situação: publicada. 5K em 24/12/2026 e 10K (duas voltas) em 25/12/2026.** Slug `circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13`.
 
 ## O que a prova tem
 
@@ -10,7 +10,7 @@
 - **Dois viadutos por cima da pista**, cada um passado duas vezes: Ayrton Senna (1.062 e 2.342 m) e Antônio Diederichsen (1.316 e
   2.114 m), com pilares fora da pista, do córrego e das ruas. Vão livre de 5,65 m.
 
-## 10K: duas voltas do 5K (pedido do dono em 24/12/2026, só na branch)
+## 10K: duas voltas do 5K (pedido do dono, publicado em 25/12/2026)
 
 - O Portal só tem o 5K. O jogo monta o 10K com `voltas: { '10K': ['5K', 2] }` na lista de provas; o Portal não foi alterado.
 - A chegada do 5K fica 12 m antes da largada, no mesmo rumo: as duas voltas se emendam em linha reta. 10.024 m de pista, 18 m de subida.
