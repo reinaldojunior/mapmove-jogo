@@ -56,6 +56,6 @@ Fontes da ponte: structurae.net/structures/piracicaba-suspension-footbridge e br
 - Peso na qualidade baixa, 5K: pior ponto com 162 desenhos e 222 mil triângulos (limites 728 e 729.788).
 - Torcida: ninguém na pista, na calçada da prova, flutuando ou tampando a curva (5K: 541 grades e 3.211 pessoas). Antes, cinco pessoas ficavam na
   calçada por dentro da curva do metro 292 do 10K; agora a grade que entra na calçada da prova não é montada (`aoEixo` em `src/torcida.js`, vale para toda prova Mundo Vivo).
-- Robô: 5K a 5:00 e 3:00/km e 10K a 5:00/km, do começo ao fim, sem penalidade e sem erro.
+- Robô: 5K a 5:00 e 3:00/km e 10K a 5:00, 4:00 e 3:00/km, do começo ao fim, sem penalidade e sem erro.
 - Run for Girls, por causa do pórtico: 5K sem defeito na pista. No 15K o item novo do inspetor achou `rua-torta` nos km 3,44, 5,98, 6,45 (50 m²) e 8,74:
   já existe na versão publicada; o conserto (`leitoDoPercurso`) fica para oferecer.
