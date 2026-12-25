@@ -56,6 +56,19 @@ function brise(t) { // lâminas verticais de concreto com a janela no fundo
 function sobrado(t) { // casa: veneziana de madeira
   t.vidro(1.35, 0.95, 1.3, 1.35); t.caixilho(1.35, 0.95, 1.3, 1.35, 2, 2, '#e8e2d4', 0.07); for (const x of [0.68, 2.67]) { t.fixo(x, 0.93, 0.65, 1.4, '#5d6b55'); for (let y = 1; y < 2.3; y += 0.1) t.fixo(x + 0.06, y, 0.53, 0.03, '#46523f'); } t.parede(0.6, 0.8, 2.8, 0.13, 252); t.degrade(0.6, 0.7, 2.8, 0.1, 0.35, 0); t.parede(1.25, 2.32, 1.5, 0.12, 250); t.escorrido(0.7, 0.8, 2.6, 0.6);
 }
+// ─── de dia (Ribeirão): mesmos vãos e andares, com vidro azulado, caixilho branco e guarda-corpo de vidro ───
+const VIDRO_DIA = '#7f9cad', BRANCO = '#eceeed';
+function sacadaDia(t) {
+  t.parede(0, 0, 3.8, 2.9, 214); t.degrade(0, 1.9, 3.8, 0.75, 0.3, 0); t.parede(0, 0, 0.26, 2.9, 252); t.parede(3.54, 0, 0.26, 2.9, 244); t.parede(0, 2.66, 3.8, 0.24, 255); t.parede(0, 0, 3.8, 0.2, 255); t.degrade(0, 2.6, 3.8, 0.07, 0.35, 0.2);
+  t.vidro(0.55, 0.2, 2.4, 2.15, VIDRO_DIA); for (let i = 0; i <= 3; i++) t.fixo(0.55 + i * 0.78, 0.2, 0.06, 2.15, BRANCO); t.fixo(0.55, 2.29, 2.4, 0.06, BRANCO); t.degrade(0.55, 1.95, 2.4, 0.4, 0.4, 0);
+  t.fixo(0.26, 0.2, 3.28, 0.88, '#b4cbd1'); t.degrade(0.26, 0.2, 3.28, 0.88, 0, 0.14); t.fixo(0.26, 1.06, 3.28, 0.06, '#8f979a'); for (const x of [1.32, 2.4]) t.fixo(x, 0.2, 0.04, 0.88, '#8f979a');
+}
+function janelaDia(t, ar) {
+  t.degrade(0, 0, 3, 0.06, 0.14, 0.14); t.parede(0.62, 0.86, 1.76, 0.12, 255); t.degrade(0.62, 0.78, 1.76, 0.08, 0.3, 0); t.vidro(0.75, 0.98, 1.5, 1.35, VIDRO_DIA); for (let i = 0; i <= 2; i++) t.fixo(0.75 + i * 0.72, 0.98, 0.06, 1.35, BRANCO); for (const y of [0.98, 2.28]) t.fixo(0.75, y, 1.5, 0.06, BRANCO); t.degrade(0.75, 2.0, 1.5, 0.33, 0.4, 0);
+  if (ar) { t.fixo(0.8, 1.5, 1.4, 0.78, '#dcd9d0'); for (let y = 1.54; y < 2.26; y += 0.075) t.fixo(0.8, y, 1.4, 0.016, '#b8b5ab'); }
+}
+function faixaDia(t) { t.parede(0, 0, 3, 1.15, 246); t.degrade(0, 0, 3, 0.05, 0.25, 0.25); t.vidro(0, 1.15, 3, 1.8, '#7391a4'); for (const x of [0, 1, 2]) t.fixo(x, 1.15, 0.05, 1.8, '#c9d0d3'); t.degrade(0, 2.6, 3, 0.35, 0.35, 0); t.parede(0, 2.95, 3, 0.35, 250); }
+function torreDia(t) { t.vidro(0, 0, 3, 3.6, '#6f93a9'); t.fixo(0, 0, 3, 0.8, '#58798d'); for (const y of [0, 0.8]) t.fixo(0, y, 3, 0.05, '#c3ced3'); for (const x of [0, 1.5]) t.fixo(x, 0, 0.06, 3.6, '#c3ced3'); t.degrade(0, 3.1, 3, 0.5, 0.18, 0); }
 function empena(t) { t.degrade(0, 0, 4, 0.05, 0.12, 0.12); for (let i = 0; i < 26; i++) t.degrade(t.r() * 4, 0, 0.05 + t.r() * 0.3, 3, 0.02 + t.r() * 0.05, 0.02 + t.r() * 0.05); } // parede cega de divisa
 function liso() { /* só o reboco */ }
 
@@ -104,14 +117,16 @@ function comodos(t) {
 // ordem = número da camada no shader (src/cidade/fachadas.js). larg e alt em metros
 export const ANDARES = { antigo: [2.8, 3.6], sacada: [3.8, 2.9], janela: [3, 2.8], janelaAr: [3, 2.8], faixa: [3, 3.3], torre: [3, 3.6], brise: [2.4, 3.3], sobrado: [4, 3], empena: [4, 3], liso: [4, 3] };
 export const LARG_TERREO = 4.2;
-const LISTA = [antigo, sacada, (t) => janela(t, false), (t) => janela(t, true), faixa, torre, brise, sobrado, empena, liso].map((f, i) => [f, ...Object.values(ANDARES)[i]])
+const DE_NOITE = [antigo, sacada, (t) => janela(t, false), (t) => janela(t, true), faixa, torre, brise, sobrado, empena, liso].map((f, i) => [f, ...Object.values(ANDARES)[i]])
   .concat(LOJAS.map((f) => [f, 4.2, 4.2]), ENTRADAS.map((f) => [f, 4.2, 4.2]), [[SAGUAO, 4.2, 4.2]], PORTAS.map((f) => [f, 4.2, 4.2]), [[comodos, 2, 2], [(t) => t.vidro(0, 0, 1, 1, '#ffffff'), 1, 1]]);
 const A = Object.keys(ANDARES).length;
-export const CAMADA = { ...Object.fromEntries(Object.keys(ANDARES).map((k, i) => [k, i])), lojas: A, entradas: A + LOJAS.length, saguao: A + LOJAS.length + ENTRADAS.length, portas: A + LOJAS.length + ENTRADAS.length + 1, comodos: LISTA.length - 2, luz: LISTA.length - 1, total: LISTA.length };
+export const CAMADA = { ...Object.fromEntries(Object.keys(ANDARES).map((k, i) => [k, i])), lojas: A, entradas: A + LOJAS.length, saguao: A + LOJAS.length + ENTRADAS.length, portas: A + LOJAS.length + ENTRADAS.length + 1, comodos: DE_NOITE.length - 2, luz: DE_NOITE.length - 1, total: DE_NOITE.length };
 export const QUANTAS = { lojas: LOJAS.length, entradas: ENTRADAS.length, portas: PORTAS.length };
 
-export function desenhar(n) {
-  const D = new Uint8Array(n * n * 4 * LISTA.length), vidros = [];
+const DIA = { sacada: sacadaDia, janela: (t) => janelaDia(t, false), janelaAr: (t) => janelaDia(t, true), faixa: faixaDia, torre: torreDia };
+
+export function desenhar(n, dia = false) {
+  const LISTA = dia ? DE_NOITE.map((e, i) => { const f = DIA[Object.keys(ANDARES)[i]]; return f ? [f, e[1], e[2]] : e; }) : DE_NOITE, D = new Uint8Array(n * n * 4 * LISTA.length), vidros = [];
   LISTA.forEach(([f, W, H], i) => { const t = new Ladrilho(n, W, H, 100 + i * 17); f(t); const d = t.dados(); let v = 0; for (let k = 3; k < d.length; k += 4) if (d[k] > 200) v++; vidros.push(+(v / (n * n)).toFixed(3)); D.set(d, i * n * n * 4); });
   return { D, vidros, camadas: LISTA.length };
 }

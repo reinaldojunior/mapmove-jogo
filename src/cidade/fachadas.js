@@ -1,4 +1,4 @@
-// Prédios comuns da cidade nova (só com ?cidade=nova). O contorno e a altura são os do mapa; o desenho de cada vão e andar vem de
+// Prédios comuns da cidade nova (só com ?cidade=nova) e, de dia, os de Ribeirão Preto (`bairro: 'avenida'`, material com noite = 0). O contorno e a altura são os do mapa; o desenho de cada vão e andar vem de
 // src/cidade/fachadasArte.js e é escolhido no shader, por janela: um material só, um desenho por quarteirão, poucos triângulos.
 // Perto da pista entram volumes de verdade: cornija, marquise, toldo, sacada, casa de máquinas, caixa-d'água, antena.
 // Só imagem: nada aqui tem colisão. Documento: docs/graficos/fachadas.md
@@ -17,12 +17,18 @@ export const bairroEm = (s) => BAIRROS.find(([ate]) => s < ate)[1];
 const MISTURA = {
   paulista: { alto: [['torre', 4], ['faixa', 3], ['brise', 2], ['sacada', 1]], medio: [['faixa', 3], ['janela', 3], ['brise', 2], ['torre', 1]] },
   centro: { alto: [['faixa', 3], ['brise', 3], ['antigo', 2], ['janela', 2]], medio: [['antigo', 6], ['faixa', 2], ['janela', 2], ['brise', 1]] },
-  bairro: { alto: [['sacada', 5], ['janela', 4], ['faixa', 1]], medio: [['janela', 5], ['sacada', 3], ['antigo', 1]] }
+  bairro: { alto: [['sacada', 5], ['janela', 4], ['faixa', 1]], medio: [['janela', 5], ['sacada', 3], ['antigo', 1]] },
+  avenida: { alto: [['sacada', 7], ['janela', 3]], medio: [['janela', 3], ['sacada', 4]] } // Ribeirão: torres de apartamento; escritório e hotel são de vidro (tipoDoPredio)
 };
 const CORES = {
   antigo: ['#cdbb97', '#c2ae8a', '#d6c9b0', '#b7a583', '#c9b196', '#bdb5a4', '#c8a583'], sacada: ['#d8d0c0', '#c9bba6', '#c3a88c', '#b78c6d', '#dcd6c9', '#aaa394', '#bfb296'],
   janela: ['#d6ccb9', '#c6b69d', '#b98f70', '#d9d3c4', '#a8a090', '#c9b48f', '#b3aa98'], faixa: ['#b7b0a2', '#a59e8f', '#c5bdac', '#9d9789', '#cec5b3'], brise: ['#bdb5a5', '#ada595', '#cbc2b0', '#a39b8b'],
   torre: ['#8f9496', '#a09f9a', '#868b8c'], sobrado: ['#e0cfab', '#d6b487', '#c78c66', '#e3dac8', '#b7bda6', '#cda79b', '#d9c49c']
+};
+// de dia, no interior: torres claras, com uma cor de destaque de vez em quando
+const CORES_DIA = {
+  sacada: ['#f1ece1', '#e9dfcb', '#f4f1ea', '#dfd3bd', '#e7d2b4', '#d9b592', '#cfd6d8', '#c98f6b'], janela: ['#efe9dc', '#e4d6bd', '#d8c3a2', '#f2efe8', '#c9d0cf', '#d3a47f', '#e8dccb'],
+  faixa: ['#e6e1d6', '#d5cfc2', '#eeeae1', '#c7c9c8'], torre: ['#cfd6da', '#dcdfdf', '#bcc5ca']
 };
 const ACESAS = { antigo: 0.24, sacada: 0.4, janela: 0.36, faixa: 0.2, brise: 0.2, torre: 0.28, sobrado: 0.42 };
 const TOLDOS = ['#8f2f28', '#2f5a45', '#b9862f', '#35506f', '#d5cdbb'], TELHA = '#a5674a', LAJE = '#8f8b83';
@@ -83,6 +89,7 @@ function caixaSolta(m, cx, cz, u, a, b, y0, y1, base, cor, sem, camada = C.liso)
 
 export function tipoDoPredio(b, bairro, r) {
   if (b.t === 'church') return 'antigo';
+  if (bairro === 'avenida' && /office|hotel|commercial/.test(b.t || '') && b.h > 9) return r < 0.55 ? 'torre' : 'faixa';
   if (b.h < 9 && (bairro === 'bairro' || b.area < 260) && !/retail|commercial|supermarket/.test(b.t || '')) return 'sobrado';
   return sorteia(MISTURA[bairro][b.h > 34 ? 'alto' : 'medio'], r);
 }
@@ -90,7 +97,8 @@ export function tipoDoPredio(b, bairro, r) {
 // predios: [{ aneis: [[[x, z], …], …], fundo, rua, h, h0?, t?, dist, s }] — fundo: y mais baixo do chão embaixo dele; rua: y da calçada em
 // frente; h: altura a partir da rua; h0: só para partes que começam no alto. pertoDe(x, z) → { dist, x, z } do eixo da prova
 // chao(x, z): altura da calçada, para cada loja perto da pista assentar na rua dela em ladeira
-export function montarFachadas(predios, { pertoDe, chao = null }) {
+// bairro: um só para a prova inteira (sem ele, o de cada metro da Virada); dia: paredes claras
+export function montarFachadas(predios, { pertoDe, chao = null, bairro: unico = null, dia = false }) {
   const grade = new Map(), CEL = 40, chave = (x, z) => `${Math.floor(x / CEL)},${Math.floor(z / CEL)}`;
   const lista = predios.map((b, i) => {
     const aneis = b.aneis.map((a, k) => { const p = a.filter((q, j) => { const w = a[(j + 1) % a.length]; return Math.hypot(q[0] - w[0], q[1] - w[1]) > 0.05; }); const s = enxuto(p, b.dist < PERTO ? 0.08 : b.dist < MEDIO ? 0.3 : 0.7); return area2(s) > 0 === (k === 0) ? s : s.slice().reverse(); }), p = aneis[0];
@@ -102,8 +110,8 @@ export function montarFachadas(predios, { pertoDe, chao = null }) {
   const blocos = new Map(), luzes = [], conta = { predios: 0, detalhados: 0, tipos: {} };
   for (const b of lista) {
     const k = `${Math.floor(b.cx / LADO)},${Math.floor(b.cz / LADO)}`; if (!blocos.has(k)) blocos.set(k, new Malha());
-    const m = blocos.get(k), r = sorteador(Math.round(b.cx * 7.3) * 31 + Math.round(b.cz * 5.1)), bairro = bairroEm(b.s ?? 0), tipo = b.tipo || tipoDoPredio(b, bairro, r()), sem = Math.floor(r() * 256);
-    const cores = CORES[tipo], cor = linear(cores[Math.floor(r() * cores.length)], 0.86 + r() * 0.2), [larg, alt] = ANDARES[tipo], casa = tipo === 'sobrado', topo = b.h, h0 = b.h0 || 0;
+    const m = blocos.get(k), r = sorteador(Math.round(b.cx * 7.3) * 31 + Math.round(b.cz * 5.1)), bairro = unico || bairroEm(b.s ?? 0), tipo = b.tipo || tipoDoPredio(b, bairro, r()), sem = Math.floor(r() * 256);
+    const cores = dia && CORES_DIA[tipo] || CORES[tipo], cor = linear(cores[Math.floor(r() * cores.length)], 0.86 + r() * 0.2), [larg, alt] = ANDARES[tipo], casa = tipo === 'sobrado', topo = b.h, h0 = b.h0 || 0;
     conta.predios++; conta.tipos[tipo] = (conta.tipos[tipo] || 0) + 1; const perto = b.dist < PERTO; if (perto) conta.detalhados++;
     const comercio = !casa && (bairro !== 'bairro' ? r() < (tipo === 'torre' ? 0.25 : 0.86) : r() < 0.3), pe = h0 ? h0 : Math.min(topo, casa ? PISO_CASA : PISO_LOJA), temTerreo = !h0 && b.dist < MEDIO;
     const terreo = casa ? [C.portas, QUANTAS.portas, 0.7] : comercio ? [C.lojas, QUANTAS.lojas, 1] : tipo === 'torre' || bairro === 'paulista' ? [C.saguao, 1, 1] : [C.entradas, QUANTAS.entradas, 1];
@@ -198,8 +206,15 @@ export function luzNoChao(luzes, altura) {
 }
 
 // ─── material ───
-export function materialDasFachadas(nivel = 0) {
-  const n = nivel === 0 ? 256 : 128, { D, vidros, camadas } = desenhar(n), t = new THREE.DataArrayTexture(D, n, n, camadas);
+// de dia: tira a luz própria e pinta no vidro o reflexo do céu (mais claro para cima, uma janela diferente da outra)
+export function deDia(frag) {
+  const a = frag.indexOf('float quota = vTipo.z'), b = frag.indexOf('totalEmissiveRadiance += luzF; }'); if (a < 0 || b < 0) return frag;
+  return frag.slice(0, a) + `float miraF = clamp(vOlho.z / max(0.001, length(vOlho)), 0.0, 1.0), ceuF = (0.16 + 0.5 * pow(1.0 - miraF, 2.0)) * (0.7 + 0.6 * srF);
+        vec3 refF = mix(vec3(0.36, 0.52, 0.66), vec3(0.62, 0.8, 0.97), clamp(vVao.z / 45.0, 0.0, 1.0)); if (camF != ${C.luz} && camF < ${C.lojas}) diffuseColor.rgb = mix(diffuseColor.rgb, refF, vidF * clamp(ceuF, 0.0, 0.75)); }` + frag.slice(b + 'totalEmissiveRadiance += luzF; }'.length);
+}
+// noite = 0: sem janela acesa nem luz de rua, e o vidro reflete o céu (o material da noite não muda)
+export function materialDasFachadas(nivel = 0, noite = 1) {
+  const n = nivel === 0 ? 256 : 128, { D, vidros, camadas } = desenhar(n, !noite), t = new THREE.DataArrayTexture(D, n, n, camadas);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = nivel === 0 ? 8 : 4; t.needsUpdate = true;
   const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 }), F = (v) => v.toFixed(4);
   m.onBeforeCompile = (sh) => {
@@ -229,6 +244,7 @@ export function materialDasFachadas(nivel = 0) {
         totalEmissiveRadiance += luzF; }`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 1.0 - 0.9 * vidF;');
   };
-  m.customProgramCacheKey = () => 'fachadas-' + n; m.userData.bytes = n * n * 4 * camadas * 4 / 3; m.userData.descartar = () => { t.dispose(); m.dispose(); };
+  if (!noite) { const cheia = m.onBeforeCompile; m.onBeforeCompile = (sh) => { cheia(sh); sh.fragmentShader = deDia(sh.fragmentShader); }; }
+  m.customProgramCacheKey = () => (noite ? 'fachadas-' : 'fachadas-dia-') + n; m.userData.bytes = n * n * 4 * camadas * 4 / 3; m.userData.descartar = () => { t.dispose(); m.dispose(); };
   return m;
 }
