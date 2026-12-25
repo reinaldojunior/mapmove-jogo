@@ -17,6 +17,7 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Mundo Vivo** (Mundo Real + torcida, asfalto e calçada novos): 5K da Run for Girls e 5K de Ribeirão (`src/torcida.js`, `src/chaoFoto.js`,
   `mundoVivo` em PROVAS). Explicação em `docs/cenario-50m/README.md`, parte "Mundo Vivo".
   **Criar uma prova nova: `docs/MUNDO-VIVO.md`** (guia completo, serve para outra conta).
+- **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas da branch de teste: só imagem e vibração, sem mudar regra.
 - **Postos de combustível** em três cores em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`). Prédio do
   mapa ou sorteado que caía no lote ou na frente dele sai.
 - **Prédios altos de dia** em Ribeirão. Faltam, antes de publicar: inspetor, robô, peso e abertura de todas as provas.

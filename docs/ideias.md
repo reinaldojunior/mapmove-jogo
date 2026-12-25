@@ -118,14 +118,16 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - Paredes com as texturas novas; janelas com sala atrás nos prédios da reconstrução urbana (prédio em ladeira precisa de base).
 - Tela de créditos com a licença do Rocketbox (MIT) quando a torcida entrar no jogo.
 
-## Sensação de jogo: o que tirar do gamedev-cheatsheet.com (25/12/2026, esperando aprovação)
+## Sensação de jogo: tropeço, pouso e vibração (25/12/2026, na branch de teste, sem publicar)
 
-O site explica 39 conceitos de jogos; não tem modelos nem texturas. Conferido com o código de hoje:
+Ideias do site gamedev-cheatsheet.com (39 conceitos, sem modelos nem texturas) e do dono. Código em `src/impacto.js`; vale para todas as provas.
 
-- **Já temos**: pulo pedido antes de pousar (`PULO_ANTECIPADO`, 0,22 s), movimento por tempo com teto de 0,05 s, objetos repetidos num desenho só,
-  versão leve de longe, cenário carregado por pedaços, texturas com relevo.
-- **Tremor do tropeço**: hoje é um sorteio novo a cada quadro (treme "elétrico"). Trocar por ruído suave que começa forte e morre em ~0,5 s.
-- **Impacto do tropeço**: segurar o boneco e a câmera por 50 a 80 ms. Só no desenho: relógio, distância e penalidade seguem.
-- **Pouso do pulo**: câmera e joelhos cedem um pouco e sai uma poeira dos pés.
-- **Câmera na curva**: `Math.min(1, dt * 4)` faz a câmera virar um pouco diferente em celular lento e rápido; `1 - Math.exp(-4 * dt)` iguala.
+- **Tropeço** (feito): a câmera treme com ruído suave, começa forte e para em 0,5 s. Antes era um sorteio novo a cada quadro.
+- **Pouso do pulo** (feito): a câmera cede 16 cm e volta em 0,4 s, com um anel de poeira no pé (respingo na chuva, terra na estrada de terra).
+- **Vibração do celular** (feita, pedido do dono): toque curto no tropeço (cone, cachorro, capivara) e forte na batida (carro, bicicleta, barreira, mesa...).
+  Esbarrar em outro atleta não vibra. Só no Android: o iPhone não deixa página da internet vibrar.
+- **Fora, o dono não quis agora**: o boneco travar por um instante na batida.
 - **Não usar**: proteção depois da batida (mudaria tropeços e tempo da prova).
+- **Ainda possível**: a câmera virar igual em celular lento e rápido (`1 - Math.exp(-4 * dt)` no lugar de `Math.min(1, dt * 4)`).
+
+Nada disso mexe em velocidade, relógio, distância ou penalidade.
