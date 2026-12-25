@@ -142,7 +142,7 @@ const PROVAS = [
   // e o Parque da Rua do Porto (lago). O pino da prova no Portal (-22,725 / -47,649) está a ~4 km da largada: vale o GPS, que cai no parque certo
   { slug: 'run-for-girls-2027-2027-03-07', cidade: 'Piracicaba', relevo: 0, nome: 'Run for Girls', curto: 'Run for Girls',
     local: '/locais/run-for-girls-2027-2027-03-07.json', mundo: '/mundo/run-for-girls-2027-2027-03-07/', urbano: '/urbano/run-for-girls-2027-2027-03-07/percurso.json', dificuldade: 'facil',
-    curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, runforgirls: true }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
+    curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, maosSeparadas: true, rioEmDesnivel: true, runforgirls: true }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
 const PROVAS_DO_DESAFIO = PROVAS.filter((p) => !p.foraDoDesafio); // a Virada não tem 5K/10K/21K; fora do sorteio, o desafio das outras não muda
@@ -1150,7 +1150,7 @@ function desenharLideres() {
   const pos = (obj, sAlvo, giro) => {
     const e = emEst(sAlvo), [rx, rz] = direita(e.ang);
     // capivara baterista no meio da rua (elevado da Meia): passam pela direita dela, abrindo aos poucos
-    const db = baterista.s == null ? 99 : Math.abs(sAlvo - baterista.s), k = Math.max(0, Math.min(1, (30 - db) / 22)), d = 0.6 + 2.9 * k * k * (3 - 2 * k) + desvioNaVolta(sAlvo);
+    const db = baterista.s == null ? 99 : Math.abs(sAlvo - baterista.s), k = Math.max(0, Math.min(1, (30 - db) / 22)), d = 0.6 + 2.9 * k * k * (3 - 2 * k);
     obj.position.set(e.x + rx * d, e.y, e.z + rz * d); obj.rotation.y = -e.ang + giro;
     obj.visible = ativo && sAlvo > s.s - 15 && sAlvo < s.s + 220;
   };
@@ -1358,7 +1358,9 @@ function curvaEm(s) {
 }
 
 // (Interlagos: menos da metade da força; a reta dos boxes é desenhada lisa, e o asfalto azul e vinho parecia mancha. A subida continua no painel)
+// (Run for Girls: sem a cor. Com a ida e a volta lado a lado, uma mão sobe e a outra desce: vinho de um lado e azul do outro parecia asfalto trocado)
 const corInclinacao = (inc, out) => {
+  if (prova?.maosSeparadas) return out.setRGB(1, 1, 1);
   if (prova?.interlagos) inc = Math.sign(inc) * (0.01 + Math.max(0, Math.min(0.06, Math.abs(inc) - 0.01)) * 0.4);
   if (inc > 0.01) { const f = Math.min(1, (inc - 0.01) / 0.06); out.setRGB(1, 1 - f * 0.48, 1 - f * 0.6); }
   else if (inc < -0.01) { const f = Math.min(1, (-inc - 0.01) / 0.06); out.setRGB(1 - f * 0.5, 1 - f * 0.25, 1); }
@@ -6013,6 +6015,7 @@ function* passosDoPercurso(escolha) {
       campinas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.campinas,
       runforgirls: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.runforgirls,
       curvasSeguras: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.curvasSeguras,
+      maosSeparadas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.maosSeparadas, // ida e volta em mãos separadas (separar-ida-volta.mjs)
       elevados: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.elevados,
       cruzamentosLimpos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.cruzamentosLimpos,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
@@ -6046,8 +6049,10 @@ function* passosDoPercurso(escolha) {
     for (let km = 1; km * 1000 < pista.total - 150; km++) (prova.terra ? estacaKm : portico)(km * 1000, `${km} KM`);
     if (!mesmoLugar) arco(pista.total, 'CHEGADA', { cor: '#e63946', corTexto: '#ffffff' });
     const tapete = tapeteChip(6); if (!mesmoLugar) tapeteChip(pista.total); else if (tapete) tapete.sAlt = passagens;
-    for (let km = 1; km * 1000 < pista.total - 300; km += 2) fotografo(km * 1000 + 18, Math.random() < 0.5 ? -1 : 1);
-    { const sa = pista.total * 0.5, du = duplaEm(duplas, sa); ambulancia(sa, du ? -du.lado : (Math.random() < 0.5 ? -1 : 1)); }
+    for (let km = 1; km * 1000 < pista.total - 300; km += 2) fotografo(km * 1000 + 18, !prova.maosSeparadas && Math.random() < 0.5 ? -1 : 1); // (mãos separadas: à esquerda é a pista da volta)
+    // mãos separadas (Run for Girls): 50% da prova é a ponta da meia-volta do 5K; a ambulância fica 60 m antes, à direita
+    if (prova.maosSeparadas) ambulancia(pista.total * 0.5 - 60, 1);
+    else { const sa = pista.total * 0.5, du = duplaEm(duplas, sa); ambulancia(sa, du ? -du.lado : (Math.random() < 0.5 ? -1 : 1)); }
     for (const p of postosDaProva(prova.rotulo)) postoHidratacao(p.s, p.lado);
     prepararFazenda(); // prova na terra: elementos da fazenda (depois dos postos, que tiram os que caem perto deles)
     prepararAmericana(); // Corrida de Americana: onde ficam as três surpresas (desenhadas com o mapa, em construirOSM)
@@ -6080,7 +6085,7 @@ function montarMundo(escolha, semCidade = false) {
       const cid = !semCidade && usaCidadeNova(cfg) && cidadePronta(cfg.cidade3d);
       mundo = criarMundo({ soNasQuinas: !!cid, semPredios: !!cid || !!cfg?.chaoLimpo, noite: !!cid && !!cfg.noite, gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : cfg?.interlagos ? (x, z, f) => semArvoreNaCidade(x, z, f) || arvoreNaRuaDaMalha(x, z, 1) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.ocupa(x, z),
-        lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, curvasFechadas: !!cfg?.curvasFechadas,
+        lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: vaosDoParque(), beiraDagua: !!cfg?.beiraDagua, rioEmDesnivel: !!cfg?.rioEmDesnivel, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
         circuito: !!cfg?.interlagos, encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1, buscaLarga: !!cfg?.buscaLarga,
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
@@ -7487,18 +7492,13 @@ const RETORNO_AUTO = 1.75;
 // minimapa e nada de obstáculo em volta. No percurso ajustado (teste) e no autódromo (Vikings Run: o traçado do Portal
 // tem meias-voltas de raio < 4 m que não dá para fazer no dedo)
 function curvasGuiadas() { return !!(prova?.ajustado || prova?.autodromo || prova?.terra || prova?.retornoGuiado); } // na fazenda os retornos de 140° viram curva automática (ver CONSTRUCAO.md)
-// curvasSeguras (Run for Girls): o GPS vai e volta em cima da mesma linha e há esquinas de 90° coladas no retorno; o robô com 0,25 s de reação saía
+// curvasSeguras (Run for Girls): a meia-volta tem ~5 m de raio e há esquinas de 90° coladas nela; o robô com 0,25 s de reação saía
 // da pista em qualquer ritmo. A curva automática vale a partir de ~80°, a meia-volta começa por fora (senão não cabe na rua) e o dedo gira no máximo 30% a mais
-const AUTO_SEGURA = 1.4, POR_FORA = 2.4;
+// (e só solta com a curva quase no fim: com o limite de sempre ela largava o corredor faltando ~50° da meia-volta)
+const AUTO_SEGURA = 1.4, SOLTA_SEGURA = 0.5, POR_FORA = 2.4;
 const limiteAuto = () => (prova?.curvasSeguras ? AUTO_SEGURA : RETORNO_AUTO);
 // lado de fora da meia-volta logo à frente (−1 esquerda, 1 direita); 0 = não há, ou já passou da ponta
 function foraDoRetorno(s) { if (!prova?.curvasSeguras) return 0; const c = curvasDaPista().find((k) => k.retorno && k.s > s - 1 && k.s < s + 45); return c ? -Math.sign(c.giro) : 0; }
-// carro e moto da frente, logo depois da meia-volta: voltam pela mesma linha e vinham de encontro ao corredor; passam pelo lado de dentro
-function desvioNaVolta(s) {
-  if (!prova?.curvasSeguras) return 0;
-  const c = curvasDaPista().find((k) => k.retorno && k.s < s && k.s > s - 70); if (!c) return 0;
-  const m = s - c.s, k = Math.min(1, m / 8, (70 - m) / 20); return (-Math.sign(c.giro) * 2.4 - 0.6) * k * k * (3 - 2 * k);
-}
 const RAIO_AUTO = 3; // m: raio máximo da curva automática, em qualquer velocidade
 const FREIO_RETORNO_AUTO = 0.85; // na curva automática mantém 85% da velocidade (a curva normal desce até 50%) // rad (~100°): acima disso, no percurso ajustado, a curva é automática
 const GIRO_POR_TOQUE = 0.22;
@@ -7558,7 +7558,7 @@ function passo(dt) {
     if (curvasGuiadas()) {
       const c = curvaEm(s.s), difR = Math.abs(difAngulo(p.ang, s.ang));
       if (c > limiteAuto()) s.retornoAuto = true;
-      else if (s.retornoAuto && c < Math.min(1.2, limiteAuto() - 0.3) && difR < 0.2) s.retornoAuto = false;
+      else if (s.retornoAuto && c < (prova?.curvasSeguras ? SOLTA_SEGURA : 1.2) && difR < 0.2) s.retornoAuto = false;
       if (s.retornoAuto && Math.abs(giro) < 0.1 && Math.abs(s.giroPend) < 0.01) {
         // segue o rumo da pista no ponto em que está (sem mirar à frente: num retorno estreito isso cortaria a ponta),
         // corrigindo devagar só se estiver a mais de 1,5 m do meio
@@ -7706,7 +7706,7 @@ function passo(dt) {
     // e segue o rumo da rua (rua muito inclinada, abaixo de ~55°: sem carro, o desvio ficaria torto)
     const incl = t.incl || 0;
     if (t.lados.length < 2 || Math.abs(incl) > 0.7) continue;
-    if (Math.random() < 0.7 && livre(sCarro, 30) && !(prova?.ajustado && pertoDeCurva(sCarro))) carro(sCarro, escolher(t.lados), incl); // modo novo: nunca colado numa curva
+    if (Math.random() < 0.7 && livre(sCarro, 30) && !((prova?.ajustado || prova?.maosSeparadas) && pertoDeCurva(sCarro))) carro(sCarro, escolher(t.lados), incl); // modo novo e mãos separadas: nunca colado numa curva
   }
 
   // dica ao chegar perto do posto

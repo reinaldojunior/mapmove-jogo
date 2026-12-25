@@ -10,9 +10,9 @@ import * as RG from '../src/runforgirls.js';
 import { juntarBuracos } from '../src/faixas.js';
 
 const SLUG = 'run-for-girls-2027-2027-03-07';
-const dados = JSON.parse(fs.readFileSync(new URL(`../dados/percursos/${SLUG}.json`, import.meta.url)));
+const dados = JSON.parse(fs.readFileSync(new URL(`../public/locais/${SLUG}.json`, import.meta.url)));
 const osmBruto = JSON.parse(fs.readFileSync(new URL(`../public/osm/${SLUG}.json`, import.meta.url)));
-const pistas = Object.fromEntries(refinarDistancias(dados.distancias.map((d) => ({ rotulo: d.rotulo, km: d.kmOficial, percurso: d.percurso })))
+const pistas = Object.fromEntries(refinarDistancias(dados.corrida_distancias.map((d) => ({ rotulo: d.rotulo, km: d.km, percurso: d.percurso })))
   .map((d) => [d.rotulo, new PistaReal(d.percurso, { exagero: 1.6 })]));
 const osms = Object.fromEntries(Object.entries(pistas).map(([r, p]) => [r, prepararOSM(osmBruto, p.paraLocal.bind(p))]));
 const lista = (rot) => RG.surpresasDaProva(pistas[rot], rot);
@@ -57,9 +57,8 @@ test('run for girls: nada na rua nem na calçada, e nenhuma outra passagem do pe
         const q = pista.em(Math.max(0, Math.min(pista.total, s))), rx = Math.cos(q.ang), rz = Math.sin(q.ang);
         for (const d of [f.d0 + 0.5, (f.d0 + f.d1) / 2, f.d1 - 0.5]) {
           const x = q.x + rx * d * f.lado, z = q.z + rz * d * f.lado;
-          const mais = pista.passagensPerto ? pista.passagensPerto(x, z, 6) : [];
-          const outras = mais.filter((p) => Math.abs(p.s - s) > 60);
-          assert.deepEqual(outras.map((p) => Math.round(p.s)), [], `${rot} ${f.tipo} s ${Math.round(s)} d ${d}: outra passagem do percurso dentro da faixa`);
+          const outras = []; for (let u = 0; u <= pista.total; u += 5) { const p = pista.em(u); if (Math.abs(u - s) > 60 && Math.hypot(p.x - x, p.z - z) < 8) outras.push(u); }
+          assert.deepEqual(outras, [], `${rot} ${f.tipo} s ${Math.round(s)} d ${d}: outra passagem do percurso dentro da faixa`);
         }
       }
     }
@@ -116,18 +115,27 @@ test('run for girls: curva automática na meia-volta e na esquina, um asfalto s�
   assert.match(main, /curvasSeguras: !!PROVAS\.find/, 'a opção tem de chegar ao objeto prova');
   assert.match(main, /const limiteAuto = \(\) => \(prova\?\.curvasSeguras \? AUTO_SEGURA : RETORNO_AUTO\)/);
   assert.match(main, /duplasDesenhadas = prova\?\.runforgirls \? \[\] : duplas/); // `duplas` continua para a torcida não ficar na outra pista
+  assert.match(ficha, /maosSeparadas: true/); assert.match(main, /if \(prova\?\.maosSeparadas\) return out\.setRGB\(1, 1, 1\)/); // uma mão sobe e a outra desce: a cor da inclinação parecia asfalto trocado
   assert.match(ficha, /cruzamentosLimpos: true/); // fila de cones atravessada na pista: 10K km 2,43 e 15K km 6,43
   assert.match(main, /beiraClara: !!cfg\?\.runforgirls/);
   // sem a chave própria o three reaproveita o programa do asfalto e a beira continua preta
   assert.match(urb, /if \(beiraClara\) matGrama\.customProgramCacheKey/);
 });
 
-test('run for girls: cada distância tem uma meia-volta (o GPS vai e volta pela mesma linha)', () => {
+test('run for girls: a ida e a volta pela mesma rua correm em mãos separadas, com a mesma distância do GPS', () => {
   const dif = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-  for (const [rot, onde] of [['5K', 2510], ['10K', 5188], ['15K', 5552]]) {
-    const p = pistas[rot]; let maior = 0;
-    for (let s = onde - 15; s <= onde + 15; s++) maior = Math.max(maior, dif(p.em(s - 10).ang, p.em(s + 10).ang));
-    assert.ok(maior > 2.6, `${rot}: giro ${maior.toFixed(2)} rad em ${onde} m`);
+  const original = JSON.parse(fs.readFileSync(new URL(`../dados/percursos/${SLUG}.json`, import.meta.url)));
+  const antes = Object.fromEntries(refinarDistancias(original.distancias.map((d) => ({ rotulo: d.rotulo, km: d.kmOficial, percurso: d.percurso }))).map((d) => [d.rotulo, new PistaReal(d.percurso, { exagero: 1.6 })]));
+  for (const [rot, ponta] of [['5K', 2510], ['10K', 5194], ['15K', 5576]]) {
+    const p = pistas[rot], Q = []; assert.ok(Math.abs(p.total - antes[rot].total) < 5, `${rot}: ${p.total.toFixed(0)} m, o GPS tem ${antes[rot].total.toFixed(0)} m`);
+    for (let s = 0; s <= p.total; s += 5) { const q = p.em(s); Q.push([q.x, q.z, q.ang, s]); }
+    let perto = Infinity, lado = 0; // duas pistas de 8 m: os eixos das mãos nunca a menos de 8 m um do outro
+    for (const a of Q) for (const b of Q) if (b[3] - a[3] > 40 && Math.cos(a[2] - b[2]) < -0.7) { const d = Math.hypot(a[0] - b[0], a[1] - b[1]); perto = Math.min(perto, d); if (d < 14) lado += (b[0] - a[0]) * Math.cos(a[2]) + (b[1] - a[1]) * Math.sin(a[2]) < 0 ? 1 : -1; }
+    assert.ok(perto >= 8, `${rot}: as mãos chegam a ${perto.toFixed(1)} m`); assert.ok(lado > 200, `${rot}: a volta fica à esquerda de quem vai`);
+    // a meia-volta é um arco (raio de ~5 m) que vira para a esquerda, para a outra mão
+    let maior = 0; for (let s = ponta - 20; s <= ponta + 20; s++) maior = Math.max(maior, dif(p.em(s - 10).ang, p.em(s + 10).ang)); assert.ok(maior > 2.6, `${rot}: giro ${maior.toFixed(2)} rad em ${ponta} m`);
+    // o Mundo Real guarda o mesmo percurso (sem isso o chão não abre)
+    const mundo = JSON.parse(fs.readFileSync(new URL(`../public/mundo/${SLUG}/dados.json`, import.meta.url))); assert.equal(mundo.percursos[rot].length, dados.corrida_distancias.find((d) => d.rotulo === rot).percurso.length, rot);
   }
 });
 

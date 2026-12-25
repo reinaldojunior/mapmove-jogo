@@ -76,7 +76,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, curvasFechadas = false, buscaLarga = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false, circuito = false }) {
+export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, rioEmDesnivel = false, curvasFechadas = false, buscaLarga = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false, circuito = false }) {
   const { D, imgSat, SAT, COB, CASAS } = dados; let { REL } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -533,6 +533,33 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
 
   // ─── açudes (WorldCover): plano no nível do açude, recortado pela máscara de água ───
   const espelhos = []; // planos d'água montados (inspetor: pista debaixo d'água)
+  // rio em desnível (Run for Girls): um nível só para o rio inteiro (a mediana de quilômetros) punha o Rio Piracicaba até 4 m acima da avenida que
+  // corre ao lado. Aqui o nível é a média do relevo do rio a ±120 m e, perto da prova, fica pelo menos 2 m abaixo da rua (na ladeira o canteiro entre as mãos fica até 1,2 m abaixo dela; sobe 4 cm por metro
+  // a partir de 20 m dela). Quadrados de 20 m, só onde há água
+  const nivelDoRio = rioEmDesnivel ? (() => {
+    const W1 = CW + 1, soma = new Float64Array(W1 * (CHh + 1)), conta = new Float64Array(W1 * (CHh + 1)), h = new Float32Array(CW * CHh), tem = new Uint8Array(CW * CHh);
+    for (const a of acudes) for (const k of a.cels) { tem[k] = 1; h[k] = bil(REL, RW, RH, RP, A.x0 + (k % CW) * 10 + 5, A.z0 + Math.floor(k / CW) * 10 + 5, 0.1); }
+    for (let i = 0; i < CHh; i++) for (let j = 0; j < CW; j++) { const k = i * CW + j, q = (i + 1) * W1 + j + 1; soma[q] = h[k] + soma[q - 1] + soma[q - W1] - soma[q - W1 - 1]; conta[q] = tem[k] + conta[q - 1] + conta[q - W1] - conta[q - W1 - 1]; }
+    const caixa = (S, a, b, c, d) => S[c * W1 + d] - S[a * W1 + d] - S[c * W1 + b] + S[a * W1 + b];
+    const f = (x, z) => {
+      const [X, Z] = T.para(x, z), ci = Math.max(0, Math.min(CHh - 1, Math.floor((Z - A.z0) / 10))), cj = Math.max(0, Math.min(CW - 1, Math.floor((X - A.x0) / 10))); let y = -Infinity;
+      for (const R of [12, 24, 60]) { const l = [Math.max(0, ci - R), Math.max(0, cj - R), Math.min(CHh, ci + R + 1), Math.min(CW, cj + R + 1)], n = caixa(conta, ...l); if (n >= 6) { y = caixa(soma, ...l) / n - 0.9; break; } }
+      const { d, i, ra } = perto(x, z); return (i < 0 ? y : Math.min(y, ra - 2 + 0.04 * Math.max(0, d - 20))) - Y0;
+    };
+    return Object.assign(f, { tem });
+  })() : null;
+  function espelhoDoRio() {
+    const pos = [], uv = [], idx = [], nor = [], ids = new Map();
+    const vert = (i, j) => { const k = i * 10000 + j; if (!ids.has(k)) { const [x, z] = T.de(A.x0 + j * 20, A.z0 + i * 20); ids.set(k, pos.length / 3); pos.push(x, nivelDoRio(x, z), z); uv.push(x, z); nor.push(0, 1, 0); } return ids.get(k); };
+    for (let i = 0; i < CHh / 2; i++) for (let j = 0; j < CW / 2; j++) {
+      let n = 0; for (let a = -1; a <= 2; a++) for (let b = -1; b <= 2; b++) { const r = i * 2 + a, c = j * 2 + b; if (r >= 0 && c >= 0 && r < CHh && c < CW) n += nivelDoRio.tem[r * CW + c]; }
+      if (!n) continue;
+      const a = vert(i, j), b = vert(i, j + 1), c = vert(i + 1, j), d = vert(i + 1, j + 1); idx.push(a, c, b, b, c, d);
+    }
+    if (!idx.length) return null;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+    return g;
+  }
   const mascAgua = new THREE.DataTexture(new Uint8Array(CW * CHh), CW, CHh, THREE.RedFormat);
   { const a = mascAgua.image.data; for (let i = 0; i < CHh; i++) for (let j = 0; j < CW; j++) a[(CHh - 1 - i) * CW + j] = Math.min(255, Math.round(AG[i * CW + j] * 255)); }
   mascAgua.magFilter = mascAgua.minFilter = THREE.LinearFilter; mascAgua.unpackAlignment = 1; mascAgua.needsUpdate = true;
@@ -547,7 +574,8 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
         { vec2 dm = paraDados(vMundo); if (texture2D(uMA, vec2((dm.x - uArea.x) / uArea.z, 1.0 - (dm.y - uArea.y) / uArea.w)).r < 0.42) discard; }`);
     };
     descartaveis.push(m);
-    for (const { i0, i1, j0, j1, nivel } of acudes) {
+    if (rioEmDesnivel) { const g = espelhoDoRio(); if (g) { descartaveis.push(g); const malha = new THREE.Mesh(g, m); malha.receiveShadow = true; grupo.add(malha); } }
+    else for (const { i0, i1, j0, j1, nivel } of acudes) {
       const nivelAgua = nivel - Y0;
       const w = (j1 - j0 + 4) * 10, h = (i1 - i0 + 4) * 10, [cx, cz] = T.de(A.x0 + (j0 + j1 + 1) * 5, A.z0 + (i0 + i1 + 1) * 5);
       const g = new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2);
@@ -1120,7 +1148,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
       const pi = Math.floor((x - OX) / PED), pj = Math.floor((z - OZ) / PED);
       return arvoresDoPedaco(OX + pi * PED, OZ + pj * PED, TX.sorteador(pi * 7919 + pj * 104729 + 1)).map(([tipo, ax, , az, esc]) => ({ tipo, x: ax, z: az, esc }));
     },
-    aguaEm: (x, z) => espelhos.reduce((m, e) => (Math.abs(x - e.cx) <= e.w / 2 && Math.abs(z - e.cz) <= e.h / 2 && Math.min(1, agua(x, z)) >= 0.42 ? Math.max(m, e.y) : m), -Infinity),
+    aguaEm: (x, z) => nivelDoRio ? (Math.min(1, agua(x, z)) >= 0.42 ? nivelDoRio(x, z) : -Infinity) : espelhos.reduce((m, e) => (Math.abs(x - e.cx) <= e.w / 2 && Math.abs(z - e.cz) <= e.h / 2 && Math.min(1, agua(x, z)) >= 0.42 ? Math.max(m, e.y) : m), -Infinity),
     // altura mais alta que o chão DESENHADO pode ter em (x, z): a malha dos pedaços longe é uma grade de 12,5 a 25 m
     // (conforme a qualidade), que corta as lombadas; a camada urbana usa isto para a rua não afundar no morro.
     // Só lê (não muda o chão); guarda os cantos da grade já calculados.

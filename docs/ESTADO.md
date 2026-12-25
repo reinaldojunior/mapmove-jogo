@@ -592,8 +592,9 @@ Dumont (m 2.531), relógio do calor com a capivara (m 3.415) e Pantera com o Le�
 
 ## Run for Girls: correção das fotos do dono (25/12/2026, só na branch)
 
-A prova foi publicada em 24/12 por outra sessão. Meia-volta automática, asfalto único, ruas sem borda preta e cones fora da pista; espera o
-"publica" do dono. Causas, números e o que falta: `docs/auditoria-ruas/RUN-FOR-GIRLS.md`.
+A prova foi publicada em 24/12 por outra sessão. Meia-volta automática, asfalto único, ruas sem borda preta e cones fora da pista. Ida e volta em mãos
+separadas nas três distâncias, com canteiro e retorno (`scripts/percurso/separar-ida-volta.mjs`, `maosSeparadas`, `rioEmDesnivel`). Espera o "publica"
+do dono. Causas, números e o que falta: `docs/auditoria-ruas/RUN-FOR-GIRLS.md`.
 
 ## Próximos passos sugeridos
 
