@@ -1,8 +1,8 @@
 # Corredor Mapmove novo (12/2026)
 
 Piloto dos personagens refeitos: corpo proporcional, rosto sorrindo e **medidas pensadas para os itens da loja**.
-Ainda **não está no jogo**: entra só depois da aprovação do dono. O arquivo pronto é `corredor.glb` (445 KB; o atual usa
-três arquivos, ~3,2 MB) e a prancha com cada item vestido é `provador-corredor.jpg`.
+Ainda **não está no jogo**: entra só depois da aprovação do dono. O arquivo pronto é `corredor.glb` (378 KB; o atual usa
+três arquivos, ~3,2 MB), a prancha com cada item vestido é `provador-corredor.jpg` e a passada inteira, `corrida-fases.jpg`.
 
 ## Passo a passo
 
@@ -10,12 +10,18 @@ três arquivos, ~3,2 MB) e a prancha com cada item vestido é `provador-corredor
 2. **3D** (Meshy, `multi-image-to-3d`, 30 créditos): 14.000 triângulos, textura 2048.
 3. **Proporção** (Blender, grátis): `proporcao.py entrada saida 0.87 1.2` = cabeça 13% menor e canela 20% mais grossa.
 4. **Esqueleto** (Meshy, 5 créditos), no modelo já corrigido. A animação "Idle" do Meshy (3 créditos) ficou curvada e não é usada.
-5. **Animações**: `monta.mjs` copia osso a osso `Run_02` (Maratonista) e `jumping_jacks`, `Cheer_with_Both_Hands_Up`,
-   `Run_Jump_and_Roll` (Corredora). `parado.mjs` cria o clipe `Parado` (em pé, respirando) sobre a pose de repouso.
-6. **Textura**: `pinta.py` tira a mancha acima da meia, os riscos na coxa e refaz reta a faixa lateral da camiseta.
-7. **Tênis**: `tenis.mjs` separa o tênis dele num material `tenis` (some quando calça o da loja), completa a meia por dentro
-   do cano e calcula o encaixe do tênis da loja em cada pé.
-8. **Arquivo final**: `final.mjs junto5.glb corredor.glb 1024 <clipes>` (WebP + Draco).
+5. **Correção do esqueleto**: `esqueleto.mjs`. O Meshy pôs o tornozelo direito 4 cm atrás e o esquerdo 5 cm à frente do centro da
+   perna; o pé dobrava fora do lugar e o tênis saía da meia. As juntas da perna vão para o centro medido na malha, e a perna
+   direita (juntas e pesos) vira o espelho da esquerda. **Conferir isso em todo personagem novo antes de animar.**
+6. **Animações**: `passa.mjs` leva `Run_02` (Maratonista), `Walking` (Meshy) e `jumping_jacks`, `Cheer_with_Both_Hands_Up`,
+   `Run_Jump_and_Roll` (Corredora) pela **direção** de cada osso, e o pé pela direção do **tênis na malha** (o osso da ponta do
+   Maratonista aponta 19° para fora e o tênis só 4°). Copiar o número do giro entorta pé e tornozelo.
+   Depois `parado.mjs` cria o clipe `Parado` e `chao.mjs` encosta os pés no chão em cada clipe. `pes.mjs` mede o resultado.
+7. **Textura e luz**: `pinta.py` tira a mancha acima da meia, os riscos na coxa e refaz retas as faixas laterais da camiseta e do
+   short; `coxa.mjs` alisa a luz embaixo da barra do short.
+8. **Tênis**: `tenis.mjs` corta reto na altura da meia e separa dois materiais: `tenis` (o dele; some com o da loja) e `meia` (o
+   pedaço que entra no cano; **só aparece com o tênis da loja**). Também calcula o encaixe do tênis da loja em cada pé.
+9. **Arquivo final**: `final.mjs entrada.glb corredor.glb 1024 <clipes>` (WebP + Draco).
 
 As ferramentas `.mjs` rodam na raiz do projeto e precisam, fora do `package.json`:
 `npm i --no-save @gltf-transform/core @gltf-transform/extensions @gltf-transform/functions draco3dgltf sharp`.

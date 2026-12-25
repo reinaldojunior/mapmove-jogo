@@ -29,4 +29,8 @@ nx=np.abs(nor[...,0])/np.maximum(1e-6,np.linalg.norm(nor,axis=-1)); reg=ok&(h>.9
 q=lado&(nx>.9); hs=np.arange(.94,1.18,.02); zc=np.interp(h,hs,np.convolve(np.pad([np.median(z[q&(np.abs(h-k)<.012)]) for k in hs],2,mode='edge'),np.ones(5)/5,'valid')); larg=np.interp(h,[.93,1.19],[.05,.034])
 O=np.median(T[lado&laranja],0); print('laranja',O,'lado',int(lado.sum())); troca(lado,reg&verde&(nx<.45),'lateral verde',40,9000)
 w=np.nan_to_num(np.clip((larg-np.abs(z-zc))/.0025+.5,0,1))[...,None]*lado[...,None]; T[:]=T*(1-w)+O*w
+# lateral do short: a mesma tira laranja, reta, sobre o preto
+pele2=(T[...,0]>T[...,2]*1.35)&(lum>95)&~laranja; rs=ok&(h>.685)&(h<.945)&(ax>.09)&(ax<.26)&(nx>.25)&(nor[...,1]>-.75*np.linalg.norm(nor,axis=-1)); escuro=ok&(h>.70)&(h<.93)&(lum<45); preto=np.median(T[escuro],0)
+rs&=~(dil(ok&(h<.70)&pele2,iterations=2)&(h<.70)); qs=rs&laranja&(nx>.8); hs2=np.arange(.70,.94,.03); zs=np.interp(h,hs2,np.convolve(np.pad([np.median(z[qs&(np.abs(h-k)<.02)]) for k in hs2],1,mode='edge'),np.ones(3)/3,'valid')); print('preto',preto,'short',int(rs.sum()),'z',np.round([np.median(z[qs&(np.abs(h-k)<.02)]) for k in hs2],3),'camiseta',np.round(zc[ok&(np.abs(h-.94)<.004)].mean(),3))
+w=np.nan_to_num(np.clip((np.interp(h,[.69,.94],[.026,.030])-np.abs(z-zs))/.0025+.5,0,1))[...,None]; T[:]=np.where(rs[...,None],preto*(1-w)+O*w,T)
 Image.fromarray(T.clip(0,255).astype(np.uint8)).save('cor.png')
