@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b1d3a">
+  <meta name="robots" content="noindex">
+  <title>Mapmove · Meia de São Paulo, 50 m</title>
+  <style>
+    @font-face { font-family: 'Barlow Condensed'; font-weight: 800; src: url(/fontes/barlow-condensed-800.woff2) format('woff2'); }
+    @font-face { font-family: 'Barlow Condensed'; font-weight: 900; font-style: italic; src: url(/fontes/barlow-condensed-900-italic.woff2) format('woff2'); }
+    html, body { margin: 0; height: 100%; background: #0b1d3a; overflow: hidden; font-family: 'Barlow Condensed', system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+    canvas { display: block; touch-action: none; }
+    #topo { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; pointer-events: none; }
+    .etiqueta { background: rgba(11, 29, 58, .6); color: #fff; border-radius: 10px; padding: 5px 10px; font-size: 15px; font-weight: 800; letter-spacing: .02em; }
+    #fps { font-variant-numeric: tabular-nums; }
+    #baixo { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); left: 0; right: 0; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; padding: 0 10px; }
+    .quebra { flex-basis: 100%; height: 0; }
+    button { border: 0; border-radius: 12px; min-height: 44px; padding: 8px 13px; font: 800 16px 'Barlow Condensed', system-ui, sans-serif; background: rgba(11, 29, 58, .62); color: #fff; }
+    button.ativo { background: #2f6fd0; }
+    button:focus-visible { outline: 3px solid #ffd23f; outline-offset: 2px; }
+    #carregando { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font-size: 20px; font-weight: 800; background: #0b1d3a; transition: opacity .4s; }
+  </style>
+</head>
+<body>
+  <div id="carregando" role="status">Montando a largada…</div>
+  <div id="topo"><span class="etiqueta">Meia de São Paulo · largada, 50 m (teste)</span><span class="etiqueta" id="fps">— fps</span></div>
+  <div id="baixo">
+    <button id="btnCorrer">Parar</button>
+    <button id="btnCamera">Olhar em volta</button>
+    <button id="btnGente">Ver de cima</button>
+    <span class="quebra"></span>
+    <button data-q="alto">Alto</button><button data-q="medio">Médio</button><button data-q="baixo">Baixo</button>
+  </div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
