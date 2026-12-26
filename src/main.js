@@ -92,7 +92,7 @@ import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predi
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { criarConstrucoesUrbanas, carregarUrbano, urbanoPronto } from './construcoesUrbanas.js';
-import { posicaoEstendida, amostrasDoPercurso, planoFita, limitarLateral, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
+import { posicaoEstendida, amostrasDoPercurso, planoFita, avancoDoLeque, limitarLateral, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
 import { prepararInstalarApp } from './instalarApp.js';
 import { prepararOSM, zonasDoPercurso, zonaEm, areaEm, pontoNoPoligono, placasDoPercurso, abreviarRua } from './osm.js';
 
@@ -104,7 +104,7 @@ const SUPABASE_KEY = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
 const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média', n: 2 }, dificil: { nome: 'Difícil', n: 3 } };
 const PROVAS = [
   { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/percurso.json', elevados: true, nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media',
-    curvaAutomaticaEm: ['10K', '21K'] }, // retornos em U de raio curto (10K km 3,2; 21K km 2,7, 3,2, 5,6, 8,0 e 8,5): a 3:00–5:00/km não dava para fazer no dedo; o 6K não tem
+    curvaAutomaticaEm: ['6K', '10K', '21K'] }, // retornos em U de raio curto (10K km 3,2; 21K km 2,7, 3,2, 5,6, 8,0 e 8,5) e esquina de 121° no 6K (km 0,28): a 3:00–5:00/km não dava para fazer no dedo
   { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', mundo: '/mundo/corrida-upar-2026-11-28/', urbano: '/urbano/corrida-upar-2026-11-28/percurso.json', beiraDagua: true, curvasFechadas: true, nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
     dificuldade: 'facil', // plano, sem carros e sem retorno
     // prova dentro do parque (caminhos do parque, represa de captação): sem carros e sem pintura de rua
@@ -1433,11 +1433,14 @@ const corInclinacao = (inc, out) => {
 
 // faixa (rua, calçada, grama...) entre os afastamentos d0..d1 ao longo das amostras; a planta (com os limites que
 // evitam invadir outro trecho do percurso) vem de planoFita em src/faixas.js, a mesma que o checador usa
-function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = false, semLimite = false, uDe = null, pula = null } = {}) {
+function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = false, semLimite = false, uDe = null, pula = null, leque = false } = {}) {
   const n = amostras.length;
   const { xz, u, ativo } = planoFita(amostras, d0, d1, { semLimite });
   const pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2), cor = inclinacao ? new Float32Array(n * 2 * 3) : null;
   const c = new THREE.Color();
+  // leque: na ponta da curva fechada há várias amostras no mesmo s; sem avançar a textura, a linha do rejunte se repetia no leque inteiro
+  // (calçada escura e chuviscada no retorno do km 3,2 da 21K de Indaiatuba)
+  const extra = leque ? avancoDoLeque(amostras, xz) : null;
   for (let i = 0; i < n; i++) {
     const a = amostras[i];
     if (cor) corInclinacao(a.inclinacao, c);
@@ -1446,7 +1449,7 @@ function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = fals
       pos[j * 3] = xz[i * 4 + k * 2]; pos[j * 3 + 1] = a.y + dy; pos[j * 3 + 2] = xz[i * 4 + k * 2 + 1];
       // uDe = [a, b]: a textura vai de a até b (rua desenhada em partes continua com o tracejado no lugar)
       uv[j * 2] = uDe && typeof d0 === 'number' && typeof d1 === 'number' ? (d0 + u[j] * (d1 - d0) - uDe[0]) / (uDe[1] - uDe[0]) : u[j];
-      uv[j * 2 + 1] = a.s / vCada;
+      uv[j * 2 + 1] = (a.s + (extra ? extra[i] : 0)) / vCada;
       if (cor) { cor[j * 3] = c.r; cor[j * 3 + 1] = c.g; cor[j * 3 + 2] = c.b; }
     }
   }
@@ -1786,7 +1789,7 @@ function construirVisual() {
       // a prova volta para uma avenida por onde já passou (Maratona de Piracicaba 10K, 4,49 km): a calçada de uma passagem atravessava o asfalto da outra
       const cede = tipo === 'calcada' && typeof d0 === 'number' && prova?.calcadaCede ? new Set((prova.separadas || prova.vikings ? [0.04, 0.35, 0.65, 0.96] : [0.15, 0.5, 0.85]).flatMap((k) => [...naRuaDeOutra(amo, d0 + (d1 - d0) * k, R.MEIA_RUA)])) : null;
       const pula = cede?.size ? (a, b) => cede.has(a) || !!pulaBoca?.(a, b) : pulaBoca;
-      const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts); if (tipo === 'calcada') f.name = 'calcadaDaProva'; // (nome para o inspetor)
+      const f = fita(amo, d0, d1, MATS[tipo], { ...opts, pula, leque: MATS[tipo] === matCalcada }); if (tipo === 'calcada') f.name = 'calcadaDaProva'; // (nome para o inspetor)
       // cidade nova: na boca aberta, asfalto da beira da pista até o fim da calçada (a rua do mapa termina cortada de viés e sobrava um vão de
       // grama ou piso); 2 cm abaixo da pista, a rua do mapa passa por cima
       // (Ribeirão também: a abertura era mais larga que a rua e, perto do córrego, sobrava um buraco de meio metro ao lado da pista)
