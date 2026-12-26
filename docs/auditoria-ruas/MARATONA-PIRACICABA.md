@@ -157,3 +157,26 @@ python3 scripts/urbano/malha.py public/urbano/$SL/percurso.json --eixo scripts/u
 - **`rioNoPercurso`**: o jogo não levanta a pista por causa do nível da água (a altitude do percurso já cuida disso, ponto a ponto). O rio tem um salto no meio, e
   o nível médio dele levantava a avenida rio acima em até 8,7 m, num degrau de 25 m. Com a mesma chave, os cruzamentos a até 42 m da prova ficam na altura dela.
 - **Prêmio do 30K**: não existia em nenhuma tabela. Fica entre o do 21K e o do 42K (`perfil.js`, `medalhas.js`, `pelotao.js`).
+
+### Conferência das longas (26/12/2026)
+
+Medidas no jogo: 21K com 20.816 m (116 m de subida), 30K com 29.502 m (154 m) e 42K com 40.915 m (186 m). O Portal anuncia 21,31, 30,47 e 42,49 km: o desenho de lá é
+mais curto que o nome da prova, e o jogo segue o desenho, sem esticar.
+
+- **Inspetor**: nada por cima da pista. Restam frestas pequenas na malha de ruas do fundo e pedaços de rua inclinados (8 a 18 m²) a mais de 22 m da prova. O maior é um
+  cruzamento do 42K no km 11,01 (94 m², a 33 m da pista, atrás do barranco).
+- **Robô** (`ferramentas/robo.mjs`): as três distâncias a 5:00, 4:00 e 3:00/km, do começo ao fim, sem penalidade e sem erro; nunca passou de 4,5 m do eixo.
+- **Peso na qualidade baixa**: pior ponto com 170 desenhos (42K, metro 16.300) e 493 mil triângulos (42K, metro 31.300). Limites: 728 e 729.788.
+- **Torcida**: ninguém na pista nem tampando a curva nas três.
+
+Defeitos achados na conferência e corrigidos:
+
+| O que aparecia | Causa | Conserto |
+|---|---|---|
+| Postes de luz no meio da rua entre uma ponte e outra (448 no 30K) | os postes iam da primeira à última ponte da prova | `corridas` em `src/viaduto.js`: uma ponte de cada vez. Também tira 176 postes soltos no ar na Meia de São Paulo |
+| 2.052 desenhos no metro 5.500 do 42K | quatro passagens pela mesma avenida, cada esquina com 25 peças soltas | esquinas num desenho só (`esquinaJunta` em `src/main.js`) |
+| Voluntários, placa do posto de água e fotógrafo na pista da mão ao lado | só olhavam a própria mão | `lugarNaBeira`: troca de lado ou anda até 120 m |
+| Cinco pessoas da torcida com o pé enterrado no 21K, km 16,88 | a base do posto de gasolina do mapa chega na grade | `naBaseDePosto` |
+| Calçada até 1,2 m para dentro da rua onde duas mãos se juntam | ângulo de 2 a 6° entre elas, e a regra só valia acima de 25° | `naRuaDeOutra` com `separadas`, e teste nas três distâncias |
+
+Não foi testado em celular de verdade.

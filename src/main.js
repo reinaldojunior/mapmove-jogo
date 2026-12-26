@@ -2930,7 +2930,7 @@ function inclinacaoVisual(s) {
   return Math.atan2(emEst(s + 2).y - emEst(s - 2).y, 4);
 }
 
-const esquinaJunta = () => !!(cidadeNova || prova?.ribeirao || prova?.meiaSP || prova?.separadas); // cones, fiscais e faixa da esquina num grupo só (Virada, Ribeirão, Meia de São Paulo e 21K, 30K e 42K de Piracicaba: quatro passagens pela mesma esquina davam 2.050 desenhos)
+const esquinaJunta = () => !!pista && Number.isFinite(pista.total) && !prova?.terra; // cones, fiscais e faixa da esquina num grupo só, em toda prova com GPS (soltos: 2.050 desenhos no 42K de Piracicaba, 1.930 em Americana e 1.590 em Indaiatuba, 21K; o limite é 728)
 function adicionarTravessa(t) {
   t.objs = [];
   // avenida com canteiro: uma pista de cada lado do canteiro central
