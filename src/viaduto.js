@@ -200,6 +200,8 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
     }
     return false;
   };
+  // poste e montante: também fora da pista do próprio trecho, que volta por ali na curva fechada (9,85 e 14,91 km)
+  const pecaNaPista = (x, z, a) => { if (!abreNaAlca) return false; if (noTabuleiroDeOutra(x, z, a)) return true; const q = pista.pertoDe(x, z, 20); return !!q && q.dist < MEIA_RUA + 0.9 && Math.abs(pista.em(q.s).y - a.y) < 1.5; };
   const ladoInteiro = (lado, i) => {
     if (abreNaAlca && dentroDeOutra(lado, i)) return false;
     const b = beiras[lado], k = lado < 0 ? 0 : 2;
@@ -364,7 +366,7 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
       if (!l.lados[lado]) continue;
       const p = pista.em(s), [rx, rz] = direita(p.ang), d = lado * (FORA - 0.12);
       // braço para dentro: o modelo aponta para −x (lado direito); do lado esquerdo gira 180°
-      if (abreNaAlca && noTabuleiroDeOutra(p.x + rx * d, p.z + rz * d, { s, y: p.y })) continue;
+      if (pecaNaPista(p.x + rx * d, p.z + rz * d, { s, y: p.y })) continue;
       postes.push(matriz(p.x + rx * d, p.y + 0.87, p.z + rz * d, -p.ang + (lado > 0 ? 0 : Math.PI)));
     }
   }
@@ -373,7 +375,7 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
     for (const lado of [-1, 1]) {
       if (!l.lados[lado]) continue;
       const d = lado * (FORA - 0.085);
-      if (abreNaAlca && noTabuleiroDeOutra(l.x + l.rx * d, l.z + l.rz * d, l)) continue;
+      if (pecaNaPista(l.x + l.rx * d, l.z + l.rz * d, l)) continue;
       montantes.push(matriz(l.x + l.rx * d, l.y + 0.85, l.z + l.rz * d, -l.ang));
     }
   }
