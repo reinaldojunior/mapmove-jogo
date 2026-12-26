@@ -26,7 +26,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 // 0 → 1 com começo e fim suaves e inclinação máxima só 25% acima da média (a curva em S comum passa 50%)
 const rampa = (t) => { const k = 0.2, v = 1 / (1 - k); if (t <= 0) return 0; if (t >= 1) return 1; return t < k ? v * t * t / (2 * k) : t > 1 - k ? 1 - v * (1 - t) ** 2 / (2 * k) : v * (t - k / 2); };
 
-function comEixos(pts) { // direção para a direita e metro acumulado em cada ponto
+export function comEixos(pts) { // direção para a direita e metro acumulado em cada ponto
   let s = 0;
   return pts.map((p, i) => {
     const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1;
@@ -142,7 +142,7 @@ export function prepararRibeirao({ dados, mundo, pista }) {
         const matCanal = matObra.clone(); Object.assign(matCanal, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }); soltar.push(matCanal);
         for (const p of canal) montarCanal(p, altura, piso, por, matAgua, nivel, matCanal);
       }
-      viadutos = linhas.map((v) => { const r = perfilDoViaduto({ linha: v.linha, larg: v.larg, perto, chao: altura }); return r && { ...r, nome: v.nome, apoios: apoiosDoViaduto(r, { perto, livre: (x, z, f) => distanciaAoCanal(canal, x, z) > f + 0.4 && livreDasRuas(x, z, f) }) }; }).filter(Boolean);
+      viadutos = linhas.map((v) => { const r = perfilDoViaduto({ linha: v.linha, larg: v.larg, perto, chao: altura }); return r && { ...r, asfaltoClaro: !canal.length, nome: v.nome, apoios: apoiosDoViaduto(r, { perto, livre: (x, z, f) => distanciaAoCanal(canal, x, z) > f + 0.4 && livreDasRuas(x, z, f) }) }; }).filter(Boolean);
       for (const v of viadutos) montarViaduto(v, por);
       return api;
     },
@@ -205,8 +205,9 @@ function boca(m, e, sentido) {
   m.quad(Q(-vao, e.y - 0.3, -0.04), Q(vao, e.y - 0.3, -0.04), Q(vao, topo, -0.04), Q(-vao, topo, -0.04), C.boca);
 }
 
-function montarViaduto(v, por) {
-  const { P, larg, v0, v1 } = v, B = larg / 2, F = B + 0.4, m = new Montador(), C = CORES_OBRA, asf = cores.asfalto, L = P.map((p) => ({ ...p }));
+// v.umaMao: só um sentido da avenida (Meia de São Paulo, o lado da prova é outro tabuleiro): faixas pintadas no lugar da barreira do meio
+export function montarViaduto(v, por) {
+  const { P, larg, v0, v1 } = v, B = larg / 2, F = B + 0.4, m = new Montador(), C = CORES_OBRA, asf = v.umaMao || v.asfaltoClaro ? new THREE.Color(0x665f5d) : cores.asfalto, L = P.map((p) => ({ ...p }));
   const vao = L.slice(v0, v1 + 1), ater = [L.slice(0, v0 + 1), L.slice(v1)].filter((l) => l.length > 1);
   extrudar(m, L, () => [[-B, 0, asf], [B, 0, asf]]);
   const barreira = (sd) => [[sd * B, 0, C.barreira], [sd * (B + 0.16), 0.32, C.barreira], [sd * (B + 0.22), 0.85, C.barreira], [sd * F, 0.85, C.barreira]];
@@ -215,7 +216,8 @@ function montarViaduto(v, por) {
     for (const a of ater) extrudar(m, a, (l) => [...barreira(sd), [sd * F, 0.1, C.muro], [sd * F, -Math.max(0.2, l.y - l.chaoMin) - 0.8, C.muroPe]]);
     for (const h of [1.0, 1.22]) extrudar(m, L, () => [[sd * (F - 0.12), h, C.metal], [sd * (F - 0.05), h, C.metal], [sd * (F - 0.05), h + 0.06, C.metal], [sd * (F - 0.12), h + 0.06, C.metal]]); // guarda-corpo
   }
-  extrudar(m, L, () => [[-0.3, 0, C.barreira], [-0.12, 0.3, C.barreira], [-0.08, 0.8, C.barreira], [0.08, 0.8, C.barreira], [0.12, 0.3, C.barreira], [0.3, 0, C.barreira]]); // barreira central
+  if (v.umaMao) for (const d of [-larg / 6, larg / 6]) for (let i = 1; i < L.length - 1; i += 4) extrudar(m, L.slice(i, i + 2), () => [[d - 0.08, 0.03, C.barreira], [d + 0.08, 0.03, C.barreira]]);
+  else extrudar(m, L, () => [[-0.3, 0, C.barreira], [-0.12, 0.3, C.barreira], [-0.08, 0.8, C.barreira], [0.08, 0.8, C.barreira], [0.12, 0.3, C.barreira], [0.3, 0, C.barreira]]); // barreira central
   extrudar(m, vao, () => [[-(F - 0.3), -0.25, C.laje], [F - 0.3, -0.25, C.laje]]);
   const nv = Math.round(larg / 2.7);
   for (let i = 0; i < nv; i++) { const d = -B + (i + 0.5) * larg / nv; extrudar(m, vao, () => [[d - 0.1, -0.25, C.vigaAlma], [d - 0.1, -1.1, C.viga], [d - 0.3, -1.18, C.viga], [d - 0.3, -VIGA, C.viga], [d + 0.3, -VIGA, C.viga], [d + 0.3, -1.18, C.viga], [d + 0.1, -1.1, C.viga], [d + 0.1, -0.25, C.vigaAlma]]); }

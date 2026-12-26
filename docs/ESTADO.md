@@ -8,6 +8,10 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 ## Publicado em 26/12/2026
 
 - **Maratona de Piracicaba, 5K e 10K** (02/05/2027), no padrão Mundo Vivo, com as duas pontes sobre o rio, o Engenho Central, os barcos do Divino, os bonecos pescadores, o carro da pamonha, os pedalinhos e seis surpresas: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`. Torcida, asfalto e calçada novos (Mundo Vivo, `docs/MUNDO-VIVO.md`) só nesta prova.
+- **Meia Maratona de São Paulo, 15K e 21K**, no padrão Mundo Vivo, com as ruas, viadutos, pisos e prédios do mapa real: `docs/auditoria-ruas/MEIA-SAO-PAULO.md`.
+  Luz quente, sombra comprida e faixas de pedestre do mapa. Usa `cenario-50m/materiais.js`, `cenario-50m/rua.js`, `meia-sp-50m/parque.js` e `public/cenario-50m/verde.webp` (as páginas de teste desses trechos não foram publicadas).
+  Ficou na branch de teste: corredor novo e itens da loja, postos em três cores, prédios altos de dia em Ribeirão, Mundo Vivo na Run for Girls e em Ribeirão, Vikings e Sorocaba realistas.
+- **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 
 ## O que é
 

@@ -177,7 +177,7 @@ export function ajustarCameraViaduto(pos, x, yCabeca, z) {
 // matAgua: material da água do resto do mapa (ganha uma cópia que grava profundidade)
 // alturaJunta: altura da junta de dilatação sobre o eixo { rua, calcada } (padrão = fita de sempre). No modo ruas do
 // mapa (?ruas=osm, etapa 4e) o asfalto é desenhado 6 cm acima e a calçada no nível da pista.
-export function construirViadutos({ pista, amostras, osm = null, matAgua = null, alturaJunta = { rua: 0.004, calcada: 0.066 } }) {
+export function construirViadutos({ pista, amostras, osm = null, matAgua = null, alturaJunta = { rua: 0.004, calcada: 0.066 }, abreNaAlca = false }) {
   tabuleiros = [];
   if (!pista?.elev || !amostras?.length) return null;
   const n = amostras.length;
@@ -186,7 +186,24 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
   if (!usar.some(Boolean)) return null;
   // lado só com barreira/muro onde a calçada está inteira (outro trecho colado ao lado no pé da rampa)
   const beiras = { [-1]: planoFita(amostras, -BEIRA, -BEIRA + 0.1), [1]: planoFita(amostras, BEIRA - 0.1, BEIRA) };
+  // abreNaAlca (Minhocão, Meia de São Paulo): sem mureta onde ela cairia dentro do tabuleiro de outra passagem da prova, na mesma altura (a alça
+  // que entra ou sai do elevado: a mureta de uma atravessava a pista da outra)
+  const dentroDeOutra = (lado, i) => {
+    const a = amostras[i], p = amostras[Math.max(0, i - 1)], q = amostras[Math.min(n - 1, i + 1)], [rx, rz] = direita(Math.atan2(q.x - p.x, -(q.z - p.z)));
+    return noTabuleiroDeOutra(a.x + rx * lado * (BEIRA + 0.2), a.z + rz * lado * (BEIRA + 0.2), a);
+  };
+  const noTabuleiroDeOutra = (x, z, a) => {
+    for (const j of pista.segmentosPerto(x, z)) {
+      if (Math.abs(pista.s[j] - a.s) < 60 || Math.abs(pista.em(pista.s[j]).y - a.y) > 1.5) continue;
+      const dx = pista.x[j + 1] - pista.x[j], dz = pista.z[j + 1] - pista.z[j], t = Math.max(0, Math.min(1, ((x - pista.x[j]) * dx + (z - pista.z[j]) * dz) / (dx * dx + dz * dz || 1)));
+      if (Math.hypot(x - pista.x[j] - dx * t, z - pista.z[j] - dz * t) < BEIRA - 0.3) return true;
+    }
+    return false;
+  };
+  // poste e montante: também fora da pista do próprio trecho, que volta por ali na curva fechada (9,85 e 14,91 km)
+  const pecaNaPista = (x, z, a) => { if (!abreNaAlca) return false; if (noTabuleiroDeOutra(x, z, a)) return true; const q = pista.pertoDe(x, z, 20); return !!q && q.dist < MEIA_RUA + 0.9 && Math.abs(pista.em(q.s).y - a.y) < 1.5; };
   const ladoInteiro = (lado, i) => {
+    if (abreNaAlca && dentroDeOutra(lado, i)) return false;
     const b = beiras[lado], k = lado < 0 ? 0 : 2;
     return Math.hypot(b.xz[i * 4 + k] - amostras[i].x, b.xz[i * 4 + k + 1] - amostras[i].z) > BEIRA - 0.3;
   };
@@ -248,11 +265,13 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
   }
   // ─ fundo da laje e vigas pré-moldadas (só nos vãos)
   for (const linhas of corridas(ehVao)) {
-    extrudar(m, linhas, () => [[-(FORA - 0.3), -LAJE, C.laje], [FORA - 0.3, -LAJE, C.laje]]);
+    // na alça, a outra passagem pode estar até 30 cm mais baixa: a laje desta saía por cima do asfalto dela
+    const topo = (l) => -LAJE - (abreNaAlca && [-FORA, -4, 4, FORA].some((d) => noTabuleiroDeOutra(l.x + l.rx * d, l.z + l.rz * d, l)) ? 0.5 : 0);
+    extrudar(m, linhas, (l) => [[-(FORA - 0.3), topo(l), C.laje], [FORA - 0.3, topo(l), C.laje]]);
     for (const v of VIGAS) {
       // alma escura junto da laje (sombra), mesa inferior clara: as vigas aparecem para quem passa por baixo
-      extrudar(m, linhas, () => [[v - 0.1, -LAJE, C.vigaAlma], [v - 0.1, -1.2, C.viga], [v - 0.32, -1.27, C.viga], [v - 0.32, -VIGA, C.viga],
-        [v + 0.32, -VIGA, C.viga], [v + 0.32, -1.27, C.viga], [v + 0.1, -1.2, C.viga], [v + 0.1, -LAJE, C.vigaAlma]]);
+      extrudar(m, linhas, (l) => [[v - 0.1, topo(l), C.vigaAlma], [v - 0.1, -1.2, C.viga], [v - 0.32, -1.27, C.viga], [v - 0.32, -VIGA, C.viga],
+        [v + 0.32, -VIGA, C.viga], [v + 0.32, -1.27, C.viga], [v + 0.1, -1.2, C.viga], [v + 0.1, topo(l), C.vigaAlma]]);
     }
   }
   // ─ encontros: cortina de concreto onde o aterro vira vão (fecha o aterro) e o berço onde apoiam as vigas
@@ -347,6 +366,7 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
       if (!l.lados[lado]) continue;
       const p = pista.em(s), [rx, rz] = direita(p.ang), d = lado * (FORA - 0.12);
       // braço para dentro: o modelo aponta para −x (lado direito); do lado esquerdo gira 180°
+      if (pecaNaPista(p.x + rx * d, p.z + rz * d, { s, y: p.y })) continue;
       postes.push(matriz(p.x + rx * d, p.y + 0.87, p.z + rz * d, -p.ang + (lado > 0 ? 0 : Math.PI)));
     }
   }
@@ -355,6 +375,7 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
     for (const lado of [-1, 1]) {
       if (!l.lados[lado]) continue;
       const d = lado * (FORA - 0.085);
+      if (pecaNaPista(l.x + l.rx * d, l.z + l.rz * d, l)) continue;
       montantes.push(matriz(l.x + l.rx * d, l.y + 0.85, l.z + l.rz * d, -l.ang));
     }
   }

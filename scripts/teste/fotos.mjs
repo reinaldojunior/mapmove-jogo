@@ -1,5 +1,6 @@
 // fotos na câmera do jogo: PORTA=5191 node fotos.mjs <slug> <distância> <s1> <s2> ... (salva ru-<s>.png na pasta atual)
-import { chromium, devices } from 'playwright';
+import { createRequire } from 'node:module';
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const [, , slug, dist = '', ...pontos] = process.argv;
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ ...devices['Pixel 7'] });

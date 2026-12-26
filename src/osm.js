@@ -34,7 +34,7 @@ export function prepararOSM(dados, paraLocal) {
       areas.push({ tipo, nome: a.nome, pts, caixa: caixa(pts), area: areaPoligono(pts) });
     }
   }
-  const predios = (dados.predio || []).filter((b) => b.p.length >= 3).map((b) => ({ ...b, pts: conv(b.p) }));
+  const predios = (dados.predio || []).filter((b) => b.p.length >= 3).map((b) => ({ ...b, pts: conv(b.p), ...(b.f && { furos: b.f.map(conv) }) })); // f: pátios internos
   const linhas = (lista) => (lista || []).map((l) => conv(l.p)).filter((l) => l.length > 1);
   const ruas = (dados.via || []).filter((v) => v.n).map((v) => ({ nome: v.n, pts: conv(v.p) }));
   const pontos = (dados.poi || []).map((p) => { const q = paraLocal(p.la, p.lo); return { nome: p.nome, tipo: p.tipo, x: q.x, z: q.z }; });

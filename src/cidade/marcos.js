@@ -115,7 +115,7 @@ function pacaembu(m) {
     }
     if (i >= F0 && i < F1) desce(de);
   }
-  m.tampa(PACAEMBU.filter((_, i) => i <= F0 || i >= F1), H - 0.4, '#6d695f'); const de = m.p.length; m.tampa(PACAEMBU.slice(F0, F1 + 1), H - 0.4, '#6d695f');
+  if (!m.aberto) m.tampa(PACAEMBU.filter((_, i) => i <= F0 || i >= F1), H - 0.4, '#6d695f'); const de = m.p.length; if (!m.aberto) m.tampa(PACAEMBU.slice(F0, F1 + 1), H - 0.4, '#6d695f');
   // pórtico no meio da curva, virado para a praça
   const P = new Fachada(m, [cx + 21, -118.2], [cx - 21, -118.2]), l2 = refletor([1, 0.84, 0.58], 1.05, 0, 16, 0.45);
   P.caixa(0, 42, 0, 15.5, -6, 0, COR, PEDRA, l2, 'fedt'); P.ret(3.6, 38.4, 0.2, 12, 0.03, '#5a4630', PEDRA, refletor(QUENTE, 0.8, 0, 13, 0.35));
@@ -272,10 +272,11 @@ export function placasDosMarcos(lista, pista) {
 }
 
 export function dentroDe(x, z, p) { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > z) !== (p[j][1] > z) && x < (p[j][0] - p[i][0]) * (z - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) d = !d; return d; }
-export function geometriaDoMarco(faz) { const m = new Malha(); faz(m); if (faz === masp) avenidaDoMasp(m); if (faz === pacaembu) for (let i = 3; i < m.l.length; i += 4) m.l[i] = 0.5; return m.geometria(); }
+export function geometriaDoMarco(faz, aberto = false) { const m = new Malha(); m.aberto = aberto; faz(m); if (faz === masp) avenidaDoMasp(m); if (faz === pacaembu) for (let i = 3; i < m.l.length; i += 4) m.l[i] = 0.5; return m.geometria(); }
 
-export function criarMarcos({ pista, altura }) {
-  const itens = MARCOS.map((q) => { const c = pista.paraLocal(...q.lugar), zona = q.zona.map(([x, z]) => [c.x + x, c.z + z]); return { ...q, x: c.x, z: c.z, zona, limpa: q.limpa?.map(([x, z]) => [c.x + x, c.z + z]), caixa: [Math.min(...zona.map((p) => p[0])) - 1, Math.min(...zona.map((p) => p[1])) - 1, Math.max(...zona.map((p) => p[0])) + 1, Math.max(...zona.map((p) => p[1])) + 1] }; });
+// ids: só estes marcos (Meia de São Paulo); sem ele, os da Virada
+export function criarMarcos({ pista, altura, ids = null, aberto = false }) {
+  const itens = MARCOS.filter((q) => !ids || ids.includes(q.id)).map((q) => { const c = pista.paraLocal(...q.lugar), zona = q.zona.map(([x, z]) => [c.x + x, c.z + z]); return { ...q, x: c.x, z: c.z, zona, limpa: q.limpa?.map(([x, z]) => [c.x + x, c.z + z]), caixa: [Math.min(...zona.map((p) => p[0])) - 1, Math.min(...zona.map((p) => p[1])) - 1, Math.max(...zona.map((p) => p[0])) + 1, Math.max(...zona.map((p) => p[1])) + 1] }; });
   const grupo = new THREE.Group(); grupo.name = 'marcos'; let placa = null;
   const ocupa = (x, z) => itens.some((q) => x > q.caixa[0] && z > q.caixa[1] && x < q.caixa[2] && z < q.caixa[3] && dentroDe(x, z, q.zona) || !!q.limpa && dentroDe(x, z, q.limpa));
   return {
@@ -287,7 +288,7 @@ export function criarMarcos({ pista, altura }) {
     },
     montar(material) {
       for (const q of itens) {
-        const g = geometriaDoMarco(q.faz), h = (q.base ? q.base.map(([x, z]) => [q.x + x, q.z + z]) : q.zona).map(([x, z]) => altura(x, z)), perto = pista.pertoDe(q.x, q.z, 400), y = q.assento === 'pista' ? pista.em(perto.s).y : q.assento === 'alto' ? Math.max(...h) + (q.acima || 0) : Math.min(...h);
+        const g = geometriaDoMarco(q.faz, aberto), h = (q.base ? q.base.map(([x, z]) => [q.x + x, q.z + z]) : q.zona).map(([x, z]) => altura(x, z)), perto = pista.pertoDe(q.x, q.z, 400), y = q.assento === 'pista' ? pista.em(perto.s).y : q.assento === 'alto' ? Math.max(...h) + (q.acima || 0) : Math.min(...h);
         const m = q.malha = new THREE.Mesh(g, material); m.name = 'marco-' + q.id; m.position.set(q.x, y, q.z); m.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.castShadow = false; m.receiveShadow = false; m.visible = false; grupo.add(m); q.chao = y; q.triangulos = g.index.count / 3;
       }
       { // a esquina: na calçada, fora do cruzamento
