@@ -16,8 +16,8 @@ test('a moto batedora assenta no chão, tem tamanho de moto e é leve', () => {
   assert.ok(tri < 8000, `${tri} triângulos`); assert.ok(Math.abs(y0) < 0.02); assert.ok(y1 > 1.7 && y1 < 1.95); assert.ok(z1 - z0 > 2 && z1 - z0 < 2.4);
 });
 
-test('faixas de pedestre da Meia de São Paulo: tamanho de rua e sem repetição', () => {
+test('faixas de pedestre da Meia de São Paulo: largura de rua, sentido unitário e sem repetição', () => {
   const { faixas } = JSON.parse(readFileSync(new URL('../public/mundo/meia-de-sao-paulo/faixas.json', import.meta.url))); assert.ok(faixas.length > 500);
-  const vistos = new Set(); for (const [a, b, c, d] of faixas) { const w = Math.hypot((c - a) * 110850, (d - b) * 102030); assert.ok(w > 2 && w < 61, `${w} m`); vistos.add([a, b, c, d].join()); }
-  assert.equal(vistos.size, faixas.length);
+  for (const [, , ux, uz, larg] of faixas) { assert.ok(Math.abs(Math.hypot(ux, uz) - 1) < 0.001); assert.ok(larg >= 3 && larg <= 20, `${larg} m`); }
+  for (let i = 0; i < faixas.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(faixas[i][0] - faixas[j][0], faixas[i][1] - faixas[j][1]) >= 2.9, `${i} em cima de ${j}`);
 });

@@ -87,7 +87,7 @@ import { fatiar } from './fatiar.js';
 import { malhaDeJuncao } from './juncao.js';
 import { criarMotoBatedora } from './motoBatedora.js';
 import { criarSombraLonga, receberSombraLonga, forcaDaSombraLonga } from './sombraLonga.js';
-import { criarMeiaSP, carregarMeiaSP, meiaSPPronta, placasDaMeiaSP } from './meiaSP.js';
+import { criarMeiaSP, carregarMeiaSP, meiaSPPronta, placasDaMeiaSP, tintaGasta } from './meiaSP.js';
 import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predioNoPosto, entradaDoPosto, baseDoPosto } from './postos.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
@@ -2889,7 +2889,7 @@ function gerarPadrao(s, nivel) {
 // ─── TRAVESSAS (RUAS QUE CRUZAM O PERCURSO) ───────────────────────────────────
 
 const matTravessa = new THREE.MeshStandardMaterial({ color: 0x6a6e76, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
-const matFaixaSP = new THREE.MeshStandardMaterial({ color: 0xd9d2c4, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }); // faixas de pedestre do mapa (Meia de São Paulo)
+const matFaixaSP = new THREE.MeshStandardMaterial({ color: 0xe4ded1, roughness: 0.85, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }); // faixas de pedestre do mapa (Meia de São Paulo)
 const matZebra = new THREE.MeshBasicMaterial({ map: texFaixaPedestre, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
 let grupoTravessas = new THREE.Group();
 scene.add(grupoTravessas);
@@ -4951,7 +4951,7 @@ function construirOSM() {
   if (!mundo) plantarArvores(); // relevo real: a mata vem dos dados
   cidadeNova?.plantar(achatar(arvore(1)).children[0].geometry, matArvore);
   if (meiaSP && !meiaSP.arvores) { plantandoSP = true; try { meiaSP.montar((x, z, f) => !semArvoreNaCidade(x, z, f)); } catch (e) { console.warn('marcos e árvores da Meia de SP:', e); } plantandoSP = false; }
-  if (meiaSP) { sombraSP?.descartar(); sombraSP = criarSombraLonga({ predios: casasSP, arvores: meiaSP.copas, sol: LUZ.dirSP, nivel }); visual.add(meiaSP.faixas((x, z) => urbano?.alturaPisoMalha(x, z) ?? null, matFaixaSP)); }
+  if (meiaSP) { sombraSP?.descartar(); sombraSP = criarSombraLonga({ predios: casasSP, arvores: meiaSP.copas, sol: LUZ.dirSP, nivel }); matFaixaSP.map ||= tintaGasta(); visual.add(meiaSP.faixas((x, z) => urbano?.alturaPisoMalha(x, z) ?? null, matFaixaSP)); }
   colocarPedalinhos();
   // com o mapa real, a faixa de grama da beira fica estreita para os parques e lagos aparecerem
   for (const gr of visual.userData.grama || []) visual.remove(gr);

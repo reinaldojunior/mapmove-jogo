@@ -142,6 +142,16 @@ const EIXO_PRACA = [[-23.545434, -46.665342], [-23.547346, -46.665342]];
 const sstep = (v, a, b) => { const k = Math.min(1, Math.max(0, (v - a) / (b - a))); return k * k * (3 - 2 * k); };
 function longeDe(x, z, p) { if (dentroDe(x, z, p)) return 0; let m = 1e9; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, az] = p[j], dx = p[i][0] - ax, dz = p[i][1] - az, k = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); m = Math.min(m, Math.hypot(ax + dx * k - x, az + dz * k - z)); } return m; }
 
+// tinta de faixa gasta: branco com falhas miúdas e trilha de pneu (3 m por repetição), para o asfalto aparecer por baixo
+export function tintaGasta() {
+  const N = 512, cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.width = cv.height = N; let k = 7; const r = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = 'rgba(255,255,255,0.93)'; g.fillRect(0, 0, N, N); g.globalCompositeOperation = 'destination-out';
+  const mancha = (x, y, q, a) => { g.fillStyle = `rgba(0,0,0,${a})`; for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) { if (x + dx < -q || x + dx > N + q || y + dy < -q || y + dy > N + q) continue; g.beginPath(); g.arc(x + dx, y + dy, q, 0, 6.2832); g.fill(); } };
+  for (let i = 0; i < 26; i++) mancha(r() * N, r() * N, 18 + r() * 42, 0.05 + r() * 0.07); for (let i = 0; i < 2600; i++) mancha(r() * N, r() * N, 0.5 + r() * 1.5, 0.25 + r() * 0.5);
+  for (let i = 0; i < 16; i++) { let x = r() * N, y = r() * N, a = r() * 6.28; for (let j = 0; j < 26; j++) { mancha(x, y, 0.8 + r(), 0.7); a += (r() - 0.5) * 1.1; x = (x + Math.cos(a) * 3 + N) % N; y = (y + Math.sin(a) * 3 + N) % N; } }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
 // ─── árvores em pedaços de 80 m, com três níveis de folha pela distância ───
 const LADO = 80, NIVEIS = [{ perto: 85, meio: 190, longe: 420 }, { perto: 60, meio: 150, longe: 340 }, { perto: 0, meio: 110, longe: 240 }];
 const uTempo = { value: 0 };
@@ -212,18 +222,29 @@ export function criarMeiaSP({ scene, pista, mundo, nivel = 0, maos = [] }) {
         tex.needsUpdate = true;
       } }; xP = 1e9; return { uPiso: { value: tex }, uPisoInfo: { value: info } };
     }, get arvores() { return cadeia; }, get copas() { return copas; },
-    // faixas de pedestre do mapa (scripts/meia-sp/faixas.py): listras de 50 cm no sentido da rua, na altura do asfalto (da prova ou da rua do lado).
-    // piso(x, z) = altura da rua da malha. Debaixo do elevado, fica a rua de baixo
+    // faixas de pedestre no lugar das do mapa (scripts/meia-sp/faixas.py): listras de 38 cm no sentido da rua, atravessadas de guia a guia, e a linha
+    // de retenção antes delas. Na pista da prova ficam entre as duas linhas azuis; debaixo do elevado, na rua de baixo. piso(x, z) = altura da rua
     faixas(piso, mat) {
-      const pos = [], idx = [], y = (x, z) => { const p = pista.pertoDe(x, z, 20), m = piso(x, z); return p && p.dist < 7.6 && pista.elevacao(p.s) < 1.5 ? pista.em(p.s).y + 0.075 : m == null ? null : m + 0.02; };
-      for (const [a, b, c, d] of dados.faixas) {
-        const p = L([a, b]), q = L([c, d]), w = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / w, uz = (q[1] - p[1]) / w, n = Math.floor((w - 0.5) / 0.95);
-        for (let i = 0; i < n; i++) {
-          const t = (w - n * 0.95) / 2 + i * 0.95 + 0.22, v = []; for (const [k, l] of [[0, -1.6], [0.5, -1.6], [0.5, 1.6], [0, 1.6]]) { const x = p[0] + ux * (t + k) - uz * l, z = p[1] + uz * (t + k) + ux * l, h = y(x, z); if (h == null) break; v.push(x, h, z); }
-          if (v.length < 12 || Math.max(v[1], v[4], v[7], v[10]) - Math.min(v[1], v[4], v[7], v[10]) > 0.6) continue; const o = pos.length / 3; pos.push(...v); idx.push(o, o + 2, o + 1, o, o + 3, o + 2);
+      const pos = [], uv = [], idx = [], naProva = [], COMP = 3.4, V = 3;
+      // retângulo de d0 a d1 (atravessado) e de a0 a a1 (no sentido da rua), em pedaços que seguem a ladeira. Se um canto não tem rua, não sai
+      const risca = (ponto, d0, d1, a0, a1) => {
+        const v = [], n = a1 - a0 > 1 ? 3 : 1; for (let i = 0; i <= n; i++) for (const d of [d0, d1]) { const q = ponto(a0 + (a1 - a0) * i / n, d); if (!q) return; v.push(q); }
+        for (let i = 2; i < v.length; i++) if (Math.abs(v[i][1] - v[i - 2][1]) > 0.35) return;
+        const o = pos.length / 3; v.forEach((q) => { pos.push(...q); uv.push(q[0] / V, q[2] / V); }); for (let i = 0; i < n; i++) { const k = o + i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+      };
+      // uma listra a cada 66,5 cm, contando do meio da rua: assim elas caem em cima do tracejado (no meio, ou a 1,33 m nas ruas de três faixas)
+      const listras = (ponto, meia) => { const n = Math.floor((meia - 0.19) / 0.665); for (let i = -n; i <= n; i++) risca(ponto, i * 0.665 - 0.19, i * 0.665 + 0.19, -COMP / 2, COMP / 2); };
+      for (const [X, Z, ux, uz, larg, mao] of dados.faixas) {
+        const [x, z] = mundo.deDados(X, Z), [x1, z1] = mundo.deDados(X + ux, Z + uz), tx = x1 - x, tz = z1 - z, p = pista.pertoDe(x, z, 20), e = p && pista.em(p.s);
+        if (p && p.dist < 5 && pista.elevacao(p.s) < 1.5 && Math.abs(Math.sin(e.ang) * tx - Math.cos(e.ang) * tz) > 0.9) {
+          if (p.s < 25 || p.s > pista.total - 25 || naProva.some((s) => Math.abs(s - p.s) < 14)) continue; const reta = [-7, 7].every((k) => Math.cos(pista.em(p.s + k).ang - e.ang) > 0.97); if (!reta) continue;
+          naProva.push(p.s); const ponto = (a, d) => { const q = pista.em(p.s + a); return [q.x + Math.cos(q.ang) * d, q.y + 0.075, q.z + Math.sin(q.ang) * d]; };
+          listras(ponto, 3.3); risca(ponto, -3.3, 3.3, -COMP / 2 - 1.6, -COMP / 2 - 1.25); continue;
         }
+        const ponto = (a, d) => { const px = x + tx * a - tz * d, pz = z + tz * a + tx * d, y = piso(px, pz), k = pista.pertoDe(px, pz, 12); return y == null || k && k.dist < 7.7 && pista.elevacao(k.s) < 1.5 ? null : [px, y + 0.02, pz]; }, m = larg / 2 - 0.35;
+        listras(ponto, m); const r = COMP / 2 + 1.25; if (mao) risca(ponto, -m, m, -r - 0.35, -r); else { risca(ponto, 0.15, m, -r - 0.35, -r); risca(ponto, -m, -0.15, r, r + 0.35); }
       }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => +(i % 3 === 1)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => +(i % 3 === 1)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
       const m = new THREE.Mesh(g, mat), grupoF = new THREE.Group(); m.receiveShadow = true; m.name = 'faixas-de-pedestre'; grupoF.add(m); return fatiar(grupoF, 240);
     },
     // árvore da mata do satélite: fora da faixa em que as árvores são as da referência

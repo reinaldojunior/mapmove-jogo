@@ -69,8 +69,10 @@ Só nesta prova; as outras continuam com a luz e as cores de antes.
   prova) e `TOM_URBANO_SP` (ruas do lado); `aplicarClima` tira o tom, põe a cor do clima e o tom entra de novo. Na chuva, toda rua escurece junto.
 - **Sombra comprida** (`src/sombraLonga.js`): a sombra de verdade só alcança 24 m em volta do corredor. Prédios e árvores são deitados numa imagem de
   360 m (1024 px; 512 na baixa), redesenhada a cada 45 m, e o material tira a luz direta ali. Parede e telhado não a recebem. Nublado: mais fraca.
-- **Faixas de pedestre** (`scripts/meia-sp/faixas.py <osm-tudo.json>` → `faixas.json`, `meiaSP.faixas`): 667 do OpenStreetMap a até 150 m da prova,
-  104 em cima dela. As faixas inventadas das travessas ficam desligadas aqui. Rodar por último, depois de `patios.py`.
+- **Faixas de pedestre** (`scripts/meia-sp/faixas.py <osm-tudo.json>` → `faixas.json`, `meiaSP.faixas`): 594 lugares do OpenStreetMap a até 150 m da
+  prova. Do mapa sai só o lugar: a faixa é desenhada **reta, de guia a guia**, com linha de retenção e tinta gasta, e recua se cair no cruzamento.
+  Seguir o risco diagonal do mapa deixava as listras tortas e por cima da linha azul (reprovado pelo dono). As faixas inventadas das travessas
+  ficam desligadas aqui. Rodar por último, depois de `patios.py`.
 - **Moto batedora** (`src/motoBatedora.js`, todas as provas): 2 desenhos e 7,3 mil triângulos. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - Para fotografar com o mesmo tempo: `__dbg.clima('sol')` no console (só no servidor de dev).
 
