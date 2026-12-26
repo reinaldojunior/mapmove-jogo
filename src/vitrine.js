@@ -14,6 +14,19 @@ function semAndar(clipe) {
   return c;
 }
 
+export const GUARDADOS = 5;
+// devolve a memória de vídeo de um boneco que saiu da vitrine
+export function soltarModelo(raiz) {
+  raiz.traverse((o) => {
+    o.geometry?.dispose(); o.skeleton?.dispose();
+    for (const m of [o.material].flat()) {
+      if (!m) continue;
+      for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+      m.dispose();
+    }
+  });
+}
+
 export function criarVitrine({ loader, preparar, personagens }) {
   const canvas = document.createElement('canvas');
   canvas.className = 'vitrine-canvas';
@@ -41,7 +54,16 @@ export function criarVitrine({ loader, preparar, personagens }) {
   camera.position.set(0, 1.0, 4.4); camera.lookAt(0, 0.92, 0);
 
   const giro = new THREE.Group(); scene.add(giro); // só gira no eixo vertical
-  const cache = new Map(); // id → Promise<{ grp, mixer }>
+  const cache = new Map(); // id → Promise<{ grp, mixer }>, do visto há mais tempo para o mais recente
+  // a loja tem dezenas de personagens: na memória ficam só os últimos vistos, para o celular não acumular todos
+  function podar() {
+    for (const chave of [...cache.keys()]) {
+      if (cache.size <= GUARDADOS) return;
+      if (chave === idAtual) continue;
+      const pr = cache.get(chave); cache.delete(chave);
+      pr.then((m) => soltarModelo(m.grp)).catch(() => {});
+    }
+  }
   let atual = null, idAtual = null, pedido = 0;
   let angulo = 0, velocidade = 0, arrastando = false, ultimoX = 0, ultimoT = 0;
   let ligado = false, relogio = new THREE.Clock(), aoCarregar = () => {};
@@ -49,7 +71,7 @@ export function criarVitrine({ loader, preparar, personagens }) {
   // anim: 'parado' na loja, 'correr' na tela inicial (correndo no lugar)
   function montar(id, anim = 'parado') {
     const chave = `${id}:${anim}`;
-    if (cache.has(chave)) return cache.get(chave);
+    if (cache.has(chave)) { const pr = cache.get(chave); cache.delete(chave); cache.set(chave, pr); return pr; } // volta para o fim da fila
     const p = personagens[id];
     const entrada = p.arquivo ? null : (p.anims.find(([n]) => n === anim) || p.anims.find(([n]) => n === 'parado') || p.anims[0]);
     const arquivo = p.arquivo || entrada[1];
@@ -57,7 +79,7 @@ export function criarVitrine({ loader, preparar, personagens }) {
     const pr = loader.loadAsync(`/modelos/${arquivo}`).then((gltf) => {
       const model = gltf.scene;
       model.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(model, true), h = (box.max.y - box.min.y) || 1;
+      const box = new THREE.Box3().setFromObject(model, true), h = ((box.max.y - box.min.y) || 1) * (p.corpo || 1);
       model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
       preparar(model);
       const grp = new THREE.Group(); grp.add(model);
@@ -71,6 +93,7 @@ export function criarVitrine({ loader, preparar, personagens }) {
     });
     pr.catch(() => cache.delete(chave));
     cache.set(chave, pr);
+    podar();
     return pr;
   }
 

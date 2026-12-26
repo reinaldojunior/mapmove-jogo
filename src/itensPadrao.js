@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { EXOTICOS } from './itensExoticos.js';
 import { TIPOS } from './itensTipos.js';
+import { LEVA3 } from './itensLeva3.js';
 
 // itens com o modelo 3D de outro e só a cor (textura) própria, feita por scripts/icones/texturas.py nas cores do ícone da loja
 export const OUTRA_COR = { 'tenis-aderencia': 'tenis-carbono', 'tenis-subida': 'tenis-carbono', 'relogio-avancado': 'relogio' };
@@ -52,13 +53,13 @@ const CORPOS = {
     bandana: [{ osso: 'Head', pos: [-0.0012, -0.0036, -0.0189], rot: [1.38, -0.36, -0.41], tam: 1, esc: [1.05, 1.021, 1.074] }], oculos: OCULOS_ELA, 'oculos-dourado': OCULOS_ELA, ...tenis(PES_ELA) }
 };
 const PASTAS = { corredora: PASTA_DELA, elite: PASTA_ELITE, eliteEla: PASTA_ELITE };
-// os seis exóticos e os cinco tipos de corredor (12/2026): o que tem arquivo próprio fica na pasta do corpo; o resto é o item do Corredor em outra posição
-for (const [corpo, e] of Object.entries({ ...EXOTICOS, ...TIPOS })) {
+// os seis exóticos, os cinco tipos de corredor e a terceira leva (12/2026): o que tem arquivo próprio fica na pasta do corpo; o resto é o item do Corredor em outra posição
+for (const [corpo, e] of Object.entries({ ...EXOTICOS, ...TIPOS, ...LEVA3 })) {
   const { pes, ...cabeca } = e, c = { ...ITENS_PADRAO, ...cabeca, ...tenis(pes) };
   if (cabeca.viseira) c['viseira-dourada'] = cabeca.viseira;
   if (cabeca.oculos) c['oculos-dourado'] = cabeca.oculos;
   CORPOS[corpo] = c;
-  PASTAS[corpo] = cabeca.bone ? PASTA_ELITE : PASTA_DELA; // Capivara e Onça: também boné, viseira e bandana feitos sobre a cabeça delas
+  PASTAS[corpo] = cabeca.bone ? PASTA_ELITE : PASTA_DELA; // Capivara, Onça e Coelho: também boné, viseira e bandana feitos sobre a cabeça delas
 }
 export const itensDoCorpo = (corpo) => CORPOS[corpo] || ITENS_PADRAO;
 // o modelo do tênis vem do carregador antigo (centralizado, comprimento 1); os outros, da pasta `padrao`

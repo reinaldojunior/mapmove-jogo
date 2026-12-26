@@ -681,7 +681,16 @@ const PERSONAGENS = {
   roqueiro: { nome: 'Roqueiro', desc: 'Cabelo comprido, barba, camiseta preta e bermuda jeans cortada: corre no ritmo do solo de guitarra.', emoji: '🎸',
     padrao: 'roqueiro', arquivo: 'roqueiro.glb', clipes: CLIPES_PADRAO },
   vovo: { nome: 'Vovó Maratonista', desc: 'Cabelo branco preso, sorriso largo e fôlego de dar inveja: passa todo mundo na subida.', emoji: '👵', ela: true,
-    padrao: 'vovo', arquivo: 'vovo.glb', clipes: CLIPES_PADRAO }
+    padrao: 'vovo', arquivo: 'vovo.glb', clipes: CLIPES_PADRAO },
+  // terceira leva (docs/personagens/leva3-2026-12/). corpo = altura até o alto da cabeça ÷ altura total: a orelha em pé não encolhe o Coelho
+  coelho: { nome: 'Coelho', desc: 'Na corrida, "coelho" é quem marca o ritmo. Aqui é de verdade.', emoji: '🐇', corpo: 0.9021,
+    padrao: 'coelho', arquivo: 'coelho.glb', clipes: CLIPES_PADRAO },
+  triatleta: { nome: 'Triatleta', desc: 'Macaquinho justo e marca de sol. Conta que é triatleta antes do bom-dia.', emoji: '🚴',
+    padrao: 'triatleta', arquivo: 'triatleta.glb', clipes: CLIPES_PADRAO },
+  bailarina: { nome: 'Bailarina', desc: 'Saia de tule e legging: cruza a chegada na ponta do pé.', emoji: '🩰', ela: true,
+    padrao: 'bailarina', arquivo: 'bailarina.glb', clipes: CLIPES_PADRAO },
+  executivo: { nome: 'Executivo Atrasado', desc: 'Camisa social, gravata e short. Corre como se fosse perder a reunião.', emoji: '💼',
+    padrao: 'executivo', arquivo: 'executivo.glb', clipes: CLIPES_PADRAO }
 };
 let vitrine = null; // vitrine 3D dos personagens (loja), criada na primeira vez
 const gltfLoader = new GLTFLoader();
@@ -864,7 +873,7 @@ async function carregarAtletaUnico(c, pers, id, vez) {
   c.atleta = { holder, partes: {}, atual: null, pedida, id };
   const model = gltf.scene;
   model.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(model, true), h = (box.max.y - box.min.y) || 1;
+  const box = new THREE.Box3().setFromObject(model, true), h = ((box.max.y - box.min.y) || 1) * (pers.corpo || 1);
   model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
   prepararMalhaAtleta(model);
   BN.contornoDeLuz(model); // luz de contorno leve: o corredor se destaca do asfalto

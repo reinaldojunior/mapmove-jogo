@@ -7,6 +7,9 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 ## Publicado em 26/12/2026
 
+- **Quatro personagens da terceira leva** (com o ok do dono): Coelho, Triatleta, Bailarina e Executivo Atrasado, com todos os itens da loja (`src/itensLeva3.js`,
+  `docs/personagens/leva3-2026-12/README.md`). Livres na loja, depois da Vovó.
+- **Loja mais leve**: a vitrine guarda na memória só os cinco últimos personagens vistos (`src/vitrine.js`).
 - **Cinco tipos de corredor** (com o ok do dono): Tiozão do Churrasco, Blogueira Fitness, Marombeiro, Roqueiro e Vovó Maratonista, com todos os itens da loja
   (`src/itensTipos.js`, `docs/personagens/tipos-2026-12/README.md`). Livres na loja, depois do Viking.
 - **Seis personagens exóticos** (com o ok do dono): Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking, com todos os itens da loja

@@ -169,3 +169,15 @@ focinho comprido: atrapalham os itens da loja ou a animação.
 Tipos de corredor: Executivo Atrasado, Médica de Plantão, Surfista, Gamer, Skatista, Professor de Ioga, Garçom, Noivo Fujão. Fantasia: Vira-lata Caramelo (em pé, como a Capivara),
 Astronauta, Zumbi do km 35, Samurai, Pirata, Múmia, Super-herói inventado. Época do ano: Papai Noel de Verão, Folião de Carnaval, Caipira de Festa Junina.
 Sugestão para os seis: Caramelo, Executivo, Médica, Surfista, Astronauta e Zumbi.
+**Outros modelos** (ele pediu mais opções além dessas, 26/12/2026; mesmo preço). Bichos em pé, como a Capivara: Coelho (na corrida, "coelho" é quem marca o ritmo), Gato Laranja, Panda,
+Tartaruga, Leão, Raposa. Gente: Triatleta, Trilheiro, Estreante, Entregador, Goleiro de Várzea, Bailarina, Lutador de Jiu-jítsu, Mecânico, Bombeiro (sem capacete), Chef de Cozinha.
+Fantasia: Pé Grande, Gladiador, Vampiro (sem capa), Ninja (rosto de fora), Elfo. Sugestão: Coelho, Pé Grande, Triatleta, Bailarina, Entregador e Goleiro de Várzea.
+
+**Terceira leva (26/12/2026)**: o dono escolheu Vira-lata Caramelo, Coelho, Pé Grande, Triatleta, Bailarina e Executivo Atrasado. Vistas as imagens, pediu o 3D de quatro:
+**Coelho, Triatleta, Bailarina e Executivo Atrasado**, com todos os itens da loja (`docs/personagens/leva3-2026-12/README.md`), **publicados em 26/12/2026** com o ok dele.
+Caramelo e Pé Grande ficaram de fora por decisão dele; as imagens estão guardadas (1 crédito do Higgsfield e 35 do Meshy cada, se um dia pedir).
+
+**Quarta leva (26/12/2026)**: ele pediu "Criar mais" e aprovou gerar as imagens dos seis (**o 3D ainda não**): **Bicho-Preguiça** (a preguiça mais rápida do mundo), **Múmia**
+(descansou 3 mil anos, agora ninguém segura), **Carteiro** (anos de treino fugindo de cachorro bravo), **Garçom** (colete e gravata borboleta, corre sem derrubar nada), **Médica de
+Plantão** (largou direto de um plantão de 36 horas) e **Noiva em Fuga** (vestido curto e tênis). Imagens dos seis: 3 créditos do Higgsfield. O 3D vem depois, só dos aprovados: 1 do
+Higgsfield e 35 do Meshy cada.
