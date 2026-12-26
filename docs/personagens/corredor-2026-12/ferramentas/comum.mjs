@@ -1,0 +1,6 @@
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import draco3d from 'draco3dgltf'; import { pathToFileURL } from 'node:url';
+export const THREE = await import(pathToFileURL('/home/user/mapmove-jogo/node_modules/three/build/three.module.js').href);
+export const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'draco3d.decoder': await draco3d.createDecoderModule(), 'draco3d.encoder': await draco3d.createEncoderModule() });
+export const parte = (m) => { const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(); m.decompose(p, q, s); return { p, q, s }; }, nome = (n) => n.getName().replace(/^mixamorig:?/, '');
+// ossos em repouso no mundo: B leva a malha guardada para o mundo
+export function repouso(d) { const sk = d.getRoot().listSkins()[0], J = sk.listJoints(), ib = J.map((_, i) => new THREE.Matrix4().fromArray(sk.getInverseBindMatrices().getElement(i, []))), B = new THREE.Matrix4().fromArray(J[0].getWorldMatrix()).multiply(ib[0]), W = new Map(J.map((j, i) => [nome(j), parte(B.clone().multiply(ib[i].clone().invert()))])), pai = new Map(J.map((j) => [nome(j), J.find((k) => k.listChildren().includes(j)) ? nome(J.find((k) => k.listChildren().includes(j))) : null])); return { sk, J, ib, B, W, pai }; }
