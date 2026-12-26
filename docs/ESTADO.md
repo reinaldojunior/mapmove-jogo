@@ -37,6 +37,14 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 
+## Tela de provas presa em "Carregando…" (achado em 26/12/2026)
+
+Quem estava no último degrau do Elite (Elite 10, de 53.203 a 60.750 XP) abria o jogo e as provas não carregavam: `mostrarTreinoDoDia` lia o pace do próximo nível, que não
+existe ali, e a abertura parava antes de `carregarProva()` e do `loop()`. Vinha de 15/12 (b7d3993), sem ligação com os personagens novos. Quem já tinha 3:00/km cai nesse degrau quando
+perde forma por ficar dias sem correr. A tela de resultado parava no mesmo ponto: o XP era salvo, mas o que vem depois (ranking e recorde da conta) não rodava.
+Corrigido com `proximoPace` em `src/perfil.js`. Também: a abertura segue mesmo se a tela inicial der erro, e o celular que não consegue abrir o segundo 3D fica só sem o boneco
+(`abrirVitrine`). `scripts/inspecao/largada.mjs` agora abre o jogo com perfis de cada faixa, sem o segundo 3D, larga e confere o resultado.
+
 ## Treino que não largava (corrigido em 26/12/2026)
 
 Desde a publicação da Maratona de Piracicaba (79292e6), "Largar" no treino parava com `reading 'includes'` em `largar` (`src/main.js`): a escolha

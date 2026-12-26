@@ -693,6 +693,11 @@ const PERSONAGENS = {
     padrao: 'executivo', arquivo: 'executivo.glb', clipes: CLIPES_PADRAO }
 };
 let vitrine = null; // vitrine 3D dos personagens (loja), criada na primeira vez
+// celular sem memória para um segundo 3D: fica sem o boneco na abertura e na loja, e tenta de novo na próxima vez; o resto do jogo segue
+function abrirVitrine() {
+  if (!vitrine) try { vitrine = criarVitrine({ loader: gltfLoader, preparar: prepararMalhaAtleta, personagens: PERSONAGENS }); } catch (e) { console.warn('vitrine sem 3D', e); }
+  return vitrine;
+}
 const gltfLoader = new GLTFLoader();
 // modelos exportados do Meshy vêm com a malha comprimida (Draco)
 gltfLoader.setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/'));
@@ -8906,7 +8911,7 @@ function mostrarPerfil() {
     : `${st.xpNoDegrau} / ${st.xpDoDegrau} XP`;
   $('#perfilProximo').textContent = st.completo
     ? (mae.ritmo.estrelas < MA.NUM_ESTRELAS ? `próxima ★ Ritmo: ${(MA.LIMIAR[mae.ritmo.estrelas] - mae.ritmo.pontos).toLocaleString('pt-BR')} XP` : '★★★★★ Ritmo máximo!')
-    : `próximo nível ${R.formatarPace(R.mps(st.proximo?.pace || st.pace))}`;
+    : `próximo nível ${R.formatarPace(R.mps(st.proximoPace))}`;
   $('#perfilMoves').textContent = perfil.moves;
   const aviso = $('#perfilAviso');
   aviso.hidden = !(forma.dias > P.DIAS_SEM_PERDA - 1);
@@ -8966,7 +8971,7 @@ function mostrarEvolucao(metros, concluiu) {
     : r.subiuDegrau ? `⬆️ Subiu para ${r.depois.rotulo}: ${pace(r.depois)}` : '';
   el.innerHTML = `${sobe ? `<div class="sobe">${sobe}</div>` : ''}<ul>${linhas.join('')}</ul>
     <div class="total"><span>Total</span><span>+${r.ganho.xp} XP · +${r.ganho.moves} Move$</span></div>
-    <small>${r.depois.rotulo} · ${r.depois.completo ? 'nível máximo' : `${r.depois.xpNoDegrau}/${r.depois.xpDoDegrau} XP para ${pace({ pace: r.depois.proximo.pace })}`}</small>`;
+    <small>${r.depois.rotulo} · ${r.depois.completo ? 'nível máximo' : `${r.depois.xpNoDegrau}/${r.depois.xpDoDegrau} XP para ${pace({ pace: r.depois.proximoPace })}`}</small>`;
   el.hidden = false;
 }
 
@@ -9012,7 +9017,7 @@ function mostrarTreinoDoDia() {
   // deixa claro o que o treino faz: cada um aproxima o próximo degrau de pace
   const faltaXp = Math.max(0, st.xpDoDegrau - st.xpNoDegrau), nTreinos = Math.max(1, Math.ceil(faltaXp / xpT));
   $('#treinoPace').textContent = st.completo ? '📈 Você está no pace máximo: treinar mantém a forma.'
-    : `📈 Cada treino melhora seu pace: ${nTreinos === 1 ? 'mais 1 treino' : `mais ${nTreinos} treinos`} e você passa de ${fmtPace(st.pace)} para ${fmtPace(st.proximo.pace)}`;
+    : `📈 Cada treino melhora seu pace: ${nTreinos === 1 ? 'mais 1 treino' : `mais ${nTreinos} treinos`} e você passa de ${fmtPace(st.pace)} para ${fmtPace(st.proximoPace)}`;
   $('#btnTreinoDia').hidden = !gratis;
   $('#btnTreinoDia').textContent = 'Fazer treino grátis';
   // comprar fica sempre à vista: com o grátis ainda disponível, é um treino extra
@@ -9099,7 +9104,7 @@ function concluirTreino(r, premios, reduzido) {
     <div class="bloco"><small>Evolução</small>
       <span>${st.rotulo} (${fmtPace(st.pace)})</span>
       <span class="barra xp"><i style="width:${Math.round((reduzido ? ate : de) * 100)}%"></i></span>
-      <span>${st.completo ? 'Nível máximo!' : `${st.xpNoDegrau}/${st.xpDoDegrau} XP para ${fmtPace(st.proximo.pace)}`}</span>
+      <span>${st.completo ? 'Nível máximo!' : `${st.xpNoDegrau}/${st.xpDoDegrau} XP para ${fmtPace(st.proximoPace)}`}</span>
       ${premios.map((t) => `<span class="sobe">${t}</span>`).join('')}
     </div>
     <div class="bloco"><small>Pace executado</small><span class="grande">${fmtPace(r.paceExecutado)}</span></div>
@@ -9365,9 +9370,7 @@ function abrirLoja(cat = abaLoja) {
       <div id="vitrineBotao"></div>
     </div>`;
     mostrar('telaLoja');
-    vitrine ||= criarVitrine({ loader: gltfLoader, preparar: prepararMalhaAtleta, personagens: PERSONAGENS });
-    $('#vitrinePalco').prepend(vitrine.canvas);
-    vitrine.ligar();
+    if (abrirVitrine()) { $('#vitrinePalco').prepend(vitrine.canvas); vitrine.ligar(); }
     mostrarNaVitrine();
     return;
   }
@@ -9418,6 +9421,7 @@ function mostrarNaVitrine() {
   $('#vitrineBotao').innerHTML = idVitrine === atual
     ? `<button class="usando" disabled>Jogando com ${p.ela || /^corredora/.test(idVitrine) ? 'ela' : 'ele'} ✓</button>`
     : `<button data-acao="personagem" data-id="${idVitrine}">Escolher este</button>`;
+  if (!vitrine) return;
   vitrine.mostrar(idVitrine);
   // já busca os vizinhos para a troca ser rápida
   for (const d of [-1, 1]) vitrine.preCarregar(IDS_PERSONAGENS[(i + d + IDS_PERSONAGENS.length) % IDS_PERSONAGENS.length]);
@@ -9563,7 +9567,7 @@ function abrirPainel(nome) {
 // tela inicial: o personagem escolhido aparece em 3D, correndo no lugar (arrastar gira)
 function mostrarHeroi() {
   if ($('#telaInicio').hidden) return;
-  vitrine ||= criarVitrine({ loader: gltfLoader, preparar: prepararMalhaAtleta, personagens: PERSONAGENS });
+  if (!abrirVitrine()) return;
   if (vitrine.canvas.parentElement !== $('#homePalco')) $('#homePalco').append(vitrine.canvas);
   vitrine.mostrar(PERSONAGENS[perfil.personagem] ? perfil.personagem : 'portal', { anim: 'correr', angulo: 0.75 });
   vitrine.ligar();
@@ -9618,7 +9622,8 @@ $('#btnLojaVoltar').addEventListener('click', mostrarInicio);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 
 aplicarQualidade(nivel);
-mostrarInicio();
+// um erro ao montar a tela inicial não pode impedir as provas de carregar nem o jogo de andar
+try { mostrarInicio(); } catch (e) { console.error('abertura', e); }
 carregarAtleta(corredor, perfil.personagem).catch((e) => console.error('atleta 3D', e));
 for (const nome of Object.keys(PROPS)) if (!PROPS[nome].soQuando) carregarProp(nome).catch(() => { /* sem o arquivo, fica o desenho de blocos */ });
 carregarProva();
