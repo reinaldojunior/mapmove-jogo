@@ -5,11 +5,11 @@ Resumo para quem continuar o projeto (pessoa ou Claude em outra conta/sessão). 
 
 Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
 
-## Defeito no jogo publicado: o treino não larga (achado em 26/12/2026)
+## Treino que não largava (achado e corrigido no jogo publicado em 26/12/2026)
 
-Desde a publicação da Maratona de Piracicaba (79292e6), "Largar" no treino para com `reading 'includes'` em `largar` (`src/main.js`): a escolha
-da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` fora de prova. Corrigido na branch de teste; publicar depende do
-dono. `node scripts/inspecao/largada.mjs` larga o treino de verdade: **rodar antes de toda publicação** (os testes de abertura só largavam em provas).
+Desde a publicação da Maratona de Piracicaba (79292e6), "Largar" no treino parava com `reading 'includes'` em `largar` (`src/main.js`): a escolha
+da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` fora de prova. Corrigido em f640748.
+`node scripts/inspecao/largada.mjs` larga o treino de verdade: **rodar antes de toda publicação** (os testes de abertura só largavam em provas).
 
 ## Só na branch de teste, esperando aprovação do dono (25/12/2026)
 
