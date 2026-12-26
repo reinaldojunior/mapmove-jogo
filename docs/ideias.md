@@ -172,3 +172,10 @@ Sugestão para os seis: Caramelo, Executivo, Médica, Surfista, Astronauta e Zum
 **Outros modelos** (ele pediu mais opções além dessas, 26/12/2026; mesmo preço). Bichos em pé, como a Capivara: Coelho (na corrida, "coelho" é quem marca o ritmo), Gato Laranja, Panda,
 Tartaruga, Leão, Raposa. Gente: Triatleta, Trilheiro, Estreante, Entregador, Goleiro de Várzea, Bailarina, Lutador de Jiu-jítsu, Mecânico, Bombeiro (sem capacete), Chef de Cozinha.
 Fantasia: Pé Grande, Gladiador, Vampiro (sem capa), Ninja (rosto de fora), Elfo. Sugestão: Coelho, Pé Grande, Triatleta, Bailarina, Entregador e Goleiro de Várzea.
+
+**Terceira leva (26/12/2026)**: o dono escolheu **Vira-lata Caramelo, Coelho, Pé Grande, Triatleta, Bailarina e Executivo Atrasado**. Frentes geradas (3 créditos do Higgsfield,
+`docs/personagens/leva3-2026-12/`), **esperando ele aprovar as imagens antes do 3D** (6 do Higgsfield e 210 do Meshy pelos seis). Trabalhos: Caramelo
+85939800-0821-4b6a-b175-a5ae7f3c7513, Coelho c0ffc800-24ac-46ca-abb8-3df22337f406, Pé Grande 38a3a066-4d6d-4122-aaca-4a084807087d, Triatleta
+cae123b2-23ef-4c47-930a-138fd76e662f, Bailarina 65752627-ca02-4c8b-8b26-8d5da0b4d924, Executivo f5cd14c1-46e3-4f51-8cc2-fecd4a1217f3. O coelho cinza de olho azul foi
+barrado duas vezes pelo filtro do gerador (sem cobrar); marrom de olho castanho passou. Acertar no 3D: cabeça do Coelho (grande) e boné com as orelhas para fora, pescoço do
+Caramelo mais curto, pelo do Pé Grande mais liso, saia da Bailarina (cuidar da perna que sobe na corrida), gravata presa no peito.
