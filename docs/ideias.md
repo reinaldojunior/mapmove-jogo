@@ -158,8 +158,10 @@ Reservas, sem autorização: a bola que escapa do campo de futebol (km 0,4) e vo
 Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking. **Feitos em 26/12/2026**, com todos os itens da loja, **publicados no mesmo dia** com o
 ok do dono: `docs/personagens/exoticos-2026-12/README.md`. Em seguida ele pediu mais seis.
 
-**Segunda leva ("Quero mais 6", 26/12/2026)**: proposta enviada, **esperando o ok do custo antes de gerar** (3 créditos do Higgsfield pelas seis frentes; depois, para o 3D
-dos seis, 6 do Higgsfield e 210 do Meshy). Lista refeita depois de o dono pedir "alguns estereótipos de pessoas": 1. Tiozão do Churrasco; 2. Blogueira Fitness; 3. Marombeiro; 4. Roqueiro;
-5. Vovó Maratonista; 6. Lobo-guará. Reservas: Executivo Atrasado, Surfista, Astronauta, Samurai, Bicho-preguiça, Estátua Grega, Zumbi do km 35 e Pirata. A graça vem do
+**Segunda leva ("Quero mais 6", 26/12/2026)**, com "alguns estereótipos de pessoas". O dono aprovou três da lista: **Tiozão do Churrasco, Blogueira Fitness e
+Marombeiro**. Frentes geradas (1,5 crédito do Higgsfield, `docs/personagens/tipos-2026-12/`), **esperando ele aprovar as imagens antes do 3D** (3 do Higgsfield e 105 do
+Meshy pelos três). Trabalhos: Tiozão d7d03f0c-46f0-4b65-b155-ad9915d0ae65, Blogueira 92e9ebe9-7c31-4c7d-a901-72bd8ba0ddb8, Marombeiro 8aec03e3-5c03-46eb-814f-b3f80f21357e.
+A cabeça do Tiozão veio grande: acertar na medida no Blender. Recusados: Lobo-guará, Bicho-preguiça e Estátua Grega. Sem resposta ainda: Roqueiro, Vovó Maratonista,
+Executivo Atrasado, Surfista, Astronauta, Samurai, Zumbi do km 35 e Pirata. A graça vem do
 jeito e do hobby da pessoa, nunca de raça, região ou religião. Evitar capacete, chapéu, capa, saia longa, bico e
 focinho comprido: atrapalham os itens da loja ou a animação.
