@@ -37,7 +37,7 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 
-## Botão voltar e Correr de novo (26/12/2026, só no jogo de teste)
+## Botão voltar e Correr de novo (26/12/2026)
 
 - Botão voltar do Android: fechava o jogo em qualquer tela. `src/voltar.js` recua um passo por vez (na corrida pausa; na tela inicial sai do jogo). Usa o CloseWatcher; no Android sem ele, o
   histórico. Tela ou janela nova com botão de fechar entra na lista `BOTOES` (e em `JANELAS`, se abrir por cima da tela inicial) no fim do `src/main.js`.
