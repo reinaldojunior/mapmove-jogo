@@ -157,3 +157,15 @@ Reservas, sem autorização: a bola que escapa do campo de futebol (km 0,4) e vo
 "Modelos alternativos e exóticos, 6 modelos, não tão extravagantes", com aprovação das imagens **antes** de gerar o 3D. O dono aprovou os seis ("Sim, faça todos"):
 Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking. **Feitos em 26/12/2026**, com todos os itens da loja, **publicados no mesmo dia** com o
 ok do dono: `docs/personagens/exoticos-2026-12/README.md`. Em seguida ele pediu mais seis.
+
+**Segunda leva ("Quero mais 6", 26/12/2026)**, com "alguns estereótipos de pessoas". O dono escolheu cinco: **Tiozão do Churrasco, Blogueira Fitness, Marombeiro,
+Roqueiro e Vovó Maratonista**, aprovou as imagens e o gasto. **Feitos em 3D em 26/12/2026**, com todos os itens da loja, **publicados no mesmo dia**
+com o ok dele (`docs/personagens/tipos-2026-12/README.md`). Recusados: Lobo-guará, Bicho-preguiça e
+Estátua Grega. Vaga do sexto em aberto: Executivo Atrasado, Surfista, Astronauta, Samurai, Zumbi do km 35 ou Pirata. A graça vem do
+jeito e do hobby da pessoa, nunca de raça, região ou religião. Evitar capacete, chapéu, capa, saia longa, bico e
+focinho comprido: atrapalham os itens da loja ou a animação.
+
+**Ideias para a próxima leva** (o dono perguntou "Quais mais dá pra criar?", 26/12/2026; falta ele escolher). Preço por personagem: 1,5 crédito do Higgsfield e 35 do Meshy.
+Tipos de corredor: Executivo Atrasado, Médica de Plantão, Surfista, Gamer, Skatista, Professor de Ioga, Garçom, Noivo Fujão. Fantasia: Vira-lata Caramelo (em pé, como a Capivara),
+Astronauta, Zumbi do km 35, Samurai, Pirata, Múmia, Super-herói inventado. Época do ano: Papai Noel de Verão, Folião de Carnaval, Caipira de Festa Junina.
+Sugestão para os seis: Caramelo, Executivo, Médica, Surfista, Astronauta e Zumbi.

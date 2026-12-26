@@ -7,6 +7,8 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 ## Publicado em 26/12/2026
 
+- **Cinco tipos de corredor** (com o ok do dono): Tiozão do Churrasco, Blogueira Fitness, Marombeiro, Roqueiro e Vovó Maratonista, com todos os itens da loja
+  (`src/itensTipos.js`, `docs/personagens/tipos-2026-12/README.md`). Livres na loja, depois do Viking.
 - **Seis personagens exóticos** (com o ok do dono): Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking, com todos os itens da loja
   (`src/itensExoticos.js`, `docs/personagens/exoticos-2026-12/README.md`). Livres na loja, depois dos quatro que já existiam.
 - **Maratona de Piracicaba, 21K, 30K e 42K** (com o ok do dono): percurso, relevo, mapa e ruas próprios (arquivos `-longas`, campo `longas` na ficha), até quatro mãos

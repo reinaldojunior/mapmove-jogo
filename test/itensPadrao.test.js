@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { ITENS_PADRAO, itensDoCorpo, arquivoDoItem, ehTenis, prenderItem, calcar, OUTRA_COR } from '../src/itensPadrao.js';
 import { EXOTICOS } from '../src/itensExoticos.js';
+import { TIPOS } from '../src/itensTipos.js';
 import { ITENS } from '../src/loja.js';
 
 const pub = (f) => new URL(`../public/modelos/${f}`, import.meta.url);
@@ -39,7 +40,7 @@ test('todo item da loja tem imagem no menu, e todo item de vestir aparece no cor
     const icone = new URL(`../public/icones/${it.icone || it.id}.webp`, import.meta.url);
     assert.ok(fs.existsSync(icone), `falta a imagem de ${it.nome}`);
     if (!it.slot) continue;
-    for (const corpo of ['corredor', 'corredora', 'elite', 'eliteEla', ...Object.keys(EXOTICOS)]) assert.ok(itensDoCorpo(corpo)[it.id], `${it.nome} não aparece no corpo ${corpo}`);
+    for (const corpo of ['corredor', 'corredora', 'elite', 'eliteEla', ...Object.keys(EXOTICOS), ...Object.keys(TIPOS)]) assert.ok(itensDoCorpo(corpo)[it.id], `${it.nome} não aparece no corpo ${corpo}`);
     assert.match(antigos, new RegExp(`(^|[\\s'])${it.id}'?(\\(\\))? ?[:{]`, 'm'), `${it.nome} não aparece nos personagens antigos`);
   }
   for (const id of Object.keys(OUTRA_COR)) for (const f of ehTenis(id) ? [`${id}.webp`] : [`${id}.webp`, `padrao/${id}.webp`]) assert.ok(fs.statSync(pub(`acessorios/${f}`)).size < 40e3, f);
@@ -60,11 +61,11 @@ test('itens dos atletas de elite: os mesmos do corredor na cabeça, relógio e p
   }
 });
 
-test('seis personagens exóticos: ligados no jogo, com arquivo leve e todos os itens da loja no corpo de cada um', () => {
-  const enc = JSON.parse(fs.readFileSync(new URL('../docs/personagens/exoticos-2026-12/encaixe.json', import.meta.url)));
+for (const [grupo, corpos, pasta, nomes] of [['seis personagens exóticos', EXOTICOS, 'exoticos-2026-12', ['androide', 'et', 'capivara', 'onca', 'neon', 'viking']], ['cinco tipos de corredor', TIPOS, 'tipos-2026-12', ['tiozao', 'blogueira', 'marombeiro', 'roqueiro', 'vovo']]]) test(`${grupo}: ligados no jogo, com arquivo leve e todos os itens da loja no corpo de cada um`, () => {
+  const enc = JSON.parse(fs.readFileSync(new URL(`../docs/personagens/${pasta}/encaixe.json`, import.meta.url)));
   const jogo = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8').split('const PERSONAGENS = {')[1].split('\n};')[0];
-  assert.deepEqual(Object.keys(EXOTICOS), ['androide', 'et', 'capivara', 'onca', 'neon', 'viking']);
-  for (const corpo of Object.keys(EXOTICOS)) {
+  assert.deepEqual(Object.keys(corpos), nomes);
+  for (const corpo of nomes) {
     const arquivo = jogo.match(new RegExp(`padrao: '${corpo}', arquivo: '([^']+)'`))?.[1];
     assert.ok(arquivo, `${corpo} não está na lista de personagens`);
     assert.ok(fs.statSync(pub(arquivo)).size < 450e3, arquivo);

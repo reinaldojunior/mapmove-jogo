@@ -1,0 +1,22 @@
+// node asa.mjs entrada.glb saida.glb [meio=0.6] [forca=1] : axila de regata. A passagem do tronco para o braço é medida andando pela pele (não em linha reta),
+// do pano até o meio do braço; sem isto a pele segue o braço, o pano segue o tronco e o pedaço entre os dois vira uma asa esticada com o braço no alto
+import { THREE, io, repouso, nome } from './comum.mjs'; import sharp from 'sharp';
+const [, , e, s, meio = '0.6', forca = '1'] = process.argv, d = await io.read(e), { J, B, W } = repouso(d), pr = d.getRoot().listMeshes()[0].listPrimitives()[0], P = pr.getAttribute('POSITION'), U = pr.getAttribute('TEXCOORD_0'), JI = pr.getAttribute('JOINTS_0'), WE = pr.getAttribute('WEIGHTS_0'), I = pr.getIndices();
+const tx = await sharp(d.getRoot().listTextures()[0].getImage()).raw().toBuffer({ resolveWithObject: true }), { width: L, height: H, channels: C } = tx.info, ix = (n) => J.findIndex((j) => nome(j) === n), sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const chave = new Map(), G = [], de = []; // pontos no mesmo lugar viram um só
+for (let i = 0; i < P.getCount(); i++) { const v = new THREE.Vector3(...P.getElement(i, [])).applyMatrix4(B), id = v.toArray().map((q) => Math.round(q * 1e4)).join(), u = U.getElement(i, []), k = (Math.min(H - 1, Math.max(0, Math.floor(u[1] * H))) * L + Math.min(L - 1, Math.max(0, Math.floor(u[0] * L)))) * C, [r, g, b] = [0, 1, 2].map((q) => tx.data[k + q]), c = r > 110 && g < r * 0.42 && b < r * 0.45; if (!chave.has(id)) { chave.set(id, G.length); G.push({ v, i: [], pano: 0, viz: new Map() }); } const g_ = chave.get(id); de[i] = g_; G[g_].i.push(i); G[g_].pano += c ? 1 : 0; }
+for (let t = 0; t < I.getCount(); t += 3) { const a = [0, 1, 2].map((q) => de[I.getScalar(t + q)]); for (const [x, y] of [[0, 1], [1, 2], [2, 0]]) { const p = a[x], q = a[y]; if (p === q) continue; const l = G[p].v.distanceTo(G[q].v); G[p].viz.set(q, l); G[q].viz.set(p, l); } }
+for (const g of G) { g.w = new Map(); const i = g.i[0], j = JI.getElement(i, []), w = WE.getElement(i, []); j.forEach((x, q) => w[q] && g.w.set(x, (g.w.get(x) || 0) + w[q])); g.pano = g.pano * 2 >= g.i.length; }
+const longe = (sem) => { const D = new Float64Array(G.length).fill(Infinity), fila = [...sem]; for (const k of sem) D[k] = 0; let f = new Set(fila); while (f.size) { const n = new Set(); for (const k of f) for (const [q, l] of G[k].viz) if (D[k] + l < D[q] - 1e-9 && D[k] + l < 0.6) { D[q] = D[k] + l; n.add(q); } f = n; } return D; };
+let n = 0, maior = 0;
+for (const lado of ['Left', 'Right']) {
+  const br = ix(lado + 'Arm'), an = ix(lado + 'ForeArm'), mao = ix(lado + 'Hand'), A = W.get(lado + 'Arm').p.clone(), E = W.get(lado + 'ForeArm').p.clone(), eixo = E.clone().sub(A), cp = eixo.length(); eixo.normalize();
+  const dentro = new THREE.Vector3(-Math.sign(A.x), 0, 0); dentro.addScaledVector(eixo, -dentro.dot(eixo)).normalize(); // lado do braço virado para o tronco
+  const peso = (g) => (g.w.get(br) || 0) + (g.w.get(an) || 0) + (g.w.get(mao) || 0), T = [], R = [];
+  G.forEach((g, k) => { const q = g.v.clone().sub(A), t = q.dot(eixo) / cp; g.t = t; g.lado = q.addScaledVector(eixo, -t * cp).dot(dentro); if (g.pano || peso(g) < 0.02) T.push(k); else if (t > +meio && peso(g) > 0.9) R.push(k); });
+  const dt = longe(T), db = longe(R); G.forEach((g, k) => { if (!(dt[k] < 0.5) || !(db[k] < 0.5) || db[k] === 0) return; const m = sm(-0.03, 0.02, g.lado) * +forca; if (!m) return; const alvo = g.pano ? 0 : sm(0, 1, dt[k] / (dt[k] + db[k])), tem = peso(g), novo = tem + (alvo - tem) * m; if (Math.abs(novo - tem) < 0.005) return; maior = Math.max(maior, Math.abs(novo - tem));
+    const outros = [...g.w].filter(([j]) => ![br, an, mao].includes(j)), so = outros.reduce((a, b) => a + b[1], 0); for (const j of [br, an, mao]) if (g.w.has(j)) g.w.set(j, tem ? g.w.get(j) * novo / tem : 0); if (!tem) g.w.set(br, novo);
+    if (so > 0.03) for (const [j, w] of outros) g.w.set(j, w * (1 - novo) / so); else { const S1 = ix('Spine01'); g.w.set(S1, (g.w.get(S1) || 0) + 1 - novo - so); } g.muda = 1; n++; });
+}
+for (const g of G) if (g.muda) { const T = [...g.w].sort((a, b) => b[1] - a[1]).slice(0, 4), so = T.reduce((a, b) => a + b[1], 0); while (T.length < 4) T.push([0, 0]); for (const i of g.i) { JI.setElement(i, T.map((q) => q[0])); WE.setElement(i, T.map((q) => q[1] / so)); } }
+await io.write(s, d); console.log('pele da axila repartida:', n, 'maior mudança', maior.toFixed(2));
