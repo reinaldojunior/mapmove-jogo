@@ -2756,6 +2756,13 @@ function seguirACurva(g, s, lado) {
     const dx = x - p0.x, dz = z - p0.z; o.position.x = dx * rx + dz * rz; o.position.z = -dx * rz + dz * rx; o.position.y += p.y - p0.y; o.rotation.y += p0.ang - p.ang;
   }
 }
+// quatro mãos separadas na mesma avenida (21K, 30K e 42K de Piracicaba): os voluntários e a placa do posto ficavam na pista da mão ao lado.
+// Troca de lado e, se os dois estiverem tomados, anda até 60 m
+function lugarDoPosto(s, lado) {
+  const livre = (sv, l) => { for (let a = -13; a <= 5; a += 3) { const p = emEst(sv + a), [rx, rz] = direita(p.ang); for (const d of [4.6, 5.6]) if (pista.pertoDe(p.x + rx * l * d, p.z + rz * l * d, 20).dist < 4.4) return false; } return true; };
+  for (let k = 0; k <= 60; k += 4) for (const q of k ? [s + k, s - k] : [s]) for (const l of [lado, -lado]) if (livre(q, l)) return { s: q, lado: l };
+  return { s, lado };
+}
 // posto como nas provas: mesas com copos dentro da rua, encostadas numa lateral
 function postoHidratacao(s, lado) {
   const g = new THREE.Group();
@@ -2921,7 +2928,7 @@ function inclinacaoVisual(s) {
   return Math.atan2(emEst(s + 2).y - emEst(s - 2).y, 4);
 }
 
-const esquinaJunta = () => !!(cidadeNova || prova?.ribeirao || prova?.meiaSP); // cones, fiscais e faixa da esquina num grupo só (Virada, Ribeirão e Meia de São Paulo)
+const esquinaJunta = () => !!(cidadeNova || prova?.ribeirao || prova?.meiaSP || prova?.separadas); // cones, fiscais e faixa da esquina num grupo só (Virada, Ribeirão, Meia de São Paulo e 21K, 30K e 42K de Piracicaba: quatro passagens pela mesma esquina davam 2.050 desenhos)
 function adicionarTravessa(t) {
   t.objs = [];
   // avenida com canteiro: uma pista de cada lado do canteiro central
@@ -6273,7 +6280,7 @@ function* passosDoPercurso(escolha) {
     // mãos separadas (Run for Girls): 50% da prova é a ponta da meia-volta do 5K; a ambulância fica 60 m antes, à direita
     if (prova.maosSeparadas) ambulancia(pista.total * 0.5 - 60, 1);
     else { const sa = pista.total * 0.5, du = duplaEm(duplas, sa); ambulancia(sa, du ? -du.lado : (Math.random() < 0.5 ? -1 : 1)); }
-    for (const p of postosDaProva(prova.rotulo)) postoHidratacao(p.s, p.lado);
+    for (const p of postosDaProva(prova.rotulo)) { const q = prova.separadas ? lugarDoPosto(p.s, p.lado) : p; postoHidratacao(q.s, q.lado); }
     prepararFazenda(); // prova na terra: elementos da fazenda (depois dos postos, que tiram os que caem perto deles)
     prepararAmericana(); // Corrida de Americana: onde ficam as três surpresas (desenhadas com o mapa, em construirOSM)
     prepararCampinas(); // Corrida de Campinas: onde ficam as surpresas (desenhadas com o mapa, em construirOSM)
