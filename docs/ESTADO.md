@@ -37,6 +37,14 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 
+## Botão voltar e Correr de novo (26/12/2026)
+
+- Botão voltar do Android: fechava o jogo em qualquer tela. `src/voltar.js` recua um passo por vez (na corrida pausa; na tela inicial sai do jogo). Usa o CloseWatcher; no Android sem ele, o
+  histórico. Tela ou janela nova com botão de fechar entra na lista `BOTOES` (e em `JANELAS`, se abrir por cima da tela inicial) no fim do `src/main.js`.
+- Voltar da previsão: volta para a lista de provas ou para o resultado (antes ia para a tela inicial, perdia o resultado e deixava a música tocando).
+- Fim de corrida: "Correr de novo" e "Trocar percurso" ficam presos embaixo (`.fim-acoes`); numa prova concluída ficavam a uns 400 px do fim da tela.
+- Conferido por `scripts/inspecao/largada.mjs`. Falta confirmar o botão físico num celular de verdade.
+
 ## Tela de provas presa em "Carregando…" (achado em 26/12/2026)
 
 Quem estava no último degrau do Elite (Elite 10, de 53.203 a 60.750 XP) abria o jogo e as provas não carregavam: `mostrarTreinoDoDia` lia o pace do próximo nível, que não

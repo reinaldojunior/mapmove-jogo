@@ -2,6 +2,7 @@
 // Largada: em 12/2026 o treino parou de largar no jogo publicado (a escolha da torcida nova quebrava quando a largada não era de uma prova).
 // Abertura: também em 12/2026, quem estava no último degrau do Elite abria o jogo e a tela de provas ficava em "Carregando…" (não há próximo
 // nível e a abertura parava no meio). Aqui o jogo abre com perfis salvos de cada faixa e num celular que não consegue abrir o segundo 3D.
+// Voltar: o do Android fechava o jogo no meio da corrida, o da previsão perdia o resultado, e o "Correr de novo" ficava fora da tela do celular.
 import { createRequire } from 'node:module'; const { chromium } = createRequire(import.meta.url)('playwright');
 import * as P from '../../src/perfil.js';
 
@@ -48,11 +49,24 @@ const treino = async (erros) => {
       await p.waitForTimeout(250);
     }
     if (!/Elite 10/.test(fim || '')) erros.push(`resultado sem a evolução: ${fim}`);
+    const fora = await p.evaluate(() => ['btnDeNovo', 'btnTrocar'].filter((id) => { const q = document.getElementById(id).getBoundingClientRect(); return q.top < 0 || q.bottom > innerHeight; }));
+    if (fora.length) erros.push(`fora da tela no fim da corrida: ${fora}`);
+    await p.evaluate(() => { document.querySelector('#btnDeNovo').click(); document.querySelector('#btnClimaVoltar').click(); });
+    if (await p.evaluate(() => document.querySelector('#telaFim').hidden)) erros.push('Correr de novo → Voltar não voltou ao resultado');
   }
+  await p.context().close(); return true;
+};
+// o Esc sem o keydown da página chega ao jogo pelo mesmo caminho do botão voltar do Android (CloseWatcher)
+const voltarDoAndroid = async (erros) => {
+  const p = await abrir(erros), onde = () => p.evaluate(() => document.querySelector('#telaInicio').hidden ? 'outra tela' : document.querySelector('#telaInicio').dataset.painel || 'início');
+  await p.waitForSelector('#provaDistancias button', { state: 'attached', timeout: 20000 });
+  await p.evaluate(() => { window.addEventListener('keydown', (e) => e.stopImmediatePropagation(), true); document.querySelector('#btnJogar').click(); document.querySelector('#btnCorrer').click(); });
+  for (const quer of ['provas', 'início']) { await p.keyboard.press('Escape'); await p.waitForTimeout(400); const foi = await onde(); if (foi !== quer) erros.push(`voltar do Android foi para ${foi}, e não ${quer}`); }
   await p.context().close(); return true;
 };
 const ultimo = P.XP_INICIO.at(-1), r = await Promise.all([
   caso('treino larga e mostra o resultado', treino),
+  caso('voltar do Android', voltarDoAndroid),
   caso('abre: jogador novo', provasCarregam({})),
   caso('abre: último degrau do Elite', provasCarregam({ perfil: { xp: ultimo + 100, personagem: 'coelho' } })),
   caso('abre: nível máximo', provasCarregam({ perfil: { xp: P.XP_TOTAL + 500 } })),
