@@ -21,7 +21,7 @@ Troque o que está entre `< >` e mande como primeira mensagem, com o repositóri
 | **Percurso** | GPS da prova: traçado, distância e altimetria | base de tudo; o desenho nunca muda isso |
 | **Mundo Real** | relevo, mata, água e cor do chão de satélite | em todas as provas publicadas |
 | **Camada urbana** | ruas, calçadas, casas e prédios do mapa, em malha única | na maioria das provas |
-| **Material do Mundo Vivo** | gente animada na torcida, asfalto e calçada de foto | em teste no 5K da Run for Girls e no de Ribeirão |
+| **Material do Mundo Vivo** | gente animada na torcida, asfalto e calçada de foto | publicado na Maratona de Piracicaba (5K e 10K); em teste no 5K da Run for Girls e no de Ribeirão (branch de teste) |
 | Próximas etapas | fachadas com sala atrás da janela, objetos de rua, voluntários e fiscais novos | ainda não existem nas provas |
 
 O relevo faz parte: cada torcedor pisa no chão daquele ponto, a grade inclina na ladeira e, onde o terreno é mais baixo que a rua, a

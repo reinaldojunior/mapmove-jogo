@@ -1,6 +1,6 @@
 # Maratona de Piracicaba (5K e 10K)
 
-Prova de 02/05/2027, slug `2-maratona-de-piracicaba-2027-05-02`, no padrão Mundo Vivo. **Só na branch de teste** desde 25/12/2026.
+Prova de 02/05/2027, slug `2-maratona-de-piracicaba-2027-05-02`, no padrão Mundo Vivo. **Publicada em 26/12/2026** (em teste desde 25/12/2026).
 As distâncias de 21, 30 e 42 km ainda não foram feitas (o 42K do Portal mede 41,2 km).
 
 ## De onde veio cada coisa
@@ -68,7 +68,7 @@ Texturas: `red_brick` e `clay_roof_tiles_03`, Poly Haven (CC0), em `public/textu
 
 ## As seis surpresas (`src/surpresasPiracicaba.js`)
 
-Autorizadas em 25/12/2026, só na branch de teste. Só cenário, a mais de 8 m do eixo (teste automático em todos os momentos da animação), sem crédito.
+Autorizadas em 25/12/2026, publicadas em 26/12/2026. Só cenário, a mais de 8 m do eixo (teste automático em todos os momentos da animação), sem crédito.
 O andamento segue os metros que faltam, não o relógio: o jogo corre 6 vezes mais rápido que o real, e 60 m passam em menos de 4 segundos.
 
 | Surpresa | Onde (5K / 10K) | O que acontece | De onde veio |
