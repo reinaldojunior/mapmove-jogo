@@ -93,7 +93,7 @@ import { criarMeiaSP, carregarMeiaSP, meiaSPPronta, placasDaMeiaSP, tintaGasta }
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { criarConstrucoesUrbanas, carregarUrbano, urbanoPronto } from './construcoesUrbanas.js';
-import { posicaoEstendida, amostrasDoPercurso, planoFita, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
+import { posicaoEstendida, amostrasDoPercurso, planoFita, limitarLateral, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
 import { prepararInstalarApp } from './instalarApp.js';
 import { prepararOSM, zonasDoPercurso, zonaEm, areaEm, pontoNoPoligono, placasDoPercurso, abreviarRua } from './osm.js';
 
@@ -118,7 +118,7 @@ const PROVAS = [
   // dentro do autódromo de Piracicaba (Esporte Clube Piracicabano de Automobilismo): volta na pista grande, trecho no
   // kartódromo e outra volta na pista grande; as voltas passam pelo mesmo asfalto (relevo plano, como no parque)
   { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, vikings: true, nome: 'Vikings Run', curto: 'Vikings Run',
-    mundo: '/mundo/vikings-run-2027-2027-01-23/', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, // kartódromo em ladeira
+    mundo: '/mundo/vikings-run-2027-2027-01-23/', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, calcadaCede: true, // kartódromo em ladeira; a beira de um grampo entrava na pista do outro
     dificuldade: 'dificil' }, // curvas fechadas e meias-voltas do autódromo e do kartódromo
   // na Fazenda Espírito Santo, perto da Rodovia João Ceccon: estradas de terra da fazenda e a Rota dos Cavaleiros (o antigo
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
@@ -1460,15 +1460,16 @@ const BORDA_AZUL = [3.48, 3.72];
 const matBordaAzul = new THREE.MeshStandardMaterial({ color: 0x1e88ff, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
 // amostras (por s) em que o ponto a d metros do eixo cai no asfalto de outra passagem que cruza esta (mais de ~25° entre as duas)
 function naRuaDeOutra(amostras, d, L = R.MEIA_RUA - 0.45) {
-  const S = pista.s, X = pista.x, Z = pista.z, n = X.length, some = new Set();
+  const S = pista.s, X = pista.x, Z = pista.z, n = X.length, some = new Set(), juntas = !!prova?.separadas; // mãos separadas que se juntam na esquina chegam quase de lado (2 a 6°): sobrava calçada até 1,2 m para dentro da rua
   amostras.forEach((a, i) => {
-    const b = amostras[Math.min(amostras.length - 1, i + 1)], [rx, rz] = direita(a.ang), [tx, tz] = direita(b.ang), px = (a.x + rx * d + b.x + tx * d) / 2, pz = (a.z + rz * d + b.z + tz * d) / 2;
+    const b = amostras[Math.min(amostras.length - 1, i + 1)], [rx, rz] = direita(a.ang), [tx, tz] = direita(b.ang), da = juntas && a.lat ? limitarLateral(a.lat, d) : d, db = juntas && b.lat ? limitarLateral(b.lat, d) : d;
+    for (const f of juntas || prova?.vikings ? [0.1, 0.5, 0.9] : [0.5]) { if (some.has(a.s)) break; const g = 1 - f, px = (a.x + rx * da) * g + (b.x + tx * db) * f, pz = (a.z + rz * da) * g + (b.z + tz * db) * f;
     for (let j = 0; j < n - 1; j++) {
-      const ex = px - X[j], ez = pz - Z[j]; if (ex > 9 || ex < -9 || ez > 9 || ez < -9) continue; const mesma = Math.abs(S[j] - a.s) < 40; if (mesma && !prova?.meiaSP) continue;
+      const ex = px - X[j], ez = pz - Z[j]; if (ex > 9 || ex < -9 || ez > 9 || ez < -9) continue; const mesma = Math.abs(S[j] - a.s) < 40; if (mesma && !prova?.meiaSP && !prova?.vikings) continue;
       const ux = X[j + 1] - X[j], uz = Z[j + 1] - Z[j], l2 = ux * ux + uz * uz || 1, t = Math.max(0, Math.min(1, (ex * ux + ez * uz) / l2)), longe = Math.hypot(ex - ux * t, ez - uz * t); if (longe > L) continue;
       if (mesma) { if (longe < Math.abs(d) - 0.4) { some.add(a.s); break; } continue; } // curva muito fechada (alça do Minhocão): por dentro dela a linha dobrava e virava rabisco no meio da rua
-      if (Math.abs(ux * rx + uz * rz) / Math.sqrt(l2) > (prova?.meiaSP ? 0.06 : 0.42)) { some.add(a.s); break; }
-    }
+      if (Math.abs(ux * rx + uz * rz) / Math.sqrt(l2) > (juntas ? -1 : prova?.meiaSP || prova?.vikings ? 0.06 : 0.42)) { some.add(a.s); break; }
+    } }
   });
   return some;
 }
@@ -1769,7 +1770,7 @@ function construirVisual() {
       // (na beira da área reconstruída, que corta a rua de viés, a calçada antiga entra até o pedaço inteiro estar dentro: faltavam 4 m dela)
       const pulaBoca = bo?.length ? (a, b) => bo.some(([s0, s1], k) => (cidadeNova && k >= bo.length - cidadeNova.trechos.length ? a >= s0 && b <= s1 : b > s0 && a < s1)) : null;
       // a prova volta para uma avenida por onde já passou (Maratona de Piracicaba 10K, 4,49 km): a calçada de uma passagem atravessava o asfalto da outra
-      const cede = tipo === 'calcada' && typeof d0 === 'number' && prova?.calcadaCede ? new Set([0.15, 0.5, 0.85].flatMap((k) => [...naRuaDeOutra(amo, d0 + (d1 - d0) * k, R.MEIA_RUA)])) : null;
+      const cede = tipo === 'calcada' && typeof d0 === 'number' && prova?.calcadaCede ? new Set((prova.separadas || prova.vikings ? [0.04, 0.35, 0.65, 0.96] : [0.15, 0.5, 0.85]).flatMap((k) => [...naRuaDeOutra(amo, d0 + (d1 - d0) * k, R.MEIA_RUA)])) : null;
       const pula = cede?.size ? (a, b) => cede.has(a) || !!pulaBoca?.(a, b) : pulaBoca;
       const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts); if (tipo === 'calcada') f.name = 'calcadaDaProva'; // (nome para o inspetor)
       // cidade nova: na boca aberta, asfalto da beira da pista até o fim da calçada (a rua do mapa termina cortada de viés e sobrava um vão de
