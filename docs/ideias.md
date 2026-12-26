@@ -173,9 +173,11 @@ Sugestão para os seis: Caramelo, Executivo, Médica, Surfista, Astronauta e Zum
 Tartaruga, Leão, Raposa. Gente: Triatleta, Trilheiro, Estreante, Entregador, Goleiro de Várzea, Bailarina, Lutador de Jiu-jítsu, Mecânico, Bombeiro (sem capacete), Chef de Cozinha.
 Fantasia: Pé Grande, Gladiador, Vampiro (sem capa), Ninja (rosto de fora), Elfo. Sugestão: Coelho, Pé Grande, Triatleta, Bailarina, Entregador e Goleiro de Várzea.
 
-**Terceira leva (26/12/2026)**: o dono escolheu **Vira-lata Caramelo, Coelho, Pé Grande, Triatleta, Bailarina e Executivo Atrasado**. Frentes geradas (3 créditos do Higgsfield,
-`docs/personagens/leva3-2026-12/`), **esperando ele aprovar as imagens antes do 3D** (6 do Higgsfield e 210 do Meshy pelos seis). Trabalhos: Caramelo
-85939800-0821-4b6a-b175-a5ae7f3c7513, Coelho c0ffc800-24ac-46ca-abb8-3df22337f406, Pé Grande 38a3a066-4d6d-4122-aaca-4a084807087d, Triatleta
-cae123b2-23ef-4c47-930a-138fd76e662f, Bailarina 65752627-ca02-4c8b-8b26-8d5da0b4d924, Executivo f5cd14c1-46e3-4f51-8cc2-fecd4a1217f3. O coelho cinza de olho azul foi
-barrado duas vezes pelo filtro do gerador (sem cobrar); marrom de olho castanho passou. Acertar no 3D: cabeça do Coelho (grande) e boné com as orelhas para fora, pescoço do
-Caramelo mais curto, pelo do Pé Grande mais liso, saia da Bailarina (cuidar da perna que sobe na corrida), gravata presa no peito.
+**Terceira leva (26/12/2026)**: o dono escolheu Vira-lata Caramelo, Coelho, Pé Grande, Triatleta, Bailarina e Executivo Atrasado. Vistas as imagens, pediu o 3D de quatro:
+**Coelho, Triatleta, Bailarina e Executivo Atrasado**, prontos no jogo de teste com todos os itens da loja (`docs/personagens/leva3-2026-12/README.md`), **esperando o ok para publicar**.
+Caramelo e Pé Grande ficaram de fora por decisão dele; as imagens estão guardadas (1 crédito do Higgsfield e 35 do Meshy cada, se um dia pedir).
+
+**Quarta leva, só ideias (26/12/2026)**: ele pediu "Criar mais". Oferecidos, **sem aprovação e sem gasto até agora**: **Bicho-Preguiça** (a preguiça mais rápida do mundo), **Múmia**
+(descansou 3 mil anos, agora ninguém segura), **Carteiro** (anos de treino fugindo de cachorro bravo), **Garçom** (colete e gravata borboleta, corre sem derrubar nada), **Médica de
+Plantão** (largou direto de um plantão de 36 horas) e **Noiva em Fuga** (vestido curto e tênis). Imagens dos seis: 3 créditos do Higgsfield. O 3D vem depois, só dos aprovados: 1 do
+Higgsfield e 35 do Meshy cada.

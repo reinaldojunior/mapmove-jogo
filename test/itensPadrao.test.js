@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { ITENS_PADRAO, itensDoCorpo, arquivoDoItem, ehTenis, prenderItem, calcar, OUTRA_COR } from '../src/itensPadrao.js';
 import { EXOTICOS } from '../src/itensExoticos.js';
 import { TIPOS } from '../src/itensTipos.js';
+import { LEVA3 } from '../src/itensLeva3.js';
 import { ITENS } from '../src/loja.js';
 
 const pub = (f) => new URL(`../public/modelos/${f}`, import.meta.url);
@@ -61,7 +62,7 @@ test('itens dos atletas de elite: os mesmos do corredor na cabeça, relógio e p
   }
 });
 
-for (const [grupo, corpos, pasta, nomes] of [['seis personagens exóticos', EXOTICOS, 'exoticos-2026-12', ['androide', 'et', 'capivara', 'onca', 'neon', 'viking']], ['cinco tipos de corredor', TIPOS, 'tipos-2026-12', ['tiozao', 'blogueira', 'marombeiro', 'roqueiro', 'vovo']]]) test(`${grupo}: ligados no jogo, com arquivo leve e todos os itens da loja no corpo de cada um`, () => {
+for (const [grupo, corpos, pasta, nomes] of [['seis personagens exóticos', EXOTICOS, 'exoticos-2026-12', ['androide', 'et', 'capivara', 'onca', 'neon', 'viking']], ['cinco tipos de corredor', TIPOS, 'tipos-2026-12', ['tiozao', 'blogueira', 'marombeiro', 'roqueiro', 'vovo']], ['terceira leva', LEVA3, 'leva3-2026-12', ['coelho', 'triatleta', 'bailarina', 'executivo']]]) test(`${grupo}: ligados no jogo, com arquivo leve e todos os itens da loja no corpo de cada um`, () => {
   const enc = JSON.parse(fs.readFileSync(new URL(`../docs/personagens/${pasta}/encaixe.json`, import.meta.url)));
   const jogo = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8').split('const PERSONAGENS = {')[1].split('\n};')[0];
   assert.deepEqual(Object.keys(corpos), nomes);
@@ -69,7 +70,7 @@ for (const [grupo, corpos, pasta, nomes] of [['seis personagens exóticos', EXOT
     const arquivo = jogo.match(new RegExp(`padrao: '${corpo}', arquivo: '([^']+)'`))?.[1];
     assert.ok(arquivo, `${corpo} não está na lista de personagens`);
     assert.ok(fs.statSync(pub(arquivo)).size < 450e3, arquivo);
-    const itens = itensDoCorpo(corpo), bicho = ['capivara', 'onca'].includes(corpo);
+    const itens = itensDoCorpo(corpo), bicho = ['capivara', 'onca', 'coelho'].includes(corpo);
     assert.deepEqual(Object.keys(itens).sort(), Object.keys(ITENS_PADRAO).sort());
     for (const [id, cfg] of Object.entries(enc[corpo])) assert.deepEqual(itens[id], cfg, `${corpo} ${id}`);
     assert.deepEqual(itens['oculos-dourado'], itens.oculos); assert.deepEqual(itens['viseira-dourada'], itens.viseira);
