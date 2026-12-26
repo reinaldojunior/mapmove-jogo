@@ -81,7 +81,6 @@ import * as OBJ from './objetos.js';
 import * as PT from './pontes.js';
 import { construirViadutos as montarViadutos, ajustarCameraViaduto, definirTabuleirosDeFora } from './viaduto.js';
 import { prepararRibeirao, POR_CIMA } from './ribeirao.js';
-import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predioNoPosto, entradaDoPosto, baseDoPosto } from './postos.js';
 import TABULEIROS_SP from './meiaSPTabuleiros.json';
 import RUAS_SP from './meiaSPRuas.json';
 import MAOS_SP from './meiaSPMaos.json';
@@ -90,6 +89,7 @@ import { malhaDeJuncao } from './juncao.js';
 import { criarMotoBatedora } from './motoBatedora.js';
 import { criarSombraLonga, receberSombraLonga, forcaDaSombraLonga } from './sombraLonga.js';
 import { criarMeiaSP, carregarMeiaSP, meiaSPPronta, placasDaMeiaSP, tintaGasta } from './meiaSP.js';
+import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predioNoPosto, entradaDoPosto, baseDoPosto } from './postos.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { criarConstrucoesUrbanas, carregarUrbano, urbanoPronto } from './construcoesUrbanas.js';
@@ -2244,7 +2244,7 @@ function posicionarCenario(item, s) {
       || (!!item.molde.torcida && RG.semTorcida(rfg.els, s, Math.sign(item.d))));
   const naAgua = !!prova?.parque && !fora && (trechosAgua.some(([a, b]) => s > a && s < b)
     || [0, 2.5].some((m) => { const xx = x + rx * Math.sign(item.d) * m, zz = z + rz * Math.sign(item.d) * m; return aguasCenario.some(({ caixa: [x0, z0, x1, z1], pts }) => xx >= x0 && xx <= x1 && zz >= z0 && zz <= z1 && pontoNoPoligono(xx, zz, pts)); }));
-  const noLotePosto = !!item.molde.predio && !fora && lugaresPosto.length > 0 && naFrenteDoPosto(lugaresPosto, x, z);
+  const noLotePosto = !fora && lugaresPosto.length > 0 && (item.molde.predio || item.molde.torcida ? naFrenteDoPosto(lugaresPosto, x, z, item.molde.torcida ? 1 : 6) : noPosto(lugaresPosto, x, z, 1)); // nem prédio ou grade na frente do posto, nem banco ou árvore no lote e na entrada
   const naUrbano = !!urbano && !fora && !!item.molde.predio && urbano.cobre(x, z) || (!!item.molde.predio && !!(cidadeNova || prova?.meiaSP) && !!osm); // (sem o mapa, que é de onde vêm os prédios dela, ficam os genéricos) área reconstruída: sem o prédio genérico (torcida, grades e o resto ficam); na cidade nova, em lugar nenhum: os do mapa já estão lá
   // malha unificada: poste, banco e cerca da fazenda fora do leito das ruas; na terra também a torcida (Rústica: a
   // rodovia passa a 9 m da estrada de terra na largada e na chegada, e a grade da torcida ficava no asfalto dela)
@@ -5647,9 +5647,10 @@ function colocarLocais() {
   for (const [i, l] of (osm.locais || []).entries()) {
     const perto = pista.pertoDe(l.x, l.z, 200);
     if (perto.dist > 130 || perto.dist < 16) continue;
-    if (mundo && POSTOS[PROVA_SLUG] && l.tipo === 'posto') { usados.push(l); continue; } // o prédio do mapa sai e entra o posto no lote livre (montarPostos)
-    if (noPosto(lugaresPosto, l.x, l.z, 9) || (prova?.piracicaba && pira.ocupaPonto(l.x, l.z, 8))) continue;
+    if (prova?.piracicaba && pira.ocupaPonto(l.x, l.z, 8)) continue;
     if (prova?.meiaSP && l.tipo !== 'posto') continue; // escola, igreja e comércio: fica o prédio de verdade do mapa
+    if (lugaresPosto.length && l.tipo === 'posto') { usados.push(l); continue; } // o prédio do mapa sai e entra o posto no lote livre (montarPostos)
+    if (noPosto(lugaresPosto, l.x, l.z, 9)) continue;
     if (cidadeNova?.ocupa(l.x, l.z) || cidadeNova?.naPonta(l.x, l.z, 24)) continue; // o prédio da cidade nova está no lugar
     if (areaEm(osm, l.x, l.z)?.tipo === 'agua') continue;
     if (prova?.americana && AM.ocupado(pista, americana.faixas, l.x, l.z, 8)) continue; // fábrica, lago e trilho no lugar
@@ -5681,9 +5682,9 @@ function acenderPosto(g) {
   });
 }
 function montarPostos() {
-  if (!lugaresPosto.length || !mundo) return;
+  if (!lugaresPosto.length) return;
   const noite = !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.noite;
-  const chao = (x, z) => urbano?.alturaPisoMalha(x, z) ?? mundo.altura(x, z), pos = [], idx = [];
+  const chao = (x, z) => urbano?.alturaPisoMalha(x, z) ?? mundo?.altura(x, z) ?? pista.em(pista.pertoDe(x, z, 200)?.s ?? 0).y - 0.05, pos = [], idx = [];
   for (const l of lugaresPosto) {
     const g = prop(l.modelo) || fachadaPosto(); g.position.set(l.x, baseDoPosto(l, chao), l.z); g.rotation.y = l.giro; if (noite) acenderPosto(g); congelar(g); grupoOSM.add(g);
     const e = entradaDoPosto(l, chao); if (!e) continue;
@@ -6351,6 +6352,7 @@ function montarMundo(escolha, semCidade = false) {
       console.warn('mundo real:', e); segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null); cidadeNova?.descartar(); cidadeNova = null; urbano?.descartar(); urbano = null; mundo?.descartar?.(); mundo = null;
     }
   }
+  if (!mundo && escolha && pista?.paraLocal) lugaresPosto = lugaresDosPostos(pista, POSTOS[PROVA_SLUG]); // sem o Mundo Real (Sorocaba, ou sem rede): mesmo lote, no chão plano
   ruaReal(!!mundo && !PROVAS.find((p) => p.slug === PROVA_SLUG)?.terra);
   chaoDeFoto(!!mundo && !!escolha && !!prova?.mundoVivo);
   ajustarVista(estado.clima);
@@ -6405,6 +6407,7 @@ function semArvoreNaCidade(x, z, folga = 0) {
   // Interlagos: no autódromo só nas matas, fileiras e árvores do mapa (src/interlagosArvores.js), a 20 m ou mais da pista e
   // fora das arquibancadas e prédios; o resto do autódromo fica sem árvore (pedido do dono)
   if (PROVAS.find((q) => q.slug === PROVA_SLUG)?.interlagos && pista?.pertoDe(x, z, 170)) return !arvoreDeInterlagos(x, z, folga);
+  if (noPosto(lugaresPosto, x, z, 1 + folga)) return true; // nem no lote dos postos
   if (urbano?.ocupa(x, z, folga)) return true; // lote da reconstrução urbana: nada de árvore em cima (as casinhas saem pela área toda, em semCasa)
   if (arvoreNaRuaDaMalha(x, z, folga)) return true; // nem no asfalto da malha unificada (Meia 6K, 4,42 km: árvores no meio da rua)
   if (!osm) return false;

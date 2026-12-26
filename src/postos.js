@@ -7,7 +7,7 @@ export const POSTOS = {
   '9-maratona-sorocaba-novembro-azul-2026-11-21': [[-23.47715, -47.44272, 'azul'], [-23.48238, -47.43928, 'amarelo'], [-23.48946, -47.44032, 'verde'], [-23.49308, -47.446952, 'azul'], [-23.51043, -47.453459, 'amarelo']],
   'circuito-de-corridas-pague-menos-2-etapa-americana-2027-2027-03-14': [[-22.752476, -47.3481, 'amarelo'], [-22.747616, -47.33842, 'azul'], [-22.75326, -47.34626, 'verde'], [-22.745746, -47.358419, 'amarelo']],
   'circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13': [[-21.188687, -47.798150, 'amarelo'], [-21.191610, -47.798083, 'verde'], [-21.204277, -47.793516, 'azul'], [-21.206769, -47.791805, 'verde', true]],
-  'corrida-da-virada-sp': [[-23.530502, -46.66072, 'verde'], [-23.522922, -46.652689, 'amarelo'], [-23.53192, -46.64544, 'azul'], [-23.534696, -46.643439, 'verde'], [-23.539516, -46.639939, 'amarelo'], [-23.552372, -46.637939, 'azul'], [-23.56561, -46.64718, 'verde']]
+  'corrida-da-virada-sp': [[-23.530502, -46.66072, 'verde'], [-23.522922, -46.652689, 'amarelo'], [-23.53192, -46.64544, 'azul'], [-23.534696, -46.643439, 'verde'], [-23.539516, -46.639939, 'amarelo'], [-23.552372, -46.637939, 'azul'], [-23.565735, -46.647547, 'verde']]
 };
 export const MODELO_DO_POSTO = { amarelo: 'postoAmarelo', verde: 'postoVerde', azul: 'postoAzul' };
 export const coresDaProva = (slug) => [...new Set((POSTOS[slug] || []).map((p) => p[2]))];

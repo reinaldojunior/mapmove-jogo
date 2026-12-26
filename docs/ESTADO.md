@@ -13,6 +13,7 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Maratona de Piracicaba, 5K e 10K** (02/05/2027), no padrão Mundo Vivo, com as duas pontes sobre o rio, o Engenho Central, os barcos do Divino, os bonecos pescadores, o carro da pamonha, os pedalinhos e seis surpresas: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`. Torcida, asfalto e calçada novos (Mundo Vivo, `docs/MUNDO-VIVO.md`) só nesta prova.
 - **Meia Maratona de São Paulo, 15K e 21K**, no padrão Mundo Vivo, com as ruas, viadutos, pisos e prédios do mapa real: `docs/auditoria-ruas/MEIA-SAO-PAULO.md`.
   Luz quente, sombra comprida e faixas de pedestre do mapa. Usa `cenario-50m/materiais.js`, `cenario-50m/rua.js`, `meia-sp-50m/parque.js` e `public/cenario-50m/verde.webp` (as páginas de teste desses trechos não foram publicadas).
+- **Postos de combustível** novos, em três cores, sem marca, em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`): `docs/personagens/posto/README.md`.
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 
@@ -33,8 +34,6 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
 - **Mundo Vivo** (Mundo Real + torcida, asfalto e calçada novos): 5K da Run for Girls e 5K de Ribeirão (`src/torcida.js`, `src/chaoFoto.js`,
   `mundoVivo` em PROVAS). Explicação em `docs/cenario-50m/README.md`, parte "Mundo Vivo".
   **Criar uma prova nova: `docs/MUNDO-VIVO.md`** (guia completo, serve para outra conta).
-- **Postos de combustível** em três cores em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`). Prédio do
-  mapa ou sorteado que caía no lote ou na frente dele sai.
 - **Prédios altos de dia** em Ribeirão.
 - **Vikings Run e Desafio 42K de Sorocaba no modo realista** (Mundo Real). A beira de um grampo da Vikings entrava na pista do outro: corrigido (`calcadaCede`).
 - **Postes soltos no ar da Meia de São Paulo** (já publicada: 176 postes no 21K e 80 no 15K, na calçada entre um elevado e outro): corrigido em `src/viaduto.js`.
