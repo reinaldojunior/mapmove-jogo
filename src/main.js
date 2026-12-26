@@ -6976,7 +6976,7 @@ async function largar(escolha, clima) {
         const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG), urb = URBANO && cfg?.urbano, rot = ultimaEscolha?.distancia?.rotulo || ''; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, cfg.malhaDe?.[rot] || rot).catch((e) => console.warn('urbano:', e)); }
         const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await baixarCidade(cid.cidade3d).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
-    { const cfg = ultimaEscolha?.tipo === 'prova' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundoVivo; // sem rede: fica com a torcida e o chão de sempre
+    { const cfg = ultimaEscolha?.tipo === 'prova' ? PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundoVivo : null; // sem rede: fica com a torcida e o chão de sempre
       if (cfg?.em.includes(ultimaEscolha.distancia.rotulo)) { mostrarProgresso(0.7, 'Chamando a torcida…'); await Promise.all([CF.carregarChao(cfg.calcada, nivel), TN.carregarTorcida(nivel)]).catch((e) => console.warn('torcida e chão novos (ficam os de sempre):', e)); } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
     if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch((e) => console.warn('mapa:', e)); }
