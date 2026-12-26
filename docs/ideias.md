@@ -159,8 +159,8 @@ Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking. **Fe
 ok do dono: `docs/personagens/exoticos-2026-12/README.md`. Em seguida ele pediu mais seis.
 
 **Segunda leva ("Quero mais 6", 26/12/2026)**, com "alguns estereótipos de pessoas". O dono escolheu cinco: **Tiozão do Churrasco, Blogueira Fitness, Marombeiro,
-Roqueiro e Vovó Maratonista**, aprovou as imagens e o gasto. **Feitos em 3D em 26/12/2026**, com todos os itens da loja, na branch de teste
-(`docs/personagens/tipos-2026-12/README.md`); publicar depende do ok dele. Recusados: Lobo-guará, Bicho-preguiça e
+Roqueiro e Vovó Maratonista**, aprovou as imagens e o gasto. **Feitos em 3D em 26/12/2026**, com todos os itens da loja, **publicados no mesmo dia**
+com o ok dele (`docs/personagens/tipos-2026-12/README.md`). Recusados: Lobo-guará, Bicho-preguiça e
 Estátua Grega. Vaga do sexto em aberto: Executivo Atrasado, Surfista, Astronauta, Samurai, Zumbi do km 35 ou Pirata. A graça vem do
 jeito e do hobby da pessoa, nunca de raça, região ou religião. Evitar capacete, chapéu, capa, saia longa, bico e
 focinho comprido: atrapalham os itens da loja ou a animação.
@@ -169,3 +169,6 @@ focinho comprido: atrapalham os itens da loja ou a animação.
 Tipos de corredor: Executivo Atrasado, Médica de Plantão, Surfista, Gamer, Skatista, Professor de Ioga, Garçom, Noivo Fujão. Fantasia: Vira-lata Caramelo (em pé, como a Capivara),
 Astronauta, Zumbi do km 35, Samurai, Pirata, Múmia, Super-herói inventado. Época do ano: Papai Noel de Verão, Folião de Carnaval, Caipira de Festa Junina.
 Sugestão para os seis: Caramelo, Executivo, Médica, Surfista, Astronauta e Zumbi.
+**Outros modelos** (ele pediu mais opções além dessas, 26/12/2026; mesmo preço). Bichos em pé, como a Capivara: Coelho (na corrida, "coelho" é quem marca o ritmo), Gato Laranja, Panda,
+Tartaruga, Leão, Raposa. Gente: Triatleta, Trilheiro, Estreante, Entregador, Goleiro de Várzea, Bailarina, Lutador de Jiu-jítsu, Mecânico, Bombeiro (sem capacete), Chef de Cozinha.
+Fantasia: Pé Grande, Gladiador, Vampiro (sem capa), Ninja (rosto de fora), Elfo. Sugestão: Coelho, Pé Grande, Triatleta, Bailarina, Entregador e Goleiro de Várzea.

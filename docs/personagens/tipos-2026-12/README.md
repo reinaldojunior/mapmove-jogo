@@ -1,7 +1,7 @@
 # Cinco tipos de corredor (26/12/2026)
 
 Pedido do dono: "Quero mais 6", com "alguns estereótipos de pessoas". Ele escolheu cinco, aprovou as imagens e o gasto ("Pode gerar").
-Prontos em 3D **na branch de teste**; publicar no jogo oficial depende do ok dele. A graça vem do jeito e do hobby, nunca de raça, região ou religião.
+Prontos em 3D e **publicados em 26/12/2026**, com o ok dele. A graça vem do jeito e do hobby, nunca de raça, região ou religião.
 
 | Personagem | id no jogo e corpo dos itens | arquivo | peso |
 |---|---|---|---|
