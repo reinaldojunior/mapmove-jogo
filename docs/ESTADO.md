@@ -33,7 +33,9 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
   `mundoVivo` em PROVAS). Explicação em `docs/cenario-50m/README.md`, parte "Mundo Vivo".
   **Criar uma prova nova: `docs/MUNDO-VIVO.md`** (guia completo, serve para outra conta).
 - **Maratona de Piracicaba, 5K e 10K** (prova de 02/05/2027; **publicada em 26/12/2026**), no padrão Mundo Vivo, com as duas pontes sobre o rio, o Engenho Central, os barcos do Divino, os bonecos pescadores, o carro da pamonha, os pedalinhos e seis surpresas: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`.
-  Faltam 21, 30 e 42 km: percurso, ruas, relevo e casas já baixados na chave `2-maratona-de-piracicaba-2027-05-02-longas`, falta ligar no jogo. Duas surpresas de reserva em `docs/ideias.md`.
+  Faltam 21, 30 e 42 km: percurso, ruas, relevo e casas já baixados na chave `2-maratona-de-piracicaba-2027-05-02-longas`, falta ligar no jogo.
+  A avenida em que a prova passa quatro vezes está separada em ida e volta (`separarVarias` em `scripts/percurso/separar-ida-volta.mjs`; no jogo a distância precisa
+  de `janela: JANELA_VARIAS`, senão a pista cola as passagens de novo). Medida depois de separar: 21K 20,8 km, 30K 29,5 km, 42K 40,9 km. Duas surpresas de reserva em `docs/ideias.md`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 - **Postos de combustível** em três cores em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`). Prédio do
   mapa ou sorteado que caía no lote ou na frente dele sai.

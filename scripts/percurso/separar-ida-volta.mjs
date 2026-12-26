@@ -54,7 +54,11 @@ function meioESeparacao(p, ruas, ang) {
 // Prova com várias meias-voltas (Maratona de Piracicaba, 21K a 42K: até oito, e avenida em que se passa quatro vezes). A mão de cada passagem depende só da rua e
 // do sentido: quem vai no mesmo sentido usa a mesma pista, quem volta usa a outra, e cada meia-volta ganha o arco dela. O traçado dessas distâncias foi
 // clicado à mão no mapa (duas passagens pela mesma avenida saem até 13 m uma da outra), por isso a rua é a mesma até PERTO m
-const PERTO = 13;
+// (percurso à mão no GPS: a mesma avenida aparece até 19 m ao lado no sentido contrário; quem já vinha reconhecido tolera mais 5 ou 7 m)
+const PERTO = 13, CONTRA = 19;
+// opção da pista (PistaReal) para percurso com várias meias-voltas já separado: sem isso ela cola de novo ida e volta, porque a 3ª passagem fica exatamente
+// em cima da 1ª e a conta de "pernas separadas" mistura as três. No jogo, a distância leva `separadas: true`
+export const JANELA_VARIAS = { contraMax: 6 };
 export function separarVarias(percurso, osmDados, pontasDe) {
   const p = new PistaReal(percurso, { exagero: 1.6 }), n = p.s.length, ang = p.s.map((s) => p.em(s).ang), pontas = pontasDe(p, ang);
   const seg = new Int32Array(n); for (let i = 0, k = 0; i < n; i++) { while (k < pontas.length && i >= pontas[k]) k++; seg[i] = k; } // trecho entre meias-voltas
@@ -65,7 +69,8 @@ export function separarVarias(percurso, osmDados, pontasDe) {
   const G = new Map(), ch = (x, z) => `${Math.floor(x / 15)},${Math.floor(z / 15)}`; for (let i = 0; i < n; i++) { const c = ch(p.x[i], p.z[i]); if (!G.has(c)) G.set(c, []); G.get(c).push(i); }
   const prim = new Int32Array(n), mesma = new Uint8Array(n), duas = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
-    const L = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const k of G.get(ch(p.x[i] + a * 15, p.z[i] + b * 15)) || []) if (k < i && prim[k] === k) { const d = Math.hypot(p.x[k] - p.x[i], p.z[k] - p.z[i]), c = Math.cos(rumo[k] - rumo[i]); if (d < PERTO && Math.abs(c) > 0.8 && (p.s[i] - p.s[k] > 60 || (seg[k] !== seg[i] && c < 0))) L.push([d, k, c]); }
+    const segue = i > 0 && prim[i - 1] !== i - 1; // a passagem já vinha reconhecida
+    const L = []; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (const k of G.get(ch(p.x[i] + a * 15, p.z[i] + b * 15)) || []) if (k < i && prim[k] === k) { const d = Math.hypot(p.x[k] - p.x[i], p.z[k] - p.z[i]), c = Math.cos(rumo[k] - rumo[i]); if (d < (c < 0 ? CONTRA + (segue && !mesma[i - 1] ? 7 : 0) : PERTO + (segue && mesma[i - 1] ? 5 : 0)) && Math.abs(c) > 0.8 && (p.s[i] - p.s[k] > 60 || (seg[k] !== seg[i] && c < 0))) L.push([d, k, c]); }
     L.sort((a, b) => a[0] - b[0]); const [, j = i, c = 1] = L[0] || []; prim[i] = j; mesma[i] = c > 0 ? 1 : 0;
     if (!mesma[i]) for (let k = Math.max(0, j - 1); k <= Math.min(n - 1, j + 1); k++) duas[k] = 1;
   }
@@ -103,7 +108,7 @@ export function separarVarias(percurso, osmDados, pontasDe) {
   };
   const o = conversorLocal(...p.refLatLng), O = o(p.refLatLng[0], p.refLatLng[1]), k = 1e-3, la = o(p.refLatLng[0] + k, p.refLatLng[1]), lo = o(p.refLatLng[0], p.refLatLng[1] + k);
   const volta = ([x, z, e]) => [+(p.refLatLng[0] + (z - O.z) / (la.z - O.z) * k).toFixed(7), +(p.refLatLng[1] + (x - O.x) / (lo.x - O.x) * k).toFixed(7), +e.toFixed(1)];
-  let melhor = null; for (let r = -40; r <= 80; r += 5) { const P = monta(r).map(volta), t = new PistaReal(P, { exagero: 1.6 }).total; if (!melhor || Math.abs(t - p.total) < Math.abs(melhor.total - p.total)) melhor = { percurso: P, total: t, recuo: r, antes: p.total, pontas: pontas.map((i) => Math.round(p.s[i])) }; }
+  let melhor = null; for (let r = -40; r <= 80; r += 5) { const P = monta(r).map(volta), t = new PistaReal(P, { exagero: 1.6, janela: JANELA_VARIAS }).total; if (!melhor || Math.abs(t - p.total) < Math.abs(melhor.total - p.total)) melhor = { percurso: P, total: t, recuo: r, antes: p.total, pontas: pontas.map((i) => Math.round(p.s[i])) }; }
   return melhor;
 }
 // meias-voltas: primeiro ponto depois de cada ponta em que o percurso volta por onde veio há menos de 40 m
