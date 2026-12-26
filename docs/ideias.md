@@ -174,10 +174,10 @@ Tartaruga, Leão, Raposa. Gente: Triatleta, Trilheiro, Estreante, Entregador, Go
 Fantasia: Pé Grande, Gladiador, Vampiro (sem capa), Ninja (rosto de fora), Elfo. Sugestão: Coelho, Pé Grande, Triatleta, Bailarina, Entregador e Goleiro de Várzea.
 
 **Terceira leva (26/12/2026)**: o dono escolheu Vira-lata Caramelo, Coelho, Pé Grande, Triatleta, Bailarina e Executivo Atrasado. Vistas as imagens, pediu o 3D de quatro:
-**Coelho, Triatleta, Bailarina e Executivo Atrasado**, prontos no jogo de teste com todos os itens da loja (`docs/personagens/leva3-2026-12/README.md`), **esperando o ok para publicar**.
+**Coelho, Triatleta, Bailarina e Executivo Atrasado**, com todos os itens da loja (`docs/personagens/leva3-2026-12/README.md`), **publicados em 26/12/2026** com o ok dele.
 Caramelo e Pé Grande ficaram de fora por decisão dele; as imagens estão guardadas (1 crédito do Higgsfield e 35 do Meshy cada, se um dia pedir).
 
-**Quarta leva, só ideias (26/12/2026)**: ele pediu "Criar mais". Oferecidos, **sem aprovação e sem gasto até agora**: **Bicho-Preguiça** (a preguiça mais rápida do mundo), **Múmia**
+**Quarta leva (26/12/2026)**: ele pediu "Criar mais" e aprovou gerar as imagens dos seis (`docs/personagens/leva4-2026-12/`; **falta ele escolher quais viram 3D**): **Bicho-Preguiça** (a preguiça mais rápida do mundo), **Múmia**
 (descansou 3 mil anos, agora ninguém segura), **Carteiro** (anos de treino fugindo de cachorro bravo), **Garçom** (colete e gravata borboleta, corre sem derrubar nada), **Médica de
 Plantão** (largou direto de um plantão de 36 horas) e **Noiva em Fuga** (vestido curto e tênis). Imagens dos seis: 3 créditos do Higgsfield. O 3D vem depois, só dos aprovados: 1 do
 Higgsfield e 35 do Meshy cada.

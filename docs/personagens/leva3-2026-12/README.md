@@ -1,7 +1,7 @@
 # Terceira leva de personagens (26/12/2026)
 
 O dono escolheu seis e viu as imagens. O 3D foi aprovado para quatro: Coelho, Triatleta, Bailarina e Executivo Atrasado. O Vira-lata Caramelo e o Pé Grande ficaram
-**de fora por decisão dele**; as imagens estão guardadas aqui (`caramelo.jpg`, `pegrande.jpg`). Os quatro estão **no jogo de teste (branch)**, ainda não publicados.
+**de fora por decisão dele**; as imagens estão guardadas aqui (`caramelo.jpg`, `pegrande.jpg`). Os quatro foram **publicados em 26/12/2026**, com o ok dele.
 
 | Personagem | id no jogo e corpo dos itens | arquivo | peso |
 |---|---|---|---|
