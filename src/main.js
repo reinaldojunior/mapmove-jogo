@@ -619,11 +619,12 @@ const PERSONAGENS = {
     // refeito em 12/2026 (docs/personagens/corredor-2026-12/): medida padrão, com os itens da loja feitos sobre o corpo dele
     padrao: 'corredor',
     arquivo: 'corredor.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
-  corredora: { nome: 'Corredora',
-    // a cabeça dela fica mais baixa no osso que a do antigo corredor liso (onde os acessórios foram calibrados)
-    cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.93, oculos: { pos: [-0.006, 0.046, 0.048], tam: 0.08 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.15, largura: 0.62 } }, desc: 'Feita no Meshy: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾‍♀️',
+  // Corredora de Elite, feita em 12/2026 (docs/personagens/atleta-elite-feminina-2026-12/) no lugar da antiga Corredora; o id é o mesmo para quem
+  // já jogava com ela. O arquivo corredora.glb continua em uso (outros corredores da prova e quem está com a versão antiga)
+  corredora: { nome: 'Corredora de Elite', desc: 'Leve e veloz: regata de prova, coque baixo e passada de maratonista. Aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾‍♀️',
+    padrao: 'eliteEla',
     // um arquivo com várias animações: estado do jogo → nome da animação no arquivo
-    arquivo: 'corredora.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
+    arquivo: 'atleta-elite-ela.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
   corredoraRosa: { nome: 'Corredora Rosa', desc: 'Regata rosa e rabo de cavalo que balança na corrida: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♀️',
     // refeita em 12/2026 (docs/personagens/corredora-2026-12/), com os itens da loja feitos sobre o corpo dela. O arquivo antigo
     // (corredora-rosa.glb) fica no ar até a versão nova ter chegado a todos
@@ -9286,7 +9287,7 @@ function mostrarNaVitrine() {
   $('#vitrineDesc').textContent = p.desc;
   $('#vitrinePontos').innerHTML = IDS_PERSONAGENS.map((id, k) => `<i class="${k === i ? 'ativo' : ''}${id === atual ? ' meu' : ''}"></i>`).join('');
   $('#vitrineBotao').innerHTML = idVitrine === atual
-    ? `<button class="usando" disabled>Jogando com ${p.padrao === 'corredora' ? 'ela' : 'ele'} ✓</button>`
+    ? `<button class="usando" disabled>Jogando com ${/^corredora/.test(idVitrine) ? 'ela' : 'ele'} ✓</button>`
     : `<button data-acao="personagem" data-id="${idVitrine}">Escolher este</button>`;
   vitrine.mostrar(idVitrine);
   // já busca os vizinhos para a troca ser rápida

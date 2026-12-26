@@ -14,14 +14,14 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
 ## Só na branch de teste, esperando aprovação do dono (25/12/2026)
 
 - **Corredor Mapmove novo e itens da loja refeitos**: já ligado no jogo da branch (`public/modelos/corredor.glb`,
-  `src/itensPadrao.js`). `padrao` em PERSONAGENS diz o corpo (`corredor`, `corredora` ou `elite`) e os itens
-  saem de `public/modelos/acessorios/padrao/`; só a Corredora (não a Rosa) segue com os antigos. Prancha, passo a passo e medida padrão: `docs/personagens/corredor-2026-12/`.
+  `src/itensPadrao.js`). `padrao` em PERSONAGENS diz o corpo (`corredor`, `corredora`, `elite` ou `eliteEla`) e os itens
+  saem de `public/modelos/acessorios/padrao/`; nenhum personagem usa mais os antigos. Prancha, passo a passo e medida padrão: `docs/personagens/corredor-2026-12/`.
   **Corredora Rosa nova** (`public/modelos/corredora-rosa-2.glb`), com os mesmos itens refeitos sobre o corpo dela: `docs/personagens/corredora-2026-12/`.
   **Atleta de Elite** (`public/modelos/atleta-elite.glb`), no lugar do Maratonista, com os itens encaixados: `docs/personagens/atleta-elite-2026-12/`.
   Os `atleta-*.glb` antigos ficam no ar até a versão nova ter sido baixada por todos (quem está com o jogo aberto ainda os pede).
-  Os três novos (Corredor, Corredora Rosa e Atleta de Elite) passaram por `ombro.mjs` em 26/12: na comemoração a gola fechava no pescoço.
-  **Pedido em 26/12: versão feminina da Atleta de Elite.** Lugar natural: a Corredora antiga, a única que falta refazer. Créditos aprovados
-  (2,5 do Higgsfield e 35 do Meshy); três opções prontas, falta o dono escolher: `docs/personagens/atleta-elite-feminina-2026-12/`.
+  Os três primeiros (Corredor, Corredora Rosa e Atleta de Elite) passaram por `ombro.mjs` em 26/12: na comemoração a gola fechava no pescoço.
+  **Corredora de Elite** (`public/modelos/atleta-elite-ela.glb`), no lugar da antiga Corredora: opção 1 escolhida pelo dono, pronta com os itens
+  encaixados (`docs/personagens/atleta-elite-feminina-2026-12/`). Os quatro personagens estão refeitos. Nada disso está publicado ainda.
 - **Loja sem item em branco** (26/12/2026, avisado pelo dono; no jogo publicado ainda está assim): Tênis de aderência, Tênis de trilha, Relógio GPS avançado e Garrafinha
   de água não tinham imagem no menu, e os três de vestir não apareciam no corpo de ninguém. Imagens por `scripts/icones/variantes.py`, cor no corpo por
   `scripts/icones/texturas.py` (`OUTRA_COR` em `src/itensPadrao.js`). `test/itensPadrao.test.js` acusa item novo sem imagem ou que não aparece no corpo.

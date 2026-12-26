@@ -34,13 +34,22 @@ const PES_ELITE = [
   { osso: 'LeftFoot', pos: [-0.0005, 0.0532, -0.001], rot: [-125.4, 21, -44.3], tam: 0.1812, esc: [1.052, 0.94, 1] },
   { osso: 'RightFoot', pos: [0.0007, 0.0531, -0.0009], rot: [-125.4, -21, 44.3], tam: 0.1809, esc: [1.06, 0.94, 1] }
 ];
+// Atleta de Elite dela (12/2026, docs/personagens/atleta-elite-feminina-2026-12/): cabeça 4 cm mais atrás do osso que a do Corredor e coque baixo,
+// que fica abaixo do boné e do nó da bandana; relógio e pochete refeitos sobre o corpo dela
+const VISEIRA_ELA = [{ osso: 'Head', pos: [-0.0012, -0.0019, -0.0177], rot: [1.38, -0.36, -0.41], tam: 1, esc: [1.03, 1.001, 1.039] }], OCULOS_ELA = [{ osso: 'Head', pos: [-0.0015, -0.0024, -0.0219], rot: [1.37, -0.36, -0.41], tam: 1, esc: [1, 1, 1] }];
+const PES_ELA = [
+  { osso: 'LeftFoot', pos: [0.0024, 0.0527, 0.0061], rot: [-127.4, 7.2, -12.8], tam: 0.1651, esc: [1.079, 0.94, 1] },
+  { osso: 'RightFoot', pos: [-0.0022, 0.0527, 0.006], rot: [-127.3, -7.7, 12.9], tam: 0.1655, esc: [1.077, 0.94, 1] }
+];
 const CORPOS = {
   corredor: ITENS_PADRAO,
   corredora: { ...ITENS_PADRAO, oculos: OCULOS_DELA, 'oculos-dourado': OCULOS_DELA, ...tenis(PES_DELA) },
   elite: { ...ITENS_PADRAO, bone: CABECA_ELITE, viseira: CABECA_ELITE, 'viseira-dourada': CABECA_ELITE, bandana: CABECA_ELITE,
-    oculos: CABECA_ELITE, 'oculos-dourado': CABECA_ELITE, ...tenis(PES_ELITE) }
+    oculos: CABECA_ELITE, 'oculos-dourado': CABECA_ELITE, ...tenis(PES_ELITE) },
+  eliteEla: { ...ITENS_PADRAO, bone: [{ osso: 'Head', pos: [-0.0012, -0.0019, -0.0176], rot: [1.37, -0.36, -0.41], tam: 1, esc: [1.02, 1.001, 1.029] }], viseira: VISEIRA_ELA, 'viseira-dourada': VISEIRA_ELA,
+    bandana: [{ osso: 'Head', pos: [-0.0012, -0.0036, -0.0189], rot: [1.38, -0.36, -0.41], tam: 1, esc: [1.05, 1.021, 1.074] }], oculos: OCULOS_ELA, 'oculos-dourado': OCULOS_ELA, ...tenis(PES_ELA) }
 };
-const PASTAS = { corredora: PASTA_DELA, elite: PASTA_ELITE };
+const PASTAS = { corredora: PASTA_DELA, elite: PASTA_ELITE, eliteEla: PASTA_ELITE };
 export const itensDoCorpo = (corpo) => CORPOS[corpo] || ITENS_PADRAO;
 // o modelo do tênis vem do carregador antigo (centralizado, comprimento 1); os outros, da pasta `padrao`
 export const ehTenis = (id) => /^tenis-/.test(id);

@@ -38,23 +38,25 @@ test('todo item da loja tem imagem no menu, e todo item de vestir aparece no cor
     const icone = new URL(`../public/icones/${it.icone || it.id}.webp`, import.meta.url);
     assert.ok(fs.existsSync(icone), `falta a imagem de ${it.nome}`);
     if (!it.slot) continue;
-    for (const corpo of ['corredor', 'corredora', 'elite']) assert.ok(itensDoCorpo(corpo)[it.id], `${it.nome} não aparece no corpo ${corpo}`);
+    for (const corpo of ['corredor', 'corredora', 'elite', 'eliteEla']) assert.ok(itensDoCorpo(corpo)[it.id], `${it.nome} não aparece no corpo ${corpo}`);
     assert.match(antigos, new RegExp(`(^|[\\s'])${it.id}'?(\\(\\))? ?[:{]`, 'm'), `${it.nome} não aparece nos personagens antigos`);
   }
   for (const id of Object.keys(OUTRA_COR)) for (const f of ehTenis(id) ? [`${id}.webp`] : [`${id}.webp`, `padrao/${id}.webp`]) assert.ok(fs.statSync(pub(`acessorios/${f}`)).size < 40e3, f);
 });
 
-test('itens do atleta de elite: os mesmos do corredor na cabeça, relógio e pochete próprios', () => {
-  const dele = itensDoCorpo('elite'), enc = JSON.parse(fs.readFileSync(new URL('../docs/personagens/atleta-elite-2026-12/encaixe.json', import.meta.url)));
-  assert.deepEqual(Object.keys(dele), Object.keys(ITENS_PADRAO));
-  for (const [id, cfg] of Object.entries(enc)) assert.deepEqual(dele[id], cfg, id);
-  for (const id of Object.keys(dele)) {
-    if (ehTenis(id)) { assert.notDeepEqual(dele[id], ITENS_PADRAO[id]); continue; }
-    const arq = arquivoDoItem(id, 'elite');
-    assert.ok(fs.statSync(new URL('../public' + arq, import.meta.url)).size < 170e3, arq);
-    assert.equal(arq.includes('/elite/'), /relogio|pochete/.test(id), arq);
+test('itens dos atletas de elite: os mesmos do corredor na cabeça, relógio e pochete próprios de cada corpo', () => {
+  for (const [corpo, pasta, arquivo] of [['elite', 'atleta-elite-2026-12', 'atleta-elite.glb'], ['eliteEla', 'atleta-elite-feminina-2026-12', 'atleta-elite-ela.glb']]) {
+    const itens = itensDoCorpo(corpo), enc = JSON.parse(fs.readFileSync(new URL(`../docs/personagens/${pasta}/encaixe.json`, import.meta.url)));
+    assert.deepEqual(Object.keys(itens), Object.keys(ITENS_PADRAO));
+    for (const [id, cfg] of Object.entries(enc)) assert.deepEqual(itens[id], cfg, `${corpo} ${id}`);
+    for (const id of Object.keys(itens)) {
+      if (ehTenis(id)) { assert.notDeepEqual(itens[id], ITENS_PADRAO[id]); continue; }
+      const arq = arquivoDoItem(id, corpo);
+      assert.ok(fs.statSync(new URL('../public' + arq, import.meta.url)).size < 170e3, arq);
+      assert.equal(arq.includes(`/${corpo}/`), /relogio|pochete/.test(id), arq);
+    }
+    assert.ok(fs.statSync(pub(arquivo)).size < 450e3);
   }
-  assert.ok(fs.statSync(pub('atleta-elite.glb')).size < 450e3);
 });
 
 function boneco() {
