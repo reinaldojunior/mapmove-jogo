@@ -159,6 +159,7 @@ Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking. **Fe
 ok do dono: `docs/personagens/exoticos-2026-12/README.md`. Em seguida ele pediu mais seis.
 
 **Segunda leva ("Quero mais 6", 26/12/2026)**: proposta enviada, **esperando o ok do custo antes de gerar** (3 créditos do Higgsfield pelas seis frentes; depois, para o 3D
-dos seis, 6 do Higgsfield e 210 do Meshy). 1. Astronauta (traje leve, sem capacete); 2. Samurai; 3. Vovó Maratonista; 4. Lobo-guará; 5. Bicho-preguiça; 6. Estátua Grega
-(corpo de mármore com roupa de corrida, lembrando a origem da maratona). Reservas: Zumbi do km 35 e Pirata. Evitar capacete, chapéu, capa, saia longa, bico e
+dos seis, 6 do Higgsfield e 210 do Meshy). Lista refeita depois de o dono pedir "alguns estereótipos de pessoas": 1. Tiozão do Churrasco; 2. Blogueira Fitness; 3. Marombeiro; 4. Roqueiro;
+5. Vovó Maratonista; 6. Lobo-guará. Reservas: Executivo Atrasado, Surfista, Astronauta, Samurai, Bicho-preguiça, Estátua Grega, Zumbi do km 35 e Pirata. A graça vem do
+jeito e do hobby da pessoa, nunca de raça, região ou religião. Evitar capacete, chapéu, capa, saia longa, bico e
 focinho comprido: atrapalham os itens da loja ou a animação.
