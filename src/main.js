@@ -19,6 +19,7 @@ import { rigarQuadrupede, animarQuadrupede } from './quadrupede.js';
 import { preencherBordas } from './textura.js';
 import { criarVitrine } from './vitrine.js';
 import { criarBandana } from './bandana.js';
+import { itensDoCorpo, ehTenis, carregarItemPadrao, prenderItem, calcar, OUTRA_COR, pintarItem } from './itensPadrao.js';
 import { criarCeu } from './ceu.js';
 import * as TX from '../teste-grafico/texturas.js';
 import * as CF from './chaoFoto.js';
@@ -626,22 +627,26 @@ function criarCorredor() {
 const ALTURA_ATLETA = 2.15;
 // personagens jogáveis: cada um com as animações de correr, parado e comemorar (yaw corrige a direção do arquivo)
 const PERSONAGENS = {
-  portal: { nome: 'Corredor Mapmove', desc: 'O atleta do simulador do Portal, com boné, óculos e colete.', emoji: '🏃',
-    anims: [['correr', 'atleta-corrida.glb', 0], ['parado', 'atleta-parado.glb', 37], ['comemorar', 'atleta-comemora.glb', 0]] },
-  corredora: { nome: 'Corredora',
-    // a cabeça dela fica mais baixa no osso que a do antigo corredor liso (onde os acessórios foram calibrados)
-    cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.93, oculos: { pos: [-0.006, 0.046, 0.048], tam: 0.08 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.15, largura: 0.62 } }, desc: 'Feita no Meshy: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾‍♀️',
+  portal: { nome: 'Corredor Mapmove', desc: 'Colete de prova e sorriso no rosto: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃',
+    // refeito em 12/2026 (docs/personagens/corredor-2026-12/): medida padrão, com os itens da loja feitos sobre o corpo dele
+    padrao: 'corredor',
+    arquivo: 'corredor.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
+  // Corredora de Elite, feita em 12/2026 (docs/personagens/atleta-elite-feminina-2026-12/) no lugar da antiga Corredora; o id é o mesmo para quem
+  // já jogava com ela. O arquivo corredora.glb continua em uso (outros corredores da prova e quem está com a versão antiga)
+  corredora: { nome: 'Corredora de Elite', desc: 'Leve e veloz: regata de prova, coque baixo e passada de maratonista. Aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾‍♀️',
+    padrao: 'eliteEla',
     // um arquivo com várias animações: estado do jogo → nome da animação no arquivo
-    arquivo: 'corredora.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
-  corredoraRosa: { nome: 'Corredora Rosa',
-    // modelo enviado já com esqueleto (padrão Mixamo, mesma ordem dos 24 ossos do Meshy); as animações são as da
-    // Corredora, copiadas osso a osso, e os braços alongados (ver docs/personagens/corredora-rosa.md). Cabeça calibrada
-    // como a da Corredora
-    cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.93, oculos: { pos: [-0.006, 0.046, 0.048], tam: 0.08 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.15, largura: 0.62 } }, desc: 'Top rosa com patinha: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♀️',
-    arquivo: 'corredora-rosa.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
-  maratonista: { nome: 'Maratonista',
-    cabeca: { dx: 0, dy: -0.028, dz: -0.014, rx: -4, esc: 0.96, oculos: { pos: [0, 0.056, 0.05], tam: 0.085 }, bandana: { pos: [0, 0.075, 0.02], rot: [-8, 0, 0], tam: 0.142, largura: 0.72 } }, desc: 'Feito no Meshy a partir das fichas de 3 vistas.', emoji: '🏃🏾',
-    anims: [['correr', 'maratonista-corrida.glb', 0], ['parado', 'maratonista-parado.glb', 0], ['comemorar', 'maratonista-comemora.glb', 0]] }
+    arquivo: 'atleta-elite-ela.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
+  corredoraRosa: { nome: 'Corredora Rosa', desc: 'Regata rosa e rabo de cavalo que balança na corrida: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♀️',
+    // refeita em 12/2026 (docs/personagens/corredora-2026-12/), com os itens da loja feitos sobre o corpo dela. O arquivo antigo
+    // (corredora-rosa.glb) fica no ar até a versão nova ter chegado a todos
+    padrao: 'corredora',
+    arquivo: 'corredora-rosa-2.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
+  // Atleta de Elite, feito em 12/2026 (docs/personagens/atleta-elite-2026-12/) no lugar do Maratonista; o id é o mesmo para quem já jogava com
+  // ele. Os arquivos maratonista-*.glb continuam em uso (outros corredores da prova e quem está com a versão antiga)
+  maratonista: { nome: 'Atleta de Elite', desc: 'Leve e veloz: regata de prova, bermuda justa e passada de maratonista. Aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾',
+    padrao: 'elite',
+    arquivo: 'atleta-elite.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } }
 };
 let vitrine = null; // vitrine 3D dos personagens (loja), criada na primeira vez
 const gltfLoader = new GLTFLoader();
@@ -774,6 +779,10 @@ function prop(nome) {
 
 // materiais do Meshy vêm com mapa de metal/brilho: com o sol do jogo viram manchas brancas; deixa foscos
 function prepararMalhaAtleta(model) {
+  // corpo, tênis e meia do corredor novo dividem a mesma imagem: a borda só pode ser preenchida fora de todos eles
+  const usam = new Map();
+  model.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) if (m?.map) usam.set(m.map, [...(usam.get(m.map) || []), o.geometry]); });
+  calcar(model, false);
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true; o.frustumCulled = false;
@@ -781,7 +790,7 @@ function prepararMalhaAtleta(model) {
       if (!m?.isMeshStandardMaterial) continue;
       // as peças da textura (pele, roupa) ficam coladas no atlas com uma borda branca entre elas, que vazava
       // e virava manchas brancas no celular: preenche a borda com a cor da peça vizinha
-      preencherBordas([m.map, m.normalMap, m.roughnessMap], [o.geometry], 8);
+      preencherBordas([m.map, m.normalMap, m.roughnessMap], usam.get(m.map) || [o.geometry], 8);
       // o Meshy picota o boneco em centenas de pedacinhos no atlas: ler sem misturar vizinhos (nem mipmaps)
       // evita que o branco da regata invada a pele quando o corredor fica pequeno na tela
       for (const t of [m.map, m.normalMap, m.roughnessMap]) {
@@ -790,7 +799,7 @@ function prepararMalhaAtleta(model) {
       }
       // o relevo picotado também gera brilhos falsos nas emendas: dispensa
       if (m.normalMap) { m.normalMap = null; m.needsUpdate = true; }
-      if (!m.metalnessMap) continue;
+      if (!m.metalnessMap && !/^(corpo|tenis|meia)$/.test(m.name)) continue;
       m.metalness = 0; m.metalnessMap = null;
       m.roughness = 1; m.envMapIntensity = 0.6;
       m.needsUpdate = true;
@@ -9256,8 +9265,9 @@ function abrirLoja(cat = abaLoja) {
     else if (est === 'premio') botao = `<button class="neutro" disabled>${it.premioMedalhas ? `🏅 ${it.premioMedalhas} medalhas` : `🎁 Prêmio do ${nivelNome(it.premioNivel)}`}</button>`;
     else if (est === 'conquistado') botao = `<button class="usando" disabled>🏅 Conquistada</button>`;
     else botao = `<button class="neutro" disabled>🔒 Ainda não</button>`;
-    const tag = it.cat === 'consumivel' && (it.consumo.gel ? mochila.gel : mochila.isotonico)
-      ? `<span class="tag">Na mochila: ${it.consumo.gel ? `${mochila.gel} ${mochila.gel > 1 ? 'géis' : 'gel'}` : `${mochila.isotonico} isotônico`}</span>` : '';
+    const tipo = it.cat === 'consumivel' ? Object.keys(it.consumo)[0] : '', tem = mochila[tipo] || 0;
+    const nomes = { gel: ['gel', 'géis'], isotonico: ['isotônico', 'isotônicos'], garrafa: ['garrafinha', 'garrafinhas'] }[tipo];
+    const tag = tem ? `<span class="tag">Na mochila: ${tem} ${nomes[tem > 1 ? 1 : 0]}</span>` : '';
     return `<div class="item ${est === 'bloqueado' ? 'bloqueado' : ''}"><img src="/icones/${it.icone || it.id}.webp" alt="" loading="lazy"${it.dourado ? ' class="dourado"' : ''}><b>${it.nome}</b><small>${it.desc}</small>${tag}${botao}</div>`;
   }).join('');
   mostrar('telaLoja');
@@ -9286,7 +9296,7 @@ function mostrarNaVitrine() {
   $('#vitrineDesc').textContent = p.desc;
   $('#vitrinePontos').innerHTML = IDS_PERSONAGENS.map((id, k) => `<i class="${k === i ? 'ativo' : ''}${id === atual ? ' meu' : ''}"></i>`).join('');
   $('#vitrineBotao').innerHTML = idVitrine === atual
-    ? '<button class="usando" disabled>Jogando com ele ✓</button>'
+    ? `<button class="usando" disabled>Jogando com ${/^corredora/.test(idVitrine) ? 'ela' : 'ele'} ✓</button>`
     : `<button data-acao="personagem" data-id="${idVitrine}">Escolher este</button>`;
   vitrine.mostrar(idVitrine);
   // já busca os vizinhos para a troca ser rápida
@@ -9337,6 +9347,9 @@ const ACESSORIOS_3D = {
   get 'oculos-dourado'() { return this.oculos; },
   get 'viseira-dourada'() { return this.viseira; },
   relogio: [{ osso: 'LeftHand', pos: [0, -0.015, 0], rot: [90, 0, 0], tam: 0.05 }],
+  get 'relogio-avancado'() { return this.relogio; },
+  get 'tenis-aderencia'() { return this['tenis-carbono']; },
+  get 'tenis-subida'() { return this['tenis-carbono']; },
   pochete: [{ osso: 'Hips', pos: [0, -0.01, 0.02], rot: [0, -90, 0], tam: 0.21 }],
   'tenis-carbono': [{ osso: 'LeftFoot', pos: [0, 0.03, 0], rot: [-90, 0, 0], tam: 0.155 }, { osso: 'RightFoot', pos: [0, 0.03, 0], rot: [-90, 0, 0], tam: 0.155 }],
   'tenis-dourado': [{ osso: 'LeftFoot', pos: [0, 0.03, 0], rot: [-90, 0, 0], tam: 0.155 }, { osso: 'RightFoot', pos: [0, 0.03, 0], rot: [-90, 0, 0], tam: 0.155 }]
@@ -9345,8 +9358,9 @@ const cacheAcessorios = new Map();
 const DOURADOS = { 'viseira-dourada': 'viseira', 'oculos-dourado': 'oculos' };
 function carregarAcessorio(id) {
   if (!cacheAcessorios.has(id)) {
-    cacheAcessorios.set(id, gltfLoader.loadAsync(`/modelos/acessorios/${DOURADOS[id] || id}.glb`).then((g) => {
+    cacheAcessorios.set(id, gltfLoader.loadAsync(`/modelos/acessorios/${DOURADOS[id] || OUTRA_COR[id] || id}.glb`).then(async (g) => {
       const m = g.scene;
+      if (OUTRA_COR[id]) await pintarItem(m, `/modelos/acessorios/${id}.webp`);
       if (DOURADOS[id]) m.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.85, roughness: 0.28, map: o.material.map || null }); });
       m.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(m, true), tam = box.getSize(new THREE.Vector3());
@@ -9373,7 +9387,8 @@ async function vestirAtleta() {
   if (!a || !Object.keys(a.partes).length) return;
   const versao = ++versaoVestir;
   const ids = Object.values(perfil.usando || {}).filter((id) => ACESSORIOS_3D[id]);
-  const modelos = await Promise.all(ids.map((id) => (id === 'bandana' ? true : carregarAcessorio(id))));
+  const padrao = PERSONAGENS[a.id]?.padrao; // personagens novos: itens feitos sobre o corpo de cada um (src/itensPadrao.js)
+  const modelos = await Promise.all(ids.map((id) => (padrao && !ehTenis(id) ? carregarItemPadrao(gltfLoader, id, padrao) : id === 'bandana' ? true : carregarAcessorio(id))));
   if (versao !== versaoVestir) return;
   const v = new THREE.Vector3(), q = new THREE.Quaternion();
   // personagem de arquivo único: as partes dividem o mesmo boneco, veste uma vez só
@@ -9384,6 +9399,18 @@ async function vestirAtleta() {
     // cada acessório fica no sistema de eixos do osso (y ao longo do osso), compensando a escala do osso
     parte.model.updateMatrixWorld(true);
     const escModelo = parte.model.getWorldScale(new THREE.Vector3()).x;
+    if (padrao) {
+      ids.forEach((id, k) => {
+        if (!modelos[k]) return;
+        for (const cfg of itensDoCorpo(padrao)[id]) {
+          const osso = parte.model.getObjectByName(cfg.osso);
+          const preso = osso && prenderItem(parte.model, cfg, modelos[k], parte.h * escModelo / osso.getWorldScale(v).x);
+          if (preso) parte.acessorios.push(preso);
+        }
+      });
+      calcar(parte.model, ids.some((id, k) => ehTenis(id) && modelos[k]));
+      continue;
+    }
     const ajuste = PERSONAGENS[a.id]?.cabeca;
     ids.forEach((id, k) => {
       if (!modelos[k]) return;
