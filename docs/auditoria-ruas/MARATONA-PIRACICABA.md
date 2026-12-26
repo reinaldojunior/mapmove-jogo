@@ -82,6 +82,11 @@ O andamento segue os metros que faltam, não o relógio: o jogo corre 6 vezes ma
 
 - O peixe ia ficar no km 4,0, mas ali estão o posto de água e o pórtico do km 4. A noiva ia ficar no km 2,45, mas a curva e a ambulância a escondiam.
 - `pira.surpresas.fixar({ noiva: 70 })` no console prende uma surpresa num ponto da animação (metros que faltam), para fotografar de perto.
+- Conferência: 606 testes; robô nos 5K e nos 10K sem penalidade e sem erro; inspetor igual ao de antes (13 e 26 frestas de fundo, 2 ruas tortas, nada na
+  pista); ninguém da torcida na pista. Cada surpresa custa no máximo 5 desenhos e 5,7 mil triângulos, e 0,1 ms por quadro. Não testado em celular.
+- O robô corre quase 3 vezes mais rápido que uma pessoa, e os avisos dele se atropelam. A ordem dos recados foi simulada nos ritmos de 3:00 a 8:00/km: os 11
+  aparecem. O da Cobrona espera o aviso "3 KM" passar.
+- O peso da cena varia uns 50 mil triângulos de uma corrida para outra: são os 200 cones, desenhados inteiros quando o sorteio põe cones. Já era assim.
 - Lendas: A Província (memorial, "A Cobrona") e IHGP ("Noiva da Colina").
 
 ## Dúvidas para o dono
