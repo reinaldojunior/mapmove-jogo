@@ -155,5 +155,10 @@ Reservas, sem autorização: a bola que escapa do campo de futebol (km 0,4) e vo
 ## Personagens alternativos (pedido do dono em 26/12/2026)
 
 "Modelos alternativos e exóticos, 6 modelos, não tão extravagantes", com aprovação das imagens **antes** de gerar o 3D. O dono aprovou os seis ("Sim, faça todos"):
-Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking. **Feitos em 26/12/2026**, com todos os itens da loja, ligados no jogo **só na branch de teste**,
-esperando o ok para publicar: `docs/personagens/exoticos-2026-12/README.md`.
+Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking. **Feitos em 26/12/2026**, com todos os itens da loja, **publicados no mesmo dia** com o
+ok do dono: `docs/personagens/exoticos-2026-12/README.md`. Em seguida ele pediu mais seis.
+
+**Segunda leva ("Quero mais 6", 26/12/2026)**: proposta enviada, **esperando o ok do custo antes de gerar** (3 créditos do Higgsfield pelas seis frentes; depois, para o 3D
+dos seis, 6 do Higgsfield e 210 do Meshy). 1. Astronauta (traje leve, sem capacete); 2. Samurai; 3. Vovó Maratonista; 4. Lobo-guará; 5. Bicho-preguiça; 6. Estátua Grega
+(corpo de mármore com roupa de corrida, lembrando a origem da maratona). Reservas: Zumbi do km 35 e Pirata. Evitar capacete, chapéu, capa, saia longa, bico e
+focinho comprido: atrapalham os itens da loja ou a animação.

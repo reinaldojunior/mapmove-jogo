@@ -1,7 +1,7 @@
 # Seis personagens exóticos (26/12/2026)
 
 Pedido do dono: "modelos alternativos e exóticos, 6 modelos, não tão extravagantes", com aprovação das imagens antes do 3D. Aprovou os seis ("Sim, faça todos").
-Prontos em 3D e ligados no jogo **só na branch de teste**; publicar depende de outro ok dele.
+Prontos em 3D e **publicados em 26/12/2026**, com o ok dele.
 
 | Personagem | id no jogo | corpo dos itens | arquivo | peso |
 |---|---|---|---|---|

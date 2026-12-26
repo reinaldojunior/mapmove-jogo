@@ -7,6 +7,8 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 ## Publicado em 26/12/2026
 
+- **Seis personagens exóticos** (com o ok do dono): Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking, com todos os itens da loja
+  (`src/itensExoticos.js`, `docs/personagens/exoticos-2026-12/README.md`). Livres na loja, depois dos quatro que já existiam.
 - **Maratona de Piracicaba, 21K, 30K e 42K** (com o ok do dono): percurso, relevo, mapa e ruas próprios (arquivos `-longas`, campo `longas` na ficha), até quatro mãos
   separadas na mesma avenida, quatro pontes e dois viadutos por cima. O 5K e o 10K leem os arquivos de antes. Conferência (inspetor, robô, peso e torcida):
   `docs/auditoria-ruas/MARATONA-PIRACICABA.md`, seções "21K, 30K e 42K" e "Conferência das longas".
