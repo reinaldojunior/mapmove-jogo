@@ -37,6 +37,8 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
 
 ## Só na branch de teste, esperando aprovação do dono
 
+- **Seis personagens exóticos** (Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking), com todos os itens da loja: `src/itensExoticos.js`,
+  `docs/personagens/exoticos-2026-12/README.md`. Aparecem na loja depois dos quatro que já existem.
 - **Trecho de 50 m com material novo** (`/cenario-50m/`, página separada do jogo): torcida de gente real animada, texturas, prédios
   com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
   `docs/cenario-50m/README.md` (só na branch). Falta medir o fps em celular de verdade e decidir o que entra nas provas.
