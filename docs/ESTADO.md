@@ -45,6 +45,18 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - Fim de corrida: "Correr de novo" e "Trocar percurso" ficam presos embaixo (`.fim-acoes`); numa prova concluída ficavam a uns 400 px do fim da tela.
 - Conferido por `scripts/inspecao/largada.mjs`. Falta confirmar o botão físico num celular de verdade.
 
+## Trocar percurso e Desafiar meu recorde sem resposta (achado em 26/12/2026)
+
+Depois de correr numa prova com a torcida nova (`mundoVivo`: Ribeirão 5K, Run for Girls 5K, Meia de São Paulo e todas as de Piracicaba), "Trocar percurso" e "Sair" quebravam no meio
+(`pista.pertoDe is not a function`): a torcida da prova continuava montada quando a pista já era a reta do início. A tela ficava no resultado, já sem prova carregada, e aí
+"Desafiar meu recorde" também não fazia nada.
+
+- `passosDoPercurso` descarta a torcida antes de trocar de pista. Peça nova de cenário que consulte a pista precisa sair ali também.
+- `mostrarInicio` abre a tela inicial mesmo se o cenário dela falhar (o erro sai no console como "abertura"), e `loop` pede o próximo quadro antes de desenhar.
+- "Trocar percurso" abre a lista de provas (antes ia para a tela inicial). O voltar do Android, no resultado, continua indo para a tela inicial.
+- Esc no computador: pausava e continuava no mesmo toque (dois ouvintes); agora só o `src/voltar.js` cuida dele.
+- `largada.mjs` tem o caso "sair de uma prova com a torcida nova" (o 5K de Ribeirão: o 10K, que vem marcado, usa a torcida antiga).
+
 ## Tela de provas presa em "Carregando…" (achado em 26/12/2026)
 
 Quem estava no último degrau do Elite (Elite 10, de 53.203 a 60.750 XP) abria o jogo e as provas não carregavam: `mostrarTreinoDoDia` lia o pace do próximo nível, que não
