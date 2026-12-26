@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
-import { PistaReal, PistaReta, frente, direita, difAngulo, avancoMax, anguloDe } from './pista.js';
+import { PistaReal, JANELA_SEPARADAS, PistaReta, frente, direita, difAngulo, avancoMax, anguloDe } from './pista.js';
 import * as R from './regras.js';
 import { criarControles } from './controles.js';
 import { encontrarTravessas, travessasGenericas, buscarVias } from './travessas.js';
@@ -155,13 +155,21 @@ const PROVAS = [
     local: '/locais/run-for-girls-2027-2027-03-07.json', mundo: '/mundo/run-for-girls-2027-2027-03-07/', urbano: '/urbano/run-for-girls-2027-2027-03-07/percurso.json', dificuldade: 'facil',
     curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, maosSeparadas: true, rioEmDesnivel: true, runforgirls: true, mundoVivo: { em: ['5K'], calcada: 'placa' } }, // surpresas: pescadora, torcida mirim, vôlei, capivaras, skate, peixe no tambor, piracema, engenho, pamonha... (src/runforgirls.js)
   // Maratona de Piracicaba: 5K e 10K do Parque da Rua do Porto, atravessando o rio pela ponte Pedro Chiquito e voltando do Engenho Central pela Ponte Pênsil
-  // (as outras distâncias da prova têm largada em outro lugar e ainda não entraram). O pino do Portal está a 560 m da largada: vale o GPS
+  // (o pino do Portal está a 560 m da largada: vale o GPS). `longas`: 21K, 30K e 42K largam em outro lugar e correm em outra área da cidade: têm percurso,
+  // relevo, mapa e ruas próprios, e o que está ali substitui o da ficha só nelas (ver fichaDa); a distância que vem escolhida continua sendo o 10K
   { slug: '2-maratona-de-piracicaba-2027-05-02', cidade: 'Piracicaba', relevo: 0, nome: 'Maratona de Piracicaba', curto: 'Maratona Pira',
     local: '/locais/2-maratona-de-piracicaba-2027-05-02.json', mundo: '/mundo/2-maratona-de-piracicaba-2027-05-02/', urbano: '/urbano/2-maratona-de-piracicaba-2027-05-02/percurso.json', dificuldade: 'facil',
     curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, buscaLarga: true, retornoGuiado: true, curvasSeguras: true, cruzamentosLimpos: true, maosSeparadas: true, rioEmDesnivel: true, beiraDagua: true, leitoDoPercurso: true, vistaDoRio: true, corDaAgua: 0x5e5638, calcadaCede: true, piracicaba: true, foraDoDesafio: true, mundoVivo: { em: ['5K', '10K'], calcada: 'placa' },
-    pontesDoRio: [{ nome: 'Ponte Pedro Chiquito', tipo: 'concreto', de: [-22.7257336, -47.6661383], ate: [-22.7247408, -47.665928] }, { nome: 'Ponte Pênsil', tipo: 'pensil', de: [-22.7181395, -47.6551208], ate: [-22.7184579, -47.6540612] }] },
+    pontesDoRio: [{ nome: 'Ponte Pedro Chiquito', tipo: 'concreto', de: [-22.7257336, -47.6661383], ate: [-22.7247408, -47.665928] }, { nome: 'Ponte Pênsil', tipo: 'pensil', de: [-22.7181395, -47.6551208], ate: [-22.7184579, -47.6540612] }],
+    longas: { em: ['21K', '30K', '42K'], osm: '2-maratona-de-piracicaba-2027-05-02-longas', local: '/locais/2-maratona-de-piracicaba-2027-05-02-longas.json', mundo: '/mundo/2-maratona-de-piracicaba-2027-05-02-longas/',
+      urbano: '/urbano/2-maratona-de-piracicaba-2027-05-02-longas/percurso.json', viadutosPorCima: true, rioNoPercurso: true, mundoVivo: { em: ['21K', '30K', '42K'], calcada: 'placa' },
+      pontesDoRio: [{ nome: 'Ponte Pedro Chiquito', tipo: 'concreto', de: [-22.72469, -47.66621], ate: [-22.72569, -47.66641] }, { nome: 'Ponte Pênsil', tipo: 'pensil', de: [-22.7181395, -47.6551208], ate: [-22.7184579, -47.6540612] },
+        { nome: 'Ponte Zé do Prato', tipo: 'concreto', de: [-22.70497, -47.6475], ate: [-22.70622, -47.64716] }, { nome: 'Ponte Caio Tabajara', tipo: 'concreto', de: [-22.71476, -47.65034], ate: [-22.71396, -47.65217] }] } },
   { slug: '9-maratona-sorocaba-novembro-azul-2026-11-21', cidade: 'Sorocaba', relevo: 0, mundo: '/mundo/9-maratona-sorocaba-novembro-azul-2026-11-21/', curvasFechadas: true, encostasSuaves: true, beiraDagua: true, passadasNivel: 6, nome: 'Desafio 42K – Bora correr em Sorocaba', curto: 'Desafio 42K', dificuldade: 'media' } // morros e retornos
 ];
+// a ficha da prova valendo para uma distância: `longas` troca percurso, mapa, relevo e ruas nas distâncias dela
+const fichaDa = (rotulo) => { const p = PROVAS.find((q) => q.slug === PROVA_SLUG); return p?.longas?.em.includes(rotulo) ? { ...p, ...p.longas } : p; };
+const osmDa = (rotulo) => fichaDa(rotulo)?.osm || PROVA_SLUG; // nome do arquivo do mapa (public/osm)
 const PROVAS_DO_DESAFIO = PROVAS.filter((p) => !p.foraDoDesafio); // a Virada não tem 5K/10K/21K; fora do sorteio, o desafio das outras não muda
 // percurso ajustado ao OSM (etapa 3): padrão em Sorocaba (PADRAO_AJUSTADO); ?percurso=ajustado / ?percurso=gps forçam (src/percursoAjustado.js)
 const MODO_PERCURSO = modoPercurso();
@@ -2839,9 +2847,9 @@ function portico(s, texto, { cor = '#ffd21f', corTexto = '#0b1d3a' } = {}) {
   const obj = OBJ.porticoTrelica(tex);
   // embaixo do pórtico a luz do poste fica atrás da lona, e ela apagava: de noite a lona tem um pouco de luz própria
   if (cidadeNova && prova?.noite) obj.traverse((o) => { if (o.material?.map === tex) { o.material.emissive.set(0xffffff); o.material.emissiveMap = tex; o.material.emissiveIntensity = 0.3; } });
-  return addEntidade({ tipo: 'decor', fixo: true, obj, s: cidadeNova ? lugarDoPortico(s) : s, d: 0 });
+  return addEntidade({ tipo: 'decor', fixo: true, obj, s: cidadeNova || prova?.separadas ? lugarDoPortico(s) : s, d: 0 });
 }
-// cidade nova: na curva uma perna do pórtico caía dentro da pista (km 10 e km 11). Só o desenho anda, até onde as duas pernas e as bandeiras
+// cidade nova: na curva uma perna do pórtico caía dentro da pista (km 10 e km 11); prova com várias mãos separadas: a perna caía na mão que cruza (Piracicaba 21K, km 15 e 17). Só o desenho anda, até onde as duas pernas e as bandeiras
 // ficam fora do asfalto; o quilômetro continua contado no mesmo ponto
 function lugarDoPortico(s) {
   const folga = (sv) => { const p = emEst(sv), [rx, rz] = direita(p.ang); return Math.min(...[-4.4, 4.4].map((d) => pista.pertoDe(p.x + rx * d, p.z + rz * d, 20).dist)) + Math.min(0, Math.min(...[-5.6, 5.6].map((d) => pista.pertoDe(p.x + rx * d, p.z + rz * d, 20).dist)) - 5); };
@@ -5877,13 +5885,14 @@ async function carregarOSM(distancia, pistaAlvo) {
   if (osmWorker && pistaAlvo.refLatLng) {
     // worker: JSON fetch + prepararOSM rodam fora da main thread (já pode estar pronto)
     const [lat0, lng0] = pistaAlvo.refLatLng;
-    osmDados = await osmWorkerProcessar(PROVA_SLUG, lat0, lng0);
+    osmDados = await osmWorkerProcessar(osmDa(distancia.rotulo), lat0, lng0);
   } else {
     // fallback para navegadores sem suporte a module workers
-    if (!cacheOSM.has(PROVA_SLUG)) {
-      cacheOSM.set(PROVA_SLUG, fetch(`/osm/${PROVA_SLUG}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
+    const arq = osmDa(distancia.rotulo);
+    if (!cacheOSM.has(arq)) {
+      cacheOSM.set(arq, fetch(`/osm/${arq}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
     }
-    const dados = await cacheOSM.get(PROVA_SLUG);
+    const dados = await cacheOSM.get(arq);
     osmDados = dados ? prepararOSM(dados, pistaAlvo.paraLocal) : null;
   }
   if (pista !== pistaAlvo) return;
@@ -6163,7 +6172,7 @@ function metrosDaVolta({ rotulo, percurso }) {
   const p = pista.passagensPerto(percurso[0][0], percurso[0][1], 20); return p.length > 1 ? p[1].s - p[0].s : 0;
 }
 // torcida, asfalto e calçada de foto: só na prova e na distância marcadas em PROVAS e com os arquivos já baixados
-const mundoVivoDe = (rotulo) => { const m = PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundoVivo; return m?.em.includes(rotulo) && CF.chaoPronto() ? m : null; };
+const mundoVivoDe = (rotulo) => { const m = fichaDa(rotulo)?.mundoVivo; return m?.em.includes(rotulo) && CF.chaoPronto() ? m : null; };
 function* passosDoPercurso(escolha) {
   ultimaEscolha = escolha;
   barcoViking = null; // volta a ser montado com o mapa (só na Vikings Run)
@@ -6171,7 +6180,7 @@ function* passosDoPercurso(escolha) {
   limparPlacas();
   if (escolha.tipo === 'prova') {
     pista = new PistaReal(escolha.distancia.percurso, { exagero: PROVAS.find((p) => p.slug === PROVA_SLUG)?.relevo ?? 1.6,
-      janela: escolha.distancia.ajustado ? JANELA_AJUSTADO : null }); // percurso ajustado (teste): projeção com janela curta
+      janela: escolha.distancia.ajustado ? JANELA_AJUSTADO : escolha.distancia.separadas ? JANELA_SEPARADAS : null }); // percurso ajustado (teste): projeção com janela curta
     uVoltaF1.value = IE.comprimentoDaVolta(pista.total); // zonas de freada da pista de Interlagos repetem a cada volta
     const ruas = escolha.distancia.ruas;
     prova = { nome: dadosProva.nome, rotulo: escolha.distancia.rotulo, total: pista.total, ajustado: !!escolha.distancia.ajustado,
@@ -6192,6 +6201,7 @@ function* passosDoPercurso(escolha) {
       curvasSeguras: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.curvasSeguras,
       calcadaCede: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.calcadaCede, // a calçada não passa por cima do asfalto de outra passagem
       maosSeparadas: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.maosSeparadas, // ida e volta em mãos separadas (separar-ida-volta.mjs)
+      separadas: !!escolha.distancia.separadas, // até quatro passagens pela mesma avenida, cada uma na sua mão (21K, 30K e 42K de Piracicaba)
       elevados: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.elevados,
       cruzamentosLimpos: !!PROVAS.find((p) => p.slug === PROVA_SLUG)?.cruzamentosLimpos,
       // desenho das ruas do mapa (teste): só se o arquivo foi feito para esta mesma pista
@@ -6248,12 +6258,12 @@ const chegadaAoLado = (cfg) => { if (!cfg?.maosSeparadas || !Number.isFinite(pis
 // do percurso passa a ser a do leito da estrada no relevo (a inclinação da corrida continua vindo do GPS)
 function montarMundo(escolha, semCidade = false) {
   let naCidade = false;
-  vistasRio = []; pontes = escolha ? PT.pontesDaProva(pista, PROVAS.find((p) => p.slug === PROVA_SLUG)?.pontesDoRio) : [];
+  vistasRio = []; pontes = escolha ? PT.pontesDaProva(pista, fichaDa(escolha.distancia.rotulo)?.pontesDoRio) : [];
   mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
-  const base = escolha && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo, dados = base && dadosProntos(base);
+  const base = escolha && fichaDa(escolha.distancia.rotulo)?.mundo, dados = base && dadosProntos(base);
   if (dados) {
     try {
-      const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG);
+      const cfg = fichaDa(escolha.distancia.rotulo);
       // surpresas de Americana (fábrica, lago, trilho) e de Campinas (concha, planetário, bonde, lagoa...): as faixas de
       // prepararAmericana / prepararCampinas, calculadas já aqui; nada da reconstrução (casa, casinha do satélite, árvore
       // da mata) em cima delas
@@ -6265,9 +6275,9 @@ function montarMundo(escolha, semCidade = false) {
       const cid = !semCidade && usaCidadeNova(cfg) && cidadePronta(cfg.cidade3d);
       lugaresPosto = lugaresDosPostos(pista, POSTOS[PROVA_SLUG]);
       if (cfg?.piracicaba) pira.definir(); // antes do mundo: casa, árvore e torcida deixam o lugar livre
-      mundo = criarMundo({ soNasQuinas: !!cid, semPredios: !!cid || !!cfg?.chaoLimpo, noite: !!cid && !!cfg.noite, gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
+      mundo = criarMundo({ soNasQuinas: !!cid || !!cfg?.rioNoPercurso, semPredios: !!cid || !!cfg?.chaoLimpo, noite: !!cid && !!cfg.noite, gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
         cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : cfg?.interlagos ? (x, z, f) => semArvoreNaCidade(x, z, f) || arvoreNaRuaDaMalha(x, z, 1) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.ocupa(x, z) || noPosto(lugaresPosto, x, z, 5) || (!!cfg?.piracicaba && pira.ocupaPonto(x, z, 6)),
-        lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: [...vaosDoParque(), ...vaosDoRio()], leitoDoPercurso: !!cfg?.leitoDoPercurso, corDaAgua: cfg?.corDaAgua, beiraDagua: !!cfg?.beiraDagua, rioEmDesnivel: !!cfg?.rioEmDesnivel, curvasFechadas: !!cfg?.curvasFechadas,
+        lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: [...vaosDoParque(), ...vaosDoRio()], leitoDoPercurso: !!cfg?.leitoDoPercurso, corDaAgua: cfg?.corDaAgua, beiraDagua: !!cfg?.beiraDagua, rioEmDesnivel: !!cfg?.rioEmDesnivel, rioNoPercurso: !!cfg?.rioNoPercurso, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
         circuito: !!cfg?.interlagos, encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1, buscaLarga: !!cfg?.buscaLarga,
         retasLisas: cfg?.interlagos ? { volta: IE.comprimentoDaVolta(pista.total), trechos: [[IE.TRECHOS.retaInicio, 540]] } : null });
@@ -6275,13 +6285,13 @@ function montarMundo(escolha, semCidade = false) {
       if (cfg?.vistaDoRio) vistasRio = PT.vistasDoRio(pista, (x, z) => mundo.aguaEm(x, z) > mundo.altura(x, z) + 0.2);
       pista.yChao = mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
       let urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, cfg.malhaDe?.[escolha.distancia.rotulo] || escolha.distancia.rotulo);
-      if (cfg?.ribeirao && urb) { ribeirao = prepararRibeirao({ dados: urb, mundo, pista }); segredos.definir(); } // canal no canteiro e viadutos por cima da prova
+      if ((cfg?.ribeirao || cfg?.viadutosPorCima) && urb) { ribeirao = prepararRibeirao({ dados: urb, mundo, pista }); if (cfg.ribeirao) segredos.definir(); } // canal no canteiro e viadutos por cima da prova
       if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
       const ini = pista.em(0), fim = Number.isFinite(pista.total) ? pista.em(pista.total) : ini, circuito = Math.hypot(ini.x - fim.x, ini.z - fim.z) < 40 && !(cfg?.leitoDoPercurso && chegadaAoLado(cfg));
       if (urb) urbano = criarConstrucoesUrbanas({ chaoFoto: prova.mundoVivo ? CF : null, beiraClara: !!cfg?.maosSeparadas, gfx2: gfx2(), scene, mundo, dados: urb, nivel, rustico: !!cfg?.terra, autodromo: !!cfg?.interlagos, livreDasRuas: cfg?.interlagos ? IE.livreDasEstruturas(pista) : null, evitar: foraDosPostos(naCidade ? (x, z, f = 0) => cidadeNova.naPonta(x, z, 9 + f) : faixasAm ? naSurpresa : ribeirao ? (x, z, f = 0) => ribeirao.ocupa(x, z, f) : cfg?.piracicaba ? (x, z, f = 0) => pira.ocupaPonto(x, z, f + 3) : cfg?.interlagos ? dentroDeInterlagos : null), corredor: Array.from(pista.x, (x, i) => [x, pista.z[i]]), fimProva: circuito ? null : pista.total });
       cidadeNova?.montar();
-      if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); segredos.montar(); }
+      if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); if (cfg.ribeirao) segredos.montar(); }
       if (cfg?.piracicaba) pira.montar();
     } catch (e) {
       if (naCidade) { // só a cidade falhou: remonta sem ela e o Mundo Real continua
@@ -6296,7 +6306,7 @@ function montarMundo(escolha, semCidade = false) {
 }
 // reconstrução urbana ligada e com os dados desta prova já baixados (as ruas transversais vêm dela)
 function urbanoNaProva() {
-  const cfg = URBANO && PROVAS.find((p) => p.slug === PROVA_SLUG);
+  const cfg = URBANO && fichaDa(prova?.rotulo);
   return !!(cfg?.urbano && urbanoPronto(cfg.urbano));
 }
 // Mundo Real na terra (Rústica): nenhuma árvore nem capim no lote da reconstrução urbana nem no asfalto da malha unificada
@@ -7058,14 +7068,14 @@ async function largar(escolha, clima) {
     if (escolha) ultimaEscolha = escolha;
     const ETAPAS = 4; let n = 0;
     mostrarProgresso(0.7, 'Traçando o percurso…'); await quadro(); await quadro();
-    { const base = ultimaEscolha?.tipo === 'prova' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundo; // relevo real (Rústica)
+    { const base = ultimaEscolha?.tipo === 'prova' && fichaDa(ultimaEscolha.distancia?.rotulo)?.mundo; // relevo real (Rústica)
       if (base) {
         mostrarProgresso(0.7, 'Baixando o relevo e o satélite…');
         await prepararDadosMundo(base).catch((e) => { console.warn('mundo real:', e); semRelevoReal = true; });
-        const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG), urb = URBANO && cfg?.urbano, rot = ultimaEscolha?.distancia?.rotulo || ''; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, cfg.malhaDe?.[rot] || rot).catch((e) => console.warn('urbano:', e)); }
+        const rot = ultimaEscolha?.distancia?.rotulo || '', cfg = fichaDa(rot), urb = URBANO && cfg?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, cfg.malhaDe?.[rot] || rot).catch((e) => console.warn('urbano:', e)); }
         const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await baixarCidade(cid.cidade3d).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
-    { const cfg = ultimaEscolha?.tipo === 'prova' ? PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundoVivo : null; // sem rede: fica com a torcida e o chão de sempre
+    { const cfg = ultimaEscolha?.tipo === 'prova' ? fichaDa(ultimaEscolha.distancia.rotulo)?.mundoVivo : null; // sem rede: fica com a torcida e o chão de sempre
       if (cfg?.em.includes(ultimaEscolha.distancia.rotulo)) { mostrarProgresso(0.7, 'Chamando a torcida…'); await Promise.all([CF.carregarChao(cfg.calcada, nivel), TN.carregarTorcida(nivel)]).catch((e) => console.warn('torcida e chão novos (ficam os de sempre):', e)); } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
     if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch((e) => console.warn('mapa:', e)); }
@@ -8236,7 +8246,7 @@ async function carregarProva() {
   const box = $('#provaDistancias');
   try {
     // prova sem GPS no Portal (ex.: Interlagos): percurso num arquivo do próprio jogo, no mesmo formato do Portal
-    const local = PROVAS.find((p) => p.slug === PROVA_SLUG)?.local;
+    const local = PROVAS.find((p) => p.slug === PROVA_SLUG)?.local, longas = PROVAS.find((p) => p.slug === PROVA_SLUG)?.longas;
     const r = local ? await fetch(local) : await fetch(url, { headers: { apikey: SUPABASE_KEY } });
     const c = local ? await r.json() : (await r.json())[0];
     // rótulos padronizados em maiúsculas (21k → 21K): XP, medalhas e recordes usam esse rótulo
@@ -8255,7 +8265,9 @@ async function carregarProva() {
       const a = brutas.find((d) => d.rotulo === alvo);
       if (a) a.percurso = chegadaNaLargada(a.percurso, metros);
     }
-    const refinadas = refinarDistancias(brutas);
+    // distâncias com arquivo próprio: já vêm prontas do gerador, sem o refino (que encaixaria umas nas outras); sem o arquivo, ficam só as outras
+    const extras = longas ? await fetch(longas.local).then((q) => (q.ok ? q.json() : null)).then((j) => (j?.corrida_distancias || []).filter((d) => longas.em.includes(d.rotulo))).catch(() => []) : [];
+    const refinadas = [...refinarDistancias(brutas), ...extras];
     // modo de teste: troca o percurso pelo ajustado às ruas do OSM onde houver (as brutas do Portal não mudam)
     let dist = usaAjustado(MODO_PERCURSO, PROVA_SLUG) ? await aplicarPercursoAjustado(PROVA_SLUG, refinadas) : refinadas;
     if (usaAjustado(MODO_PERCURSO, PROVA_SLUG) && usaRuasOSM(MODO_RUAS, PROVA_SLUG)) dist = await aplicarRuasOSM(PROVA_SLUG, dist);
@@ -8272,7 +8284,7 @@ async function carregarProva() {
     // distância selecionada: a última usada nesta prova (só neste aparelho) ou a mais longa
     let lembrada = null;
     try { lembrada = localStorage.getItem(`mapmove-dist-${PROVA_SLUG}`); } catch { /* sem storage */ }
-    const inicial = dist.find((d) => d.rotulo === lembrada) || dist[dist.length - 1];
+    const inicial = dist.find((d) => d.rotulo === lembrada) || dist.filter((d) => !longas?.em.includes(d.rotulo)).at(-1) || dist[dist.length - 1];
     for (const d of dist) {
       const b = document.createElement('button');
       b.dataset.rotulo = d.rotulo;
@@ -8318,6 +8330,7 @@ function selecionarDistancia(d) {
   distSelecionada = d;
   try { localStorage.setItem(`mapmove-dist-${PROVA_SLUG}`, d.rotulo); } catch { /* sem storage */ }
   for (const b of $('#provaDistancias').children) b.classList.toggle('sel', b.dataset.rotulo === d.rotulo);
+  if (osmDa(d.rotulo) !== PROVA_SLUG) osmWorkerPrefetch(osmDa(d.rotulo));
   desenharMapaProva(dadosProva.distancias, d);
   desenharAltiProva(d);
   $('#provaAltiRot').textContent = `Altimetria · ${d.rotulo} · ↗ ${d.subida_m ?? '?'} m`;

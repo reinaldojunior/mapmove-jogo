@@ -5,7 +5,7 @@
 // public/mundo/<slug>/dados.json; não escreve nada no Portal. Depois dela: refazer scripts/urbano/eixos e as malhas (malha.py) e passar o inspetor.
 // uso: node scripts/percurso/separar-ida-volta.mjs <slug>
 import fs from 'node:fs';
-import { PistaReal, conversorLocal } from '../../src/pista.js';
+import { PistaReal, JANELA_SEPARADAS, conversorLocal } from '../../src/pista.js';
 import { refinarDistancias } from '../../src/refino.js';
 import { prepararOSM } from '../../src/osm.js';
 
@@ -58,7 +58,7 @@ function meioESeparacao(p, ruas, ang) {
 const PERTO = 13, CONTRA = 19;
 // opção da pista (PistaReal) para percurso com várias meias-voltas já separado: sem isso ela cola de novo ida e volta, porque a 3ª passagem fica exatamente
 // em cima da 1ª e a conta de "pernas separadas" mistura as três. No jogo, a distância leva `separadas: true`
-export const JANELA_VARIAS = { contraMax: 6 };
+export const JANELA_VARIAS = JANELA_SEPARADAS; // (a mesma do jogo)
 export function separarVarias(percurso, osmDados, pontasDe) {
   const p = new PistaReal(percurso, { exagero: 1.6 }), n = p.s.length, ang = p.s.map((s) => p.em(s).ang), pontas = pontasDe(p, ang);
   const seg = new Int32Array(n); for (let i = 0, k = 0; i < n; i++) { while (k < pontas.length && i >= pontas[k]) k++; seg[i] = k; } // trecho entre meias-voltas
@@ -196,7 +196,7 @@ if (process.argv[1]?.endsWith('separar-ida-volta.mjs')) {
   if (base) console.log('erro da conversão:', Math.max(...base.percurso.map((q, i) => { const v = dado(q[0], q[1]), w = mundo.percursos[base.rotulo][i]; return Math.hypot(v[0] - w[0], v[1] - w[1]); })).toFixed(3), 'm');
   mundo.afimPercurso = T;
   for (const d of local.corrida_distancias) {
-    const r = separar(ref.find((x) => x.rotulo === d.rotulo).percurso, osm); d.percurso = r.percurso; mundo.percursos[d.rotulo] = r.percurso.map((q) => [...dado(q[0], q[1]), q[2]]);
+    const r = separar(ref.find((x) => x.rotulo === d.rotulo).percurso, osm); d.percurso = r.percurso; if (r.pontas?.length > 1) d.separadas = true; else delete d.separadas; mundo.percursos[d.rotulo] = r.percurso.map((q) => [...dado(q[0], q[1]), q[2]]);
     console.log(d.rotulo, `${r.antes.toFixed(0)} m -> ${r.total.toFixed(0)} m`, r.pontas ? `${r.pontas.length} meias-voltas em ${r.pontas.join(', ')} m, recuo ${r.recuo}` : r.recuo != null ? `meia-volta em ${r.ponta.toFixed(0)} m, recuo ${r.recuo}, rotatórias trocadas ${r.trocas}` : `sem meia-volta${r.separados ? ', mãos separadas onde a rua se repete' : ''}`, r.percurso.length, 'pontos');
   }
   if (!/separad/.test(local.fonte)) local.fonte += '; ida e volta em mãos separadas (scripts/percurso/separar-ida-volta.mjs)';

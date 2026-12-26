@@ -18,6 +18,7 @@
 //   pista-debaixo-dagua  espelho d'água do Mundo Real (açude do satélite) acima do asfalto da prova: a câmera afunda
 //                      (ex.: Mirim, 4,3 km: o caminho cruza a ponta da represa 2,4 m abaixo do nível dela)
 //   agua-no-canteiro    ida e volta em mãos separadas: espelho d'água acima do chão do canteiro entre as duas (Run for Girls, 10K, 3,5 km)
+//   degrau-na-pista      a pista desenhada sobe ou desce bem mais que o GPS da prova (25 m a mais de 9%, 4 pontos acima do percurso)
 //   objeto-na-outra-mao  ida e volta em mãos separadas: fotógrafo, ambulância ou posto de uma mão em cima do asfalto da outra (fração dele)
 //   arvore-na-rua-urbana  árvore da mata do Mundo Real com o tronco no asfalto da malha unificada (até --vista metros)
 //                      (ex.: Rústica 6K, 6,1 km: a mata do satélite chegava até a rodovia e nascia árvore no meio dela)
@@ -304,11 +305,16 @@ for (const slug of provas) {
         }
         for (const f of cena.getObjectByName('fiscais-bandeiras')?.children || []) { const o = pista.pertoDe(f.position.x, f.position.z, 60), dy = m.altura(f.position.x, f.position.z) - f.position.y; if (o.s >= DE && o.s <= ATE && Math.abs(dy) > 0.35) achados.push({ tipo: 'fiscal-enterrado', s: o.s, d: o.dist, mais: Math.abs(dy) }); }
       }
+      // a pista desenhada sobe mais que o percurso (o jogo levanta o caminho perto da água): degrau que o GPS não tem
+      if (m.alturaDasRuas) { const eEm = (s) => { const k = Math.max(0, Math.min(pista.e.length - 1, Math.round(s / (pista.s[1] - pista.s[0])))); return pista.e[k]; };
+        for (let s = Math.max(0, DE); s < Math.min(ATE, pista.total) - 25; s += 10) { const des = Math.abs(pista.em(s + 25).y - pista.em(s).y) / 25, gps = Math.abs(eEm(s + 25) - eEm(s)) / 25; if (des > 0.09 && des > gps + 0.04) achados.push({ tipo: 'degrau-na-pista', s, d: 0, mais: des * 25 }); } }
       // ida e volta em mãos separadas: objeto parado (fotógrafo, ambulância, posto) de uma mão em cima do asfalto da outra
       if (window.__dbg.prova()?.maosSeparadas) { const V = new T.Vector3();
+        // copo no chão da própria mão: a passagem seguinte pela mesma rua corre por cima, no mesmo sentido, e não é a outra mão
+        const naPropria = (e, V) => { if (Math.abs(e.d || 0) > 5) return false; for (let k = -40; k <= 40; k += 2) { const q = pista.em(e.s + k); if (Math.hypot(q.x - V.x, q.z - V.z) < 4.05) return true; } return false; };
         for (const e of J.entidades()) { if (!e.obj || e.tipo !== 'decor' || e.s < DE || e.s > ATE) continue; let n = 0, tot = 0; e.obj.updateMatrixWorld(true);
           e.obj.traverse((m) => { const g = m.isMesh && m.geometry.attributes.position; if (!g) return; const k = Math.max(1, Math.floor(g.count / 60));
-            for (let i = 0; i < g.count; i += k) { V.fromBufferAttribute(g, i).applyMatrix4(m.matrixWorld); tot++; const o = pista.pertoDe(V.x, V.z, 30); if ((Math.abs(e.d || 0) > 5 || Math.abs(o.s - e.s) > 40) && o.dist < 4 && V.y - pista.em(o.s).y < 2.5) n++; } });
+            for (let i = 0; i < g.count; i += k) { V.fromBufferAttribute(g, i).applyMatrix4(m.matrixWorld); tot++; const o = pista.pertoDe(V.x, V.z, 30); if ((Math.abs(e.d || 0) > 5 || Math.abs(o.s - e.s) > 40) && o.dist < 4 && V.y - pista.em(o.s).y < 2.5 && !naPropria(e, V)) n++; } });
           if (n > tot * 0.05) achados.push({ tipo: 'objeto-na-outra-mao', s: e.s, d: e.d || 0, mais: n / tot }); } }
       // calçada da própria prova atravessada na pista
       const calc = []; visual?.traverse((o) => { if (o.isMesh && o.name === 'calcadaDaProva') { o.updateMatrixWorld(true); calc.push(o); } });

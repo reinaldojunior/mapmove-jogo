@@ -9,6 +9,8 @@
 # RAMPA=6 corta o que passar de 6% (o ponto do satélite tem 30 m e mistura a encosta com o caminho plano que passa no pé dela).
 # PASSAGENS=1: onde a prova passa duas vezes no mesmo lugar, a altitude é uma só (a ponte e o corte da rampa mexiam numa passagem e na outra não, e o
 # cruzamento da prova com ela mesma ficava com 1,5 m de degrau).
+# LADEIRA=8: depois de tudo, nenhuma subida passa de 8% ao longo da prova, nem de LADO=2 (%) de uma passagem para outra a menos de 45 m (e aos poucos até 70 m) (Maratona de Piracicaba,
+# 21K, 30K e 42K: perto do rio, a prova passa a 482 m e, 14 m ao lado, a 489 m; ficavam 15% de ladeira e as ruas do cruzamento em pé). Sobe o baixo e corta o alto por igual.
 import sys, os, json, math, subprocess
 from PIL import Image
 src, dst, cache = sys.argv[1], sys.argv[2], sys.argv[3]
@@ -84,6 +86,30 @@ def igualar(v, h, perto=12, longe=32, voltas=60):
         h = [h[i] if i in (0, n - 1) else (h[i - 1] + 2 * h[i] + h[i + 1]) / 4 for i in range(n)]
     print('  passagens no mesmo lugar: diferença máxima', round(max([abs(h[i] - h[j]) for i, j, w in pares if w == 1] or [0]), 2), 'm')
     return h
+LADEIRA = float(os.environ.get('LADEIRA') or 0) / 100
+def ladeira(v, h, perto=12, longe=70, lado=float(os.environ.get('LADO') or 10) / 100):
+    import heapq
+    n = len(h); viz = [[] for _ in range(n)]
+    def liga(i, j, m): viz[i].append((j, m)); viz[j].append((i, m))
+    for i in range(1, n): liga(i - 1, i, dist(v[i - 1], v[i]) * LADEIRA)
+    for i in range(n):
+        for j in range(i + 12, n):
+            if abs(v[i][0] - v[j][0]) < 8e-4 and abs(v[i][1] - v[j][1]) < 8e-4:
+                d = dist(v[i], v[j])
+                if d < longe: liga(i, j, 0.02 * min(d, perto) + lado * max(0, min(d, 45) - perto) + 0.15 * max(0, d - 45))
+    def corta(h):  # o maior perfil por baixo de h que respeita os limites (caminho mais curto a partir dos pontos baixos)
+        h = list(h); fila = [(a, i) for i, a in enumerate(h)]; heapq.heapify(fila)
+        while fila:
+            a, i = heapq.heappop(fila)
+            if a > h[i]: continue
+            for j, m in viz[i]:
+                if a + m < h[j] - 1e-9: h[j] = a + m; heapq.heappush(fila, (h[j], j))
+        return h
+    baixo, alto = corta(h), [-x for x in corta([-x for x in h])]
+    r = [(a + b) / 2 for a, b in zip(baixo, alto)]
+    for _ in range(8): r = [r[i] if i in (0, n - 1) else (r[i - 1] + 2 * r[i] + r[i + 1]) / 4 for i in range(n)]
+    print('  ladeira: até', round(max(abs(a - b) for a, b in zip(r, h)), 1), 'm de diferença, em', sum(abs(a - b) > 0.5 for a, b in zip(r, h)), 'de', n, 'pontos')
+    return r
 saida = []
 for d in c['corrida_distancias']:
     p = d['percurso']
@@ -95,6 +121,7 @@ for d in c['corrida_distancias']:
     J = 12; N = len(bruta)
     alts = [sum(bruta[min(N - 1, max(0, i + k))] for k in range(-J, J + 1)) / (2 * J + 1) for i in range(N)]
     if os.environ.get('PASSAGENS') == '1': alts = igualar(v, alts)
+    if LADEIRA: alts = ladeira(v, alts)
     sobe = sum(max(0, b - a) for a, b in zip(alts, alts[1:]))
     pontos = [[round(la, 6), round(lo, 6), round(h, 1)] for (la, lo), h in zip(v, alts)]
     print(d['rotulo'], f'{sum(dist(a, b) for a, b in zip(v, v[1:])):.0f} m', len(pontos), 'pontos, sobe', round(sobe), 'm, altitude', round(min(alts)), '-', round(max(alts)))

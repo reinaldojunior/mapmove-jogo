@@ -76,7 +76,7 @@ function ajusteAfim(de, para) {
 // calçada, travessa e avenida) e emenda no relevo até 90 m; sem estrada de terra, sem capim na beira e sem as casas
 // dos dados (os prédios são os do jogo). bloqueado(x, z): onde não nasce árvore (prédio do mapa, por exemplo);
 // semCasa(x, z): onde não entra casinha (área já reconstruída pela camada urbana, só com ?urbano=1)
-export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, rioEmDesnivel = false, leitoDoPercurso = false, corDaAgua = 0x3d5f52, curvasFechadas = false, buscaLarga = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false, circuito = false }) {
+export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo, nivel = 0, semArvore = () => [], cidade = false, bloqueado = null, semCasa = null, lagos = null, vaos = [], beiraDagua = false, rioEmDesnivel = false, rioNoPercurso = false, leitoDoPercurso = false, corDaAgua = 0x3d5f52, curvasFechadas = false, buscaLarga = false, soNasQuinas = false, semPredios = false, noite = false, passadasNivel = 1, retasLisas = null, matas = null, encostasSuaves = false, circuito = false }) {
   const { D, imgSat, SAT, COB, CASAS } = dados; let { REL } = dados;
   let Q = NIVEIS[Math.max(0, Math.min(2, nivel))];
   const A = D.area, LX = A.x1 - A.x0, LZ = A.z1 - A.z0;
@@ -193,7 +193,9 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   // caminho que cruza a ponta da represa: no Mirim, km 4,3, 2,4 m debaixo d'água). Sobe até 0,6 m acima do nível, com
   // rampa de 40 m de cada lado. Só o desenho: a inclinação da corrida vem do GPS (pista.inc). Por prova (beiraDagua):
   // na Meia (já aprovada) subiria até 1,6 m em 23 pontos da 10K e da 21K; fica para quando ela passar por aqui de novo
-  if (beiraDagua && acudes.length) {
+  // rioNoPercurso (Piracicaba 21K, 30K e 42K): a altitude da prova já fica acima do rio, ponto a ponto (altitude-portal.py, AGUA=1). O rio tem um salto
+  // no meio: o nível dele inteiro (a mediana) levantava a avenida perto da ponte em até 8,7 m, e duas manchas de 6 e 9 células, em até 4 m
+  if (beiraDagua && !rioNoPercurso && acudes.length) {
     const NV = new Float32Array(CW * CHh).fill(-1e9);
     for (const a of acudes) for (const k of a.cels) NV[k] = a.nivel;
     const falta = new Float32Array(N);
@@ -1129,7 +1131,8 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     // altura do chão sem o canal do córrego (para a água dele)
     alturaSemCanal: (x, z) => alturaAbs(x, z, false) - Y0,
     // altura do chão sem o ajuste das ruas da reconstrução urbana (o perfil das ruas sai daqui)
-    alturaBase, alturaRelevo, alturaDasRuas,
+    // (Piracicaba 21K, 30K e 42K: a cabeceira da ponte ao lado, a 28–35 m da prova, era puxada 6 m para cima pela rua que sobe o morro)
+    alturaBase, alturaRelevo, alturaDasRuas, presoDasRuas: rioNoPercurso ? 42 : 0,
     // ajuste(x, z, h) → nova altura do chão (o chão acompanha as ruas da reconstrução urbana); refaz o chão já montado
     calcar, abrir,
     // f(x, z, h) → altura nivelada, antes das ruas da reconstrução urbana (chamar antes de criá-la)

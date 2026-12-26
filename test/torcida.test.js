@@ -42,7 +42,7 @@ test('na reta ninguém atrapalha a visão; dentro da curva fechada, sim', () => 
 
 test('só o 5K da Run for Girls, o de Ribeirão e a Maratona de Piracicaba usam o material novo', () => {
   const usos = [...MAIN.matchAll(/mundoVivo: \{ em: (\[[^\]]*\]), calcada: '(\w+)' \}/g)].map((m) => `${m[1]} ${m[2]}`).sort();
-  assert.deepEqual(usos, ["['5K', '10K'] placa", "['5K'] placa", "['5K'] sextavada"]);
+  assert.deepEqual(usos, ["['21K', '30K', '42K'] placa", "['5K', '10K'] placa", "['5K'] placa", "['5K'] sextavada"]);
 });
 
 test('texturas do chão e licenças estão na pasta', () => {

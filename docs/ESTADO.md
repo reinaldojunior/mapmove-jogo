@@ -22,6 +22,10 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
   Os três primeiros (Corredor, Corredora Rosa e Atleta de Elite) passaram por `ombro.mjs` em 26/12: na comemoração a gola fechava no pescoço.
   **Corredora de Elite** (`public/modelos/atleta-elite-ela.glb`), no lugar da antiga Corredora: opção 1 escolhida pelo dono, pronta com os itens
   encaixados (`docs/personagens/atleta-elite-feminina-2026-12/`). Os quatro personagens estão refeitos. Nada disso está publicado ainda.
+  Publicação perguntada em 26/12: "Mais tarde" (só publicar com o ok dele).
+- **Maratona de Piracicaba, 21K, 30K e 42K** (26/12/2026, pedido do dono; só na branch de teste, publicar só com o ok dele): percurso, relevo, mapa e ruas próprios
+  (arquivos `-longas`, campo `longas` na ficha), até quatro mãos separadas na mesma avenida, quatro pontes e dois viadutos por cima. O 5K e o 10K leem os arquivos
+  de antes. Como refazer e o que conferir: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`, seção "21K, 30K e 42K".
 - **Loja sem item em branco** (26/12/2026, avisado pelo dono; no jogo publicado ainda está assim): Tênis de aderência, Tênis de trilha, Relógio GPS avançado e Garrafinha
   de água não tinham imagem no menu, e os três de vestir não apareciam no corpo de ninguém. Imagens por `scripts/icones/variantes.py`, cor no corpo por
   `scripts/icones/texturas.py` (`OUTRA_COR` em `src/itensPadrao.js`). `test/itensPadrao.test.js` acusa item novo sem imagem ou que não aparece no corpo.
