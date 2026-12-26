@@ -154,7 +154,7 @@ Reservas, sem autorização: a bola que escapa do campo de futebol (km 0,4) e vo
 
 ## Personagens alternativos (pedido do dono em 26/12/2026)
 
-"Modelos alternativos e exóticos, 6 modelos, não tão extravagantes", com aprovação das imagens **antes** de gerar o 3D. Proposta enviada; em 26/12
-o dono respondeu "Mais tarde": **não gerar nada até ele voltar ao assunto** (as imagens custam 3 créditos do Higgsfield, 0,5 cada). Todos com cabeça e corpo na medida padrão, para os itens da loja servirem, sem marca e sem
-personagem de filme ou jogo: 1. Androide; 2. Extraterrestre simpático; 3. Capivara atleta; 4. Onça-pintada atleta; 5. Corredora Neon; 6. Corredor Viking
-(combina com a prova Vikings). Depois de aprovado, cada 3D custa 1 crédito do Higgsfield (lateral e costas) e 35 do Meshy.
+"Modelos alternativos e exóticos, 6 modelos, não tão extravagantes", com aprovação das imagens **antes** de gerar o 3D. **Imagens de frente geradas em 26/12/2026**
+(3 créditos do Higgsfield, com o ok do dono), em `docs/personagens/exoticos-2026-12/`, **esperando ele escolher**: 1. Androide; 2. Extraterrestre; 3. Capivara;
+4. Onça-pintada; 5. Corredora Neon; 6. Viking (combina com a prova Vikings). Todos com corpo na medida padrão, sem marca e sem personagem de filme ou jogo; a cabeça do
+Extraterrestre, da Capivara e da Onça é mais larga que a padrão, então boné, bandana e óculos pedem ajuste. Cada 3D custa 1 crédito do Higgsfield (lateral e costas) e 35 do Meshy.

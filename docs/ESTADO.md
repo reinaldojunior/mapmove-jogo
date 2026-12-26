@@ -7,6 +7,18 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 ## Publicado em 26/12/2026
 
+- **Maratona de Piracicaba, 21K, 30K e 42K** (com o ok do dono): percurso, relevo, mapa e ruas próprios (arquivos `-longas`, campo `longas` na ficha), até quatro mãos
+  separadas na mesma avenida, quatro pontes e dois viadutos por cima. O 5K e o 10K leem os arquivos de antes. Conferência (inspetor, robô, peso e torcida):
+  `docs/auditoria-ruas/MARATONA-PIRACICABA.md`, seções "21K, 30K e 42K" e "Conferência das longas".
+- **Esquinas num desenho só em toda prova com GPS** (`esquinaJunta` em `src/main.js`): cones e fiscais soltos eram a maior causa de lentidão. Qualidade baixa, desenhos
+  no pior ponto do 21K (limite 728): Americana 1.931 para 387, Indaiatuba 1.587 para 303, Sorocaba realista 1.684 para 318.
+- **Vikings Run e Desafio 42K de Sorocaba no modo realista** (Mundo Real). A beira de um grampo da Vikings entrava na pista do outro: corrigido (`calcadaCede`).
+  Sorocaba 21K ainda tem a boca de rua solta do km 0,664 (cosmético).
+- **Mundo Vivo** (torcida, asfalto e calçada novos) no 5K da Run for Girls e no 5K de Ribeirão (`mundoVivo` em PROVAS), e **prédios altos de dia** em Ribeirão.
+  Criar uma prova nova: `docs/MUNDO-VIVO.md` (guia completo, serve para outra conta).
+- **Postes soltos no ar da Meia de São Paulo** (176 no 21K e 80 no 15K, entre um elevado e outro): corrigido em `src/viaduto.js`.
+- Conferência de 26/12/2026: inspetor nas distâncias mexidas de Ribeirão 5K, Run for Girls, Virada 15K, Indaiatuba, Americana, Vikings e Sorocaba, contra a versão que estava
+  no ar: nenhum defeito novo. Robô sem penalidade na Vikings, em Sorocaba e nas longas de Piracicaba. Falta medir em celular de verdade.
 - **Personagens novos e loja sem item em branco** (publicados em 26/12/2026, com o ok do dono): Corredor, Corredora Rosa, Atleta de Elite (no lugar do Maratonista) e
   Corredora de Elite (no lugar da antiga Corredora), com os itens da loja feitos sobre o corpo de cada um (`src/itensPadrao.js`, `docs/personagens/*-2026-12/`). Os arquivos
   antigos ficam no ar até a versão nova chegar a todos. Tênis de aderência, Tênis de trilha, Relógio GPS avançado e Garrafinha ganharam imagem.
@@ -25,22 +37,10 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
 
 ## Só na branch de teste, esperando aprovação do dono
 
-- **Maratona de Piracicaba, 21K, 30K e 42K** (26/12/2026, pedido do dono; só na branch de teste, publicar só com o ok dele): percurso, relevo, mapa e ruas próprios
-  (arquivos `-longas`, campo `longas` na ficha), até quatro mãos separadas na mesma avenida, quatro pontes e dois viadutos por cima. O 5K e o 10K leem os arquivos
-  de antes. Conferida em 26/12/2026 (inspetor, robô, peso e torcida): `docs/auditoria-ruas/MARATONA-PIRACICABA.md`, seções "21K, 30K e 42K" e "Conferência das longas".
 - **Trecho de 50 m com material novo** (`/cenario-50m/`, página separada do jogo): torcida de gente real animada, texturas, prédios
   com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
-  `docs/cenario-50m/README.md`. Falta medir o fps em celular de verdade e decidir o que entra nas provas.
-- **Mundo Vivo** (Mundo Real + torcida, asfalto e calçada novos): 5K da Run for Girls e 5K de Ribeirão (`src/torcida.js`, `src/chaoFoto.js`,
-  `mundoVivo` em PROVAS). Explicação em `docs/cenario-50m/README.md`, parte "Mundo Vivo".
-  **Criar uma prova nova: `docs/MUNDO-VIVO.md`** (guia completo, serve para outra conta).
-- **Prédios altos de dia** em Ribeirão.
-- **Vikings Run e Desafio 42K de Sorocaba no modo realista** (Mundo Real). A beira de um grampo da Vikings entrava na pista do outro: corrigido (`calcadaCede`).
-- **Postes soltos no ar da Meia de São Paulo** (já publicada: 176 postes no 21K e 80 no 15K, na calçada entre um elevado e outro): corrigido em `src/viaduto.js`.
-- **Esquinas num desenho só em toda prova com GPS** (`esquinaJunta` em `src/main.js`): cones e fiscais soltos eram a maior causa de lentidão. Qualidade baixa, desenhos
-  no pior ponto do 21K (limite 728): Americana 1.931 para 387, Indaiatuba 1.587 para 303, Sorocaba 1.684 para 318. **A versão no ar ainda tem o problema.**
-- Conferência de 26/12/2026: inspetor em todas as distâncias mexidas de Ribeirão 5K, Run for Girls, Virada 15K, Indaiatuba, Americana, Vikings e Sorocaba. Contra a versão no
-  ar, nenhum defeito novo; Vikings e Sorocaba 42K sem nenhum; Sorocaba 21K com a boca de rua do km 0,664 (já conhecida). Robô sem penalidade na Vikings e em Sorocaba.
+  `docs/cenario-50m/README.md` (só na branch). Falta medir o fps em celular de verdade e decidir o que entra nas provas.
+- **Karts no kartódromo de Interlagos** (`src/karts.js`, só na branch): fora do jogo por decisão do dono ("Sem os karts").
 
 ## O que é
 

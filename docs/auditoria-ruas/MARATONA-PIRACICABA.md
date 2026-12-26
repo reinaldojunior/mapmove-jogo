@@ -1,7 +1,7 @@
 # Maratona de Piracicaba
 
 Prova de 02/05/2027, slug `2-maratona-de-piracicaba-2027-05-02`, no padrão Mundo Vivo. **Publicada em 26/12/2026** (em teste desde 25/12/2026).
-O 5K e o 10K estão publicados. **Os 21, 30 e 42 km estão só na branch de teste** (seção "21K, 30K e 42K", no fim).
+O 5K, o 10K e os 21, 30 e 42 km (seção "21K, 30K e 42K", no fim) estão publicados.
 
 ## De onde veio cada coisa
 
@@ -118,7 +118,7 @@ Depois dos pontos da cidade (mesma data), a conferência foi refeita e o resulta
 - As 12 provas do jogo abrem sem erro.
 - Não foi testado em celular de verdade.
 
-## 21K, 30K e 42K (26/12/2026, só na branch de teste)
+## 21K, 30K e 42K (publicadas em 26/12/2026)
 
 Largam a 2,4 km do parque e correm em outra área da cidade, então têm arquivos próprios com o fim `-longas` (percurso, relevo, mapa e ruas). A ficha da
 prova guarda isso em `longas`, e o jogo troca pela distância escolhida (`fichaDa` em `src/main.js`). O 5K e o 10K continuam lendo os arquivos de antes,
