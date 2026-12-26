@@ -2271,7 +2271,7 @@ const chaoDaTorcida = (x, z, y) => { if (!mundo) return y; const h = mundo.altur
 
 function construirCenario() {
   torcidaNova?.descartar(); torcidaNova = null;
-  if (prova?.mundoVivo && TN.torcidaPronta()) { const g = OBJ.gradeInteira(); torcidaNova = TN.criarTorcidaNova({ scene, faixas: matsFaixa, geoGrade: g.geo, matGrade: g.mat, em: emEst, altura: chaoDaTorcida, nivel, livre: (x, z) => !lugaresPosto.length || !naFrenteDoPosto(lugaresPosto, x, z),
+  if (prova?.mundoVivo && TN.torcidaPronta()) { const g = OBJ.gradeInteira(); torcidaNova = TN.criarTorcidaNova({ scene, faixas: matsFaixa, geoGrade: g.geo, matGrade: g.mat, em: emEst, altura: chaoDaTorcida, nivel, livre: (x, z) => (!lugaresPosto.length || !naFrenteDoPosto(lugaresPosto, x, z)) && !naBaseDePosto(x, z),
     aoEixo: (x, z) => pista.pertoDe(x, z, 14)?.dist ?? 99, extras: prova.piracicaba ? pira.extras : null, naPista: prova.meiaSP ? (x, z) => pista.pertoDe(x, z, 40).dist < 7.7 : null }); }
   for (const it of cenario) { descartarGrupo(it.obj); scene.remove(it.obj); }
   cenario = [];
@@ -2756,12 +2756,13 @@ function seguirACurva(g, s, lado) {
     const dx = x - p0.x, dz = z - p0.z; o.position.x = dx * rx + dz * rz; o.position.z = -dx * rz + dz * rx; o.position.y += p.y - p0.y; o.rotation.y += p0.ang - p.ang;
   }
 }
-// quatro mãos separadas na mesma avenida (21K, 30K e 42K de Piracicaba): os voluntários e a placa do posto ficavam na pista da mão ao lado.
-// Troca de lado e, se os dois estiverem tomados, anda até 60 m
-function lugarDoPosto(s, lado) {
-  const livre = (sv, l) => { for (let a = -13; a <= 5; a += 3) { const p = emEst(sv + a), [rx, rz] = direita(p.ang); for (const d of [4.6, 5.6]) if (pista.pertoDe(p.x + rx * l * d, p.z + rz * l * d, 20).dist < 4.4) return false; } return true; };
-  for (let k = 0; k <= 60; k += 4) for (const q of k ? [s + k, s - k] : [s]) for (const l of [lado, -lado]) if (livre(q, l)) return { s: q, lado: l };
-  return { s, lado };
+// quatro mãos separadas na mesma avenida (21K, 30K e 42K de Piracicaba): os voluntários e a placa do posto ficavam na pista da mão ao lado, e o
+// fotógrafo também. Troca de lado e, se os dois estiverem tomados, anda até 120 m. `pecas` = [metros para a frente, distância do eixo] (grupo rígido)
+const PECAS_DO_POSTO = [[-4, 5.6], [2, 4.6], [7, 4.6], [12, 4.6]];
+function lugarNaBeira(s, lado, pecas, folga = 4.35, ate = 120) {
+  const livre = (sv, l) => { const p = emEst(sv), [rx, rz] = direita(p.ang), fx = Math.sin(p.ang), fz = -Math.cos(p.ang); return pecas.every(([a, d]) => pista.pertoDe(p.x + rx * l * d + fx * a, p.z + rz * l * d + fz * a, 20).dist > folga); };
+  for (let k = 0; k <= ate; k += 4) for (const q of k ? [s + k, s - k] : [s]) for (const l of [lado, -lado]) if (q > 20 && q < pista.total - 40 && livre(q, l)) return { s: q, lado: l };
+  return null;
 }
 // posto como nas provas: mesas com copos dentro da rua, encostadas numa lateral
 function postoHidratacao(s, lado) {
@@ -5636,7 +5637,11 @@ function virarParaPercurso(obj, x, z) {
   return perto;
 }
 
+// posto de gasolina do mapa: a base dele chega na grade da torcida (Maratona de Piracicaba 21K, km 16,88: cinco pessoas com o pé enterrado nela)
+let basesDePosto = [];
+const naBaseDePosto = (x, z, folga = 0.6) => basesDePosto.some((b) => { const dx = x - b.x, dz = z - b.z, c = Math.cos(b.giro), n = Math.sin(b.giro), lx = dx * c - dz * n, lz = dx * n + dz * c; return lx > b.min.x - folga && lx < b.max.x + folga && lz > b.min.z - folga && lz < b.max.z + folga; });
 function colocarLocais() {
+  basesDePosto = [];
   const usados = [], grupo = cidadeNova ? new THREE.Group() : grupoOSM;
   for (const [i, l] of (osm.locais || []).entries()) {
     const perto = pista.pertoDe(l.x, l.z, 200);
@@ -5649,9 +5654,10 @@ function colocarLocais() {
     if (prova?.americana && AM.ocupado(pista, americana.faixas, l.x, l.z, 8)) continue; // fábrica, lago e trilho no lugar
     if (prova?.campinas && CP.ocupado(pista, campinas.faixas, l.x, l.z, 8)) continue; // surpresas de Campinas no lugar
     if (prova?.runforgirls && RG.ocupado(pista, rfg.faixas, l.x, l.z, 8)) continue; // surpresas da Run for Girls no lugar
-    const g = fachada(l.tipo, i);
+    const g = fachada(l.tipo, i), caixa = l.tipo === 'posto' ? new THREE.Box3().setFromObject(g) : null;
     g.position.set(l.x, perto.y - 0.05, l.z);
     virarParaPercurso(g, l.x, l.z);
+    if (caixa) basesDePosto.push({ x: l.x, z: l.z, giro: g.rotation.y, min: caixa.min, max: caixa.max });
     g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     grupo.add(g);
     usados.push(l);
@@ -6276,11 +6282,14 @@ function* passosDoPercurso(escolha) {
     for (let km = 1; km * 1000 < pista.total - 150; km++) (prova.terra ? estacaKm : portico)(km * 1000, `${km} KM`);
     if (!mesmoLugar) arco(pista.total, 'CHEGADA', { cor: '#e63946', corTexto: '#ffffff' });
     const tapete = tapeteChip(6); if (!mesmoLugar) tapeteChip(pista.total); else if (tapete) tapete.sAlt = passagens;
-    for (let km = 1; km * 1000 < pista.total - 300; km += 2) fotografo(km * 1000 + 18, !prova.maosSeparadas && Math.random() < 0.5 ? -1 : 1); // (mãos separadas: à esquerda é a pista da volta)
+    for (let km = 1; km * 1000 < pista.total - 300; km += 2) { // (mãos separadas: à esquerda é a pista da volta)
+      const q = prova.separadas ? lugarNaBeira(km * 1000 + 18, 1, [[0, R.LIMITE_CALCADA - 0.4]], 5) : { s: km * 1000 + 18, lado: !prova.maosSeparadas && Math.random() < 0.5 ? -1 : 1 };
+      if (q) fotografo(q.s, q.lado);
+    }
     // mãos separadas (Run for Girls): 50% da prova é a ponta da meia-volta do 5K; a ambulância fica 60 m antes, à direita
     if (prova.maosSeparadas) ambulancia(pista.total * 0.5 - 60, 1);
     else { const sa = pista.total * 0.5, du = duplaEm(duplas, sa); ambulancia(sa, du ? -du.lado : (Math.random() < 0.5 ? -1 : 1)); }
-    for (const p of postosDaProva(prova.rotulo)) { const q = prova.separadas ? lugarDoPosto(p.s, p.lado) : p; postoHidratacao(q.s, q.lado); }
+    for (const p of postosDaProva(prova.rotulo)) { const q = prova.separadas && lugarNaBeira(p.s, p.lado, PECAS_DO_POSTO) || p; postoHidratacao(q.s, q.lado); }
     prepararFazenda(); // prova na terra: elementos da fazenda (depois dos postos, que tiram os que caem perto deles)
     prepararAmericana(); // Corrida de Americana: onde ficam as três surpresas (desenhadas com o mapa, em construirOSM)
     prepararCampinas(); // Corrida de Campinas: onde ficam as surpresas (desenhadas com o mapa, em construirOSM)
