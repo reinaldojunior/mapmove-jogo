@@ -6266,6 +6266,9 @@ function* passosDoPercurso(escolha) {
   barcoViking = null; // volta a ser montado com o mapa (só na Vikings Run)
   limparEntidades();
   limparPlacas();
+  // a torcida é da pista que está saindo: com ela montada, o cenário antigo era reposicionado na pista nova (em definirTravessas) e, voltando
+  // de Ribeirão ou Piracicaba para o início, quebrava no meio: a tela ficava presa no resultado
+  torcidaNova?.descartar(); torcidaNova = null;
   if (escolha.tipo === 'prova') {
     pista = new PistaReal(escolha.distancia.percurso, { exagero: PROVAS.find((p) => p.slug === PROVA_SLUG)?.relevo ?? 1.6,
       janela: escolha.distancia.ajustado ? JANELA_AJUSTADO : escolha.distancia.separadas ? JANELA_SEPARADAS : null }); // percurso ajustado (teste): projeção com janela curta
@@ -8313,6 +8316,7 @@ function atualizarMostradorFps(dtReal) {
 }
 
 function loop() {
+  requestAnimationFrame(loop); // primeiro: um erro num quadro não pode parar o jogo de vez
   const dtReal = relogio.getDelta(), inicio = mostradorFps ? performance.now() : 0;
   const dt = Math.min(0.05, dtReal);
   medirDesempenho(dtReal);
@@ -8324,7 +8328,6 @@ function loop() {
   atualizarGota(dt);
   desenhar(dt);
   if (mostradorFps) mostradorFps.js += performance.now() - inicio; // tempo do processador: se for quase o quadro inteiro, o gargalo não é a placa de vídeo
-  requestAnimationFrame(loop);
 }
 
 // ─── MENU E DADOS DA PROVA ────────────────────────────────────────────────────
@@ -9597,7 +9600,7 @@ function mostrarInicio() {
   mostrarTreinoDoDia();
   mostrarMissoes();
   estado.modo = 'inicio';
-  prepararPercurso({ tipo: 'treino' });
+  try { prepararPercurso({ tipo: 'treino' }); } catch (e) { console.error('abertura: cenário do início', e); } // a tela inicial aparece mesmo assim
   const p = emEst(0);
   Object.assign(estado, { x: p.x, z: p.z, ang: p.ang, camAng: p.ang, s: 0, sMax: 0, d: 0, y: 0 });
   const rec = lerRecorde('mapmove-recorde');
@@ -9611,7 +9614,7 @@ function mostrarInicio() {
 
 $('#btnTreino').addEventListener('click', () => abrirClima({ tipo: 'treino' }));
 $('#btnDeNovo').addEventListener('click', () => abrirClima());
-$('#btnTrocar').addEventListener('click', mostrarInicio);
+$('#btnTrocar').addEventListener('click', () => { mostrarInicio(); abrirPainel('provas'); });
 $('#btnSair').addEventListener('click', mostrarInicio);
 $('#btnPausa').addEventListener('click', pausar);
 iconeSom();
@@ -9634,7 +9637,11 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pausa
   const BOTOES = ['#btnCartaoFechar', '#btnBauOk', '#btnPopupAgoraNao', '#btnConviteRecusar', '#btnContinuar', '#btnTrocar', '#btnTreinoOk', '#btnLojaVoltar',
     '#btnClimaVoltar', '#btnRankingVoltar', '#btnProvasVoltar', '#btnPainelVoltar', '#btnPausa'];
   const naRaiz = () => !inicio.hidden && !inicio.dataset.painel && JANELAS.every((j) => $(j).hidden);
-  const acertar = ligarVoltar({ naRaiz, voltar: () => { if (!largando) BOTOES.map((b) => $(b)).find((b) => b.getClientRects().length)?.click(); } });
+  const acertar = ligarVoltar({ naRaiz, voltar: () => {
+    if (largando) return;
+    const b = BOTOES.map((b) => $(b)).find((b) => b.getClientRects().length); b?.click();
+    if (b?.id === 'btnTrocar') abrirPainel(null); // do resultado o voltar vai para o início; o botão é que abre a lista de provas
+  } });
   const olho = new MutationObserver(acertar);
   olho.observe(inicio, { attributeFilter: ['hidden', 'data-painel'] });
   for (const j of JANELAS) olho.observe($(j), { attributeFilter: ['hidden'] });

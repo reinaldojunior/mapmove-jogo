@@ -7,13 +7,14 @@ import { createRequire } from 'node:module'; const { chromium } = createRequire(
 import * as P from '../../src/perfil.js';
 
 const URL = `http://localhost:${process.env.PORTA || 5191}/`, b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-async function abrir(erros, { perfil = null, umSo3D = false } = {}) {
+async function abrir(erros, { perfil = null, umSo3D = false, prova = null } = {}) {
   const x = await b.newContext({ viewport: { width: 200, height: 400 }, serviceWorkers: 'block' }), p = await x.newPage();
   p.on('pageerror', (e) => erros.push((e.stack || e.message).slice(0, 400))); p.on('console', (m) => { if (/^abertura/.test(m.text())) erros.push(m.text().slice(0, 400)); });
-  await p.addInitScript(([perfil, umSo3D]) => {
+  await p.addInitScript(([perfil, umSo3D, prova]) => {
+    if (prova) localStorage.setItem('mapmove-prova', prova);
     if (perfil) localStorage.setItem('mapmove-perfil-v1', JSON.stringify({ versao: 1, moves: 10, corridas: 3, kmTotal: 30, ultimaCorrida: Date.now(), ...perfil }));
     if (umSo3D) { let n = 0; const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) && ++n > 1 ? null : g.call(this, t, ...a); }; }
-  }, [perfil, umSo3D]);
+  }, [perfil, umSo3D, prova]);
   await p.goto(URL, { waitUntil: 'load' });
   await p.waitForFunction(() => window.__jogo?.estado, null, { timeout: 30000 });
   await p.evaluate(() => document.querySelector('#btnPopupAgoraNao')?.click());
@@ -56,6 +57,19 @@ const treino = async (erros) => {
   }
   await p.context().close(); return true;
 };
+// sair de uma prova com a torcida nova: ela ficava montada na troca de pista e a tela não saía do resultado (nem os outros botões dela funcionavam)
+const sairDaProva = async (erros) => {
+  const p = await abrir(erros, { prova: 'circuito-de-corridas-pague-menos-4-etapa-ribeirao-preto-2027-2027-06-13' });
+  await p.waitForSelector('#provaDistancias button', { state: 'attached', timeout: 30000 });
+  // (o 5K: a torcida nova de Ribeirão não vale para o 10K, que é o que vem marcado)
+  await p.evaluate(() => { for (const b of ['#btnJogar', '#provaDistancias button[data-rotulo="5K"]', '#btnCorrer', '#btnLargar']) document.querySelector(b).click(); });
+  await p.waitForFunction(() => window.__jogo.estado.modo === 'jogando', null, { timeout: 90000 });
+  await p.keyboard.press('Escape');
+  if (await p.evaluate(() => document.querySelector('#telaPausa').hidden)) erros.push('o Esc não pausou a corrida');
+  await p.evaluate(() => { document.querySelector('#btnSair').click(); });
+  if (await p.evaluate(() => document.querySelector('#telaInicio').hidden)) erros.push('sair da prova não abriu a tela inicial');
+  await p.waitForTimeout(1000); await p.context().close(); return true;
+};
 // o Esc sem o keydown da página chega ao jogo pelo mesmo caminho do botão voltar do Android (CloseWatcher)
 const voltarDoAndroid = async (erros) => {
   const p = await abrir(erros), onde = () => p.evaluate(() => document.querySelector('#telaInicio').hidden ? 'outra tela' : document.querySelector('#telaInicio').dataset.painel || 'início');
@@ -66,6 +80,7 @@ const voltarDoAndroid = async (erros) => {
 };
 const ultimo = P.XP_INICIO.at(-1), r = await Promise.all([
   caso('treino larga e mostra o resultado', treino),
+  caso('sair de uma prova com a torcida nova', sairDaProva),
   caso('voltar do Android', voltarDoAndroid),
   caso('abre: jogador novo', provasCarregam({})),
   caso('abre: último degrau do Elite', provasCarregam({ perfil: { xp: ultimo + 100, personagem: 'coelho' } })),

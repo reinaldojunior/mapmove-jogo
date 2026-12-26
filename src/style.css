@@ -1669,9 +1669,10 @@ kbd {
 .painel-provas .correr, .tela.tela-clima > .largar, .inicio .voltar-painel, #btnLojaVoltar, #btnRankingVoltar {
   position: sticky; bottom: max(8px, env(safe-area-inset-bottom)); z-index: 5;
 }
+#telaFim { padding-bottom: 0; }
 /* fim de prova: o resultado é mais alto que o celular; os dois botões ficam sempre à vista, sobre uma base escura */
 .fim-acoes {
-  position: sticky; bottom: calc(-1 * max(20px, env(safe-area-inset-bottom))); z-index: 5; display: flex; gap: 10px; align-items: stretch;
+  position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: stretch;
   box-sizing: border-box; width: calc(100% + 32px); max-width: 420px; padding: 18px 16px max(20px, env(safe-area-inset-bottom));
   background: linear-gradient(180deg, rgba(11, 29, 58, 0), rgba(11, 29, 58, 0.98) 24%);
 }
