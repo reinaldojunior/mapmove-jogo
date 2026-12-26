@@ -670,7 +670,18 @@ const PERSONAGENS = {
   neon: { nome: 'Corredora Neon', desc: 'Cabelo rosa e azul e roupa preta com linhas acesas em ciano e magenta: a cara das provas noturnas.', emoji: '⚡', ela: true,
     padrao: 'neon', arquivo: 'corredora-neon.glb', clipes: CLIPES_PADRAO },
   viking: { nome: 'Viking', desc: 'Barba trançada, coque ruivo e regata azul-petróleo: atravessou o mar para buscar a medalha.', emoji: '🪓',
-    padrao: 'viking', arquivo: 'viking.glb', clipes: CLIPES_PADRAO }
+    padrao: 'viking', arquivo: 'viking.glb', clipes: CLIPES_PADRAO },
+  // cinco tipos que todo mundo conhece da corrida de rua, escolhidos pelo dono (12/2026, docs/personagens/tipos-2026-12/)
+  tiozao: { nome: 'Tiozão do Churrasco', desc: 'Barriguinha, bigode e meia até a canela. Larga rápido demais e jura que treinou a semana inteira.', emoji: '🍖',
+    padrao: 'tiozao', arquivo: 'tiozao.glb', clipes: CLIPES_PADRAO },
+  blogueira: { nome: 'Blogueira Fitness', desc: 'Conjunto lilás combinando e rabo de cavalo alto que balança na corrida: cabelo impecável até no km 42.', emoji: '🤳', ela: true,
+    padrao: 'blogueira', arquivo: 'blogueira.glb', clipes: CLIPES_PADRAO },
+  marombeiro: { nome: 'Marombeiro', desc: 'Braço enorme, regata cavada e a perna que ele esqueceu de treinar. Hoje o cardio não escapa.', emoji: '💪',
+    padrao: 'marombeiro', arquivo: 'marombeiro.glb', clipes: CLIPES_PADRAO },
+  roqueiro: { nome: 'Roqueiro', desc: 'Cabelo comprido, barba, camiseta preta e bermuda jeans cortada: corre no ritmo do solo de guitarra.', emoji: '🎸',
+    padrao: 'roqueiro', arquivo: 'roqueiro.glb', clipes: CLIPES_PADRAO },
+  vovo: { nome: 'Vovó Maratonista', desc: 'Cabelo branco preso, sorriso largo e fôlego de dar inveja: passa todo mundo na subida.', emoji: '👵', ela: true,
+    padrao: 'vovo', arquivo: 'vovo.glb', clipes: CLIPES_PADRAO }
 };
 let vitrine = null; // vitrine 3D dos personagens (loja), criada na primeira vez
 const gltfLoader = new GLTFLoader();

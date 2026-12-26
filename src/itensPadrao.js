@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { EXOTICOS } from './itensExoticos.js';
+import { TIPOS } from './itensTipos.js';
 
 // itens com o modelo 3D de outro e só a cor (textura) própria, feita por scripts/icones/texturas.py nas cores do ícone da loja
 export const OUTRA_COR = { 'tenis-aderencia': 'tenis-carbono', 'tenis-subida': 'tenis-carbono', 'relogio-avancado': 'relogio' };
@@ -51,8 +52,8 @@ const CORPOS = {
     bandana: [{ osso: 'Head', pos: [-0.0012, -0.0036, -0.0189], rot: [1.38, -0.36, -0.41], tam: 1, esc: [1.05, 1.021, 1.074] }], oculos: OCULOS_ELA, 'oculos-dourado': OCULOS_ELA, ...tenis(PES_ELA) }
 };
 const PASTAS = { corredora: PASTA_DELA, elite: PASTA_ELITE, eliteEla: PASTA_ELITE };
-// os seis exóticos (12/2026): o que tem arquivo próprio fica na pasta do corpo; o resto é o item do Corredor em outra posição
-for (const [corpo, e] of Object.entries(EXOTICOS)) {
+// os seis exóticos e os cinco tipos de corredor (12/2026): o que tem arquivo próprio fica na pasta do corpo; o resto é o item do Corredor em outra posição
+for (const [corpo, e] of Object.entries({ ...EXOTICOS, ...TIPOS })) {
   const { pes, ...cabeca } = e, c = { ...ITENS_PADRAO, ...cabeca, ...tenis(pes) };
   if (cabeca.viseira) c['viseira-dourada'] = cabeca.viseira;
   if (cabeca.oculos) c['oculos-dourado'] = cabeca.oculos;

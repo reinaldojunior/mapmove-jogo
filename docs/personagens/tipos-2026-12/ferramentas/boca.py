@@ -1,0 +1,6 @@
+# boca.py nome cx_img cy_img escala(m por pixel) x0 h0 rx ry : reaplica o sorriso da imagem aprovada na textura (projeção de frente, borda suave e tom de pele acertado)
+import sys; A=sys.argv[:]; s=open('pinta.py').read(); s=s[:s.index('def classes')].replace("cfg=json.load(open('tecidos.json'))[n_]","cfg={}"); exec(s)
+from scipy.ndimage import map_coordinates
+nn=A[1]; cx,cy,e,x0,h0,rx,ry=map(float,A[2:9]); C=np.array(Image.open(nn+'/cor.png').convert('RGB')).astype(np.float32); F=np.array(Image.open(nn+'/img/frente.png').convert('RGB')).astype(np.float32); X=np.nan_to_num(pos[...,0],nan=9); u=cx+(X-x0)/e; v=cy-(h-h0)/e
+d=np.sqrt(((u-cx)/rx)**2+((v-cy)/ry)**2); m=ok&(nor[...,2]>.1*np.linalg.norm(nor,axis=-1))&(z>.05)&(d<1); S=np.stack([map_coordinates(F[...,k],[v[m],u[m]],order=3,mode='nearest') for k in range(3)],1); w=np.clip((1-d[m])/.28,0,1); w=w*w*(3-2*w); anel=(d[m]>.8); dif=np.median(C[m][anel]-S[anel],0); print('diferença de tom',dif.round(1),'pixels',int(m.sum()))
+C[m]=C[m]*(1-w[:,None])+(S+dif)*w[:,None]; f_=dil(m,iterations=3)&~ok; i=distance_transform_edt(~ok,return_distances=False,return_indices=True); C[f_]=C[i[0],i[1]][f_]; Image.fromarray(np.clip(C,0,255).astype(np.uint8)).save(nn+'/cor.png')
