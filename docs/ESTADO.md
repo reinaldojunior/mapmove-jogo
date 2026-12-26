@@ -5,42 +5,34 @@ Resumo para quem continuar o projeto (pessoa ou Claude em outra conta/sessão). 
 
 Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
 
-## Treino que não largava (achado e corrigido no jogo publicado em 26/12/2026)
+## Publicado em 26/12/2026
+
+- **Personagens novos e loja sem item em branco** (publicados em 26/12/2026, com o ok do dono): Corredor, Corredora Rosa, Atleta de Elite (no lugar do Maratonista) e
+  Corredora de Elite (no lugar da antiga Corredora), com os itens da loja feitos sobre o corpo de cada um (`src/itensPadrao.js`, `docs/personagens/*-2026-12/`). Os arquivos
+  antigos ficam no ar até a versão nova chegar a todos. Tênis de aderência, Tênis de trilha, Relógio GPS avançado e Garrafinha ganharam imagem.
+- **Maratona de Piracicaba, 5K e 10K** (02/05/2027), no padrão Mundo Vivo, com as duas pontes sobre o rio, o Engenho Central, os barcos do Divino, os bonecos pescadores, o carro da pamonha, os pedalinhos e seis surpresas: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`. Torcida, asfalto e calçada novos (Mundo Vivo, `docs/MUNDO-VIVO.md`) só nesta prova.
+- **Meia Maratona de São Paulo, 15K e 21K**, no padrão Mundo Vivo, com as ruas, viadutos, pisos e prédios do mapa real: `docs/auditoria-ruas/MEIA-SAO-PAULO.md`.
+  Luz quente, sombra comprida e faixas de pedestre do mapa. Usa `cenario-50m/materiais.js`, `cenario-50m/rua.js`, `meia-sp-50m/parque.js` e `public/cenario-50m/verde.webp` (as páginas de teste desses trechos não foram publicadas).
+- **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
+- **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
+
+## Treino que não largava (corrigido em 26/12/2026)
 
 Desde a publicação da Maratona de Piracicaba (79292e6), "Largar" no treino parava com `reading 'includes'` em `largar` (`src/main.js`): a escolha
 da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` fora de prova. Corrigido em f640748.
 `node scripts/inspecao/largada.mjs` larga o treino de verdade: **rodar antes de toda publicação** (os testes de abertura só largavam em provas).
 
-## Só na branch de teste, esperando aprovação do dono (25/12/2026)
+## Só na branch de teste, esperando aprovação do dono
 
-- **Corredor Mapmove novo e itens da loja refeitos**: já ligado no jogo da branch (`public/modelos/corredor.glb`,
-  `src/itensPadrao.js`). `padrao` em PERSONAGENS diz o corpo (`corredor`, `corredora`, `elite` ou `eliteEla`) e os itens
-  saem de `public/modelos/acessorios/padrao/`; nenhum personagem usa mais os antigos. Prancha, passo a passo e medida padrão: `docs/personagens/corredor-2026-12/`.
-  **Corredora Rosa nova** (`public/modelos/corredora-rosa-2.glb`), com os mesmos itens refeitos sobre o corpo dela: `docs/personagens/corredora-2026-12/`.
-  **Atleta de Elite** (`public/modelos/atleta-elite.glb`), no lugar do Maratonista, com os itens encaixados: `docs/personagens/atleta-elite-2026-12/`.
-  Os `atleta-*.glb` antigos ficam no ar até a versão nova ter sido baixada por todos (quem está com o jogo aberto ainda os pede).
-  Os três primeiros (Corredor, Corredora Rosa e Atleta de Elite) passaram por `ombro.mjs` em 26/12: na comemoração a gola fechava no pescoço.
-  **Corredora de Elite** (`public/modelos/atleta-elite-ela.glb`), no lugar da antiga Corredora: opção 1 escolhida pelo dono, pronta com os itens
-  encaixados (`docs/personagens/atleta-elite-feminina-2026-12/`). Os quatro personagens estão refeitos. Nada disso está publicado ainda.
-  Publicação perguntada em 26/12: "Mais tarde" (só publicar com o ok dele).
 - **Maratona de Piracicaba, 21K, 30K e 42K** (26/12/2026, pedido do dono; só na branch de teste, publicar só com o ok dele): percurso, relevo, mapa e ruas próprios
   (arquivos `-longas`, campo `longas` na ficha), até quatro mãos separadas na mesma avenida, quatro pontes e dois viadutos por cima. O 5K e o 10K leem os arquivos
   de antes. Como refazer e o que conferir: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`, seção "21K, 30K e 42K".
-- **Loja sem item em branco** (26/12/2026, avisado pelo dono; no jogo publicado ainda está assim): Tênis de aderência, Tênis de trilha, Relógio GPS avançado e Garrafinha
-  de água não tinham imagem no menu, e os três de vestir não apareciam no corpo de ninguém. Imagens por `scripts/icones/variantes.py`, cor no corpo por
-  `scripts/icones/texturas.py` (`OUTRA_COR` em `src/itensPadrao.js`). `test/itensPadrao.test.js` acusa item novo sem imagem ou que não aparece no corpo.
-  Também corrigido: a Garrafinha mostrava na loja a quantidade de isotônicos.
 - **Trecho de 50 m com material novo** (`/cenario-50m/`, página separada do jogo): torcida de gente real animada, texturas, prédios
   com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
   `docs/cenario-50m/README.md`. Falta medir o fps em celular de verdade e decidir o que entra nas provas.
 - **Mundo Vivo** (Mundo Real + torcida, asfalto e calçada novos): 5K da Run for Girls e 5K de Ribeirão (`src/torcida.js`, `src/chaoFoto.js`,
   `mundoVivo` em PROVAS). Explicação em `docs/cenario-50m/README.md`, parte "Mundo Vivo".
   **Criar uma prova nova: `docs/MUNDO-VIVO.md`** (guia completo, serve para outra conta).
-- **Maratona de Piracicaba, 5K e 10K** (prova de 02/05/2027; **publicada em 26/12/2026**), no padrão Mundo Vivo, com as duas pontes sobre o rio, o Engenho Central, os barcos do Divino, os bonecos pescadores, o carro da pamonha, os pedalinhos e seis surpresas: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`.
-  Faltam 21, 30 e 42 km: percurso, ruas, relevo e casas já baixados na chave `2-maratona-de-piracicaba-2027-05-02-longas`, falta ligar no jogo.
-  A avenida em que a prova passa quatro vezes está separada em ida e volta (`separarVarias` em `scripts/percurso/separar-ida-volta.mjs`; no jogo a distância precisa
-  de `janela: JANELA_VARIAS`, senão a pista cola as passagens de novo). Medida depois de separar: 21K 20,8 km, 30K 29,5 km, 42K 40,9 km. Duas surpresas de reserva em `docs/ideias.md`.
-- **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 - **Postos de combustível** em três cores em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`). Prédio do
   mapa ou sorteado que caía no lote ou na frente dele sai.
 - **Prédios altos de dia** em Ribeirão. Faltam, antes de publicar: inspetor, robô, peso e abertura de todas as provas.

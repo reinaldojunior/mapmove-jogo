@@ -628,6 +628,30 @@ export class PistaReal {
     Object.assign(this, folgaLateral(this.x, this.z, this.s, this.dup, 40, elev));
   }
 
+  // elevados com a altura já calculada metro a metro (Meia de São Paulo: Minhocão e viadutos; scripts/meia-sp/tabuleiros.py).
+  // tabela = { total, trechos: [{ nome, s0, s1, p: [[s, altura], ...] }] }; a subida e a descida entram na inclinação da corrida
+  elevarPorTabela({ total, trechos }) {
+    // vale: o tabuleiro fica na altura da rua e quem desce é o terreno embaixo (Viaduto do Chá); não mexe na inclinação da corrida
+    const n = this.s.length, elev = new Float32Array(n), vale = new Float32Array(n), passo = this.s[1] - this.s[0], esc = this.total / total;
+    for (const t of trechos) {
+      let k = 0;
+      for (let i = 0; i < n; i++) {
+        const s = this.s[i] / esc, p = t.p; if (s < p[0][0] || s > p[p.length - 1][0]) continue;
+        while (k < p.length - 2 && p[k + 1][0] < s) k++;
+        elev[i] = Math.max(elev[i], p[k][1] + (p[k + 1][1] - p[k][1]) * Math.max(0, Math.min(1, (s - p[k][0]) / (p[k + 1][0] - p[k][0] || 1))));
+        if (t.vale) vale[i] = elev[i];
+      }
+    }
+    this.elev = elev; this.rampas = []; this.vale = vale; this.yChao = Array.from(this.yChao, (v, i) => v - vale[i]);
+    this.viadutos = trechos.map((t) => ({ nome: t.nome, s0: t.s0 * esc, s1: t.s1 * esc, cruz: [], sob: [], sentir: true }));
+    if (!this.incGPS) this.incGPS = this.inc.slice();
+    const k = Math.max(1, Math.round(20 / passo));
+    this.inc = this.incGPS.map((v, i) => { const a = Math.max(0, i - k), b = Math.min(n - 1, i + k), ds = this.s[b] - this.s[a]; return ds > 0 ? Math.max(-0.12, Math.min(0.12, v + (elev[b] - vale[b] - elev[a] + vale[a]) / ds)) : v; });
+    this.y = this.yChao.map((v, i) => v + elev[i]);
+    Object.assign(this, folgaLateral(this.x, this.z, this.s, this.dup, 40, elev));
+    return this.viadutos;
+  }
+
   // limites num ponto fora do percurso (rua antes da largada / depois da chegada): cede a vez a todos os trechos
   lateralEm(px, pz, ang, sRef) {
     // atrás da largada, onde o pelotão espera: desenhada sempre, com a rua inteira (os outros trechos é que cedem)

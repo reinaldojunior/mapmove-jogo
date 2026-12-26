@@ -840,6 +840,7 @@ export function criarConstrucoesUrbanas({ gfx2 = false, scene, mundo, dados, niv
   const matAguaU = new THREE.MeshStandardMaterial({ color: 0x3d5f52, roughness: 0.25, metalness: 0.1, normalMap: tOnda, normalScale: new THREE.Vector2(0.08, 0.08), side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   const matCampo = new THREE.MeshStandardMaterial({ map: texCampo(), roughness: 0.95, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   matCampo.onBeforeCompile = matAsfalto.onBeforeCompile;
+  matAguaU.name = 'urbano-agua';
   descartaveis.push(matAguaU, matCampo, matCampo.map); if (tOnda) descartaveis.push(tOnda);
   const poligono = (pol, y, alvo, uvDe) => {
     if (pol.length < 3) return;

@@ -18,6 +18,8 @@ const MISTURA = {
   paulista: { alto: [['torre', 4], ['faixa', 3], ['brise', 2], ['sacada', 1]], medio: [['faixa', 3], ['janela', 3], ['brise', 2], ['torre', 1]] },
   centro: { alto: [['faixa', 3], ['brise', 3], ['antigo', 2], ['janela', 2]], medio: [['antigo', 6], ['faixa', 2], ['janela', 2], ['brise', 1]] },
   bairro: { alto: [['sacada', 5], ['janela', 4], ['faixa', 1]], medio: [['janela', 5], ['sacada', 3], ['antigo', 1]] },
+  // Centro de São Paulo de dia (Meia de SP): prédio antigo e de janelas, em bege, areia e tijolo; pouca faixa de vidro
+  centroDia: { alto: [['antigo', 4], ['janela', 5], ['brise', 2], ['faixa', 1]], medio: [['antigo', 6], ['janela', 4]] },
   avenida: { alto: [['sacada', 7], ['janela', 3]], medio: [['janela', 3], ['sacada', 4]] } // Ribeirão: torres de apartamento; escritório e hotel são de vidro (tipoDoPredio)
 };
 const CORES = {
@@ -30,8 +32,14 @@ const CORES_DIA = {
   sacada: ['#f1ece1', '#e9dfcb', '#f4f1ea', '#dfd3bd', '#e7d2b4', '#d9b592', '#cfd6d8', '#c98f6b'], janela: ['#efe9dc', '#e4d6bd', '#d8c3a2', '#f2efe8', '#c9d0cf', '#d3a47f', '#e8dccb'],
   faixa: ['#e6e1d6', '#d5cfc2', '#eeeae1', '#c7c9c8'], torre: ['#cfd6da', '#dcdfdf', '#bcc5ca']
 };
+// Meia de São Paulo, bairros: bege, ocre, rosa e tijolo, como na vista de referência
+const CORES_SP = {
+  sacada: ['#efdcb8', '#e6c79a', '#f3e9d6', '#dca983', '#e9cfa6', '#cf8a68', '#f0d9c4', '#d9c3a0'], janela: ['#f2dfba', '#e6ca9b', '#dcaa82', '#f6ecd8', '#cf8a68', '#eed4ba', '#e6d6b2'],
+  sobrado: ['#e8cf9f', '#d8a878', '#cf8562', '#efe2c8', '#b9c1a0', '#d99f8c', '#e2bd7c', '#a9bfc0'], antigo: ['#ecd6a9', '#e0c08e', '#f3e4c6', '#d9ad88', '#e8d4b0'], faixa: ['#e2d3b6', '#d3bf9d', '#eee3cd'], torre: ['#cfd0c8', '#d9d3c4', '#c2c2b8']
+};
+const TELHA_SP = '#a3705a', GALPAO_SP = ['#b3a898', '#cfc4b0', '#978b80', '#bfb09a', '#ddd3c0'];
 const ACESAS = { antigo: 0.24, sacada: 0.4, janela: 0.36, faixa: 0.2, brise: 0.2, torre: 0.28, sobrado: 0.42 };
-const TOLDOS = ['#8f2f28', '#2f5a45', '#b9862f', '#35506f', '#d5cdbb'], TELHA = '#a5674a', LAJE = '#8f8b83';
+const TOLDOS = ['#8f2f28', '#2f5a45', '#b9862f', '#35506f', '#d5cdbb'], TELHA = '#a5674a', LAJE = '#8f8b83', LAJES_SP = ['#b5a892', '#a89a84', '#c4b49a', '#97908a', '#b39c86'];
 
 const sorteador = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const sorteia = (lista, r) => { let t = r * lista.reduce((s, q) => s + q[1], 0); for (const [k, p] of lista) if ((t -= p) <= 0) return k; return lista[0][0]; };
@@ -98,7 +106,7 @@ export function tipoDoPredio(b, bairro, r) {
 // frente; h: altura a partir da rua; h0: só para partes que começam no alto. pertoDe(x, z) → { dist, x, z } do eixo da prova
 // chao(x, z): altura da calçada, para cada loja perto da pista assentar na rua dela em ladeira
 // bairro: um só para a prova inteira (sem ele, o de cada metro da Virada); dia: paredes claras
-export function montarFachadas(predios, { pertoDe, chao = null, bairro: unico = null, dia = false }) {
+export function montarFachadas(predios, { pertoDe, chao = null, bairro: unico = null, dia = false, cores: paleta = null }) {
   const grade = new Map(), CEL = 40, chave = (x, z) => `${Math.floor(x / CEL)},${Math.floor(z / CEL)}`;
   const lista = predios.map((b, i) => {
     const aneis = b.aneis.map((a, k) => { const p = a.filter((q, j) => { const w = a[(j + 1) % a.length]; return Math.hypot(q[0] - w[0], q[1] - w[1]) > 0.05; }); const s = enxuto(p, b.dist < PERTO ? 0.08 : b.dist < MEDIO ? 0.3 : 0.7); return area2(s) > 0 === (k === 0) ? s : s.slice().reverse(); }), p = aneis[0];
@@ -110,8 +118,8 @@ export function montarFachadas(predios, { pertoDe, chao = null, bairro: unico = 
   const blocos = new Map(), luzes = [], conta = { predios: 0, detalhados: 0, tipos: {} };
   for (const b of lista) {
     const k = `${Math.floor(b.cx / LADO)},${Math.floor(b.cz / LADO)}`; if (!blocos.has(k)) blocos.set(k, new Malha());
-    const m = blocos.get(k), r = sorteador(Math.round(b.cx * 7.3) * 31 + Math.round(b.cz * 5.1)), bairro = unico || bairroEm(b.s ?? 0), tipo = b.tipo || tipoDoPredio(b, bairro, r()), sem = Math.floor(r() * 256);
-    const cores = dia && CORES_DIA[tipo] || CORES[tipo], cor = linear(cores[Math.floor(r() * cores.length)], 0.86 + r() * 0.2), [larg, alt] = ANDARES[tipo], casa = tipo === 'sobrado', topo = b.h, h0 = b.h0 || 0;
+    const m = blocos.get(k), r = sorteador(Math.round(b.cx * 7.3) * 31 + Math.round(b.cz * 5.1)), bairro = b.bairro || unico || bairroEm(b.s ?? 0), tipo = b.tipo || tipoDoPredio(b, bairro, r()), sem = Math.floor(r() * 256);
+    const cores = paleta === 'sp' && CORES_SP[tipo] || dia && bairro !== 'centroDia' && CORES_DIA[tipo] || CORES[tipo], cor = linear(cores[Math.floor(r() * cores.length)], 0.86 + r() * 0.2), [larg, alt] = ANDARES[tipo], casa = tipo === 'sobrado', topo = b.h, h0 = b.h0 || 0;
     conta.predios++; conta.tipos[tipo] = (conta.tipos[tipo] || 0) + 1; const perto = b.dist < PERTO; if (perto) conta.detalhados++;
     const comercio = !casa && (bairro !== 'bairro' ? r() < (tipo === 'torre' ? 0.25 : 0.86) : r() < 0.3), pe = h0 ? h0 : Math.min(topo, casa ? PISO_CASA : PISO_LOJA), temTerreo = !h0 && b.dist < MEDIO;
     const terreo = casa ? [C.portas, QUANTAS.portas, 0.7] : comercio ? [C.lojas, QUANTAS.lojas, 1] : tipo === 'torre' || bairro === 'paulista' ? [C.saguao, 1, 1] : [C.entradas, QUANTAS.entradas, 1];
@@ -164,11 +172,17 @@ export function montarFachadas(predios, { pertoDe, chao = null, bairro: unico = 
     }
     // telhado: quatro águas nas casas pequenas; laje no resto, com casa de máquinas, caixa-d'água e antena
     const ext = b.aneis[0], agua = casa && b.area < 320 && b.aneis.length === 1 && ext.every((q, i) => { const w = ext[(i + 1) % ext.length]; return (q[0] - b.cx) * (w[1] - b.cz) - (w[0] - b.cx) * (q[1] - b.cz) > 0; });
-    const telha = linear(TELHA, 0.75 + r() * 0.4), y = b.rua + topo;
+    const telha = linear(paleta === 'sp' ? TELHA_SP : TELHA, 0.75 + r() * 0.4), y = b.rua + topo, solar = paleta === 'sp' && b.aneis.length > 1 && topo < 27 && b.area < 9000, galpao = paleta === 'sp' && !solar && bairro !== 'centroDia' && b.area > 800 && topo < 20; // solar: casarão em volta de pátio, telha de barro
     if (agua) ext.forEach((q, i) => { const w = ext[(i + 1) % ext.length], P = [[w[0], y, w[1]], [q[0], y, q[1]], [b.cx, y + Math.min(2.2, Math.sqrt(b.area) * 0.16), b.cz]], n = new THREE.Vector3(P[1][0] - P[0][0], 0, P[1][2] - P[0][2]).cross(new THREE.Vector3(P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2])).normalize(); m.poli(P, n.toArray(), telha, [C.liso, sem, 0, 1], null, b.rua - 20); });
     else {
-      const furos = b.aneis.slice(1), V = (a) => a.map(([x, z]) => new THREE.Vector2(x, z)), todos = b.aneis.flat(), corT = casa ? telha : linear(LAJE, 0.7 + r() * 0.35);
+      const furos = b.aneis.slice(1), V = (a) => a.map(([x, z]) => new THREE.Vector2(x, z)), todos = b.aneis.flat(), corT = galpao ? linear(GALPAO_SP[Math.floor(r() * GALPAO_SP.length)], 0.85 + r() * 0.2) : casa || solar ? telha : b.bairro ? (r() < (topo < 24 ? 0.3 : 0.05) ? telha : linear(LAJES_SP[Math.floor(r() * LAJES_SP.length)], 0.8 + r() * 0.3)) : linear(LAJE, 0.7 + r() * 0.35);
       m.chao(todos.map(([x, z]) => [x, y, z]), THREE.ShapeUtils.triangulateShape(V(ext), furos.map(V)), corT, [C.liso, sem, 0, 1], b.rua - 20);
+    }
+    if (galpao && b.dist < 260) { // lanternins de telha translúcida ao longo do telhado (galpão visto do viaduto)
+      let e = [0, 1, 0]; ext.forEach((q, i) => { const w = ext[(i + 1) % ext.length], l = Math.hypot(w[0] - q[0], w[1] - q[1]); if (l > e[0]) e = [l, (w[0] - q[0]) / l, (w[1] - q[1]) / l]; });
+      const u = [e[1], e[2]], v = [-e[2], e[1]], luz = linear('#e6e2d6'), R = Math.min(60, Math.sqrt(b.area) * 0.7);
+      for (let a = -R; a <= R; a += 9) { let t0 = null; for (let t = -R; t <= R + 4; t += 4) { const x = b.cx + u[0] * a + v[0] * t, z = b.cz + u[1] * a + v[1] * t, ok = t <= R && [-2.5, 2.5].every((k) => [-3, 3].every((j) => { const X = x + u[0] * k + v[0] * j, Z = z + u[1] * k + v[1] * j; return dentro(X, Z, ext) && !b.aneis.slice(1).some((f) => dentro(X, Z, f)); }));
+        if (ok && t0 === null) t0 = t; if (!ok && t0 !== null) { const c = (t0 + t - 4) / 2, m2 = (t - 4 - t0) / 2 + 1.5; if (m2 > 4) caixaSolta(m, b.cx + u[0] * a + v[0] * c, b.cz + u[1] * a + v[1] * c, u, 1.1, m2, topo, topo + 0.9, b.rua, luz, sem); t0 = null; } } }
     }
     if (topo > 14 && b.dist < 260 && !b.partes && dentro(b.cx, b.cz, ext)) {
       let e = [0, 0, 1]; ext.forEach((q, i) => { const w = ext[(i + 1) % ext.length], l = Math.hypot(w[0] - q[0], w[1] - q[1]); if (l > e[0]) e = [l, (w[0] - q[0]) / l, (w[1] - q[1]) / l]; });
@@ -213,7 +227,7 @@ export function deDia(frag) {
         vec3 refF = mix(vec3(0.36, 0.52, 0.66), vec3(0.62, 0.8, 0.97), clamp(vVao.z / 45.0, 0.0, 1.0)); if (camF != ${C.luz} && camF < ${C.lojas}) diffuseColor.rgb = mix(diffuseColor.rgb, refF, vidF * clamp(ceuF, 0.0, 0.75)); }` + frag.slice(b + 'totalEmissiveRadiance += luzF; }'.length);
 }
 // noite = 0: sem janela acesa nem luz de rua, e o vidro reflete o céu (o material da noite não muda)
-export function materialDasFachadas(nivel = 0, noite = 1) {
+export function materialDasFachadas(nivel = 0, noite = 1, quente = false) { // quente: reflexo do céu mais neutro no vidro (Meia de São Paulo)
   const n = nivel === 0 ? 256 : 128, { D, vidros, camadas } = desenhar(n, !noite), t = new THREE.DataArrayTexture(D, n, n, camadas);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = nivel === 0 ? 8 : 4; t.needsUpdate = true;
   const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0 }), F = (v) => v.toFixed(4);
@@ -244,7 +258,7 @@ export function materialDasFachadas(nivel = 0, noite = 1) {
         totalEmissiveRadiance += luzF; }`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 1.0 - 0.9 * vidF;');
   };
-  if (!noite) { const cheia = m.onBeforeCompile; m.onBeforeCompile = (sh) => { cheia(sh); sh.fragmentShader = deDia(sh.fragmentShader); }; }
-  m.customProgramCacheKey = () => (noite ? 'fachadas-' : 'fachadas-dia-') + n; m.userData.bytes = n * n * 4 * camadas * 4 / 3; m.userData.descartar = () => { t.dispose(); m.dispose(); };
+  if (!noite) { const cheia = m.onBeforeCompile; m.onBeforeCompile = (sh) => { cheia(sh); sh.fragmentShader = deDia(sh.fragmentShader); if (quente) sh.fragmentShader = sh.fragmentShader.replace('vec3(0.36, 0.52, 0.66), vec3(0.62, 0.8, 0.97)', 'vec3(0.4, 0.42, 0.42), vec3(0.66, 0.74, 0.78)').replace('clamp(ceuF, 0.0, 0.75)', 'clamp(ceuF * 0.7, 0.0, 0.5)'); }; }
+  m.customProgramCacheKey = () => (noite ? 'fachadas-' : quente ? 'fachadas-quente-' : 'fachadas-dia-') + n; m.userData.bytes = n * n * 4 * camadas * 4 / 3; m.userData.descartar = () => { t.dispose(); m.dispose(); };
   return m;
 }

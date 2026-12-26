@@ -392,6 +392,11 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
             float grao2 = texture2D(uTerra, vMundo * 0.31).g / 0.54, macro2 = texture2D(uTerra, vMundo * 0.021).g / 0.54;
             vec3 cim = vec3(0.235, 0.225, 0.205) * mix(1.0, 0.86 + 0.28 * um, 1.0 - smoothstep(0.2, 0.8, larg.x)) * mix(1.0, grao2, 0.35) * mix(1.0, macro2, 0.6) * (1.0 - 0.5 * junta);
             diffuseColor.rgb = mix(diffuseColor.rgb, cim, cimento); }`;
+  // piso com janela fina em volta do corredor (Meia de São Paulo, src/meiaSP.js): vermelho = cimento, verde = ladrilho, azul = pedra clara, vermelho + verde
+  // = terra batida, preto = grama. Fora da janela vale a imagem grossa da calçada
+  const PISO_GLSL = (tom) => CALCADA_GLSL.replace(/float cimento = .*;/, `vec2 uvPi = (vMundo - uPisoInfo.xy) / uPisoInfo.zw, bPi = min(uvPi, 1.0 - uvPi); vec3 pi = vec3(texture2D(uCalc, (vMundo - uCalcInfo.xy) / uCalcInfo.zw).r, 0.0, 0.0);
+          pi = mix(pi, texture2D(uPiso, uvPi).rgb, smoothstep(0.0, 0.03, min(bPi.x, bPi.y))); float terraPi = smoothstep(0.35, 0.65, min(pi.r, pi.g)), cimento = smoothstep(0.35, 0.65, max(pi.r, max(pi.g, pi.b)));`)
+    .replace('* junta);', `* mix(junta, 0.0, terraPi)) * ${tom}; cim *= mix(vec3(1.0), vec3(1.85, 1.16, 0.8), smoothstep(0.35, 0.65, pi.g) * (1.0 - terraPi)) * mix(1.0, 1.75, smoothstep(0.35, 0.65, pi.b)); cim = mix(cim, vec3(0.42, 0.2, 0.09) * grao2 * macro2, terraPi);`);
   // praça pintada no chão (src/cidade/praca.js): vermelho = asfalto, verde = concreto, azul = grama, branco = tinta
   const PRACA_GLSL = `
           vec2 uvP = (vMundo - uPracaInfo.xy) / uPracaInfo.zw; vec3 pr = uvP.x > 0.0 && uvP.y > 0.0 && uvP.x < 1.0 && uvP.y < 1.0 ? texture2D(uPraca, uvP).rgb : vec3(0.0); float tinta = min(pr.r, min(pr.g, pr.b)); pr -= tinta; float naPraca = pr.r + pr.g + pr.b + tinta;
@@ -427,9 +432,9 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
           float macro = texture2D(map, vMapUv * 0.083).g / ${MG};
           grao *= mix(1.0, macro, 0.35);
           grao = mix(grao, vec3(1.0), smoothstep(60.0, 420.0, dist));
-          diffuseColor.rgb *= pow(max(s, 0.0), vec3(2.2)) * grao;${calcada ? CALCADA_GLSL : ''}${calcada?.uPraca ? PRACA_GLSL : ''}`)
+          diffuseColor.rgb *= pow(max(s, 0.0), vec3(2.2)) * grao;${calcada?.tom ? `\n          diffuseColor.rgb *= ${v3(calcada.tom.grama)};` : ''}${calcada ? (calcada.tom ? PISO_GLSL(v3(calcada.tom.piso)) : CALCADA_GLSL) : ''}${calcada?.uPraca ? PRACA_GLSL : ''}`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + (calcada ? '\nnormal = normalize(mix(normal, nonPerturbedNormal, 0.85 * cimento));' : ''));
-      if (calcada) { Object.assign(sh.uniforms, calcada); sh.fragmentShader = 'uniform sampler2D uCalc; uniform vec4 uCalcInfo;\n' + (calcada.uPraca ? 'uniform sampler2D uPraca; uniform vec4 uPracaInfo;\n' : '') + sh.fragmentShader; }
+      if (calcada) { Object.assign(sh.uniforms, calcada); sh.fragmentShader = 'uniform sampler2D uCalc; uniform vec4 uCalcInfo;\n' + (calcada.uPiso ? 'uniform sampler2D uPiso; uniform vec4 uPisoInfo;\n' : '') + (calcada.uPraca ? 'uniform sampler2D uPraca; uniform vec4 uPracaInfo;\n' : '') + sh.fragmentShader; }
     };
     return m;
   }
@@ -439,10 +444,12 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
   }
   // textura: 1 canal, 255 = calçado; info = [x0, z0, largura, altura] em metros do jogo
   // praca: { textura, info } da praça pintada (PRACA_GLSL), quando a prova tem uma
-  function calcar(textura, info, praca = null) {
+  // tom: { grama, piso, uniforms } multiplica a cor do chão (Meia de São Paulo: luz mais quente); uniforms: a janela fina do piso (PISO_GLSL)
+  function calcar(textura, info, praca = null, tom = null) {
     calcada = { uCalc: { value: textura }, uCalcInfo: { value: new THREE.Vector4(...info) } };
+    if (tom) { Object.assign(calcada, tom.uniforms); Object.defineProperty(calcada, 'tom', { value: tom }); } // tom fora da lista de uniforms
     if (praca) Object.assign(calcada, { uPraca: { value: praca.textura }, uPracaInfo: { value: new THREE.Vector4(...praca.info) } });
-    [matPerto, matLonge].forEach((m, i) => { m.customProgramCacheKey = () => 'chao-calcado-' + i + (praca ? '-praca' : ''); m.needsUpdate = true; });
+    [matPerto, matLonge].forEach((m, i) => { m.customProgramCacheKey = () => 'chao-calcado-' + i + (praca ? '-praca' : '') + (tom ? '-tom' : ''); m.needsUpdate = true; });
   }
   const matPerto = matChao(false), matLonge = matChao(true);
   const descartaveis = [texSat, tCapim.cor, tCapim.normal, tTerra.cor, tTerra.normal, mascara, matPerto, matLonge].filter(Boolean);

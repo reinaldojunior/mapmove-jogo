@@ -35,6 +35,8 @@
 //   vao-baixo          viaduto por cima da prova com menos de 5,5 m livres (o que passa mais alto está certo, não conta)
 //   vao-sem-pilar      tabuleiro de viaduto com mais de 45 m sem apoio
 //   obra-na-pista      pilar, muro ou parede do canal dentro da faixa da prova (até 7,4 m do eixo)
+//   poste-na-pista     poste, montante ou outra peça repetida do elevado em pé dentro da rua da prova (alças do Minhocão, Meia de São Paulo,
+//                      9,85, 12,67 e 12,73 km: o poste da barreira de uma passagem ficava no asfalto da outra)
 //   gente-no-corrego   torcida em pé em cima da água do canal ou debaixo do viaduto (as pessoas ficam atrás da grade)
 //   canal-coberto      rua, calçada, grama ou asfalto da prova tapando a água do canal aberto
 //                      (os quatro: Ribeirão Preto, onde a prova passa 4 vezes debaixo de viaduto e corre ao lado do córrego)
@@ -261,6 +263,14 @@ for (const slug of provas) {
           achados.push({ tipo: 'rua-no-muro', s: q.s, d: q.d, mais: pista.elevacao(q.s) });
         }
       }
+      visual?.traverse((o) => { // peças repetidas do elevado (poste, montante) em pé no asfalto de outra passagem
+        if (!o.isInstancedMesh || o.parent?.name !== 'viadutos') return; o.updateWorldMatrix(true, false); if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+        const M = new T.Matrix4(), v = new T.Vector3(), alto = o.geometry.boundingBox.max.y;
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, M); v.setFromMatrixPosition(M.premultiply(o.matrixWorld)); const q = pista.pertoDe(v.x, v.z, 20); if (!q || q.dist > 4 || q.s < DE || q.s > ATE) continue;
+          const y = pista.em(q.s).y; if (v.y > y - 2 && v.y < y + 2 && v.y + alto > y + 0.3) achados.push({ tipo: 'poste-na-pista', s: q.s, d: q.dist, mais: 4 - q.dist });
+        }
+      });
       const RB = J.ribeirao?.();
       if (RB?.grupo) {
         RB.grupo.updateMatrixWorld(true); visual?.updateMatrixWorld(true); const cima = new T.Vector3(0, 1, 0), ray2 = new T.Raycaster();
