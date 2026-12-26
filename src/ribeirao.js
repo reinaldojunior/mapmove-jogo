@@ -142,7 +142,7 @@ export function prepararRibeirao({ dados, mundo, pista }) {
         const matCanal = matObra.clone(); Object.assign(matCanal, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -12 }); soltar.push(matCanal);
         for (const p of canal) montarCanal(p, altura, piso, por, matAgua, nivel, matCanal);
       }
-      viadutos = linhas.map((v) => { const r = perfilDoViaduto({ linha: v.linha, larg: v.larg, perto, chao: altura }); return r && { ...r, nome: v.nome, apoios: apoiosDoViaduto(r, { perto, livre: (x, z, f) => distanciaAoCanal(canal, x, z) > f + 0.4 && livreDasRuas(x, z, f) }) }; }).filter(Boolean);
+      viadutos = linhas.map((v) => { const r = perfilDoViaduto({ linha: v.linha, larg: v.larg, perto, chao: altura }); return r && { ...r, asfaltoClaro: !canal.length, nome: v.nome, apoios: apoiosDoViaduto(r, { perto, livre: (x, z, f) => distanciaAoCanal(canal, x, z) > f + 0.4 && livreDasRuas(x, z, f) }) }; }).filter(Boolean);
       for (const v of viadutos) montarViaduto(v, por);
       return api;
     },
@@ -207,7 +207,7 @@ function boca(m, e, sentido) {
 
 // v.umaMao: só um sentido da avenida (Meia de São Paulo, o lado da prova é outro tabuleiro): faixas pintadas no lugar da barreira do meio
 export function montarViaduto(v, por) {
-  const { P, larg, v0, v1 } = v, B = larg / 2, F = B + 0.4, m = new Montador(), C = CORES_OBRA, asf = cores.asfalto, L = P.map((p) => ({ ...p }));
+  const { P, larg, v0, v1 } = v, B = larg / 2, F = B + 0.4, m = new Montador(), C = CORES_OBRA, asf = v.umaMao || v.asfaltoClaro ? new THREE.Color(0x665f5d) : cores.asfalto, L = P.map((p) => ({ ...p }));
   const vao = L.slice(v0, v1 + 1), ater = [L.slice(0, v0 + 1), L.slice(v1)].filter((l) => l.length > 1);
   extrudar(m, L, () => [[-B, 0, asf], [B, 0, asf]]);
   const barreira = (sd) => [[sd * B, 0, C.barreira], [sd * (B + 0.16), 0.32, C.barreira], [sd * (B + 0.22), 0.85, C.barreira], [sd * F, 0.85, C.barreira]];

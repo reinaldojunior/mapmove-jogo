@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { Montador, matObra, ATERRO } from './viaduto.js';
 import { materialDaCidade } from './cidade/materiais.js';
 import { comEixos, montarViaduto, apoiosDoViaduto } from './ribeirao.js';
+import { fatiar } from './fatiar.js';
 import { criarMarcos, dentroDe } from './cidade/marcos.js';
 import { montarTheatro } from './cidade/theatro.js';
 import { geoArvore, geoPalmeira, texturaPalma, obelisco } from '../meia-sp-50m/parque.js';
@@ -30,8 +31,8 @@ export function carregarMeiaSP() {
       }
       return { ficha: f, geo: q.geometry, extras: q.userData, origem: indice.origem };
     })().catch((e) => { console.warn('theatro (fica o prédio do mapa):', e); return null; });
-    const [plantas, pisos, folhas, teatro] = await Promise.all([json(BASE + 'arvores.json'), json(BASE + 'pisos.json'), textura('/cenario-50m/verde.webp'), theatro]);
-    return pronto = { plantas, pisos, folhas, teatro };
+    const [plantas, pisos, faixas, folhas, teatro] = await Promise.all([json(BASE + 'arvores.json'), json(BASE + 'pisos.json'), json(BASE + 'faixas.json').then((f) => f.faixas), textura('/cenario-50m/verde.webp'), theatro]);
+    return pronto = { plantas, pisos, faixas, folhas, teatro };
   })().finally(() => { baixando = null; });
   return baixando;
 }
@@ -146,7 +147,7 @@ const LADO = 80, NIVEIS = [{ perto: 85, meio: 190, longe: 420 }, { perto: 60, me
 const uTempo = { value: 0 };
 
 export function criarMeiaSP({ scene, pista, mundo, nivel = 0, maos = [] }) {
-  const dados = pronto, grupo = new THREE.Group(), soltar = [], L = (p) => { const q = pista.paraLocal(...p); return [q.x, q.z]; }; grupo.name = 'meia-sp'; let piso = null, xP = 1e9, zP = 1e9, blocos = [], cadeia = 0, xA = 1e9, zA = 1e9, material = null;
+  const dados = pronto, grupo = new THREE.Group(), soltar = [], L = (p) => { const q = pista.paraLocal(...p); return [q.x, q.z]; }; grupo.name = 'meia-sp'; let piso = null, xP = 1e9, zP = 1e9, blocos = [], copas = [], cadeia = 0, xA = 1e9, zA = 1e9, material = null;
   const altura = (x, z) => mundo.altura(x, z), marcos = criarMarcos({ pista, altura, ids: MARCOS_DAQUI, aberto: true });
   const f0 = L(SE.lugar), f1 = L(SE.fundo), ls = Math.hypot(f1[0] - f0[0], f1[1] - f0[1]), sz = [(f1[0] - f0[0]) / ls, (f1[1] - f0[1]) / ls], b0 = L(BAND.a), b1 = L(BAND.b), lb = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]), bz = [(b1[0] - b0[0]) / lb, (b1[1] - b0[1]) / lb], ob = OBEL.map(L), oc = [ob.reduce((t, p) => t + p[0], 0) / 4, ob.reduce((t, p) => t + p[1], 0) / 4], au = dados.plantas.auditorio.map(L);
   const ret = ([x, z], [fx, fz], w, de, ate) => [[-w, de], [w, de], [w, ate], [-w, ate]].map(([a, b]) => [x - fz * a + fx * b, z + fx * a + fz * b]);
@@ -170,19 +171,19 @@ export function criarMeiaSP({ scene, pista, mundo, nivel = 0, maos = [] }) {
   }
   const por = (geo, mat, nome, o = {}) => { const m = new THREE.Mesh(geo, mat); m.name = nome; m.castShadow = m.receiveShadow = true; Object.assign(m, o); grupo.add(m); soltar.push(geo); return m; };
   function plantar(livre) {
-    const mapa = new Map(), folhas = folhagem(dados.folhas, uTempo, 0.3), tronco = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), prof = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: dados.folhas, alphaTest: 0.45, side: THREE.DoubleSide }); soltar.push(folhas, tronco, prof);
+    copas = []; const mapa = new Map(), folhas = folhagem(dados.folhas, uTempo, 0.3), tronco = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), prof = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: dados.folhas, alphaTest: 0.45, side: THREE.DoubleSide }); soltar.push(folhas, tronco, prof);
     let sem = 21; const r = () => { sem = sem * 16807 % 2147483647; return sem / 2147483647; }; let n = 0;
     for (const [la, lo, raio] of dados.plantas.arvores) {
       const [x, z] = L([la, lo]), pp = pista.pertoDe(x, z, 120), d = pp?.dist ?? 99, R = Math.min(raio * 1.12, (d - (pp && pista.elevacao(pp.s) > 2 ? 8.4 : 4.6)) / 0.95); // ao lado de tabuleiro, nem por cima da calçada
       // a copa pode passar por cima da calçada, nunca da faixa de corrida
       if (d < 7.9 || R < 1.7 || ocupa(x, z, 1) || !livre(x, z, 0.4)) continue;
-      const k = `${Math.floor(x / LADO)},${Math.floor(z / LADO)}`; if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push({ x, z, y: altura(x, z), k: R / 4, h: Math.max(R / 4, Math.min(1.15, raio / 4)) * (0.92 + r() * 0.22), g: r() * 6.28, tom: r() }); n++;
+      const k = `${Math.floor(x / LADO)},${Math.floor(z / LADO)}`; if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push({ x, z, y: altura(x, z), k: R / 4, h: Math.max(R / 4, Math.min(1.15, raio / 4)) * (0.92 + r() * 0.22), g: r() * 6.28, tom: r() }); copas.push({ x, z, r: R, h: 5.6 * Math.max(R / 4, Math.min(1.15, raio / 4)) }); n++;
     }
     const G = [geoArvore(1, nivel ? 90 : 150, nivel ? 1.35 : 1.1), geoArvore(4, 36, 1.85), geoArvore(5, 14, 2.7)], m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), e = new THREE.Vector3(), c = new THREE.Color(); for (const g of G.flat()) soltar.push(g);
     for (const lista of mapa.values()) {
       const b = { x: lista.reduce((t, a) => t + a.x, 0) / lista.length, z: lista.reduce((t, a) => t + a.z, 0) / lista.length, ms: [] };
       b.ms = G.map(([gf, gt], j) => [gf, gt].map((g, t) => { const m = new THREE.InstancedMesh(g, t ? tronco : folhas, lista.length); m.name = t ? 'troncos' : 'folhas'; m.castShadow = j < 2 && !(j && t); m.receiveShadow = !j; if (!t) m.customDepthMaterial = prof; m.visible = false;
-        lista.forEach((a, i) => { m.setMatrixAt(i, m4.compose(v.set(a.x, a.y, a.z), q.setFromAxisAngle(UP, a.g), e.set(a.k, a.h, a.k))); if (!t) m.setColorAt(i, c.setRGB(0.5 + a.tom * 0.32, 0.7 + (a.tom * 7 % 1) * 0.24, 0.55 + (a.tom * 13 % 1) * 0.3)); }); m.computeBoundingSphere(); m.matrixAutoUpdate = false; grupo.add(m); return m; })); blocos.push(b);
+        lista.forEach((a, i) => { m.setMatrixAt(i, m4.compose(v.set(a.x, a.y, a.z), q.setFromAxisAngle(UP, a.g), e.set(a.k, a.h, a.k))); if (!t) m.setColorAt(i, c.setRGB(0.5 + a.tom * 0.26, 0.68 + (a.tom * 7 % 1) * 0.22, 1.3 + (a.tom * 13 % 1) * 0.9)); }); m.computeBoundingSphere(); m.matrixAutoUpdate = false; grupo.add(m); return m; })); blocos.push(b);
     }
     const [gc, gt] = geoPalmeira(), tp = texturaPalma(), mp = new THREE.MeshStandardMaterial({ map: tp, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.7 }), P = dados.plantas.palmeiras.map(([la, lo, h]) => [...L([la, lo]), h / 10]).filter(([x, z]) => pista.pertoDe(x, z).dist > 7.9); soltar.push(gc, gt, tp, mp); // palmeiras imperiais da ilha da largada
     if (P.length) for (const [g, mat] of [[gc, mp], [gt, tronco]]) { const m = new THREE.InstancedMesh(g, mat, P.length); P.forEach(([x, z, h], i) => m.setMatrixAt(i, m4.compose(v.set(x, altura(x, z), z), q.setFromAxisAngle(UP, i * 1.7), e.set(h, h, h)))); m.castShadow = true; m.computeBoundingSphere(); grupo.add(m); }
@@ -210,7 +211,21 @@ export function criarMeiaSP({ scene, pista, mundo, nivel = 0, maos = [] }) {
         for (const f of F) { if (f.c[0] > x0 + LADO_J || f.c[2] < x0 || f.c[1] > z0 + LADO_J || f.c[3] < z0) continue; g.beginPath(); f.p.forEach((q, i) => (i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); if (f.w) { g.strokeStyle = f.cor; g.lineWidth = f.w; g.stroke(); } else { g.closePath(); g.fillStyle = f.cor; g.fill('evenodd'); } }
         tex.needsUpdate = true;
       } }; xP = 1e9; return { uPiso: { value: tex }, uPisoInfo: { value: info } };
-    }, get arvores() { return cadeia; },
+    }, get arvores() { return cadeia; }, get copas() { return copas; },
+    // faixas de pedestre do mapa (scripts/meia-sp/faixas.py): listras de 50 cm no sentido da rua, na altura do asfalto (da prova ou da rua do lado).
+    // piso(x, z) = altura da rua da malha. Debaixo do elevado, fica a rua de baixo
+    faixas(piso, mat) {
+      const pos = [], idx = [], y = (x, z) => { const p = pista.pertoDe(x, z, 20), m = piso(x, z); return p && p.dist < 7.6 && pista.elevacao(p.s) < 1.5 ? pista.em(p.s).y + 0.075 : m == null ? null : m + 0.02; };
+      for (const [a, b, c, d] of dados.faixas) {
+        const p = L([a, b]), q = L([c, d]), w = Math.hypot(q[0] - p[0], q[1] - p[1]), ux = (q[0] - p[0]) / w, uz = (q[1] - p[1]) / w, n = Math.floor((w - 0.5) / 0.95);
+        for (let i = 0; i < n; i++) {
+          const t = (w - n * 0.95) / 2 + i * 0.95 + 0.22, v = []; for (const [k, l] of [[0, -1.6], [0.5, -1.6], [0.5, 1.6], [0, 1.6]]) { const x = p[0] + ux * (t + k) - uz * l, z = p[1] + uz * (t + k) + ux * l, h = y(x, z); if (h == null) break; v.push(x, h, z); }
+          if (v.length < 12 || Math.max(v[1], v[4], v[7], v[10]) - Math.min(v[1], v[4], v[7], v[10]) > 0.6) continue; const o = pos.length / 3; pos.push(...v); idx.push(o, o + 2, o + 1, o, o + 3, o + 2);
+        }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => +(i % 3 === 1)), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx);
+      const m = new THREE.Mesh(g, mat), grupoF = new THREE.Group(); m.receiveShadow = true; m.name = 'faixas-de-pedestre'; grupoF.add(m); return fatiar(grupoF, 240);
+    },
     // árvore da mata do satélite: fora da faixa em que as árvores são as da referência
     semMata: (x, z) => (pista.pertoDe(x, z, COM_REFERENCIA)?.dist ?? 999) < COM_REFERENCIA || ocupa(x, z, 2),
     cobrePredio: (pts) => { const cx = pts.reduce((t, q) => t + q[0], 0) / pts.length, cz = pts.reduce((t, q) => t + q[1], 0) / pts.length; return ocupa(cx, cz) || pts.filter(([x, z]) => ocupa(x, z)).length >= pts.length * 0.5 || marcos.cobrePredio(pts); },

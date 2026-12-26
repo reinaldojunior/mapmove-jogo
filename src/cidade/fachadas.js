@@ -34,10 +34,10 @@ const CORES_DIA = {
 };
 // Meia de São Paulo, bairros: bege, ocre, rosa e tijolo, como na vista de referência
 const CORES_SP = {
-  sacada: ['#efdcb8', '#e6c79a', '#f3e9d6', '#dca983', '#e9cfa6', '#cf8a68', '#f0d9c4', '#d9c3a0'], janela: ['#ecd6ae', '#dfc08f', '#d49a72', '#f1e6d0', '#c97f5e', '#e8c9ae', '#dccba6'],
-  sobrado: ['#e8cf9f', '#d8a878', '#cf8562', '#efe2c8', '#b9c1a0', '#d99f8c', '#e2bd7c', '#a9bfc0'], antigo: ['#e2c998', '#d5b27f', '#ead9b8', '#cf9f78', '#dcc6a0'], faixa: ['#e2d3b6', '#d3bf9d', '#eee3cd'], torre: ['#cfd0c8', '#d9d3c4', '#c2c2b8']
+  sacada: ['#efdcb8', '#e6c79a', '#f3e9d6', '#dca983', '#e9cfa6', '#cf8a68', '#f0d9c4', '#d9c3a0'], janela: ['#f2dfba', '#e6ca9b', '#dcaa82', '#f6ecd8', '#cf8a68', '#eed4ba', '#e6d6b2'],
+  sobrado: ['#e8cf9f', '#d8a878', '#cf8562', '#efe2c8', '#b9c1a0', '#d99f8c', '#e2bd7c', '#a9bfc0'], antigo: ['#ecd6a9', '#e0c08e', '#f3e4c6', '#d9ad88', '#e8d4b0'], faixa: ['#e2d3b6', '#d3bf9d', '#eee3cd'], torre: ['#cfd0c8', '#d9d3c4', '#c2c2b8']
 };
-const TELHA_SP = '#c0683f', GALPAO_SP = ['#a9a39a', '#c9c3b6', '#8d8780', '#b8ad9c', '#d8d3c8'];
+const TELHA_SP = '#a3705a', GALPAO_SP = ['#b3a898', '#cfc4b0', '#978b80', '#bfb09a', '#ddd3c0'];
 const ACESAS = { antigo: 0.24, sacada: 0.4, janela: 0.36, faixa: 0.2, brise: 0.2, torre: 0.28, sobrado: 0.42 };
 const TOLDOS = ['#8f2f28', '#2f5a45', '#b9862f', '#35506f', '#d5cdbb'], TELHA = '#a5674a', LAJE = '#8f8b83', LAJES_SP = ['#b5a892', '#a89a84', '#c4b49a', '#97908a', '#b39c86'];
 
@@ -175,7 +175,7 @@ export function montarFachadas(predios, { pertoDe, chao = null, bairro: unico = 
     const telha = linear(paleta === 'sp' ? TELHA_SP : TELHA, 0.75 + r() * 0.4), y = b.rua + topo, solar = paleta === 'sp' && b.aneis.length > 1 && topo < 27 && b.area < 9000, galpao = paleta === 'sp' && !solar && bairro !== 'centroDia' && b.area > 800 && topo < 20; // solar: casarão em volta de pátio, telha de barro
     if (agua) ext.forEach((q, i) => { const w = ext[(i + 1) % ext.length], P = [[w[0], y, w[1]], [q[0], y, q[1]], [b.cx, y + Math.min(2.2, Math.sqrt(b.area) * 0.16), b.cz]], n = new THREE.Vector3(P[1][0] - P[0][0], 0, P[1][2] - P[0][2]).cross(new THREE.Vector3(P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2])).normalize(); m.poli(P, n.toArray(), telha, [C.liso, sem, 0, 1], null, b.rua - 20); });
     else {
-      const furos = b.aneis.slice(1), V = (a) => a.map(([x, z]) => new THREE.Vector2(x, z)), todos = b.aneis.flat(), corT = galpao ? linear(GALPAO_SP[Math.floor(r() * GALPAO_SP.length)], 0.85 + r() * 0.2) : casa || solar ? telha : b.bairro ? (r() < (topo < 24 ? 0.4 : 0.1) ? telha : linear(LAJES_SP[Math.floor(r() * LAJES_SP.length)], 0.8 + r() * 0.3)) : linear(LAJE, 0.7 + r() * 0.35);
+      const furos = b.aneis.slice(1), V = (a) => a.map(([x, z]) => new THREE.Vector2(x, z)), todos = b.aneis.flat(), corT = galpao ? linear(GALPAO_SP[Math.floor(r() * GALPAO_SP.length)], 0.85 + r() * 0.2) : casa || solar ? telha : b.bairro ? (r() < (topo < 24 ? 0.3 : 0.05) ? telha : linear(LAJES_SP[Math.floor(r() * LAJES_SP.length)], 0.8 + r() * 0.3)) : linear(LAJE, 0.7 + r() * 0.35);
       m.chao(todos.map(([x, z]) => [x, y, z]), THREE.ShapeUtils.triangulateShape(V(ext), furos.map(V)), corT, [C.liso, sem, 0, 1], b.rua - 20);
     }
     if (galpao && b.dist < 260) { // lanternins de telha translúcida ao longo do telhado (galpão visto do viaduto)

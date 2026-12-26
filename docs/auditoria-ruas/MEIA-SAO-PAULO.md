@@ -61,6 +61,19 @@ Ordem depois do `percurso.py`: `maos.py` (tira do chão a outra mão dos viaduto
 - `src/fatiar.js` corta os 6 km de tabuleiro em quadrados de 240 m. Na qualidade média e baixa, prédio a mais de 1200 e 650 m não é desenhado.
   Pior ponto na baixa, 21K: 427 desenhos e 688 mil triângulos (limite 728 e 730 mil; antes, 1.419 e 1,14 milhão).
 
+## Luz, cores, sombras e faixas de pedestre
+
+Só nesta prova; as outras continuam com a luz e as cores de antes.
+
+- **Luz** (`luzDeSaoPaulo`, main.js): sol dourado a nordeste, a 48°, e claridade de céu mais quente. **Cores** do chão em `TONS_SP` (materiais da
+  prova) e `TOM_URBANO_SP` (ruas do lado); `aplicarClima` tira o tom, põe a cor do clima e o tom entra de novo. Na chuva, toda rua escurece junto.
+- **Sombra comprida** (`src/sombraLonga.js`): a sombra de verdade só alcança 24 m em volta do corredor. Prédios e árvores são deitados numa imagem de
+  360 m (1024 px; 512 na baixa), redesenhada a cada 45 m, e o material tira a luz direta ali. Parede e telhado não a recebem. Nublado: mais fraca.
+- **Faixas de pedestre** (`scripts/meia-sp/faixas.py <osm-tudo.json>` → `faixas.json`, `meiaSP.faixas`): 667 do OpenStreetMap a até 150 m da prova,
+  104 em cima dela. As faixas inventadas das travessas ficam desligadas aqui. Rodar por último, depois de `patios.py`.
+- **Moto batedora** (`src/motoBatedora.js`, todas as provas): 2 desenhos e 7,3 mil triângulos. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
+- Para fotografar com o mesmo tempo: `__dbg.clima('sol')` no console (só no servidor de dev).
+
 ## O que é estimativa
 
 - Altura de prédio sem número no mapa e o desenho das fachadas (o OSM não traz foto de fachada).
