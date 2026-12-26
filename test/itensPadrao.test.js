@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
-import { ITENS_PADRAO, ehTenis, prenderItem, calcar } from '../src/itensPadrao.js';
+import { ITENS_PADRAO, itensDoCorpo, arquivoDoItem, ehTenis, prenderItem, calcar } from '../src/itensPadrao.js';
 import { ITENS } from '../src/loja.js';
 
 const pub = (f) => new URL(`../public/modelos/${f}`, import.meta.url);
@@ -16,6 +16,20 @@ test('itens do corredor novo: mesmo encaixe da prancha aprovada e arquivos leves
     assert.ok(fs.statSync(pub(arq)).size < 170e3, arq);
   }
   assert.ok(fs.statSync(pub('corredor.glb')).size < 450e3);
+});
+
+test('itens da corredora: todos os da loja, com encaixe e arquivo próprios onde o corpo dela é diferente', () => {
+  const dela = itensDoCorpo('corredora'), enc = JSON.parse(fs.readFileSync(new URL('../docs/personagens/corredora-2026-12/encaixe.json', import.meta.url)));
+  assert.deepEqual(Object.keys(dela), Object.keys(ITENS_PADRAO));
+  for (const [id, cfg] of Object.entries(enc)) assert.deepEqual(dela[id], cfg, id);
+  for (const id of Object.keys(dela)) {
+    if (ehTenis(id)) { assert.notDeepEqual(dela[id], ITENS_PADRAO[id]); continue; }
+    const arq = arquivoDoItem(id, 'corredora');
+    assert.ok(fs.statSync(new URL('../public' + arq, import.meta.url)).size < 170e3, arq);
+    assert.equal(arq.includes('/corredora/'), !/oculos/.test(id), arq);
+    assert.ok(!arquivoDoItem(id, 'corredor').includes('/corredora/'));
+  }
+  assert.ok(fs.statSync(pub('corredora-rosa-2.glb')).size < 450e3);
 });
 
 function boneco() {

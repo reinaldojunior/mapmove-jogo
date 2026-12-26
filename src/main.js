@@ -19,7 +19,7 @@ import { rigarQuadrupede, animarQuadrupede } from './quadrupede.js';
 import { preencherBordas } from './textura.js';
 import { criarVitrine } from './vitrine.js';
 import { criarBandana } from './bandana.js';
-import { ITENS_PADRAO, ehTenis, carregarItemPadrao, prenderItem, calcar } from './itensPadrao.js';
+import { itensDoCorpo, ehTenis, carregarItemPadrao, prenderItem, calcar } from './itensPadrao.js';
 import { criarCeu } from './ceu.js';
 import * as TX from '../teste-grafico/texturas.js';
 import * as CF from './chaoFoto.js';
@@ -617,19 +617,18 @@ const ALTURA_ATLETA = 2.15;
 const PERSONAGENS = {
   portal: { nome: 'Corredor Mapmove', desc: 'Colete de prova e sorriso no rosto: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃',
     // refeito em 12/2026 (docs/personagens/corredor-2026-12/): medida padrão, com os itens da loja feitos sobre o corpo dele
-    padrao: true,
+    padrao: 'corredor',
     arquivo: 'corredor.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
   corredora: { nome: 'Corredora',
     // a cabeça dela fica mais baixa no osso que a do antigo corredor liso (onde os acessórios foram calibrados)
     cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.93, oculos: { pos: [-0.006, 0.046, 0.048], tam: 0.08 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.15, largura: 0.62 } }, desc: 'Feita no Meshy: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾‍♀️',
     // um arquivo com várias animações: estado do jogo → nome da animação no arquivo
     arquivo: 'corredora.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
-  corredoraRosa: { nome: 'Corredora Rosa',
-    // modelo enviado já com esqueleto (padrão Mixamo, mesma ordem dos 24 ossos do Meshy); as animações são as da
-    // Corredora, copiadas osso a osso, e os braços alongados (ver docs/personagens/corredora-rosa.md). Cabeça calibrada
-    // como a da Corredora
-    cabeca: { dx: -0.006, dy: -0.034, dz: -0.018, rx: -4, esc: 0.93, oculos: { pos: [-0.006, 0.046, 0.048], tam: 0.08 }, bandana: { pos: [-0.006, 0.07, 0.02], rot: [-8, 0, 0], tam: 0.15, largura: 0.62 } }, desc: 'Top rosa com patinha: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♀️',
-    arquivo: 'corredora-rosa.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'jumping_jacks', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
+  corredoraRosa: { nome: 'Corredora Rosa', desc: 'Regata rosa e rabo de cavalo que balança na corrida: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♀️',
+    // refeita em 12/2026 (docs/personagens/corredora-2026-12/), com os itens da loja feitos sobre o corpo dela. O arquivo antigo
+    // (corredora-rosa.glb) fica no ar até a versão nova ter chegado a todos
+    padrao: 'corredora',
+    arquivo: 'corredora-rosa-2.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
   maratonista: { nome: 'Maratonista',
     cabeca: { dx: 0, dy: -0.028, dz: -0.014, rx: -4, esc: 0.96, oculos: { pos: [0, 0.056, 0.05], tam: 0.085 }, bandana: { pos: [0, 0.075, 0.02], rot: [-8, 0, 0], tam: 0.142, largura: 0.72 } }, desc: 'Feito no Meshy a partir das fichas de 3 vistas.', emoji: '🏃🏾',
     anims: [['correr', 'maratonista-corrida.glb', 0], ['parado', 'maratonista-parado.glb', 0], ['comemorar', 'maratonista-comemora.glb', 0]] }
@@ -7063,7 +7062,7 @@ async function largar(escolha, clima) {
         const cfg = PROVAS.find((p) => p.slug === PROVA_SLUG), urb = URBANO && cfg?.urbano, rot = ultimaEscolha?.distancia?.rotulo || ''; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, cfg.malhaDe?.[rot] || rot).catch((e) => console.warn('urbano:', e)); }
         const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await baixarCidade(cid.cidade3d).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
-    { const cfg = ultimaEscolha?.tipo === 'prova' && PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundoVivo; // sem rede: fica com a torcida e o chão de sempre
+    { const cfg = ultimaEscolha?.tipo === 'prova' ? PROVAS.find((p) => p.slug === PROVA_SLUG)?.mundoVivo : null; // sem rede: fica com a torcida e o chão de sempre
       if (cfg?.em.includes(ultimaEscolha.distancia.rotulo)) { mostrarProgresso(0.7, 'Chamando a torcida…'); await Promise.all([CF.carregarChao(cfg.calcada, nivel), TN.carregarTorcida(nivel)]).catch((e) => console.warn('torcida e chão novos (ficam os de sempre):', e)); } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
     if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch((e) => console.warn('mapa:', e)); }
@@ -9284,7 +9283,7 @@ function mostrarNaVitrine() {
   $('#vitrineDesc').textContent = p.desc;
   $('#vitrinePontos').innerHTML = IDS_PERSONAGENS.map((id, k) => `<i class="${k === i ? 'ativo' : ''}${id === atual ? ' meu' : ''}"></i>`).join('');
   $('#vitrineBotao').innerHTML = idVitrine === atual
-    ? '<button class="usando" disabled>Jogando com ele ✓</button>'
+    ? `<button class="usando" disabled>Jogando com ${p.padrao === 'corredora' ? 'ela' : 'ele'} ✓</button>`
     : `<button data-acao="personagem" data-id="${idVitrine}">Escolher este</button>`;
   vitrine.mostrar(idVitrine);
   // já busca os vizinhos para a troca ser rápida
@@ -9371,8 +9370,8 @@ async function vestirAtleta() {
   if (!a || !Object.keys(a.partes).length) return;
   const versao = ++versaoVestir;
   const ids = Object.values(perfil.usando || {}).filter((id) => ACESSORIOS_3D[id]);
-  const padrao = !!PERSONAGENS[a.id]?.padrao; // corredor novo: itens feitos sobre o corpo dele (src/itensPadrao.js)
-  const modelos = await Promise.all(ids.map((id) => (padrao && !ehTenis(id) ? carregarItemPadrao(gltfLoader, id) : id === 'bandana' ? true : carregarAcessorio(id))));
+  const padrao = PERSONAGENS[a.id]?.padrao; // personagens novos: itens feitos sobre o corpo de cada um (src/itensPadrao.js)
+  const modelos = await Promise.all(ids.map((id) => (padrao && !ehTenis(id) ? carregarItemPadrao(gltfLoader, id, padrao) : id === 'bandana' ? true : carregarAcessorio(id))));
   if (versao !== versaoVestir) return;
   const v = new THREE.Vector3(), q = new THREE.Quaternion();
   // personagem de arquivo único: as partes dividem o mesmo boneco, veste uma vez só
@@ -9386,7 +9385,7 @@ async function vestirAtleta() {
     if (padrao) {
       ids.forEach((id, k) => {
         if (!modelos[k]) return;
-        for (const cfg of ITENS_PADRAO[id]) {
+        for (const cfg of itensDoCorpo(padrao)[id]) {
           const osso = parte.model.getObjectByName(cfg.osso);
           const preso = osso && prenderItem(parte.model, cfg, modelos[k], parte.h * escModelo / osso.getWorldScale(v).x);
           if (preso) parte.acessorios.push(preso);

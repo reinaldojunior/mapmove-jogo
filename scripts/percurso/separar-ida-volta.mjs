@@ -51,8 +51,69 @@ function meioESeparacao(p, ruas, ang) {
   return { meio: media(mediana(cheio(meio, -MENOR / 2), 8), 12), sep: media(mediana(cheio(sep, MENOR), 8), 12) };
 }
 
+// Prova com várias meias-voltas (Maratona de Piracicaba, 21K a 42K: até oito, e avenida em que se passa quatro vezes). A mão de cada passagem depende só da rua e
+// do sentido: quem vai no mesmo sentido usa a mesma pista, quem volta usa a outra, e cada meia-volta ganha o arco dela. O traçado dessas distâncias foi
+// clicado à mão no mapa (duas passagens pela mesma avenida saem até 13 m uma da outra), por isso a rua é a mesma até PERTO m
+const PERTO = 13;
+export function separarVarias(percurso, osmDados, pontasDe) {
+  const p = new PistaReal(percurso, { exagero: 1.6 }), n = p.s.length, ang = p.s.map((s) => p.em(s).ang), pontas = pontasDe(p, ang);
+  const seg = new Int32Array(n); for (let i = 0, k = 0; i < n; i++) { while (k < pontas.length && i >= pontas[k]) k++; seg[i] = k; } // trecho entre meias-voltas
+  const rumo = ang.map((a, i) => { let sx = 0, sz = 0; const de = seg[i] ? pontas[seg[i] - 1] + 1 : 0, ate = seg[i] < pontas.length ? pontas[seg[i]] - 3 : n - 1, c = Math.max(Math.min(i, ate - 1), de + 1);
+    for (let k = Math.max(de, c - 2); k <= Math.min(ate, c + 2); k++) { sx += Math.sin(ang[k]); sz += Math.cos(ang[k]); } return sx || sz ? Math.atan2(sx, sz) : a; });
+  const { meio, sep } = meioESeparacao(p, prepararOSM(osmDados, p.paraLocal.bind(p)).ruas, rumo);
+  // primeira passagem de cada lugar (pelo ponto mais perto dela) e sentido em relação a ela: 1 igual, 0 contrário, 2 atravessando
+  const G = new Map(), ch = (x, z) => `${Math.floor(x / 15)},${Math.floor(z / 15)}`; for (let i = 0; i < n; i++) { const c = ch(p.x[i], p.z[i]); if (!G.has(c)) G.set(c, []); G.get(c).push(i); }
+  const prim = new Int32Array(n), mesma = new Uint8Array(n), duas = new Uint8Array(n);
+  for (let i = 0; i < n; i++) {
+    const L = []; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const k of G.get(ch(p.x[i] + a * 15, p.z[i] + b * 15)) || []) if (k < i && prim[k] === k) { const d = Math.hypot(p.x[k] - p.x[i], p.z[k] - p.z[i]), c = Math.cos(rumo[k] - rumo[i]); if (d < PERTO && Math.abs(c) > 0.8 && (p.s[i] - p.s[k] > 60 || (seg[k] !== seg[i] && c < 0))) L.push([d, k, c]); }
+    L.sort((a, b) => a[0] - b[0]); const [, j = i, c = 1] = L[0] || []; prim[i] = j; mesma[i] = c > 0 ? 1 : 0;
+    if (!mesma[i]) for (let k = Math.max(0, j - 1); k <= Math.min(n - 1, j + 1); k++) duas[k] = 1;
+  }
+  for (const q of pontas) for (let k = q - 1; k >= 0 && p.s[q] - p.s[k] < 60 && !duas[prim[k]]; k--) duas[prim[k]] = 1; // os últimos metros da ida até a ponta
+  // buraco curto no meio de um trecho de mão dupla (uma falha de alguns metros) não vira ilha
+  for (let i = 1; i < n; i++) if (!duas[i] && duas[i - 1] && prim[i] === i) { let k = i; while (k < n && !duas[k]) k++; if (k < n && p.s[k] - p.s[i] < 40 && seg[k] === seg[i]) for (let q = i; q < k; q++) duas[q] = 1; }
+  const v = Array.from({ length: n }, (_, i) => { const j = prim[i]; if (!duas[j]) return j === i ? null : [p.x[j] - p.x[i], p.z[j] - p.z[i]].map((q, k) => { const [ex, ez] = esquerda(rumo[j]), l = (p.x[j] - p.x[i]) * ex + (p.z[j] - p.z[i]) * ez; return (k ? ez : ex) * l; });
+    const [ex, ez] = esquerda(rumo[j]), d = -meio[j] + (mesma[i] ? -1 : 1) * sep[j] / 2, l = (p.x[j] - p.x[i]) * ex + (p.z[j] - p.z[i]) * ez + d; return [ex * l, ez * l]; }); // só para o lado: o avanço de cada passagem não muda
+  const w = v.map((q) => q ? [...q] : [0, 0]);
+  for (let i = 0; i < n; i++) if (!v[i]) {
+    let e0 = i, e1 = i; while (e0 > 0 && !v[e0]) e0--; while (e1 < n - 1 && !v[e1]) e1++; const R = v[e0] && v[e1] && p.s[e1] - p.s[e0] < 130 ? 28 : RAMPA;
+    let m = 0, f = null; for (let k = Math.max(0, i - 20); k <= Math.min(n - 1, i + 20); k++) if (v[k] && seg[k] === seg[i]) { const t = suave(1 - Math.abs(p.s[k] - p.s[i]) / R); if (t > m) { m = t; f = v[k]; } }
+    if (f) w[i] = [f[0] * m, f[1] * m];
+  }
+  // o deslocamento muda devagar (sem degrau quando a rua do mapa troca), sem misturar os dois lados de uma meia-volta
+  for (let k = 0; k < 6; k++) { const c = w.map((q) => q.slice()); for (let i = 1; i < n - 1; i++) if (seg[i - 1] === seg[i + 1] && Math.cos(rumo[i - 1] - rumo[i + 1]) > 0.9) for (const e of [0, 1]) w[i][e] = (c[i - 1][e] + 2 * c[i][e] + c[i + 1][e]) / 4; }
+  const cruza = (P, Q, S, T) => { const d = (Q[0] - P[0]) * (T[1] - S[1]) - (Q[1] - P[1]) * (T[0] - S[0]); if (Math.abs(d) < 1e-9) return null; const t = ((S[0] - P[0]) * (T[1] - S[1]) - (S[1] - P[1]) * (T[0] - S[0])) / d, u = ((S[0] - P[0]) * (Q[1] - P[1]) - (S[1] - P[1]) * (Q[0] - P[0])) / d; return t > 0 && t < 1 && u > 0 && u < 1 ? [P[0] + t * (Q[0] - P[0]), P[1] + t * (Q[1] - P[1])] : null; };
+  const limpa = (q) => {
+    for (let i = 0; i < q.length - 3; i++) for (let k = Math.min(q.length - 2, i + 24); k > i + 1; k--) { const c = cruza(q[i], q[i + 1], q[k], q[k + 1]); if (c) { q.splice(i + 1, k - i, [c[0], c[1], q[i][2], q[i][3]]); break; } }
+    for (let pas = 0; pas < SUAVE; pas++) q = q.map((c, i) => { const d = Math.hypot(...w[c[3]]) > 0.3; return !d || !i || i === q.length - 1 ? c : [(q[i - 1][0] + 2 * c[0] + q[i + 1][0]) / 4, (q[i - 1][1] + 2 * c[1] + q[i + 1][1]) / 4, c[2], c[3]]; });
+    return q;
+  };
+  const ponto = (i) => [p.x[i] + w[i][0], p.z[i] + w[i][1], p.e[i], i];
+  const monta = (recuo) => {
+    let ini = 0; const pts = [], estica = Math.max(0, -recuo);
+    for (const q of pontas) {
+      let a = p.s.findIndex((s) => s >= p.s[q] - Math.max(0, recuo) - 6); a = Math.max(ini + 2, a); const r = rumo[Math.max(0, a - 2)], j = prim[a], L = duas[j] ? sep[j] : MENOR, [ex, ez] = esquerda(r), fx = Math.sin(r), fz = -Math.cos(r);
+      const ida = []; for (let i = ini; i <= a; i++) ida.push(ponto(i)); pts.push(...limpa(ida)); const A0 = ponto(a), A = [A0[0] + fx * estica, A0[1] + fz * estica];
+      for (let d = 5; d <= estica; d += 5) pts.push([A0[0] + fx * d, A0[1] + fz * d, p.e[a]]);
+      for (let k = 1; k < 10; k++) { const t = Math.PI * k / 10, u = L / 2 * (1 - Math.cos(t)), h = L / 2 * Math.sin(t); pts.push([A[0] + ex * u + fx * h, A[1] + ez * u + fz * h, p.e[a]]); }
+      for (let d = estica; d > 0; d -= 5) pts.push([A0[0] + ex * L + fx * d, A0[1] + ez * L + fz * d, p.e[a]]);
+      let b = q; while (b < n - 1 && ((p.x[b] + w[b][0] - A0[0]) * fx + (p.z[b] + w[b][1] - A0[1]) * fz) > 0.5) b++; ini = b;
+    }
+    const fim = []; for (let i = ini; i < n; i++) fim.push(ponto(i)); pts.push(...limpa(fim)); return pts;
+  };
+  const o = conversorLocal(...p.refLatLng), O = o(p.refLatLng[0], p.refLatLng[1]), k = 1e-3, la = o(p.refLatLng[0] + k, p.refLatLng[1]), lo = o(p.refLatLng[0], p.refLatLng[1] + k);
+  const volta = ([x, z, e]) => [+(p.refLatLng[0] + (z - O.z) / (la.z - O.z) * k).toFixed(7), +(p.refLatLng[1] + (x - O.x) / (lo.x - O.x) * k).toFixed(7), +e.toFixed(1)];
+  let melhor = null; for (let r = -40; r <= 80; r += 5) { const P = monta(r).map(volta), t = new PistaReal(P, { exagero: 1.6 }).total; if (!melhor || Math.abs(t - p.total) < Math.abs(melhor.total - p.total)) melhor = { percurso: P, total: t, recuo: r, antes: p.total, pontas: pontas.map((i) => Math.round(p.s[i])) }; }
+  return melhor;
+}
+// meias-voltas: primeiro ponto depois de cada ponta em que o percurso volta por onde veio há menos de 40 m
+function acharPontas(p, ang) {
+  const L = []; for (let i = 2; i < p.s.length; i++) { if (L.length && p.s[i] - p.s[L.at(-1)] < 80) continue; for (let k = i - 2; k >= 0 && p.s[i] - p.s[k] < 40; k--) if (Math.hypot(p.x[k] - p.x[i], p.z[k] - p.z[i]) < JUNTO && Math.cos(ang[k] - ang[i]) < -0.5) { L.push(i); break; } } return L;
+}
+
 export function separar(percurso, osmDados) {
-  const p = new PistaReal(percurso, { exagero: 1.6 }), trocas = trocarIlhas(p), n = p.s.length;
+  const p = new PistaReal(percurso, { exagero: 1.6 }); { const a = p.s.map((s) => p.em(s).ang); if (acharPontas(p, a).length > 1) return separarVarias(percurso, osmDados, acharPontas); }
+  const trocas = trocarIlhas(p), n = p.s.length;
   const ang = p.s.map((s) => p.em(s).ang);
   // rumo sem o tremido do GPS: média de ±10 m
   // (a janela não passa da meia-volta, senão a média mistura os dois sentidos; os 3 pontos colados na ponta repetem o rumo de antes/depois dela)
@@ -131,7 +192,7 @@ if (process.argv[1]?.endsWith('separar-ida-volta.mjs')) {
   mundo.afimPercurso = T;
   for (const d of local.corrida_distancias) {
     const r = separar(ref.find((x) => x.rotulo === d.rotulo).percurso, osm); d.percurso = r.percurso; mundo.percursos[d.rotulo] = r.percurso.map((q) => [...dado(q[0], q[1]), q[2]]);
-    console.log(d.rotulo, `${r.antes.toFixed(0)} m -> ${r.total.toFixed(0)} m`, r.recuo != null ? `meia-volta em ${r.ponta.toFixed(0)} m, recuo ${r.recuo}, rotatórias trocadas ${r.trocas}` : `sem meia-volta${r.separados ? ', mãos separadas onde a rua se repete' : ''}`, r.percurso.length, 'pontos');
+    console.log(d.rotulo, `${r.antes.toFixed(0)} m -> ${r.total.toFixed(0)} m`, r.pontas ? `${r.pontas.length} meias-voltas em ${r.pontas.join(', ')} m, recuo ${r.recuo}` : r.recuo != null ? `meia-volta em ${r.ponta.toFixed(0)} m, recuo ${r.recuo}, rotatórias trocadas ${r.trocas}` : `sem meia-volta${r.separados ? ', mãos separadas onde a rua se repete' : ''}`, r.percurso.length, 'pontos');
   }
   if (!/separad/.test(local.fonte)) local.fonte += '; ida e volta em mãos separadas (scripts/percurso/separar-ida-volta.mjs)';
   fs.writeFileSync(url(`public/locais/${slug}.json`), JSON.stringify(local)); fs.writeFileSync(url(`public/mundo/${slug}/dados.json`), JSON.stringify(mundo));

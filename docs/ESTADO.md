@@ -5,11 +5,18 @@ Resumo para quem continuar o projeto (pessoa ou Claude em outra conta/sessão). 
 
 Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
 
+## Defeito no jogo publicado: o treino não larga (achado em 26/12/2026)
+
+Desde a publicação da Maratona de Piracicaba (79292e6), "Largar" no treino para com `reading 'includes'` em `largar` (`src/main.js`): a escolha
+da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` fora de prova. Corrigido na branch de teste; publicar depende do
+dono. `node scripts/inspecao/largada.mjs` larga o treino de verdade: **rodar antes de toda publicação** (os testes de abertura só largavam em provas).
+
 ## Só na branch de teste, esperando aprovação do dono (25/12/2026)
 
 - **Corredor Mapmove novo e itens da loja refeitos**: já ligado no jogo da branch (`public/modelos/corredor.glb`,
-  `src/itensPadrao.js`). Personagem com `padrao: true` usa os itens de `public/modelos/acessorios/padrao/`; os outros três
-  seguem com os antigos até serem refeitos. Prancha, passo a passo e medida padrão: `docs/personagens/corredor-2026-12/`.
+  `src/itensPadrao.js`). `padrao` em PERSONAGENS diz o corpo (`corredor` ou `corredora`) e os itens
+  saem de `public/modelos/acessorios/padrao/`; os outros dois personagens seguem com os antigos até serem refeitos. Prancha, passo a passo e medida padrão: `docs/personagens/corredor-2026-12/`.
+  **Corredora Rosa nova** (`public/modelos/corredora-rosa-2.glb`), com os mesmos itens refeitos sobre o corpo dela: `docs/personagens/corredora-2026-12/`.
   Os `atleta-*.glb` antigos ficam no ar até a versão nova ter sido baixada por todos (quem está com o jogo aberto ainda os pede).
 - **Trecho de 50 m com material novo** (`/cenario-50m/`, página separada do jogo): torcida de gente real animada, texturas, prédios
   com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
@@ -18,7 +25,7 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
   `mundoVivo` em PROVAS). Explicação em `docs/cenario-50m/README.md`, parte "Mundo Vivo".
   **Criar uma prova nova: `docs/MUNDO-VIVO.md`** (guia completo, serve para outra conta).
 - **Maratona de Piracicaba, 5K e 10K** (prova de 02/05/2027; **publicada em 26/12/2026**), no padrão Mundo Vivo, com as duas pontes sobre o rio, o Engenho Central, os barcos do Divino, os bonecos pescadores, o carro da pamonha, os pedalinhos e seis surpresas: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`.
-  Faltam 21, 30 e 42 km. Duas surpresas de reserva em `docs/ideias.md`.
+  Faltam 21, 30 e 42 km: percurso, ruas, relevo e casas já baixados na chave `2-maratona-de-piracicaba-2027-05-02-longas`, falta ligar no jogo. Duas surpresas de reserva em `docs/ideias.md`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 - **Postos de combustível** em três cores em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`). Prédio do
   mapa ou sorteado que caía no lote ou na frente dele sai.

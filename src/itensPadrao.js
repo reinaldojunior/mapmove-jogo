@@ -14,14 +14,30 @@ export const ITENS_PADRAO = {
   oculos: NO_OSSO('Head'), 'oculos-dourado': NO_OSSO('Head'), relogio: NO_OSSO('LeftForeArm'), pochete: NO_OSSO('Hips'),
   'tenis-carbono': PES, 'tenis-dourado': PES
 };
+// Cada corpo tem o seu encaixe. A Corredora Rosa (12/2026, docs/personagens/corredora-2026-12/) tem cintura, punho e pé menores
+// e o cabelo preso: o que contorna o corpo foi refeito sobre ela (pasta `corredora`); óculos e tênis são os mesmos arquivos
+const PASTA_DELA = new Set(['bone', 'viseira', 'viseira-dourada', 'bandana', 'relogio', 'pochete']);
+const PES_DELA = [
+  { osso: 'LeftFoot', pos: [0.0008, 0.0507, 0.0082], rot: [-124.5, 17.6, -23.5], tam: 0.164, esc: [1.077, 0.94, 1] },
+  { osso: 'RightFoot', pos: [-0.0003, 0.0506, 0.0079], rot: [-124.3, -18.1, 23.5], tam: 0.1645, esc: [1.074, 0.94, 1] }
+];
+const OCULOS_DELA = [{ osso: 'Head', pos: [0.0004, 0.0007, 0.0047], rot: [-0.36, 0.22, 0.23], tam: 1, esc: [1, 0.999, 0.971] }];
+const CORPOS = {
+  corredor: ITENS_PADRAO,
+  corredora: { ...ITENS_PADRAO, oculos: OCULOS_DELA, 'oculos-dourado': OCULOS_DELA, 'tenis-carbono': PES_DELA, 'tenis-dourado': PES_DELA }
+};
+export const itensDoCorpo = (corpo) => CORPOS[corpo] || ITENS_PADRAO;
 // o modelo do tênis vem do carregador antigo (centralizado, comprimento 1); os outros, da pasta `padrao`
 export const ehTenis = (id) => /^tenis-(carbono|dourado)$/.test(id);
 const ARQUIVO = { 'viseira-dourada': 'viseira', 'oculos-dourado': 'oculos' };
 
+export const arquivoDoItem = (id, corpo) => `/modelos/acessorios/padrao/${corpo === 'corredora' && PASTA_DELA.has(id) ? 'corredora/' : ''}${ARQUIVO[id] || id}.glb`;
+
 const cache = new Map();
-export function carregarItemPadrao(loader, id) {
-  if (!cache.has(id)) {
-    cache.set(id, loader.loadAsync(`/modelos/acessorios/padrao/${ARQUIVO[id] || id}.glb`).then((g) => {
+export function carregarItemPadrao(loader, id, corpo = 'corredor') {
+  const chave = arquivoDoItem(id, corpo) + '|' + id;
+  if (!cache.has(chave)) {
+    cache.set(chave, loader.loadAsync(arquivoDoItem(id, corpo)).then((g) => {
       const m = g.scene;
       m.traverse((o) => {
         if (!o.isMesh) return;
@@ -39,9 +55,9 @@ export function carregarItemPadrao(loader, id) {
         }
       });
       return m;
-    }).catch(() => { cache.delete(id); return null; }));
+    }).catch(() => { cache.delete(chave); return null; }));
   }
-  return cache.get(id);
+  return cache.get(chave);
 }
 
 // põe o item no osso; devolve o objeto preso (para tirar depois). `u` = 1 altura do corredor em unidades do osso

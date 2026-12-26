@@ -1,7 +1,8 @@
 # Corredora nova (12/2026)
 
-Refaz a Corredora Rosa da loja (o dono reclamou das pernas fortes demais e dos ombros curtos). **Só as imagens estão prontas**; o 3D no Meshy
-(30 créditos do modelo + 5 do esqueleto) espera a aprovação do visual.
+Refaz a Corredora Rosa da loja (o dono reclamou das pernas fortes demais e dos ombros curtos). Ligada no jogo **só na branch de teste**
+(`public/modelos/corredora-rosa-2.glb`, `src/itensPadrao.js`, corpo `corredora`); publicar depende da aprovação do dono.
+Gasto: 3 créditos do Higgsfield (imagens) e 35 do Meshy (30 do modelo, 5 do esqueleto).
 
 - `frente.jpg`, `lado.jpg`, `costas.jpg`: imagens do Higgsfield (3 créditos no total: 3 frentes, 1 correção, lateral e costas, 0,5 cada), como vão para o Meshy.
 - `prancha.jpg`: as mesmas, com a cabeça no tamanho final.
@@ -19,11 +20,25 @@ Refaz a Corredora Rosa da loja (o dono reclamou das pernas fortes demais e dos o
 
 O rabo de cavalo fica solto das costas para virar uma peça que segue a cabeça (e pode balançar), sem grudar na camiseta.
 
-## Medidas (com a cabeça a 0,83 e 1,75 m)
+## Passo a passo (ferramentas em `ferramentas/` e nas do Corredor)
 
-| Parte | Ela | Padrão dos itens | O que fazer |
-|---|---|---|---|
-| Cabeça, largura × fundo | 18,2 × 20,4 cm | 17–18 × 21 cm | boné, viseira, bandana e óculos: os mesmos |
-| Cintura | ~28 cm de largura | 32 × 24 cm | pochete no tamanho dela (`itens-corpo.py`, sem custo) |
-| Punho | mais fino | – | relógio no tamanho dela (idem) |
-| Tênis | ~26 cm de comprimento | 31 cm | encaixe calculado por pé (`tenis.mjs`) |
+1. Meshy `multi-image-to-3d` com as três vistas, 14.000 triângulos, textura 2048.
+2. `proporcao-moca.py entrada saida 0.83` (Blender): cabeça na medida padrão com o queixo inteiro; o rabo de cavalo é achado pela ligação da malha **e pela
+   cor** (a ponta encostava na camiseta e a malha é uma peça só), recolocado no elástico, afastado das costas e solto da gola.
+3. Meshy `rigging`, 1,75 m. `sonda-ossos.mjs` compara cada junta com o centro da perna; `esqueleto.mjs` recebe joelho, tornozelo e ponta do pé medidos.
+4. `remendo-uv.mjs`: os triângulos que fecharam o buraco do cabelo saíram com a textura esticada; passam a usar um ponto só.
+5. `passa.mjs` (andar, correr, polichinelo, comemorar, pular), `parado.mjs`, `chao.mjs`.
+6. `rabo.mjs`: osso próprio para o rabo de cavalo e balanço calculado em cada animação (mola, gravidade, limite para não entrar nas costas).
+7. `pinta-moca.py`: tira a mancha branca da canela, os riscos do short e da camiseta, os fios claros; preenche o fundo da textura (sem isso o branco vaza nas emendas).
+8. `coxa.mjs`, `tenis.mjs`, `final.mjs` (textura 1024, 349 KB).
+
+## Itens da loja
+
+| Item | Como ficou |
+|---|---|
+| Boné, viseira, bandana | refeitos sobre a cabeça dela (`itens-cabeca.py` com o centro da cabeça em 0,0 / 0,0055): os do Corredor afundavam no cabelo dos lados |
+| Óculos | o mesmo arquivo, 1,2 cm para trás (`encaixe.mjs`) |
+| Relógio, pochete | refeitos sobre o punho e a cintura dela (`itens-corpo-moca.py`) |
+| Tênis | os mesmos arquivos, encaixe calculado por pé (28 cm, contra 31 do Corredor) |
+
+Os encaixes estão em `encaixe.json` (o teste `test/itensPadrao.test.js` confere com o código).
