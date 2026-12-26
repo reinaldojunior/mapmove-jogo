@@ -110,13 +110,21 @@ virar e pular com um dedo; avisos de lugar histórico grandes; mural da torre de
 - A malha publicada perdeu 1.375 m² de grama (11%) por um defeito do gerador, já corrigido em `scripts/urbano/malha.py`. Gerar de novo só com
   autorização, porque a prova está no ar.
 
+## Mundo Vivo: do trecho de 50 m para as provas (25/12/2026, só com autorização)
+
+- Torcida, asfalto e calçada novos: em teste no 5K da Run for Girls e no de Ribeirão (`mundoVivo` em PROVAS). Falta levar para as outras
+  distâncias e provas. Campinas usa cor de time: a camiseta aceita a cor.
+- Voluntários, fiscais e torcida mirim ainda são os bonecos antigos: trocar pelos mesmos modelos da torcida.
+- Paredes com as texturas novas; janelas com sala atrás nos prédios da reconstrução urbana (prédio em ladeira precisa de base).
+- Tela de créditos com a licença do Rocketbox (MIT) quando a torcida entrar no jogo.
+
 ## Sensação de jogo: tropeço, pouso e vibração (publicado em 25/12/2026)
 
 Ideias do site gamedev-cheatsheet.com (39 conceitos, sem modelos nem texturas) e do dono. Código em `src/impacto.js`; vale para todas as provas.
 
-- **Tropeço**: a câmera treme com ruído suave, começa forte e para em 0,5 s. Antes era um sorteio novo a cada quadro.
-- **Pouso do pulo**: a câmera cede 16 cm e volta em 0,4 s, com um anel de poeira no pé (respingo na chuva, terra na estrada de terra).
-- **Vibração do celular** (pedido do dono): toque curto no tropeço (cone, cachorro, capivara) e forte na batida (carro, bicicleta, barreira, mesa...).
+- **Tropeço** (feito): a câmera treme com ruído suave, começa forte e para em 0,5 s. Antes era um sorteio novo a cada quadro.
+- **Pouso do pulo** (feito): a câmera cede 16 cm e volta em 0,4 s, com um anel de poeira no pé (respingo na chuva, terra na estrada de terra).
+- **Vibração do celular** (feita, pedido do dono): toque curto no tropeço (cone, cachorro, capivara) e forte na batida (carro, bicicleta, barreira, mesa...).
   Esbarrar em outro atleta não vibra. Só no Android: o iPhone não deixa página da internet vibrar.
 - **Fora, o dono não quis agora**: o boneco travar por um instante na batida.
 - **Não usar**: proteção depois da batida (mudaria tropeços e tempo da prova).
@@ -129,7 +137,24 @@ Nada disso mexe em velocidade, relógio, distância ou penalidade.
 Os cinco pontos (Engenho Central, Barcos do Divino, bonecos pescadores, carro da pamonha e pedalinhos) foram autorizados e feitos em 25/12/2026,
 publicados em 26/12/2026: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`.
 
-As seis surpresas (peixe que para, Cobrona, boneco que não era boneco, chaminé, Noiva da Colina e duelo de cururu) também foram autorizadas e feitas, e
+As seis surpresas (peixe que para, Cobrona, boneco que não era boneco, chaminé, Noiva da Colina e duelo de cururu) também foram autorizadas, feitas e
 publicadas: mesmo documento.
 
 Reservas, sem autorização: a bola que escapa do campo de futebol (km 0,4) e volta sozinha para o gol; um lápis gigante desenha a caricatura do corredor na parede do Engenho (Salão Internacional de Humor, desde 1974).
+
+## Provas com GPS no Portal que ainda não estão no jogo (consulta de 25/12/2026)
+
+- **Ainda vai acontecer**: 2ª Maratona de Piracicaba, 02/05/2027 (5K, 10K, 21K, 30K e 42K). O GPS vem sem altitude: usar o relevo real. O 42K mede 41,2 km.
+- **Já aconteceram, estado de SP**: Corrida do Alvinegro, Piracicaba (5K, 10K, 15K); Pague Menos 8ª etapa, Valinhos (5K, 10K); Corrida Unimed
+  Americana (5K, 10K).
+- **Já aconteceram, outros estados**: Ilumina Running Energisa, Campo Grande (3K, 5K, 10K); Hoka Sunset Run, Manaus (5K, 10K); WTR Serra do Mar,
+  Petrópolis (30K, montanha); Noel Night Run, Chapecó (5K); Rústica de Getúlio Vargas (5K); Night Run Ampére (5K); Desafio das Araucárias, Campo
+  Erê (5K); CDS Night Run, Coronel Domingos Soares (5K); Corrida Villa Milani, São Domingos (5K); Desafio Jaborá (5K, o GPS mede 4,7 km).
+- Campo Grande e Manaus têm trechos longos sem ponto de GPS (753 m e 277 m): conferir o traçado antes.
+
+## Personagens alternativos (pedido do dono em 26/12/2026)
+
+"Modelos alternativos e exóticos, 6 modelos, não tão extravagantes", com aprovação das imagens **antes** de gerar o 3D. Proposta enviada; em 26/12
+o dono respondeu "Mais tarde": **não gerar nada até ele voltar ao assunto** (as imagens custam 3 créditos do Higgsfield, 0,5 cada). Todos com cabeça e corpo na medida padrão, para os itens da loja servirem, sem marca e sem
+personagem de filme ou jogo: 1. Androide; 2. Extraterrestre simpático; 3. Capivara atleta; 4. Onça-pintada atleta; 5. Corredora Neon; 6. Corredor Viking
+(combina com a prova Vikings). Depois de aprovado, cada 3D custa 1 crédito do Higgsfield (lateral e costas) e 35 do Meshy.

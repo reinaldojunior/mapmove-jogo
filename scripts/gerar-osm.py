@@ -104,6 +104,12 @@ out['arvore'] = [[round(a, 6), round(o, 6)] for a, o, t in nodes.values() if t.g
 POR_CIMA = {int(v) for v in os.environ.get('VIADUTOS', '').split(',') if v}
 RUAS = {'motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'unclassified', 'residential', 'living_street',
         'motorway_link', 'trunk_link', 'primary_link', 'secondary_link', 'tertiary_link'}
+# SERVICO=sul,oeste,norte,leste: dentro desse retângulo, rua interna (campus, parque) também é rua. No mapa elas são `service` sem subtipo e ficavam de fora:
+# a Maratona de Piracicaba corre 4 km dentro do campus da ESALQ e lá o jogo não via rua nenhuma. Entrada de garagem e corredor de estacionamento não entram
+SERVICO = [float(v) for v in os.environ.get('SERVICO', '').split(',') if v]
+interna = lambda refs, t: len(SERVICO) == 4 and t.get('highway') == 'service' and not t.get('service') and any(SERVICO[0] < a < SERVICO[2] and SERVICO[1] < o < SERVICO[3] for a, o in geom(refs))
+for w in ways.values():
+    if interna(*w): w[1]['highway'] = 'unclassified'
 via = []
 for wid, (refs, t) in ways.items():
     if t.get('highway') in RUAS and int(wid) not in POR_CIMA:

@@ -1,7 +1,7 @@
-# Maratona de Piracicaba (5K e 10K)
+# Maratona de Piracicaba
 
 Prova de 02/05/2027, slug `2-maratona-de-piracicaba-2027-05-02`, no padrão Mundo Vivo. **Publicada em 26/12/2026** (em teste desde 25/12/2026).
-As distâncias de 21, 30 e 42 km ainda não foram feitas (o 42K do Portal mede 41,2 km).
+O 5K, o 10K e os 21, 30 e 42 km (seção "21K, 30K e 42K", no fim) estão publicados.
 
 ## De onde veio cada coisa
 
@@ -117,3 +117,66 @@ Depois dos pontos da cidade (mesma data), a conferência foi refeita e o resulta
 - Torcida: ninguém na pista nem tampando a curva. 5K: 458 grades e 2.693 pessoas (saíram as que tampavam os pontos novos).
 - As 12 provas do jogo abrem sem erro.
 - Não foi testado em celular de verdade.
+
+## 21K, 30K e 42K (publicadas em 26/12/2026)
+
+Largam a 2,4 km do parque e correm em outra área da cidade, então têm arquivos próprios com o fim `-longas` (percurso, relevo, mapa e ruas). A ficha da
+prova guarda isso em `longas`, e o jogo troca pela distância escolhida (`fichaDa` em `src/main.js`). O 5K e o 10K continuam lendo os arquivos de antes,
+sem nenhuma mudança. A chegada é a mesma.
+
+| Distância | Portal | GPS medido | No jogo | Subida | Pontes |
+|---|---|---|---|---|---|
+| 21K | 21,31 km | 20,83 km | 20.816 m | 116 m | Zé do Prato, Caio Tabajara |
+| 30K | 30,47 km | 29,49 km | 29.502 m | 154 m | as duas, Pedro Chiquito e Pênsil |
+| 42K | 42,49 km | 40,92 km | 40.915 m | 186 m | as mesmas quatro |
+
+**O percurso do Portal foi desenhado à mão e mede menos que a prova** (no 42K faltam 1,3 km para os 42,195). Não foi esticado.
+
+### Como refazer
+
+```
+SL=2-maratona-de-piracicaba-2027-05-02-longas
+AGUA=1 RAMPA=6 PASSAGENS=1 LADEIRA=8 LADO=2 python3 scripts/percurso/altitude-portal.py $W/portal.json $W/local.json $W/tiles public/mundo/$SL   # altitudes para dados/percursos/$SL.json
+node scripts/percurso/separar-ida-volta.mjs $SL
+VIADUTOS=189242671:25:25,694839332:35:35 FORA_VIAS=715198164 SEM_PATIO=1 SEM_CBERS=1 LIMPA_PISTA=1 python3 scripts/urbano/percurso.py $SL $W/urbano
+node scripts/urbano/eixo-prova.mjs 2-maratona-de-piracicaba-2027-05-02 21K scripts/urbano/eixos/maratonapira-21k.json     # (e 30K, 42K)
+python3 scripts/urbano/malha.py public/urbano/$SL/percurso.json --eixo scripts/urbano/eixos/maratonapira-21k.json --raio 250 --saida public/urbano/$SL/malha-21K.json
+```
+
+### O que elas têm de diferente
+
+- **Até quatro passagens pela mesma avenida.** `separar-ida-volta.mjs` separa todas as mãos, e o arquivo sai marcado com `separadas`: a pista então só cola duas
+  passagens contrárias a menos de 6 m (`JANELA_SEPARADAS` em `src/pista.js`). Com o limite de sempre, a 4ª ia parar em cima da 1ª.
+  Onde uma mão cruza a outra, na esquina, elas ficam juntas por no máximo 30 m.
+- **Dois viadutos por cima da prova** na Av. Armando de Salles Oliveira (Rua do Rosário e Braúlio de Azevedo Sobrinho), levantados com a obra feita para Ribeirão
+  (`viadutosPorCima` na ficha). A alça que desce da Rua do Rosário entre as duas pistas ficou de fora (`FORA_VIAS`): passava a 2 m do eixo da prova.
+- **Surpresas e pontos da cidade** são os mesmos: estão marcados por latitude e longitude, e as três distâncias passam por eles no mesmo sentido. No 21K não há
+  chaminé nem barcos (não passa no Engenho). No 30K e no 42K a orla aparece duas vezes.
+- **Ladeira de no máximo 6,5%.** O relevo de satélite punha 14% a 16% por 50 m na cabeceira da ponte Caio Tabajara (21K km 14,99, 30K km 15,54, 42K km 15,35) e deixava
+  em pé as ruas do cruzamento. `LADEIRA=8 LADO=2` corta o alto e sobe o baixo por igual: a altitude muda até 4 m em volta da ponte. Continua sendo estimativa.
+- **`rioNoPercurso`**: o jogo não levanta a pista por causa do nível da água (a altitude do percurso já cuida disso, ponto a ponto). O rio tem um salto no meio, e
+  o nível médio dele levantava a avenida rio acima em até 8,7 m, num degrau de 25 m. Com a mesma chave, os cruzamentos a até 42 m da prova ficam na altura dela.
+- **Prêmio do 30K**: não existia em nenhuma tabela. Fica entre o do 21K e o do 42K (`perfil.js`, `medalhas.js`, `pelotao.js`).
+
+### Conferência das longas (26/12/2026)
+
+Medidas no jogo: 21K com 20.816 m (116 m de subida), 30K com 29.502 m (154 m) e 42K com 40.915 m (186 m). O Portal anuncia 21,31, 30,47 e 42,49 km: o desenho de lá é
+mais curto que o nome da prova, e o jogo segue o desenho, sem esticar.
+
+- **Inspetor**: nada por cima da pista. Restam frestas pequenas na malha de ruas do fundo e pedaços de rua inclinados (8 a 18 m²) a mais de 22 m da prova. O maior é um
+  cruzamento do 42K no km 11,01 (94 m², a 33 m da pista, atrás do barranco).
+- **Robô** (`ferramentas/robo.mjs`): as três distâncias a 5:00, 4:00 e 3:00/km, do começo ao fim, sem penalidade e sem erro; nunca passou de 4,5 m do eixo.
+- **Peso na qualidade baixa**: pior ponto com 170 desenhos (42K, metro 16.300) e 493 mil triângulos (42K, metro 31.300). Limites: 728 e 729.788.
+- **Torcida**: ninguém na pista nem tampando a curva nas três.
+
+Defeitos achados na conferência e corrigidos:
+
+| O que aparecia | Causa | Conserto |
+|---|---|---|
+| Postes de luz no meio da rua entre uma ponte e outra (448 no 30K) | os postes iam da primeira à última ponte da prova | `corridas` em `src/viaduto.js`: uma ponte de cada vez. Também tira 176 postes soltos no ar na Meia de São Paulo |
+| 2.052 desenhos no metro 5.500 do 42K | quatro passagens pela mesma avenida, cada esquina com 25 peças soltas | esquinas num desenho só (`esquinaJunta` em `src/main.js`) |
+| Voluntários, placa do posto de água e fotógrafo na pista da mão ao lado | só olhavam a própria mão | `lugarNaBeira`: troca de lado ou anda até 120 m |
+| Cinco pessoas da torcida com o pé enterrado no 21K, km 16,88 | a base do posto de gasolina do mapa chega na grade | `naBaseDePosto` |
+| Calçada até 1,2 m para dentro da rua onde duas mãos se juntam | ângulo de 2 a 6° entre elas, e a regra só valia acima de 25° | `naRuaDeOutra` com `separadas`, e teste nas três distâncias |
+
+Não foi testado em celular de verdade.

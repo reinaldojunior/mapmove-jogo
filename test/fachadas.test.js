@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { montarFachadas, mapaCalcado, luzNoChao, tipoDoPredio, bairroEm, dentro, RECUO_MIN } from '../src/cidade/fachadas.js';
+import { montarFachadas, mapaCalcado, luzNoChao, tipoDoPredio, bairroEm, deDia, dentro, RECUO_MIN } from '../src/cidade/fachadas.js';
 import { ANDARES, CAMADA } from '../src/cidade/fachadasArte.js';
 import { PistaReal } from '../src/pista.js';
 import { JANELA } from '../src/percursoAjustado.js';
@@ -63,4 +63,19 @@ test('entre os prédios é cimento; parque do mapa continua verde e longe de pr�
 test('a luz das vitrines fica no chão e some a 4,5 m delas', () => {
   const [m, ...mais] = luzNoChao(r.luzes, () => 0); assert.ok(r.luzes.length > 200 && mais.length < 30); const c = m.geometry.attributes.color, p = m.geometry.attributes.position;
   assert.ok(p.array.every(Number.isFinite)); for (let i = 0; i < c.count; i += 4) { assert.equal(c.getX(i + 3), 0); assert.ok(c.getX(i) > 0.3 && c.getX(i) <= 1); assert.ok(Math.abs(p.getY(i) - 0.1) < 1e-6); }
+});
+
+test('de dia (Ribeirão): torre com varanda ou vidro na avenida, cor clara, e a da noite não muda', () => {
+  const q = [[0, 0], [24, 0], [24, 18], [0, 18]], perto = { pertoDe: () => ({ dist: 40, x: 0, z: 0 }) }, um = (o, b = {}) => montarFachadas([{ aneis: [q], fundo: 0, rua: 0, h: 45, s: 1000, dist: 40, ...b }], { ...perto, ...o });
+  const tipos = new Set(Array.from({ length: 40 }, (_, i) => tipoDoPredio({ h: 45, area: 432 }, 'avenida', i / 40))); assert.ok(tipos.has('sacada') && [...tipos].every((t) => ['sacada', 'janela'].includes(t)), [...tipos].join());
+  for (const t of ['office', 'hotel', 'commercial']) assert.ok(['torre', 'faixa'].includes(tipoDoPredio({ h: 45, area: 432, t }, 'avenida', 0.3)), t);
+  const dia = um({ bairro: 'avenida', dia: true }), noite = um({ bairro: 'avenida' }), media = (g) => { const c = g.attributes.aCor; let t = 0; for (let i = 0; i < c.count; i++) t += c.getX(i) + c.getY(i) + c.getZ(i); return t / c.count; };
+  assert.equal(dia.geometrias.length, noite.geometrias.length); assert.ok(media(dia.geometrias[0]) > media(noite.geometrias[0]), 'de dia a parede é mais clara');
+  assert.deepEqual([...dia.geometrias[0].attributes.position.array], [...noite.geometrias[0].attributes.position.array]); // o contorno do mapa é o mesmo
+});
+
+test('de dia o vidro não tem luz própria; sem o trecho esperado, o desenho fica como estava', () => {
+  const f = deDia('a { float quota = vTipo.z / 255.0; vec3 luzF = vec3(3.0); totalEmissiveRadiance += luzF; } z');
+  assert.ok(f.startsWith('a { ') && f.endsWith(' z')); assert.ok(!/totalEmissiveRadiance|quota/.test(f)); assert.match(f, /ceuF/);
+  assert.equal(deDia('outro'), 'outro');
 });

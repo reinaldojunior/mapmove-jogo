@@ -94,7 +94,8 @@ Conferir e contar ao dono, antes de seguir:
 - dobras, espetos e troca de pista no GPS. Se houver mapa oficial da prova, comparar com ele;
 - altitude toda em 0: usar `scripts/percurso/altitude-portal.py` depois do passo 3 e refazer o passo 3 com o resultado.
   Opções na mesma linha: `AGUA=1` (ponte reta de uma margem à outra), `RAMPA=6` (corta ladeira falsa acima de 6%) e `PASSAGENS=1` (a mesma
-  altura onde a prova passa duas vezes);
+  altura onde a prova passa duas vezes). Se ainda sobrar ladeira ou rua em pé em volta de um cruzamento, `LADEIRA=8 LADO=2` (8% ao longo da prova, 2% de
+  uma passagem para a vizinha);
 - ida e volta na mesma linha: `node scripts/percurso/separar-ida-volta.mjs <slug>` põe cada sentido na sua pista;
 - 10K que é o 5K em duas voltas: `voltas: { '10K': ['5K', 2] }` na entrada, sem arquivo novo.
 
@@ -144,6 +145,7 @@ Em `PROVAS`, no começo de `src/main.js`. Ponto de partida para prova de rua:
 | `curvasSeguras` | meia-volta muito fechada ou esquina de 90° colada nela |
 | `maosSeparadas` | depois do `separar-ida-volta.mjs` |
 | `rioEmDesnivel` | rio que desce ao lado da avenida |
+| `rioNoPercurso` | altitude feita com `AGUA=1`: a pista não é levantada pelo nível médio do rio (rio com salto ou cachoeira fazia degrau na avenida) |
 | `beiraDagua` | caminho na beira de lago ou represa |
 | `pontesDoRio` | a prova atravessa um rio: lista de pontes, `concreto` ou `pensil`, com as duas pontas do mapa (`src/pontes.js`) |
 | `leitoDoPercurso` | com `pontesDoRio`: a pista e as ruas em volta seguem a altitude do percurso, não o buraco do rio |
@@ -151,6 +153,8 @@ Em `PROVAS`, no começo de `src/main.js`. Ponto de partida para prova de rua:
 | `corDaAgua` | rio barrento ou água de outra cor |
 | `calcadaCede` | a prova volta para uma rua por onde já passou: a calçada não atravessa a pista |
 | `voltas`, `malhaDe` | uma distância é N voltas de outra e usa as mesmas ruas |
+| `viadutosPorCima` | viadutos que passam por cima da prova, tirados do mapa com `VIADUTOS=` no passo 5; `FORA_VIAS=` tira uma alça que atrapalha |
+| `longas` | distâncias que largam em outro lugar: percurso, relevo, mapa e ruas próprios (arquivos `-longas`), sem mexer nas outras (Maratona de Piracicaba) |
 | `terra`, `parque`, `autodromo` | estrada de terra, caminho de parque, pista de corrida |
 | `foraDoDesafio` | mantém o sorteio do desafio diário das outras provas como está |
 
@@ -229,6 +233,7 @@ primeiro dia. O fps em celular de verdade só o dono mede: `?fps=1` no fim do li
 - Chão, rua ou calçada por cima da pista, principalmente em meia-volta e em ida e volta lado a lado.
 - Viaduto na altura errada. Vão livre mínimo de 5,5 m quando a prova passa por baixo.
 - Ladeira que não existe: o relevo de satélite mede telhado e copa de árvore.
+- Degrau na pista perto de rio: o jogo sobe o caminho até o nível médio da água (o inspetor acusa como `degrau-na-pista`).
 - Meia-volta sem `retornoGuiado`: o corredor passa reto e leva penalidade.
 - Casa, poste, banco ou árvore dentro do asfalto ou no meio da torcida.
 - Rio acima da pista ou enterrado, e lago que secou.

@@ -456,6 +456,10 @@ export function limitesLaterais(f, raio) {
 // uma perna para a outra; o s vai até lá no dobro do ritmo, sem pulo (o jogo e a simulação de scripts usam o mesmo)
 export const avancoMax = (andou) => 2 * Math.max(0, andou) + 0.02;
 
+// percurso com várias meias-voltas e mãos já separadas (separar-ida-volta.mjs; `separadas` no arquivo da prova): duas
+// passagens em sentidos opostos só são coladas a menos de 6 m. Com o limite de sempre (17 m), a 4ª passagem pela mesma rua ia parar em cima da 1ª
+export const JANELA_SEPARADAS = { contraMax: 6 };
+
 export class PistaReal {
   // janela: quanto projetar() procura atrás/à frente da dica quando quem chama não diz (padrão 40/80 m). O percurso
   // ajustado ao OSM (modo de teste, src/percursoAjustado.js) usa uma janela curta: lá ida e volta de um retorno

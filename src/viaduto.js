@@ -357,8 +357,8 @@ export function construirViadutos({ pista, amostras, osm = null, matAgua = null,
 
   // ─ postes de iluminação sobre a barreira (alternando os lados) e montantes do guarda-corpo
   const postes = [], montantes = [];
-  const altas = P.filter((l) => l && l.e > 1.2);
-  if (altas.length > 1) {
+  // uma ponte de cada vez: indo da primeira à última, a rua inteira entre as pontes ganhava poste (Maratona de Piracicaba 30K, 11 a 18 km)
+  for (const altas of corridas((l) => l && l.e > 1.2)) {
     const sIni = altas[0].s, sFim = altas.at(-1).s, np = Math.max(1, Math.round((sFim - sIni) / POSTE_CADA));
     for (let k = 0; k <= np; k++) {
       const s = sIni + ((sFim - sIni) * k) / np, lado = k % 2 ? 1 : -1;
