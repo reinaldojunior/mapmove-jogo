@@ -18,6 +18,7 @@ import * as Conta from './conta.js';
 import { rigarQuadrupede, animarQuadrupede } from './quadrupede.js';
 import { preencherBordas } from './textura.js';
 import { criarVitrine } from './vitrine.js';
+import { ligarVoltar } from './voltar.js';
 import { criarBandana } from './bandana.js';
 import { itensDoCorpo, ehTenis, carregarItemPadrao, prenderItem, calcar, OUTRA_COR, pintarItem } from './itensPadrao.js';
 import { criarCeu } from './ceu.js';
@@ -7215,7 +7216,11 @@ async function largar(escolha, clima) {
 }
 $('#btnClimaVoltar').addEventListener('click', () => {
   // voltou da previsão no meio da corrida (pausa): o céu volta a ser o da corrida em andamento
-  if (estado.modo === 'pausa') { aplicarClima(estado.clima); mostrar('telaPausa'); } else mostrarInicio();
+  if (estado.modo === 'pausa') { aplicarClima(estado.clima); mostrar('telaPausa'); return; }
+  if (estado.modo === 'fim') { aplicarClima(estado.clima); mostrar('telaFim'); return; } // veio do Correr de novo: volta ao resultado
+  const painel = $('#telaInicio').dataset.painel; // veio da lista de provas: volta para ela, com a mesma prova escolhida
+  mostrarInicio();
+  if (painel) abrirPainel(painel);
 });
 
 function iniciar(escolha, clima, { jaMontado = false } = {}) {
@@ -7525,7 +7530,6 @@ $('#btnCartaoSalvar').addEventListener('click', () => {
 const fecharCartao = () => { $('#cartaoTela').hidden = true; };
 $('#btnCartaoFechar').addEventListener('click', fecharCartao);
 $('#cartaoTela').addEventListener('click', (e) => { if (e.target === e.currentTarget) fecharCartao(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#cartaoTela').hidden) fecharCartao(); });
 
 // subida acumulada até onde a pessoa correu (a prova inteira usa a conta da própria pista)
 function subidaAte(p, ate) {
@@ -9064,7 +9068,6 @@ function fecharPopupTreino() { $('#popupTreino').hidden = true; }
 $('#btnPopupTreino').addEventListener('click', () => { fecharPopupTreino(); fazerTreino(false); });
 $('#btnPopupAgoraNao').addEventListener('click', fecharPopupTreino);
 $('#popupTreino').addEventListener('click', (e) => { if (e.target === e.currentTarget) fecharPopupTreino(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#popupTreino').hidden) fecharPopupTreino(); });
 
 let timerTreino = 0, rafTreino = 0;
 function fazerTreino(comprado) {
@@ -9623,6 +9626,19 @@ $('#btnTreinoOk').addEventListener('click', () => { cancelAnimationFrame(rafTrei
 $('#btnLoja').addEventListener('click', () => abrirLoja());
 $('#btnLojaVoltar').addEventListener('click', mostrarInicio);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
+
+// botão voltar do Android: aperta o "voltar" da tela que estiver aberta, a janela de cima primeiro (tela nova entra nesta lista).
+// Na corrida pausa, na pausa continua; no carregamento e na contagem não faz nada
+{
+  const JANELAS = ['#cartaoTela', '#bauTela', '#popupTreino', '#convite'], inicio = $('#telaInicio');
+  const BOTOES = ['#btnCartaoFechar', '#btnBauOk', '#btnPopupAgoraNao', '#btnConviteRecusar', '#btnContinuar', '#btnTrocar', '#btnTreinoOk', '#btnLojaVoltar',
+    '#btnClimaVoltar', '#btnRankingVoltar', '#btnProvasVoltar', '#btnPainelVoltar', '#btnPausa'];
+  const naRaiz = () => !inicio.hidden && !inicio.dataset.painel && JANELAS.every((j) => $(j).hidden);
+  const acertar = ligarVoltar({ naRaiz, voltar: () => { if (!largando) BOTOES.map((b) => $(b)).find((b) => b.getClientRects().length)?.click(); } });
+  const olho = new MutationObserver(acertar);
+  olho.observe(inicio, { attributeFilter: ['hidden', 'data-painel'] });
+  for (const j of JANELAS) olho.observe($(j), { attributeFilter: ['hidden'] });
+}
 
 aplicarQualidade(nivel);
 // um erro ao montar a tela inicial não pode impedir as provas de carregar nem o jogo de andar
