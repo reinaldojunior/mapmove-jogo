@@ -158,10 +158,11 @@ Reservas, sem autorização: a bola que escapa do campo de futebol (km 0,4) e vo
 Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking. **Feitos em 26/12/2026**, com todos os itens da loja, **publicados no mesmo dia** com o
 ok do dono: `docs/personagens/exoticos-2026-12/README.md`. Em seguida ele pediu mais seis.
 
-**Segunda leva ("Quero mais 6", 26/12/2026)**, com "alguns estereótipos de pessoas". O dono aprovou três da lista: **Tiozão do Churrasco, Blogueira Fitness e
-Marombeiro**. Frentes geradas (1,5 crédito do Higgsfield, `docs/personagens/tipos-2026-12/`), **esperando ele aprovar as imagens antes do 3D** (3 do Higgsfield e 105 do
-Meshy pelos três). Trabalhos: Tiozão d7d03f0c-46f0-4b65-b155-ad9915d0ae65, Blogueira 92e9ebe9-7c31-4c7d-a901-72bd8ba0ddb8, Marombeiro 8aec03e3-5c03-46eb-814f-b3f80f21357e.
-A cabeça do Tiozão veio grande: acertar na medida no Blender. Recusados: Lobo-guará, Bicho-preguiça e Estátua Grega. Sem resposta ainda: Roqueiro, Vovó Maratonista,
-Executivo Atrasado, Surfista, Astronauta, Samurai, Zumbi do km 35 e Pirata. A graça vem do
+**Segunda leva ("Quero mais 6", 26/12/2026)**, com "alguns estereótipos de pessoas". O dono escolheu cinco: **Tiozão do Churrasco, Blogueira Fitness, Marombeiro,
+Roqueiro e Vovó Maratonista**. Frentes geradas (2,5 créditos do Higgsfield, `docs/personagens/tipos-2026-12/`), **esperando ele aprovar as imagens antes do 3D** (5 do
+Higgsfield e 175 do Meshy pelos cinco). Trabalhos: Tiozão d7d03f0c-46f0-4b65-b155-ad9915d0ae65, Blogueira 92e9ebe9-7c31-4c7d-a901-72bd8ba0ddb8, Marombeiro
+8aec03e3-5c03-46eb-814f-b3f80f21357e, Roqueiro ced5d795-dfc2-4504-a07d-835c56ef5bce, Vovó 1d29ca9d-4a4d-40bc-893e-4d2130fc1c3a. Acertar no 3D: cabeça do Tiozão e da Vovó
+(grandes), rabo de cavalo da Blogueira mais alto (saindo por cima da alça do boné), perna do Marombeiro um pouco mais fina. Recusados: Lobo-guará, Bicho-preguiça e
+Estátua Grega. Vaga do sexto em aberto: Executivo Atrasado, Surfista, Astronauta, Samurai, Zumbi do km 35 ou Pirata. A graça vem do
 jeito e do hobby da pessoa, nunca de raça, região ou religião. Evitar capacete, chapéu, capa, saia longa, bico e
 focinho comprido: atrapalham os itens da loja ou a animação.
