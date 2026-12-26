@@ -14,10 +14,18 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
 ## Só na branch de teste, esperando aprovação do dono (25/12/2026)
 
 - **Corredor Mapmove novo e itens da loja refeitos**: já ligado no jogo da branch (`public/modelos/corredor.glb`,
-  `src/itensPadrao.js`). `padrao` em PERSONAGENS diz o corpo (`corredor` ou `corredora`) e os itens
-  saem de `public/modelos/acessorios/padrao/`; os outros dois personagens seguem com os antigos até serem refeitos. Prancha, passo a passo e medida padrão: `docs/personagens/corredor-2026-12/`.
+  `src/itensPadrao.js`). `padrao` em PERSONAGENS diz o corpo (`corredor`, `corredora` ou `elite`) e os itens
+  saem de `public/modelos/acessorios/padrao/`; só a Corredora (não a Rosa) segue com os antigos. Prancha, passo a passo e medida padrão: `docs/personagens/corredor-2026-12/`.
   **Corredora Rosa nova** (`public/modelos/corredora-rosa-2.glb`), com os mesmos itens refeitos sobre o corpo dela: `docs/personagens/corredora-2026-12/`.
+  **Atleta de Elite** (`public/modelos/atleta-elite.glb`), no lugar do Maratonista, com os itens encaixados: `docs/personagens/atleta-elite-2026-12/`.
   Os `atleta-*.glb` antigos ficam no ar até a versão nova ter sido baixada por todos (quem está com o jogo aberto ainda os pede).
+  Os três novos (Corredor, Corredora Rosa e Atleta de Elite) passaram por `ombro.mjs` em 26/12: na comemoração a gola fechava no pescoço.
+  **Pedido em 26/12: versão feminina da Atleta de Elite.** Lugar natural: a Corredora antiga, a única que falta refazer. Esperando o sim para os créditos
+  (2,5 do Higgsfield: 3 opções, lateral e costas; 35 do Meshy).
+- **Loja sem item em branco** (26/12/2026, avisado pelo dono; no jogo publicado ainda está assim): Tênis de aderência, Tênis de trilha, Relógio GPS avançado e Garrafinha
+  de água não tinham imagem no menu, e os três de vestir não apareciam no corpo de ninguém. Imagens por `scripts/icones/variantes.py`, cor no corpo por
+  `scripts/icones/texturas.py` (`OUTRA_COR` em `src/itensPadrao.js`). `test/itensPadrao.test.js` acusa item novo sem imagem ou que não aparece no corpo.
+  Também corrigido: a Garrafinha mostrava na loja a quantidade de isotônicos.
 - **Trecho de 50 m com material novo** (`/cenario-50m/`, página separada do jogo): torcida de gente real animada, texturas, prédios
   com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
   `docs/cenario-50m/README.md`. Falta medir o fps em celular de verdade e decidir o que entra nas provas.

@@ -19,7 +19,7 @@ import { rigarQuadrupede, animarQuadrupede } from './quadrupede.js';
 import { preencherBordas } from './textura.js';
 import { criarVitrine } from './vitrine.js';
 import { criarBandana } from './bandana.js';
-import { itensDoCorpo, ehTenis, carregarItemPadrao, prenderItem, calcar } from './itensPadrao.js';
+import { itensDoCorpo, ehTenis, carregarItemPadrao, prenderItem, calcar, OUTRA_COR, pintarItem } from './itensPadrao.js';
 import { criarCeu } from './ceu.js';
 import * as TX from '../teste-grafico/texturas.js';
 import * as CF from './chaoFoto.js';
@@ -629,9 +629,11 @@ const PERSONAGENS = {
     // (corredora-rosa.glb) fica no ar até a versão nova ter chegado a todos
     padrao: 'corredora',
     arquivo: 'corredora-rosa-2.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } },
-  maratonista: { nome: 'Maratonista',
-    cabeca: { dx: 0, dy: -0.028, dz: -0.014, rx: -4, esc: 0.96, oculos: { pos: [0, 0.056, 0.05], tam: 0.085 }, bandana: { pos: [0, 0.075, 0.02], rot: [-8, 0, 0], tam: 0.142, largura: 0.72 } }, desc: 'Feito no Meshy a partir das fichas de 3 vistas.', emoji: '🏃🏾',
-    anims: [['correr', 'maratonista-corrida.glb', 0], ['parado', 'maratonista-parado.glb', 0], ['comemorar', 'maratonista-comemora.glb', 0]] }
+  // Atleta de Elite, feito em 12/2026 (docs/personagens/atleta-elite-2026-12/) no lugar do Maratonista; o id é o mesmo para quem já jogava com
+  // ele. Os arquivos maratonista-*.glb continuam em uso (outros corredores da prova e quem está com a versão antiga)
+  maratonista: { nome: 'Atleta de Elite', desc: 'Leve e veloz: regata de prova, bermuda justa e passada de maratonista. Aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾',
+    padrao: 'elite',
+    arquivo: 'atleta-elite.glb', clipes: { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' } }
 };
 let vitrine = null; // vitrine 3D dos personagens (loja), criada na primeira vez
 const gltfLoader = new GLTFLoader();
@@ -9253,8 +9255,9 @@ function abrirLoja(cat = abaLoja) {
     else if (est === 'premio') botao = `<button class="neutro" disabled>${it.premioMedalhas ? `🏅 ${it.premioMedalhas} medalhas` : `🎁 Prêmio do ${nivelNome(it.premioNivel)}`}</button>`;
     else if (est === 'conquistado') botao = `<button class="usando" disabled>🏅 Conquistada</button>`;
     else botao = `<button class="neutro" disabled>🔒 Ainda não</button>`;
-    const tag = it.cat === 'consumivel' && (it.consumo.gel ? mochila.gel : mochila.isotonico)
-      ? `<span class="tag">Na mochila: ${it.consumo.gel ? `${mochila.gel} ${mochila.gel > 1 ? 'géis' : 'gel'}` : `${mochila.isotonico} isotônico`}</span>` : '';
+    const tipo = it.cat === 'consumivel' ? Object.keys(it.consumo)[0] : '', tem = mochila[tipo] || 0;
+    const nomes = { gel: ['gel', 'géis'], isotonico: ['isotônico', 'isotônicos'], garrafa: ['garrafinha', 'garrafinhas'] }[tipo];
+    const tag = tem ? `<span class="tag">Na mochila: ${tem} ${nomes[tem > 1 ? 1 : 0]}</span>` : '';
     return `<div class="item ${est === 'bloqueado' ? 'bloqueado' : ''}"><img src="/icones/${it.icone || it.id}.webp" alt="" loading="lazy"${it.dourado ? ' class="dourado"' : ''}><b>${it.nome}</b><small>${it.desc}</small>${tag}${botao}</div>`;
   }).join('');
   mostrar('telaLoja');
@@ -9334,6 +9337,9 @@ const ACESSORIOS_3D = {
   get 'oculos-dourado'() { return this.oculos; },
   get 'viseira-dourada'() { return this.viseira; },
   relogio: [{ osso: 'LeftHand', pos: [0, -0.015, 0], rot: [90, 0, 0], tam: 0.05 }],
+  get 'relogio-avancado'() { return this.relogio; },
+  get 'tenis-aderencia'() { return this['tenis-carbono']; },
+  get 'tenis-subida'() { return this['tenis-carbono']; },
   pochete: [{ osso: 'Hips', pos: [0, -0.01, 0.02], rot: [0, -90, 0], tam: 0.21 }],
   'tenis-carbono': [{ osso: 'LeftFoot', pos: [0, 0.03, 0], rot: [-90, 0, 0], tam: 0.155 }, { osso: 'RightFoot', pos: [0, 0.03, 0], rot: [-90, 0, 0], tam: 0.155 }],
   'tenis-dourado': [{ osso: 'LeftFoot', pos: [0, 0.03, 0], rot: [-90, 0, 0], tam: 0.155 }, { osso: 'RightFoot', pos: [0, 0.03, 0], rot: [-90, 0, 0], tam: 0.155 }]
@@ -9342,8 +9348,9 @@ const cacheAcessorios = new Map();
 const DOURADOS = { 'viseira-dourada': 'viseira', 'oculos-dourado': 'oculos' };
 function carregarAcessorio(id) {
   if (!cacheAcessorios.has(id)) {
-    cacheAcessorios.set(id, gltfLoader.loadAsync(`/modelos/acessorios/${DOURADOS[id] || id}.glb`).then((g) => {
+    cacheAcessorios.set(id, gltfLoader.loadAsync(`/modelos/acessorios/${DOURADOS[id] || OUTRA_COR[id] || id}.glb`).then(async (g) => {
       const m = g.scene;
+      if (OUTRA_COR[id]) await pintarItem(m, `/modelos/acessorios/${id}.webp`);
       if (DOURADOS[id]) m.traverse((o) => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.85, roughness: 0.28, map: o.material.map || null }); });
       m.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(m, true), tam = box.getSize(new THREE.Vector3());

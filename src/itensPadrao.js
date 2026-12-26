@@ -4,6 +4,10 @@
 
 import * as THREE from 'three';
 
+// itens com o modelo 3D de outro e só a cor (textura) própria, feita por scripts/icones/texturas.py nas cores do ícone da loja
+export const OUTRA_COR = { 'tenis-aderencia': 'tenis-carbono', 'tenis-subida': 'tenis-carbono', 'relogio-avancado': 'relogio' };
+// todo tênis da loja calça igual em cada corpo
+const tenis = (pes) => ({ 'tenis-carbono': pes, 'tenis-aderencia': pes, 'tenis-subida': pes, 'tenis-dourado': pes });
 const NO_OSSO = (osso) => [{ osso, pos: [0, 0, 0], rot: [0, 0, 0], tam: 1 }];
 const PES = [
   { osso: 'LeftFoot', pos: [0.0082, 0.0541, 0.0086], rot: [-122.5, 10.5, -10.4], tam: 0.1817, esc: [1.067, 0.94, 1] },
@@ -12,26 +16,46 @@ const PES = [
 export const ITENS_PADRAO = {
   bone: NO_OSSO('Head'), viseira: NO_OSSO('Head'), 'viseira-dourada': NO_OSSO('Head'), bandana: NO_OSSO('Head'),
   oculos: NO_OSSO('Head'), 'oculos-dourado': NO_OSSO('Head'), relogio: NO_OSSO('LeftForeArm'), pochete: NO_OSSO('Hips'),
-  'tenis-carbono': PES, 'tenis-dourado': PES
+  ...tenis(PES), 'relogio-avancado': NO_OSSO('LeftForeArm')
 };
 // Cada corpo tem o seu encaixe. A Corredora Rosa (12/2026, docs/personagens/corredora-2026-12/) tem cintura, punho e pé menores
 // e o cabelo preso: o que contorna o corpo foi refeito sobre ela (pasta `corredora`); óculos e tênis são os mesmos arquivos
-const PASTA_DELA = new Set(['bone', 'viseira', 'viseira-dourada', 'bandana', 'relogio', 'pochete']);
+const PASTA_DELA = new Set(['bone', 'viseira', 'viseira-dourada', 'bandana', 'relogio', 'relogio-avancado', 'pochete']);
 const PES_DELA = [
   { osso: 'LeftFoot', pos: [0.0008, 0.0507, 0.0082], rot: [-124.5, 17.6, -23.5], tam: 0.164, esc: [1.077, 0.94, 1] },
   { osso: 'RightFoot', pos: [-0.0003, 0.0506, 0.0079], rot: [-124.3, -18.1, 23.5], tam: 0.1645, esc: [1.074, 0.94, 1] }
 ];
 const OCULOS_DELA = [{ osso: 'Head', pos: [0.0004, 0.0007, 0.0047], rot: [-0.36, 0.22, 0.23], tam: 1, esc: [1, 0.999, 0.971] }];
+// Atleta de Elite (12/2026, docs/personagens/atleta-elite-2026-12/): cabeça igual à do Corredor, só que 3 cm mais à frente do osso; relógio e
+// pochete refeitos sobre o corpo dele
+const PASTA_ELITE = new Set(['relogio', 'relogio-avancado', 'pochete']);
+const CABECA_ELITE = [{ osso: 'Head', pos: [0.0016, 0.0077, 0.0236], rot: [-0.4, 0.53, 0.5], tam: 1, esc: [1, 1, 1] }];
+const PES_ELITE = [
+  { osso: 'LeftFoot', pos: [-0.0005, 0.0532, -0.001], rot: [-125.4, 21, -44.3], tam: 0.1812, esc: [1.052, 0.94, 1] },
+  { osso: 'RightFoot', pos: [0.0007, 0.0531, -0.0009], rot: [-125.4, -21, 44.3], tam: 0.1809, esc: [1.06, 0.94, 1] }
+];
 const CORPOS = {
   corredor: ITENS_PADRAO,
-  corredora: { ...ITENS_PADRAO, oculos: OCULOS_DELA, 'oculos-dourado': OCULOS_DELA, 'tenis-carbono': PES_DELA, 'tenis-dourado': PES_DELA }
+  corredora: { ...ITENS_PADRAO, oculos: OCULOS_DELA, 'oculos-dourado': OCULOS_DELA, ...tenis(PES_DELA) },
+  elite: { ...ITENS_PADRAO, bone: CABECA_ELITE, viseira: CABECA_ELITE, 'viseira-dourada': CABECA_ELITE, bandana: CABECA_ELITE,
+    oculos: CABECA_ELITE, 'oculos-dourado': CABECA_ELITE, ...tenis(PES_ELITE) }
 };
+const PASTAS = { corredora: PASTA_DELA, elite: PASTA_ELITE };
 export const itensDoCorpo = (corpo) => CORPOS[corpo] || ITENS_PADRAO;
 // o modelo do tênis vem do carregador antigo (centralizado, comprimento 1); os outros, da pasta `padrao`
-export const ehTenis = (id) => /^tenis-(carbono|dourado)$/.test(id);
+export const ehTenis = (id) => /^tenis-/.test(id);
 const ARQUIVO = { 'viseira-dourada': 'viseira', 'oculos-dourado': 'oculos' };
 
-export const arquivoDoItem = (id, corpo) => `/modelos/acessorios/padrao/${corpo === 'corredora' && PASTA_DELA.has(id) ? 'corredora/' : ''}${ARQUIVO[id] || id}.glb`;
+export const arquivoDoItem = (id, corpo) => `/modelos/acessorios/padrao/${PASTAS[corpo]?.has(id) ? corpo + '/' : ''}${ARQUIVO[id] || OUTRA_COR[id] || id}.glb`;
+
+// troca a cor do modelo pela textura do item; sem a textura (rede ruim), fica a cor do modelo original
+export async function pintarItem(modelo, url) {
+  const mapa = await new THREE.TextureLoader().loadAsync(url).catch(() => null);
+  if (!mapa) return modelo;
+  mapa.flipY = false; mapa.colorSpace = THREE.SRGBColorSpace; mapa.wrapS = mapa.wrapT = THREE.RepeatWrapping;
+  modelo.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); o.material.map = mapa; } });
+  return modelo;
+}
 
 const cache = new Map();
 export function carregarItemPadrao(loader, id, corpo = 'corredor') {
@@ -54,7 +78,7 @@ export function carregarItemPadrao(loader, id, corpo = 'corredor') {
           ge.deleteAttribute('_joints'); ge.deleteAttribute('_weights');
         }
       });
-      return m;
+      return OUTRA_COR[id] ? pintarItem(m, `/modelos/acessorios/padrao/${id}.webp`) : m;
     }).catch(() => { cache.delete(chave); return null; }));
   }
   return cache.get(chave);

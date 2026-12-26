@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
-import { ITENS_PADRAO, itensDoCorpo, arquivoDoItem, ehTenis, prenderItem, calcar } from '../src/itensPadrao.js';
+import { ITENS_PADRAO, itensDoCorpo, arquivoDoItem, ehTenis, prenderItem, calcar, OUTRA_COR } from '../src/itensPadrao.js';
 import { ITENS } from '../src/loja.js';
 
 const pub = (f) => new URL(`../public/modelos/${f}`, import.meta.url);
@@ -12,7 +12,7 @@ test('itens do corredor novo: mesmo encaixe da prancha aprovada e arquivos leves
   for (const [id, cfg] of Object.entries(prancha)) assert.deepEqual(ITENS_PADRAO[id], cfg, id);
   for (const id of Object.keys(ITENS_PADRAO)) {
     assert.ok(ITENS.some((i) => i.id === id), `${id} existe na loja`);
-    const arq = ehTenis(id) ? `acessorios/${id}.glb` : `acessorios/padrao/${id.replace(/-dourad[ao]$/, '')}.glb`;
+    const arq = ehTenis(id) ? `acessorios/${OUTRA_COR[id] || id}.glb` : `acessorios/padrao/${id.replace(/-(dourad[ao]|avancado)$/, '')}.glb`;
     assert.ok(fs.statSync(pub(arq)).size < 170e3, arq);
   }
   assert.ok(fs.statSync(pub('corredor.glb')).size < 450e3);
@@ -30,6 +30,31 @@ test('itens da corredora: todos os da loja, com encaixe e arquivo próprios onde
     assert.ok(!arquivoDoItem(id, 'corredor').includes('/corredora/'));
   }
   assert.ok(fs.statSync(pub('corredora-rosa-2.glb')).size < 450e3);
+});
+
+test('todo item da loja tem imagem no menu, e todo item de vestir aparece no corpo', () => {
+  const antigos = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8').split('const ACESSORIOS_3D = {')[1].split('\n};')[0];
+  for (const it of ITENS) {
+    const icone = new URL(`../public/icones/${it.icone || it.id}.webp`, import.meta.url);
+    assert.ok(fs.existsSync(icone), `falta a imagem de ${it.nome}`);
+    if (!it.slot) continue;
+    for (const corpo of ['corredor', 'corredora', 'elite']) assert.ok(itensDoCorpo(corpo)[it.id], `${it.nome} não aparece no corpo ${corpo}`);
+    assert.match(antigos, new RegExp(`(^|[\\s'])${it.id}'?(\\(\\))? ?[:{]`, 'm'), `${it.nome} não aparece nos personagens antigos`);
+  }
+  for (const id of Object.keys(OUTRA_COR)) for (const f of ehTenis(id) ? [`${id}.webp`] : [`${id}.webp`, `padrao/${id}.webp`]) assert.ok(fs.statSync(pub(`acessorios/${f}`)).size < 40e3, f);
+});
+
+test('itens do atleta de elite: os mesmos do corredor na cabeça, relógio e pochete próprios', () => {
+  const dele = itensDoCorpo('elite'), enc = JSON.parse(fs.readFileSync(new URL('../docs/personagens/atleta-elite-2026-12/encaixe.json', import.meta.url)));
+  assert.deepEqual(Object.keys(dele), Object.keys(ITENS_PADRAO));
+  for (const [id, cfg] of Object.entries(enc)) assert.deepEqual(dele[id], cfg, id);
+  for (const id of Object.keys(dele)) {
+    if (ehTenis(id)) { assert.notDeepEqual(dele[id], ITENS_PADRAO[id]); continue; }
+    const arq = arquivoDoItem(id, 'elite');
+    assert.ok(fs.statSync(new URL('../public' + arq, import.meta.url)).size < 170e3, arq);
+    assert.equal(arq.includes('/elite/'), /relogio|pochete/.test(id), arq);
+  }
+  assert.ok(fs.statSync(pub('atleta-elite.glb')).size < 450e3);
 });
 
 function boneco() {
