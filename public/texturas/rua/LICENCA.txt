@@ -1,0 +1,2 @@
+Asfalto (clean_asphalt, asphalt_02) e calçadas (concrete_pavement, hexagonal_concrete_paving): Poly Haven (https://polyhaven.com)
+Licença CC0 1.0 (domínio público: não exige crédito). Reduzidos e com a cor ajustada.

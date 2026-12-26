@@ -41,6 +41,39 @@ export function reamostrar(L, passo = 3) {
   return out;
 }
 
+// ladeira máxima das ruas (só nas provas com alturaDasRuas): onde o terreno cai muito em poucos metros (cabeceira de ponte), cruzamentos vizinhos
+// ficavam em alturas diferentes e a rua curta entre eles virava parede. Aqui a diferença é repartida pelas ruas que saem dali: nenhuma passa de
+// `g` (metros por metro). O que está a menos de `preso` metros da prova não sai do lugar. ruas: { nos, acc, n, perfil, ds, R }; nos: { x, z, y }
+export function amaciar(ruas, nos, g, preso, dist, voltas = 400) {
+  const V = [], fixo = [], novo = (y, f) => { V.push(y); fixo.push(f); return V.length - 1; }, pares = [];
+  const no = nos.map((n) => novo(n.y, dist(n.x, n.z) < preso));
+  for (const r of ruas) {
+    const L = r.acc[r.n - 1], [Ra, Rb] = r.R, de = r.nos[0] >= 0 ? Ra : -1, ate = r.nos[1] >= 0 ? L - Rb : L + 1;
+    const elo = []; if (r.nos[0] >= 0) elo.push([no[r.nos[0]], Math.min(Ra, L)]);
+    r.v = r.perfil.map((y, i) => { if (r.acc[i] <= de || r.acc[i] >= ate) return -1; const k = novo(y, r.ds[i] < preso); if (!r.ponte) elo.push([k, r.acc[i]]); return k; });
+    if (r.nos[1] >= 0) elo.push([no[r.nos[1]], Math.max(L - Rb, Math.min(Ra, L))]);
+    for (let i = 1; i < elo.length; i++) pares.push([elo[i - 1][0], elo[i][0], g * Math.max(0, elo[i][1] - elo[i - 1][1])]);
+  }
+  for (let k = 0; k < voltas; k++) {
+    let pior = 0;
+    for (const [a, b, m] of pares) {
+      const d = V[b] - V[a], e = Math.abs(d) - m; if (e <= 0.005 || (fixo[a] && fixo[b])) continue;
+      const q = Math.sign(d) * e; pior = Math.max(pior, e); if (fixo[a]) V[b] -= q; else if (fixo[b]) V[a] += q; else { V[a] += q / 2; V[b] -= q / 2; }
+    }
+    if (pior < 0.02) break;
+  }
+  nos.forEach((n, i) => { n.y = V[no[i]]; });
+  for (const r of ruas) {
+    const L = r.acc[r.n - 1] || 1, [Ra, Rb] = r.R, ya = r.nos[0] >= 0 ? nos[r.nos[0]].y : null, yb = r.nos[1] >= 0 ? nos[r.nos[1]].y : null;
+    r.perfil = r.perfil.map((y, i) => {
+      if (r.ponte && ya != null && yb != null) return ya + (yb - ya) * (r.acc[i] / L);
+      if (r.v[i] >= 0) return V[r.v[i]]; if (ya == null) return yb; if (yb == null) return ya;
+      return r.acc[i] / L <= Ra / (Ra + Rb || 1) && r.acc[i] <= Ra ? ya : yb;
+    });
+    delete r.v;
+  }
+}
+
 // corte (circuito de Interlagos): nenhuma superfície a menos de `corte` metros do eixo da prova (as ruas internas do autódromo abriam a faixa verde
 // e pareciam continuação da pista) nem onde livre(s, lat) < 0 (arquibancada, boxes, muro); perto do corte, a rua fica na altura do chão
 // fimProva (metro da linha final, só em prova que não é circuito): depois dela a prova não corta a malha (a esquina
@@ -49,7 +82,7 @@ export function reamostrar(L, passo = 3) {
 // lado da estrada de terra da Rústica, a 9–27 m dela) segue o relevo, alisado, e não é puxada para o nível da prova:
 // antes ela pegava a altura da faixa onde o chão passa do nível da estrada ao relevo (4,8 a 22 m do eixo), subia e
 // descia com a distância até a prova e tombava para o lado dela (Rústica 6K, 240 m: 1,1 m de um lado ao outro)
-export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, DIF = 0.15, RAMPA = 0.12, corte = 0, livre = null }) {
+export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, ladeira = 0, DIF = 0.15, RAMPA = 0.12, corte = 0, livre = null }) {
   const t0 = performance.now(), E = malha.escala || 1000;
 
   // ─── ruas: perfil (altura do meio), quanto sobe lá longe e se corre junto da prova, a cada amostra ───
@@ -62,6 +95,7 @@ export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null,
     const pp = perto(x, z); if (pp.i < 0 || pp.d >= 40) return NADA; // (entre as duas, a mais perto está a menos de 40 m)
     const o = outra(x, z); if (!o || o.d >= 40 || (fimProva != null && o.s > fimProva)) return NADA;
     if ((o.x - x) * (pp.x - x) + (o.z - z) * (pp.z - z) >= 0) return NADA;
+    if (ladeira && Math.abs(o.ra - pp.ra) > 1) return NADA; // acima de 1 m o chão já faz a rampa (encostasSuaves): com as duas somadas, sobrava um degrau no meio
     const t = Math.min(0.5, Math.max(0, (pp.d - BEIRA) / Math.max(1e-6, pp.d + o.d - 2 * BEIRA)));
     return { w: 1 - liso((o.d - 30) / 10), dh: (o.ra - pp.ra) * t };
   };
@@ -119,8 +153,9 @@ export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null,
     // quanto subir lá longe (malha grossa do chão): o maior valor em ~±10 m, alisado (igual às ruas de antes)
     const bruto = P.map(([x, z], i) => dyDe(x, z, v[i])), sobe = bruto.map((_, i) => Math.max(...bruto.slice(Math.max(0, i - 3), i + 4)));
     for (let k = 0; k < 2; k++) { const o = sobe.slice(); for (let i = 0; i < n; i++) { const f = o.slice(Math.max(0, i - 2), i + 3); sobe[i] = f.reduce((t, x) => t + x, 0) / f.length; } }
-    r.perfil = v; r.sobe = sobe;
+    r.perfil = v; r.sobe = sobe; r.ds = ds; r.R = [Ra, Rb];
   }
+  if (ladeira) amaciar(ruas, yNos, ladeira, BEIRA + 2, (x, z) => perto(x, z).d);
   const naRua = (r, s, campo) => { // valor do campo da rua na distância s (interpolado entre as amostras)
     const { acc, n } = r, L = r[campo];
     if (s <= 0) return L[0]; if (s >= acc[n - 1]) return L[n - 1];
@@ -375,6 +410,18 @@ export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null,
     idxAsf = null;
     return n;
   };
-  return { escrever, coberta, noDaMalha, noAsfalto, alturaPiso, definirBocas, chao: { celulas, borda }, pedacos: () => [...porPedaco.keys()],
+  // ruas em ponte da malha (a camada `ponte` é só o asfalto): linha, altura do piso e largura, para a obra e para o cenário não atravessar
+  const pontes = ruas.filter((r) => r.ponte).map((r) => ({ P: r.P, y: r.perfil, w: r.w }));
+  // inspetor (scripts/inspecao): pedaços de asfalto e calçada em pé, mais inclinados que `lim` (ruas de alturas diferentes ligadas pelo mesmo cruzamento)
+  const tortas = (lim = 0.5, area = 1) => {
+    const out = [];
+    for (const { cl, ponte, X, Z, Y, F, DD, PS, t } of camadas) if (cl !== 'grama' && !ponte) for (let k = 0; k < t.length; k += 3) {
+      const [a, b, q] = [t[k], t[k + 1], t[k + 2]]; if (F[a] < 0 && F[b] < 0 && F[q] < 0) continue;
+      const ux = X[b] - X[a], uy = Y[b] - Y[a], uz = Z[b] - Z[a], vx = X[q] - X[a], vy = Y[q] - Y[a], vz = Z[q] - Z[a], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      if (Math.hypot(nx, nz) > lim * Math.abs(ny) && Math.hypot(nx, ny, nz) / 2 > area) out.push({ cl, x: (X[a] + X[b] + X[q]) / 3, z: (Z[a] + Z[b] + Z[q]) / 3, incl: Math.hypot(nx, nz) / Math.max(0.01, Math.abs(ny)), area: Math.hypot(nx, ny, nz) / 2, pts: [a, b, q].map((i) => [X[i], Z[i], Y[i], DD[i], PS[i]]) });
+    }
+    return out;
+  };
+  return { escrever, coberta, noDaMalha, noAsfalto, alturaPiso, definirBocas, pontes, tortas, nos: yNos, chao: { celulas, borda }, pedacos: () => [...porPedaco.keys()],
     info: { vertices: nVert, triangulos: nTri, ruas: ruas.length, cruzamentos: yNos.length, ms: Math.round(performance.now() - t0) } };
 }

@@ -5,6 +5,10 @@ Resumo para quem continuar o projeto (pessoa ou Claude em outra conta/sessão). 
 
 Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
 
+## Publicado em 26/12/2026
+
+- **Maratona de Piracicaba, 5K e 10K** (02/05/2027), no padrão Mundo Vivo, com as duas pontes sobre o rio, o Engenho Central, os barcos do Divino, os bonecos pescadores, o carro da pamonha, os pedalinhos e seis surpresas: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`. Torcida, asfalto e calçada novos (Mundo Vivo, `docs/MUNDO-VIVO.md`) só nesta prova.
+
 ## O que é
 
 Jogo de corrida no celular (navegador) em percursos reais de provas de rua: o corredor segue o GPS da prova,

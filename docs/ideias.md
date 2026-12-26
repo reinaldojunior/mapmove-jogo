@@ -123,3 +123,13 @@ Ideias do site gamedev-cheatsheet.com (39 conceitos, sem modelos nem texturas) e
 - **Ainda possível**: a câmera virar igual em celular lento e rápido (`1 - Math.exp(-4 * dt)` no lugar de `Math.min(1, dt * 4)`).
 
 Nada disso mexe em velocidade, relógio, distância ou penalidade.
+
+## Maratona de Piracicaba: pontos conhecidos e surpresas
+
+Os cinco pontos (Engenho Central, Barcos do Divino, bonecos pescadores, carro da pamonha e pedalinhos) foram autorizados e feitos em 25/12/2026,
+publicados em 26/12/2026: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`.
+
+As seis surpresas (peixe que para, Cobrona, boneco que não era boneco, chaminé, Noiva da Colina e duelo de cururu) também foram autorizadas e feitas, e
+publicadas: mesmo documento.
+
+Reservas, sem autorização: a bola que escapa do campo de futebol (km 0,4) e volta sozinha para o gol; um lápis gigante desenha a caricatura do corredor na parede do Engenho (Salão Internacional de Humor, desde 1974).

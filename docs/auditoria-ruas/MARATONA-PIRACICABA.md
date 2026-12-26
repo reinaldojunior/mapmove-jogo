@@ -1,0 +1,119 @@
+# Maratona de Piracicaba (5K e 10K)
+
+Prova de 02/05/2027, slug `2-maratona-de-piracicaba-2027-05-02`, no padrão Mundo Vivo. **Publicada em 26/12/2026** (em teste desde 25/12/2026).
+As distâncias de 21, 30 e 42 km ainda não foram feitas (o 42K do Portal mede 41,2 km).
+
+## De onde veio cada coisa
+
+| O quê | De onde | Certeza |
+|---|---|---|
+| Traçado | GPS do Portal, sem altitude | igual ao Portal |
+| Altitude | relevo do Mundo Real, `altitude-portal.py` com `AGUA=1 RAMPA=6 PASSAGENS=1` | estimada (ponto de 30 m) |
+| Ruas, casas, nomes, pontes | OpenStreetMap e Open Buildings | mapeado |
+| Ponte Pênsil | 1992, só pedestres, duas torres de ferro, cabos de aço, piso de madeira | o tipo é documentado; **cor, largura e altura das torres são estimativa** |
+| Ponte Pedro Chiquito | posição do mapa; obra igual à do viaduto do jogo | a forma é genérica |
+| Altura dos prédios | faixa padrão da camada urbana | estimada |
+| Cor do rio | barrento, como na foto de satélite | aproximada |
+
+Medidas no jogo: 5K = 5.091 m (Portal 5,14 km), subida 29 m; 10K = 9.963 m (Portal 10,11 km), subida 38 m; meia-volta do 10K no metro 3.010.
+
+Fontes da ponte: structurae.net/structures/piracicaba-suspension-footbridge e bridgemeister.com/bridge.php?bid=4612 (as fontes divergem no comprimento:
+77 ou 103 m; no mapa são 114 m).
+
+## O que esta prova tem de diferente
+
+- **Pontes sobre rio de verdade** (`src/pontes.js`, `pontesDoRio` na ficha): a pista não sobe, é o chão que desce. Na pênsil o corredor não passa do guarda-corpo.
+- **Pista vizinha da avenida em cima do rio**: a malha de ruas só desenha o asfalto; guarda-corpo, viga e pilares entram em `pontesVizinhas`.
+- **`leitoDoPercurso`**: a pista usa a altitude do percurso, e as ruas em volta usam `alturaDasRuas` (sem o buraco do vão) com ladeira máxima de 10% (`amaciar`).
+- **`vistaDoRio`**: onde a água passa a menos de 32 m, 75 m sem torcida a cada 120 m, para ver o rio.
+- **`corDaAgua`**: cor do espelho d'água por prova.
+- **`calcadaCede`**: a calçada de uma passagem não atravessa o asfalto da outra.
+- **Pórtico em cima da chegada**: com mãos separadas a chegada fica 10,5 m ao lado da largada. Antes o pórtico único ficava só na largada
+  (a Run for Girls publicada ainda está assim; na branch já foi corrigida).
+
+## Defeitos achados e o que resolveu
+
+| Defeito | Causa | Conserto |
+|---|---|---|
+| Ponte no nível da água e morro falso de 15 m no parque | relevo de satélite cru | `AGUA=1 RAMPA=6` e `leitoDoPercurso` |
+| Monte de placas cinza na cabeceira da ponte (10K, km 5,56; 341 m² em pé) | a prova com 1,5 m de diferença entre as duas passagens e duas rampas somadas entre elas | `PASSAGENS=1`, `amaciar` e uma rampa só |
+| Calçada atravessada na pista (10K, km 4,49) | a prova volta para uma avenida por onde já passou | `calcadaCede` |
+| Orientador flutuando fora do guarda-corpo (km 0,74) | ficava 22 m antes da curva, em cima do vão | vai para a margem ou não entra |
+| Árvore atravessando a ponte vizinha | o cenário não via as ruas em ponte | `sobPonteVizinha` |
+
+**Não rodar `agua-seca.py` nesta prova**: ela toma o rio barrento (405.900 m²) e o lago do parque por campo.
+
+## Pontos da cidade ao lado da prova (`src/piracicaba.js` e `src/engenho.js`)
+
+Só cenário: nada é obstáculo, dá ponto ou fica a menos de 8 m do eixo. Tudo feito no código, sem crédito. Lugares por latitude e longitude,
+então valem no 5K e no 10K. Cada um dá um recado curto uma vez por corrida.
+
+| Ponto | Onde (5K) | O que é fato | O que é estimativa ou licença |
+|---|---|---|---|
+| Engenho Central | km 2,05 a 2,24, à esquerda | fundado em 1881, desativado em 1974, tombado em 1989; tijolo aparente; três galpões na planta do mapa; chaminé de 41 m | altura dos galpões, desenho das janelas, **lugar das duas chaminés** (o parque tem três) |
+| Barcos do Divino | rio, km 1,98 a 2,29 | festa desde 1826, encontro dos barcos desde 1862, bandeira vermelha com a pomba | roupa branca e pintura dos barcos; o encontro na Ponte Pênsil é escolha do jogo |
+| Bonecos pescadores | km 2,67 a 3,01, à direita, 5 grupos | bonecos de pano com roupa velha e vara na margem, tradição desde o fim dos anos 1970 | tamanho 1,5 vez maior para aparecer; ficam na grama, não na beira |
+| Carro da pamonha | km 4,20, à esquerda | tradição da cidade | texto próprio, sem a gravação conhecida |
+| Pedalinhos | lago do parque, km 3,95 a 5,0 | o atracadouro está no mapa | forma de cisne |
+
+Dois prédios do Engenho que estão no mapa **não foram desenhados**: o galpão comprido da beira do rio, que o GPS da prova atravessa, e o pequeno ao lado
+dele. Desviados para o lado, um tampava o rio e a ponte, e o outro entrava no teatro.
+
+A gente dos barcos e dos pedalinhos usa a mesma malha da torcida (`extras` em `criarTorcidaNova`), sem desenho a mais por pessoa.
+
+**Para achar de onde o rio aparece**: o nível da água fica 5 m abaixo da pista e o barranco tampa quase tudo. A posição dos barcos saiu de uma conta de
+linha de visão da câmera até a água, metro a metro; no olho, os barcos ficaram escondidos nas duas primeiras tentativas.
+
+Texturas: `red_brick` e `clay_roof_tiles_03`, Poly Haven (CC0), em `public/texturas/engenho/`.
+
+## As seis surpresas (`src/surpresasPiracicaba.js`)
+
+Autorizadas em 25/12/2026, publicadas em 26/12/2026. Só cenário, a mais de 8 m do eixo (teste automático em todos os momentos da animação), sem crédito.
+O andamento segue os metros que faltam, não o relógio: o jogo corre 6 vezes mais rápido que o real, e 60 m passam em menos de 4 segundos.
+
+| Surpresa | Onde (5K / 10K) | O que acontece | De onde veio |
+|---|---|---|---|
+| A chaminé acordou | km 1,87 a 2,06 / 6,77 a 6,96 | a chaminé do Engenho, parado desde 1974, solta um peixe de fumaça que nada no céu | Engenho Central |
+| Noiva da Colina | km 2,57 / 7,46, à direita | a noiva some na neblina quando o corredor chega | apelido da cidade; as versões da lenda variam |
+| O boneco que não era boneco | km 3,01 / 7,90, à direita | um pescador do último grupo levanta, acena, chega perto da calçada e fisga um peixe | bonecos da beira do rio |
+| A Cobrona | km 3,10 / 7,99, à direita | o chão treme, o rabo sai, balança e volta | lenda da cobra que dorme embaixo da cidade, com o rabo na Rua do Porto |
+| Duelo de cururu | km 3,77 / 8,64, à esquerda | dois violeiros num palco; o verso do aviso fala do ritmo do corredor | cururu, desafio cantado da região; **melodia e versos nossos** |
+| O peixe que para | km 4,29 / 9,16, à direita, no lago | um dourado salta, para no ar com a placa PARE e cai | Piracicaba = "lugar onde o peixe para" |
+
+- O peixe ia ficar no km 4,0, mas ali estão o posto de água e o pórtico do km 4. A noiva ia ficar no km 2,45, mas a curva e a ambulância a escondiam.
+- `pira.surpresas.fixar({ noiva: 70 })` no console prende uma surpresa num ponto da animação (metros que faltam), para fotografar de perto.
+- Conferência: 606 testes; robô nos 5K e nos 10K sem penalidade e sem erro; inspetor igual ao de antes (13 e 26 frestas de fundo, 2 ruas tortas, nada na
+  pista); ninguém da torcida na pista. Cada surpresa custa no máximo 5 desenhos e 5,7 mil triângulos, e 0,1 ms por quadro. Não testado em celular.
+- O robô corre quase 3 vezes mais rápido que uma pessoa, e os avisos dele se atropelam. A ordem dos recados foi simulada nos ritmos de 3:00 a 8:00/km: os 11
+  aparecem. O da Cobrona espera o aviso "3 KM" passar.
+- O peso da cena varia uns 50 mil triângulos de uma corrida para outra: são os 200 cones, desenhados inteiros quando o sorteio põe cones. Já era assim.
+- Lendas: A Província (memorial, "A Cobrona") e IHGP ("Noiva da Colina").
+
+## Dúvidas para o dono
+
+- 5K, metros 760 a 915: o GPS corre na beira do rio, a uns 30 m da Av. Sérgio Caldaro; o 10K usa a avenida. Mantido como no Portal.
+- O ponto do Portal para a largada fica a 562 m do começo do GPS (Rua Alidor Pecorari).
+
+## Conferência (25/12/2026)
+
+- Inspetor, 5K e 10K: nenhum defeito na pista. Ficam frestas pequenas na malha de ruas (a maior tem 14 m², a 93 m da pista) e, no 10K,
+  dois pedaços de rua inclinados no km 0,78 (12 m² cada, a 14 e 22 m da pista).
+  Causa: uma quadra de 23 m com 4 m de desnível entre dois cruzamentos planos. Inclinar a placa do cruzamento resolveu ali e piorou o km 5,65: desfeito.
+- Peso na qualidade baixa, 5K: pior ponto com 162 desenhos e 222 mil triângulos (limites 728 e 729.788).
+- Torcida: ninguém na pista, na calçada da prova, flutuando ou tampando a curva (5K: 541 grades e 3.211 pessoas). Antes, cinco pessoas ficavam na
+  calçada por dentro da curva do metro 292 do 10K; agora a grade que entra na calçada da prova não é montada (`aoEixo` em `src/torcida.js`, vale para toda prova Mundo Vivo).
+- Robô: 5K a 5:00 e 3:00/km e 10K a 5:00, 4:00 e 3:00/km, do começo ao fim, sem penalidade e sem erro.
+- Run for Girls, por causa do pórtico: 5K sem defeito na pista. No 15K o item novo do inspetor achou `rua-torta` nos km 3,44, 5,98, 6,45 (50 m²) e 8,74:
+  já existe na versão publicada; o conserto (`leitoDoPercurso`) fica para oferecer.
+
+Depois dos pontos da cidade (mesma data), a conferência foi refeita e o resultado não mudou:
+
+- Inspetor: 5K com as mesmas 13 frestas; 10K com as mesmas 26 frestas e 2 ruas inclinadas. Nada na pista.
+- Robô: 5K a 5:00/km e 10K a 4:00/km até o fim, sem penalidade e sem erro.
+- Peso na qualidade baixa, 5K, com os pontos novos ligados: pior ponto com 192 desenhos (metro 4.140) e 231 mil triângulos (metro 3.980).
+- **Cuidado ao medir**: o robô e as medições correm no modo `teste-manual`. Os pontos novos só valiam no modo `jogando`, então a primeira medição saiu
+  sem eles e os avisos não apareciam. Corrigido em `src/piracicaba.js`, com teste. As surpresas de Ribeirão (`segredosRibeirao.js`, `aviaozinho.js`)
+  e o helicóptero ainda têm essa condição: o peso medido lá não conta com eles.
+- Torcida: ninguém na pista nem tampando a curva. 5K: 458 grades e 2.693 pessoas (saíram as que tampavam os pontos novos).
+- As 12 provas do jogo abrem sem erro.
+- Não foi testado em celular de verdade.

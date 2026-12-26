@@ -385,12 +385,32 @@ export function criarSom() {
     torcida: (c, t) => { for (const [dt, f] of [[0, 520], [0.12, 600], [0.24, 560], [0.36, 680]]) nota(t + dt, 'sawtooth', f, f * 1.1, 0.4, 0.04, { ataque: 0.03 }); ruidoFiltrado(t, 'bandpass', 1800, 0.5, 0.05, 0.6); },
     bandeirada: (c, t) => { for (const [dt, f] of [[0, 523], [0.14, 659], [0.28, 784]]) nota(t + dt, 'square', f, f, 0.2, 0.05, { ataque: 0.01 }); ruidoFiltrado(t, 'highpass', 4000, 0.7, 0.04, 0.2); },
     lapis: (c, t) => { ruidoFiltrado(t, 'highpass', 5000, 0.8, 0.04, 0.07); ruidoFiltrado(t + 0.09, 'highpass', 5000, 0.8, 0.04, 0.07); },
+    // surpresas de Piracicaba (src/surpresasPiracicaba.js)
+    apitoUsina: (c, t) => { for (const [k, g] of [[1, 0.07], [1.26, 0.05], [1.5, 0.035]]) nota(t, 'triangle', 392 * k, 398 * k, 1.5, g, { ataque: 0.12 }); ruidoFiltrado(t, 'bandpass', 2400, 0.6, 0.05, 1.4); },
+    encanto: (c, t) => { [659, 784, 988, 1175, 1319, 1568].forEach((f, i) => nota(t + i * 0.11, 'sine', f, f, 0.9, 0.05, { ataque: 0.02 })); },
+    tremor: (c, t) => { ruidoFiltrado(t, 'lowpass', 120, 1.2, 0.3, 1.8); nota(t, 'sine', 48, 38, 1.7, 0.16, { ataque: 0.25 }); },
+    chocalho: (c, t) => { for (let i = 0; i < 9; i++) ruidoFiltrado(t + i * 0.055, 'highpass', 5200, 0.8, 0.05 * (1 - i / 14), 0.05); ruidoFiltrado(t + 0.4, 'highpass', 3600, 0.6, 0.06, 0.7); },
+    freada: (c, t) => { nota(t, 'triangle', 900, 1250, 0.09, 0.07, { ataque: 0.01 }); nota(t + 0.1, 'triangle', 1250, 520, 0.2, 0.07, { ataque: 0.01 }); nota(t + 0.32, 'sine', 330, 325, 0.25, 0.09); },
     sino: (c, t) => { for (const [k, g] of [[1, 0.2], [2.4, 0.09], [4.1, 0.04]]) nota(t, 'sine', 523 * k, 523 * k * 0.998, 2.2 / Math.sqrt(k), g, { ataque: 0.004 }); }
   };
   function efeito(nome) {
     if (!pronto()) return;
     const fn = EFEITOS_RFG[nome];
     if (fn) try { fn(S.ctx, S.ctx.currentTime); } catch { /* sem o som */ }
+  }
+
+  // duelo de cururu: viola em terças, melodia nossa; 16 colcheias por verso e o segundo violeiro responde mais alto. Chamado a cada quadro
+  // (marca as notas um pouco à frente); vol 0 para
+  const VERSOS = [[7, 9, 11, 9, 7, 4, 2, 4, 7, 7, 9, 7, 4, 2, 0, -1], [12, 11, 9, 11, 12, 14, 16, 14, 12, 11, 9, 7, 9, 7, 7, -1]], TERCA = { 0: 4, 2: 5, 4: 7, 7: 11, 9: 12, 11: 14, 12: 16, 14: 17, 16: 19 };
+  function cururu(vol, canta = 0) {
+    if (!pronto() || vol <= 0.001) { S.viola = null; return; }
+    const t = S.ctx.currentTime, v = S.viola || (S.viola = { prox: t + 0.05, i: 0, canta }); if (v.canta !== canta && v.i % 16 === 0) v.canta = canta; if (v.prox < t - 0.3) v.prox = t + 0.05; // aba parada
+    while (v.prox < t + 0.22) {
+      const i = v.i % 16, n = VERSOS[v.canta][i], g = 0.075 * vol, hz = (k) => 196 * 2 ** (k / 12);
+      if (n >= 0) for (const k of [n, TERCA[n]]) { nota(v.prox, 'triangle', hz(k), hz(k) * 0.999, 0.34, g, { ataque: 0.004 }); nota(v.prox, 'sawtooth', hz(k + 12), hz(k + 12) * 0.999, 0.16, g * 0.16, { ataque: 0.003 }); }
+      if (i % 4 === 0) nota(v.prox, 'triangle', hz(i % 8 ? -5 : -12), hz(i % 8 ? -5 : -12) * 0.998, 0.4, g * 1.1); if (i % 4 === 2 || i % 8 === 5) ruidoFiltrado(v.prox, 'bandpass', 3200, 1, 0.03 * vol, 0.05);
+      v.prox += 0.19; v.i++; if (v.i % 16 === 0) v.canta = canta;
+    }
   }
 
   // a cada quadro: respiração (volume e ritmo) e torcida de fundo
@@ -541,7 +561,7 @@ export function criarSom() {
   }
 
   return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, conectarElemento, jatoCO2, carro, sirene,
-    cascos, trator, helicoptero, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego,
+    cascos, trator, helicoptero, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego, cururu,
     apitoTrem, apitoFabrica, tremVapor, quack,
     sinoBonde, banda, ganso, aeromodelo, gol, efeito,
     // estado dos loops da fazenda (para os testes)
