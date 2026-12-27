@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Water } from 'three/addons/objects/Water.js';
 import { pilha } from '../src/chaoFoto.js';
 import { V, caixa, barra, juntar, pinta } from './pecas.js';
+import { daPista } from './skatista.js';
 import { onda, perfil, mapaDaBeira, GLSL as GLSL_BEIRA } from './beira.js';
 
 export const NIVEL_AGUA = -0.75;
@@ -18,7 +19,9 @@ const MARGEM = [[285.4, -209.5], [297, -228.8], [304.6, -241.3], [313.3, -248.2]
 // o gramado sobe devagar debaixo da arquibancada da Concha e desce por trás dela
 export const CONCHA = { x: -28, z: -88, ang: Math.atan2(-6, -38) };
 const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-export function morro(x, z) { const dx = x - CONCHA.x, dz = z - CONCHA.z, r = Math.hypot(dx, dz); if (r < 22 || r > 66) return 0; const s = Math.sin(CONCHA.ang), c = Math.cos(CONCHA.ang), a = Math.abs(Math.atan2(dx * c - dz * s, dx * s + dz * c)); return alturaArquibancada(r) * (1 - suave(48, 66, r)) * (1 - suave(0.72, 1.15, a)); }
+// barranco com árvores ao lado da pista de skate (oeste), de onde o público assiste
+function barranco(x, z) { const [u, v] = daPista(x, z); if (u > -1.5 || u < -15.5 || v < -3 || v > 45) return 0; return 2 * suave(1.5, 8.5, -u) * (1 - suave(11, 15.5, -u)) * suave(-3, 5, v) * (1 - suave(36, 45, v)); }
+export function morro(x, z) { const b = barranco(x, z); if (b) return b; const dx = x - CONCHA.x, dz = z - CONCHA.z, r = Math.hypot(dx, dz); if (r < 22 || r > 66) return 0; const s = Math.sin(CONCHA.ang), c = Math.cos(CONCHA.ang), a = Math.abs(Math.atan2(dx * c - dz * s, dx * s + dz * c)); return alturaArquibancada(r) * (1 - suave(48, 66, r)) * (1 - suave(0.72, 1.15, a)); }
 
 export function lerParque(D) {
   D.linha = D.linha.filter((o) => !(o.t.highway === 'cycleway' && o.p.every(([x, z]) => x > -986 && x < -822 && z > 188 && z < 374))); // ciclovia de dentro do kartódromo: a pista é desenhada em kart.js
@@ -131,7 +134,7 @@ export function criarChao(P, { nivel = 0 } = {}) {
     if (!terra && !beira) continue; if (x0 > uL.value.x + TODO + 240 || z0 > cz + 760 || z0 < cz - 760) continue;
     const k = Math.floor(i / 5) + ',' + Math.floor(j / 5); if (!blocos.has(k)) blocos.set(k, { id: new Map(), pos: [], ix: [] }); const B = blocos.get(k), pt = (x, z) => { const c = Math.round(x * 20) + '|' + Math.round(z * 20); let n = B.id.get(c); if (n === undefined) { n = B.id.size; B.id.set(c, n); B.pos.push(x, beira ? P.altura(x, z) : 0, z); } return n; };
     const malha = (x, z, l, n) => { for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) { const p = l / n, a = pt(x + u * p, z + v * p), b = pt(x + (u + 1) * p, z + v * p), c = pt(x + (u + 1) * p, z + (v + 1) * p), d = pt(x + u * p, z + (v + 1) * p); B.ix.push(a, d, b, b, d, c); } };
-    if (!beira) malha(x0, z0, Q, 2); else for (let u = 0; u < 20; u++) for (let v = 0; v < 20; v++) { const x = x0 + u * 3, z = z0 + v * 3, d = P.margem(x + 1.5, z + 1.5); malha(x, z, 3, Math.abs(d) < 5.6 ? FINO : morro(x + 1.5, z + 1.5) > 0.005 ? 2 : 1); }
+    if (!beira) malha(x0, z0, Q, 2); else for (let u = 0; u < 20; u++) for (let v = 0; v < 20; v++) { const x = x0 + u * 3, z = z0 + v * 3, d = P.margem(x + 1.5, z + 1.5); malha(x, z, 3, Math.abs(d) < 5.6 ? FINO : [[1.5, 1.5], [-1, -1], [4, -1], [-1, 4], [4, 4]].some(([e, f]) => morro(x + e, z + f) > 0.001) ? 2 : 1); }
   }
   for (const B of blocos.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setIndex(B.ix); g.computeVertexNormals(); const c = new THREE.Mesh(g, m); c.receiveShadow = true; c.matrixAutoUpdate = false; grupo.add(c); } // quadras juntas de 300 m: bem menos desenhos
   return { grupo, material: m, mascara: { uP, tP: T[3], cP: T[2], beira: P.mapa.uniforms }, atualizar(x, z) { const o = uP.value; if (Math.hypot(x - o.x - LADO / 2, z - o.y - LADO / 2) < LADO * 0.2) return; o.x = Math.round(x - LADO / 2); o.y = Math.round(z - LADO / 2); pintarChao(P, N, o.x, o.y, LADO, perto); T[2].needsUpdate = T[3].needsUpdate = true; } };

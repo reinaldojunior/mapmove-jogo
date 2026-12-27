@@ -11,15 +11,16 @@ function mirar(o, osso, filho, k = 1) {
   O.getWorldQuaternion(qw); O.parent.getWorldQuaternion(qp); O.quaternion.copy(qp.invert().multiply(q.multiply(qw)));
 }
 // a mesma coisa, com a direção no espaço do corpo
-function apontar(o, osso, filho, x, y, z, k = 1) { o.corpo.getWorldQuaternion(qc); d.set(x, y, z).applyQuaternion(qc); mirar(o, osso, filho, k); }
+export function apontar(o, osso, filho, x, y, z, k = 1) { o.corpo.getWorldQuaternion(qc); d.set(x, y, z).applyQuaternion(qc); mirar(o, osso, filho, k); }
 // dois ossos (coxa e perna, braço e antebraço) dobrados para a ponta chegar em "alvo", com a junta virada para "polo" (mundo)
 const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), eD = new THREE.Vector3(), eP = new THREE.Vector3(), junta = new THREE.Vector3();
-function alcancar(o, A, B, C, alvo, polo) {
+export function alcancar(o, A, B, C, alvo, polo) {
   for (const [n, v] of [[A, p0], [B, p1], [C, p2]]) { o.ossos[n].updateWorldMatrix(true, false); v.setFromMatrixPosition(o.ossos[n].matrixWorld); }
   const l1 = p0.distanceTo(p1), l2 = p1.distanceTo(p2); eD.copy(alvo).sub(p0); const r = Math.min(eD.length(), (l1 + l2) * 0.995); eD.normalize(); eP.copy(polo).addScaledVector(eD, -polo.dot(eD)).normalize();
   const c = Math.max(-1, Math.min(1, (l1 * l1 + r * r - l2 * l2) / (2 * l1 * r))); junta.copy(p0).addScaledVector(eD, l1 * c).addScaledVector(eP, l1 * Math.sqrt(1 - c * c));
   d.copy(junta).sub(p0); mirar(o, A, B); d.copy(p0).addScaledVector(eD, r).sub(junta); mirar(o, B, C);
 }
+export const mirarPara = (o, osso, filho, dir, k = 1) => { d.copy(dir); mirar(o, osso, filho, k); };
 const LADOS = [['Left', 1, 0], ['Right', -1, Math.PI]];
 
 export function nadar(o, fase, deitado) {
@@ -50,6 +51,11 @@ function ler(nome, t, peso) { const L = CAP[nome], n = L.length, i = ((t * CAP.f
 function virar(o, osso, de, ate, dir, esq, cima, lado, k) {
   o.corpo.updateWorldMatrix(true, true); const O = o.ossos[osso]; if (!O) return; onde(o, ate, a).sub(onde(o, de, b)); onde(o, esq, d).sub(onde(o, dir, b)); base(a, d, qa).invert(); base(cima, lado, qb); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(qa); if (k < 1) q.slerp(qw.identity(), 1 - k);
   O.getWorldQuaternion(qw); O.parent.getWorldQuaternion(qp); O.quaternion.copy(qp.invert().multiply(q.multiply(qw)));
+}
+// tronco, cabeça e braços a partir de direções no espaço do corpo: [tronco, bacia, ombros, pescoço, rosto, braço e antebraço esquerdos, direitos]
+export function vestirPose(o, P) {
+  virar(o, 'Hips', 'Hips', 'neck', 'RightUpLeg', 'LeftUpLeg', P[0], P[1], 1); virar(o, 'Spine', 'Spine', 'neck', 'RightArm', 'LeftArm', P[0], P[2], 1); o.corpo.updateWorldMatrix(true, true); const H = o.ossos.Head; if (H && o.cabeca0) { ez.copy(P[4]).normalize(); ex.crossVectors(P[3], ez).normalize(); ey.crossVectors(ez, ex); qb.setFromRotationMatrix(mA.makeBasis(ex, ey, ez)); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(o.cabeca0); H.parent.getWorldQuaternion(qp); H.quaternion.copy(qp.invert().multiply(q)); }
+  for (const [n, j] of [['Left', 5], ['Right', 7]]) { apontar(o, n + 'Arm', n + 'ForeArm', P[j].x, P[j].y, P[j].z); apontar(o, n + 'ForeArm', n + 'Hand', P[j + 1].x, P[j + 1].y, P[j + 1].z); }
 }
 export const ESTILOS = ['crawl', 'costas', 'peito', 'borboleta'];
 // t = tempo do ciclo; de → para = estilos, m = mistura (0 a 1); rola = giro do corpo no próprio eixo (π = de costas); k = 0 parado na água, 1 nadando

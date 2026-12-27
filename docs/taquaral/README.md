@@ -112,3 +112,18 @@ distância escolhida guardada. O parque fica fora do que o jogo baixa para usar 
 - **Bichos** (`taquaral/bichos.js`): patos, gansos, garças e pombos feitos no código (garças e pombos voam quando o corredor chega perto) e capivaras com o
   modelo do jogo, em cor parda.
 - Peso medido no computador, com e sem a vida: de 13 a 74 desenhos e de 13 a 220 mil triângulos a mais conforme o lugar. Não medido em celular de verdade.
+
+## Pista de skate (27/12/2026)
+
+Réplica da pista real, medida pelas fotos do dono (fotos só como referência, fora do repositório).
+
+- `taquaral/skatista.js`: medidas da pista (`M`), relevo, trilhos, física, manobras e pontos, sem Three.js. Testes em `test/skateTaquaral.test.js`.
+- `taquaral/skate.js`: desenho da pista, prancha, corpo do skatista em cada manobra, som, botões e placar.
+- Quadro da pista: `u` de oeste para leste, `v` de norte para sul, em metros; `paraMundo`/`daPista` convertem.
+- Peças: duas rampas curvas (quarter pipes, ~1,9 m), plataforma com 2 degraus + rampa e corrimãos, muretas, pirâmide com caixas, corrimão solto,
+  hidrante, e a **placa inclinada de topo redondo** na rampa do sul (`M.placa`): pedaço mais reto para o transfer. Sair da curva e cair na placa, ou o contrário, vale "Transfer".
+- Grafites genéricos, sem copiar assinatura de artista e sem patrocinadores. O corredor anda **sem capacete** (pedido do dono).
+- Botões: Pular, Flip, Segura, Desliza (teclas espaço, J, K, L) + alavanca. Volta de 2 minutos ou treino livre; o recorde fica só no aparelho (`mapmove-taquaral-skate`).
+- Movimento gravado: CMU, sujeito 134 (skatista real): remada, curvas, agachar e pulo, em `public/taquaral/skate.json` (14 KB), gerado por
+  `node scripts/taquaral/skate.mjs <pasta com os clipes> public/taquaral/skate.json`. Mesmo crédito do nado (mocap.cs.cmu.edu, NSF EIA-0196217).
+  Flip, grab, corrimão e tombo são feitos em código.
