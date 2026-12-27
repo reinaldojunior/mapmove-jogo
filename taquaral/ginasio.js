@@ -28,7 +28,7 @@ export function empurra(p) {
   if (u !== u0 || v !== v0) [p.x, p.z] = em(u, v);
 }
 // a câmera não sai do salão nem entra nos degraus
-export function prende(cam, alvo) { if (!dentro(alvo.x, alvo.z)) return; let [u, v] = local(cam.x, cam.z); u = Math.max(-L / 2 + 0.5, Math.min(L / 2 - 0.5, u)); v = Math.max(-W / 2 + 0.6, Math.min(W / 2 - 0.5, v)); [cam.x, cam.z] = em(u, v); cam.y = Math.min(7.6, Math.max(cam.y, piso(cam.x, cam.z) + (v < FRENTE ? 1.5 : 0.4))); }
+export function prende(cam, alvo) { if (alvo.y > 9 || !dentro(alvo.x, alvo.z)) return; let [u, v] = local(cam.x, cam.z); u = Math.max(-L / 2 + 0.5, Math.min(L / 2 - 0.5, u)); v = Math.max(-W / 2 + 0.6, Math.min(W / 2 - 0.5, v)); [cam.x, cam.z] = em(u, v); cam.y = Math.min(7.6, Math.max(cam.y, piso(cam.x, cam.z) + (v < FRENTE ? 1.5 : 0.4))); }
 // barranco gramado entre as piscinas e o ginásio (o ginásio fica no alto do terreno, como na foto); por dentro ele some debaixo da arquibancada
 export const FURO = `{ vec2 q = vM.xz - vec2(${C[0].toFixed(2)}, ${C[1].toFixed(2)}); if (abs(dot(q, vec2(${U[0]}, ${U[1]}))) < ${(L / 2 - 0.05).toFixed(2)} && abs(dot(q, vec2(${-U[1]}, ${U[0]}))) < ${(W / 2 - 0.05).toFixed(2)}) discard; }`; // o gramado do parque não aparece dentro do salão
 const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
