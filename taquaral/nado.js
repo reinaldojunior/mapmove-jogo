@@ -41,7 +41,7 @@ function virar(o, osso, de, ate, dir, esq, cima, lado, k) {
   o.corpo.updateWorldMatrix(true, true); const O = o.ossos[osso]; if (!O) return; onde(o, ate, a).sub(onde(o, de, b)); onde(o, esq, d).sub(onde(o, dir, b)); base(a, d, qa).invert(); base(cima, lado, qb); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(qa); if (k < 1) q.slerp(qw.identity(), 1 - k);
   O.getWorldQuaternion(qw); O.parent.getWorldQuaternion(qp); O.quaternion.copy(qp.invert().multiply(q.multiply(qw)));
 }
-export const ESTILOS = [['crawl', 'Crawl'], ['costas', 'Costas'], ['peito', 'Peito'], ['borboleta', 'Borboleta']];
+export const ESTILOS = ['crawl', 'costas', 'peito', 'borboleta'];
 // t = tempo do ciclo; de → para = estilos, m = mistura (0 a 1); rola = giro do corpo no próprio eixo (π = de costas); k = 0 parado na água, 1 nadando
 export function nadarGravado(o, t, de, para, m, rola, k) {
   nadar(o, t * 2.2, 0); if (!CAP || k <= 0) return; for (const v of D) v.set(0, 0, 0); if (m < 1) ler(de, t, 1 - m); if (m > 0) ler(para, t, m);

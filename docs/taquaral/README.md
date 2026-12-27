@@ -40,7 +40,7 @@ Fonte: museuvirtualcampinas.com.br/lagoa-do-taquaral (46 fotos vistas, só como 
   126_11, 126_01, 126_03 e 126_06 da CMU Graphics Lab Motion Capture Database (cópia em GLB: Hugging Face `codepawl/cmu-mocap-glb`, pasta `skeleton/`).
 - **Licença**: livre, inclusive em produto vendido; não pode revender o movimento em si, nem convertido. Crédito pedido, a colocar nos créditos do jogo:
   "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
-- No jogo: rodízio de 10 s em cada estilo (pedido do dono), com o nome na tela; ombros na superfície e quadril e pernas debaixo d'água (`nadarGravado` em
+- No jogo: rodízio de 10 s em cada estilo (pedido do dono), sem nome na tela; ombros na superfície e quadril e pernas debaixo d'água (`nadarGravado` em
   `taquaral/nado.js`), em qualquer personagem. O mergulho e o parado na água continuam feitos na conta.
 - Peso: nadar custa ~0,04 ms a mais de conta por quadro que andar (medido no computador de teste). O que pesa é o cenário (~1,6 milhão de triângulos na qualidade alta).
 
