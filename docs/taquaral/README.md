@@ -18,3 +18,18 @@ weathered_planks, bark_brown_02, concrete_wall_008, red_dirt_mud_01, clay_roof_t
 imagens de mapas 3D serviram só de referência e não estão no repositório.
 
 **Falta**: aprovar a amostra, fazer os outros pontos do mapa, medir a fluidez em celular real e ligar a exploração à Corrida de Campinas.
+
+## O que as fotos reais mostram (para modelar os próximos pontos)
+
+Fonte: museuvirtualcampinas.com.br/lagoa-do-taquaral (46 fotos vistas, só como referência; nenhuma entra no jogo) e fotos enviadas pelo dono do jogo.
+
+- **Taquaralzinho** (parquinho, 3.500 m², perto do portão 1): piso molhado azul e verde em ondas, ilhas de piso verde, cama elástica redonda, cúpula de barras amarelas,
+  balanços de arcos verdes, bancos redondos em cores claras, portal de arcos azuis e brancos. O nome completo homenageia uma criança que morreu: usar só "Taquaralzinho".
+- **Tirolesa**: torre de madeira com cobertura de palha; ~535 m sobre a lagoa, até 12 m de altura.
+- **Pedalinhos**: quase 30; cisne branco único e largo, bico laranja, banco dentro do corpo; alguns em forma de navio pirata.
+- **Bondinho**: vermelho e branco, frente com três janelas, trilho na mata fechada. Quatro bondes, modelo aberto de 9 bancos.
+- **Fonte sonora**: barra preta comprida na água, jatos altos em leque.
+- **Planetário**: laje baixa de concreto, fachada de vidro escuro, cobertura em pirâmide atrás.
+- **Academia**: cobertura metálica laranja sobre treliça cinza, piso verde. **Piscinas**: borda azul, piso de pedra avermelhada, blocos vermelhos.
+- **Kartódromo**: asfalto largo com calçada rosada, ciclovia de 1 km; campo society; ParCão com brinquedos de pneu amarelo. **Skate**: concreto com bordas vermelhas e grafite.
+- **Quadras**: piso vermelho e azul gasto. **Bichos**: garças, patos, capivaras e gatos soltos. Copas fechadas e contínuas em volta de quase toda a lagoa.
