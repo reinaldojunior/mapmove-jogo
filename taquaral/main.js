@@ -20,6 +20,7 @@ import { criarKartodromo } from './kart.js';
 import { criarSkate, carregarSkate } from './skate.js';
 import { alturaPista, daPista, paraMundo, borda, LARG as SK_L, ROT as SK_R } from './skatista.js';
 import { criarPlanetario, PORTA, FRENTE, SAIDA, CUPULA } from './planetario.js';
+import { criarSons } from './sons.js';
 import { criarParcao, DONOS, SECO, CENTRO as CAO } from './parcao.js';
 import { criarBonde } from './bonde.js';
 import { criarQuadras } from './quadras.js';
@@ -112,7 +113,7 @@ const bolinha = () => { const c = document.createElement('canvas'); c.width = c.
 const NG = 420, gotas = { p: new Float32Array(NG * 3), v: new Float32Array(NG * 3), t: 9 }, gG = new THREE.BufferGeometry(); gG.setAttribute('position', new THREE.BufferAttribute(gotas.p, 3)); const mG = new THREE.Points(gG, new THREE.PointsMaterial({ color: 0xf2fbff, size: 0.2, map: bolinha(), transparent: true, opacity: 0.75, depthWrite: false })); mG.frustumCulled = false; mG.visible = false; cena.add(mG);
 const ANEIS = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.RingGeometry(0.955, 1, 56).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); m.position.y = -99; m.t = 9; cena.add(m); return m; }); let aVez = 0;
 const anel = (x, z, r = 1) => { const a = ANEIS[aVez++ % 6]; a.position.set(x, NIVEL_AGUA + 0.02, z); a.t = 0; a.r = r; };
-function respingo(x, z, forca = 1) { gotas.t = 0; mG.visible = true; for (let i = 0; i < NG; i++) { const a = i * 2.4, r = 0.25 + (i % 17) / 17 * 0.7; gotas.p.set([x + Math.cos(a) * r, NIVEL_AGUA, z + Math.sin(a) * r], i * 3); gotas.v.set([Math.cos(a) * r * 3.2 * forca, (2.4 + (i * 7 % 13) / 13 * 4.6) * forca, Math.sin(a) * r * 3.2 * forca], i * 3); } for (const r of [1, 1.7, 2.6]) anel(x, z, r); }
+function respingo(x, z, forca = 1) { sons.mergulho(forca); gotas.t = 0; mG.visible = true; for (let i = 0; i < NG; i++) { const a = i * 2.4, r = 0.25 + (i % 17) / 17 * 0.7; gotas.p.set([x + Math.cos(a) * r, NIVEL_AGUA, z + Math.sin(a) * r], i * 3); gotas.v.set([Math.cos(a) * r * 3.2 * forca, (2.4 + (i * 7 % 13) / 13 * 4.6) * forca, Math.sin(a) * r * 3.2 * forca], i * 3); } for (const r of [1, 1.7, 2.6]) anel(x, z, r); }
 // espuma pequena: pés batendo e mãos entrando na água
 const NE = 110, esp = { p: new Float32Array(NE * 3).fill(-50), v: new Float32Array(NE * 3), i: 0, mao: {} }, gE = new THREE.BufferGeometry(); gE.setAttribute('position', new THREE.BufferAttribute(esp.p, 3)); const mE = new THREE.Points(gE, new THREE.PointsMaterial({ color: 0xffffff, size: 0.13, map: bolinha(), transparent: true, opacity: 0.7, depthWrite: false })); mE.frustumCulled = false; mE.visible = false; cena.add(mE); const pe = new THREE.Vector3();
 const solta = (n, x, z, f) => { for (let k = 0; k < n; k++) { const i = esp.i++ % NE, a = esp.i * 2.4, r = 0.05 + (esp.i * 7 % 11) / 11 * 0.16; esp.p.set([x + Math.cos(a) * r, NIVEL_AGUA + 0.01, z + Math.sin(a) * r], i * 3); esp.v.set([Math.cos(a) * 0.5 * f, (0.6 + (esp.i * 5 % 9) / 9 * 1.5) * f, Math.sin(a) * 0.5 * f], i * 3); } };
@@ -251,7 +252,11 @@ function passo(dt) {
   if (J.arrem > 0) { J.arrem -= dt; mergulhar(eu, Math.sin(Math.min(1, (0.5 - J.arrem) * 4) * Math.PI / 2) * Math.min(1, J.arrem * 5)); }
   comum(dt);
 }
+const naGrama = (x, z) => !naVia(x, z, 0) && !PISOS.some((p) => noPoligono(x, z, p)) && !quadras.naQuadra(x, z) && bonde.piso(x, z) === null && !naPista(x, z);
+const sons = criarSons({ margem: P.margem, naGrama, lugares: [{ arq: 'chafariz', x: 541, z: -270, vol: 0.5, perto: 14, longe: 110 }, { arq: 'criancas', x: 298, z: -280, vol: 0.42, perto: 16, longe: 85 }] });
+parcao.aoLatir = sons.latido; { const b = $('#bSom'), poe = (v) => { sons.silencia(v); b.textContent = v ? '🔇' : '🔊'; b.setAttribute('aria-label', v ? 'Ligar o som' : 'Desligar o som'); try { localStorage.setItem('taquaral-mudo', v ? '1' : '0'); } catch { /* sem armazenamento */ } }; let v0 = false; try { v0 = localStorage.getItem('taquaral-mudo') === '1'; } catch { /* idem */ } poe(v0); b.addEventListener('click', () => { sons.liga(); poe(!sons.mudo); b.blur(); }); for (const ev of ['pointerdown', 'pointerup', 'keydown']) addEventListener(ev, () => sons.liga()); document.addEventListener('visibilitychange', () => sons.silencia(document.hidden || b.textContent === '🔇')); } // o navegador só deixa tocar depois do primeiro toque
 function comum(dt) {
+  sons.atualizar(dt, J, J.giro);
   quadras.atualizar(dt, J, aviso); parcao.atualizar(dt, J, aviso); if (J.modo !== 'bonde') bonde.atualizar(dt, J, 0, aviso);
   povo.atualizar(dt, J, cam); bichos.atualizar(dt, J, cam); cisnes.andar(hora += dt, cam.position); andaRespingo(dt); parquinho.animar(hora); acaoNaTela(dt);
   if (J.modo === 'skate') J.aquece = Math.min(100, J.aquece + dt * 1.7); else if (J.modo !== 'kart') J.aquece = Math.min(100, J.aquece + dt * (J.poli > 0 ? 4 : J.nada && J.v > 0.5 ? 2.4 : J.v > 3.4 ? 1.7 : J.v > 0.5 ? 0.6 : 0)); if (conta++ % 12 === 0) { $('#pct').textContent = Math.floor(J.aquece) + '%'; $('#aquece b').style.width = J.aquece + '%'; const l = LUGARES.find(([, x, z, r]) => Math.hypot(J.p.x - x, J.p.z - z) < r)?.[0] || null; if (l && l !== aqui) { aviso(l); } aqui = l; if (uTempo.value > some) $('#lugar').style.opacity = 0; }
@@ -270,5 +275,5 @@ function camera(dt) {
 }
 camera(9); for (const m of cena.children) m.updateMatrixWorld(true);
 const relogio = new THREE.Timer(); const quadro = (a) => { requestAnimationFrame(quadro); relogio.update(a); passo(Math.max(0, Math.min(0.05, relogio.getDelta()))); renderer.render(cena, cam); }; if (!FOTO) requestAnimationFrame(quadro);
-window.__taq = { planet, parcao, entrarCeu, sairCeu, bonde, entrarBonde, descerDoBonde, quadras, skate, entrarSkate, paraMundo, porCapacete, eu, arv, margem, kart, entrarKart, vaiPara, levar, abreMapa, LUGARES, barco, agir, subir, embarcar, pular, acao: () => acao && acao[0], cisnes, pier, tirolesa, parquinho, J, passo, cam, cena, renderer, P, povo, bichos, corre: (v) => { corre = v; }, tecla: T, camera, desenha: () => renderer.render(cena, cam), livre(px, py, pz, ax, ay, az) { cam.position.set(px, py, pz); cam.lookAt(ax, ay, az); cam.updateMatrixWorld(); arv.atualizar(cam); margem.atualizar(cam); gramado.atualizar(cam); } };
+window.__taq = { sons, planet, parcao, entrarCeu, sairCeu, bonde, entrarBonde, descerDoBonde, quadras, skate, entrarSkate, paraMundo, porCapacete, eu, arv, margem, kart, entrarKart, vaiPara, levar, abreMapa, LUGARES, barco, agir, subir, embarcar, pular, acao: () => acao && acao[0], cisnes, pier, tirolesa, parquinho, J, passo, cam, cena, renderer, P, povo, bichos, corre: (v) => { corre = v; }, tecla: T, camera, desenha: () => renderer.render(cena, cam), livre(px, py, pz, ax, ay, az) { cam.position.set(px, py, pz); cam.lookAt(ax, ay, az); cam.updateMatrixWorld(); arv.atualizar(cam); margem.atualizar(cam); gramado.atualizar(cam); } };
 $('#carregando').style.opacity = 0; setTimeout(() => $('#carregando').remove(), 600);

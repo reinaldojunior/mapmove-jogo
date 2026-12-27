@@ -1,6 +1,7 @@
 // Bondinho do parque, conforme a foto do bonde nº 2: vermelho e branco, frente de três janelas com o "V" e o filete azul, para-choque listrado e lança até o fio.
 // Dá a volta na lagoa sozinho, para nas estações, e o corredor sobe, acelera, freia, toca o sino e desce onde quiser. O trajeto e o movimento ficam em trilho.js.
 import * as THREE from 'three';
+import { contexto, saida } from './sons.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, caixa, barra, pinta, malhaDe, juntar } from './pecas.js';
 import { placa } from './parquinho.js';
@@ -86,7 +87,7 @@ export function criarBonde(P, { nivel = 0 } = {}) {
 
 // sino de latão, ronco das rodas e a batida nas emendas do trilho
 function criarSom() {
-  let c = null, ronco = null, ant = 0; const liga = () => { try { if (!c) { c = new (window.AudioContext || window.webkitAudioContext)(); const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < d.length; i++) { v = v * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = v * 5; } const s = c.createBufferSource(), k = c.createBiquadFilter(); ronco = c.createGain(); s.buffer = b; s.loop = true; k.type = 'lowpass'; k.frequency.value = 420; ronco.gain.value = 0; s.connect(k).connect(ronco).connect(c.destination); s.start(); } c.resume?.(); } catch { c = null; } };
-  const nota = (f, v, t, tipo = 'sine') => { const o = c.createOscillator(), a = c.createGain(); o.type = tipo; o.frequency.value = f; a.gain.setValueAtTime(v, c.currentTime); a.gain.exponentialRampToValueAtTime(0.0005, c.currentTime + t); o.connect(a).connect(c.destination); o.start(); o.stop(c.currentTime + t); }; let perto = 1;
+  let c = null, ronco = null, ant = 0; const liga = () => { try { if (!c) { c = contexto(); const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); let v = 0; for (let i = 0; i < d.length; i++) { v = v * 0.97 + (Math.random() * 2 - 1) * 0.03; d[i] = v * 5; } const s = c.createBufferSource(), k = c.createBiquadFilter(); ronco = c.createGain(); s.buffer = b; s.loop = true; k.type = 'lowpass'; k.frequency.value = 420; ronco.gain.value = 0; s.connect(k).connect(ronco).connect(saida()); s.start(); } c.resume?.(); } catch { c = null; } };
+  const nota = (f, v, t, tipo = 'sine') => { const o = c.createOscillator(), a = c.createGain(); o.type = tipo; o.frequency.value = f; a.gain.setValueAtTime(v, c.currentTime); a.gain.exponentialRampToValueAtTime(0.0005, c.currentTime + t); o.connect(a).connect(saida()); o.start(); o.stop(c.currentTime + t); }; let perto = 1;
   return { liga, sino() { if (!c || perto <= 0.02) return; for (const at of [0, 0.23]) setTimeout(() => { if (c) for (const [f, v] of [[1480, 0.13], [2210, 0.07], [3710, 0.035]]) nota(f, v * perto, 0.9); }, at * 1000); }, toca(M, d, bordo) { perto = bordo ? 1 : Math.max(0, 1 - d / 70) ** 2; if (!c) return; ronco.gain.setTargetAtTime(Math.min(0.22, M.v * 0.026) * perto, c.currentTime, 0.1); const k = Math.floor(M.s / 9); if (k !== ant && M.v > 1.5) for (const t of [0, 1.35 * 2 / M.v]) setTimeout(() => { if (c && perto > 0.03) nota(92, 0.16 * perto, 0.09, 'triangle'); }, t * 1000); ant = k; } };
 }
