@@ -1,8 +1,7 @@
-// Pedalinhos: cisne largo de dois lugares e barco pirata, como nas fotos da lagoa; píer de coberturas azuis no lugar medido.
+// Pedalinhos: cisne largo de dois lugares e barco pirata, como nas fotos da lagoa; orla de lonas azuis no lugar medido.
 import * as THREE from 'three';
 import { V, caixa, barra, tubo, malhaDe as malhaCheia, juntar, pinta } from './pecas.js';
 import { vestir, CAM, NIVEL_AGUA } from './mundo.js';
-import { placa } from './parquinho.js';
 
 // versão leve (barcos longe da câmera e no espelho da água): a mesma forma com um terço das divisões
 let DET = 1; const nd = (n) => Math.max(1, n < 4 ? n : Math.max(4, Math.round(n * DET))), malhaDe = (p, a, b) => malhaCheia(p, nd(a), nd(b)); const leve = (f, d = 0.36) => { DET = d; const g = f(); DET = 1; return g; };
@@ -49,29 +48,47 @@ export function criarPedalinhos(rotas, piratas, parados, { nivel = 0 } = {}) {
   const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, side: THREE.DoubleSide }), mad = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = V(0, 0, 0), um = V(1, 1, 1);
   // cada tipo tem a malha caprichada (perto) e a leve (longe); a cada quadro os barcos se repartem entre as duas pela distância
   const tipo = (f, n, m) => { const [a, b] = [nivel ? leve(f, 0.6) : f(), leve(f)].map((geo) => { const i = new THREE.InstancedMesh(geo, m, n); i.castShadow = i.receiveShadow = true; i.frustumCulled = false; i.count = 0; g.add(i); return i; }); b.castShadow = false; return { a, b, na: 0, nb: 0 }; };
-  const cis = tipo(() => geoCisne(true), rotas.length, mat), pir = tipo(geoPirata, piratas.length, mad), par = tipo(() => geoCisne(false), parados.length, mat), TP = [cis, pir, par], PERTO2 = [17, 13, 9][nivel] ** 2, fr = new THREE.Frustum(), mv = new THREE.Matrix4(), bola3 = new THREE.Sphere(V(0, 0, 0), 2.6);
+  const cis = tipo(() => geoCisne(true), rotas.length, mat), pir = tipo(geoPirata, piratas.length, mad), par = tipo(() => geoCisne(false), parados.length, mat), TP = [cis, pir, par], PERTO2 = [17, 13, 9][nivel] ** 2, PARADO2 = [17, 7.5, 6][nivel] ** 2, fr = new THREE.Frustum(), mv = new THREE.Matrix4(), bola3 = new THREE.Sphere(V(0, 0, 0), 2.6);
   const meu = new THREE.Mesh(par.a.geometry, mat); meu.castShadow = true; meu.frustumCulled = false; meu.visible = false; g.add(meu); const agora = rotas.concat(piratas).map(() => [0, 0]);
   return { g, meu, agora, andar(s, olho, cam) {
     g.visible = !!meu.visible || Math.hypot(olho.x - 480, olho.z + 230) < 560; if (!g.visible) return; if (cam) fr.setFromProjectionMatrix(mv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
-    for (const t of TP) t.na = t.nb = 0; const bota = (t) => { const d = (p.x - olho.x) ** 2 + (p.z - olho.z) ** 2; if (cam && d > 200 && !fr.intersectsSphere((bola3.center.set(p.x, p.y + 1, p.z), bola3))) return; if (d < PERTO2) t.a.setMatrixAt(t.na++, M); else t.b.setMatrixAt(t.nb++, M); };
+    for (const t of TP) t.na = t.nb = 0; const bota = (t) => { const d = (p.x - olho.x) ** 2 + (p.z - olho.z) ** 2; if (cam && d > 200 && !fr.intersectsSphere((bola3.center.set(p.x, p.y + 1, p.z), bola3))) return; if (d < (t === par ? PARADO2 : PERTO2)) t.a.setMatrixAt(t.na++, M); else t.b.setMatrixAt(t.nb++, M); };
     const anda = (I, L, k0) => L.forEach(([x, z, r, v, f], i) => { const a = f + s * v / r, k = Math.sign(v); agora[k0 + i][0] = p.x = x + Math.cos(a) * r; agora[k0 + i][1] = p.z = z + Math.sin(a) * r * 0.7; p.y = NIVEL_AGUA + 0.03 + Math.sin(s * 1.7 + f) * 0.03; M.compose(p, q.setFromEuler(e.set(Math.sin(s * 1.3 + f) * 0.025, -Math.atan2(Math.cos(a) * 0.7 * k, -Math.sin(a) * k), 0)), um); bota(I); }); anda(cis, rotas, 0); anda(pir, piratas, rotas.length);
     parados.forEach(([x, z, a], i) => { M.compose(p.set(x, NIVEL_AGUA + 0.03 + Math.sin(s * 1.5 + i * 1.3) * 0.02, z), q.setFromEuler(e.set(Math.sin(s * 1.2 + i) * 0.015, a, 0)), um); bota(par); });
     for (const t of TP) { t.a.count = t.na; t.b.count = t.nb; t.a.instanceMatrix.needsUpdate = t.b.instanceMatrix.needsUpdate = true; } } };
 }
 
-// píer: 54 m de tábuas na beira, coberturas azuis em ponta e os cisnes amarrados em fila
-export const PIER = { a: [359.8, -277], b: [413.2, -286], w: 5.2, atras: 3.6 };
-export function criarPier() {
-  const g = new THREE.Group(), { a, b, w, atras } = PIER, C = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / C, (b[1] - a[1]) / C], n = [-u[1], u[0]], P = (s, t) => [a[0] + u[0] * s + n[0] * t, a[1] + u[1] * s + n[1] * t], gi = -Math.atan2(u[1], u[0]), VP = (s, y, t) => { const [x, z] = P(s, t); return V(x, y, z); };
-  const poli = [P(-0.3, -atras), P(C + 0.3, -atras), P(C + 0.3, w), P(-0.3, w)], tab = [], pec = [], lona = [], N = 9, V0 = C / N, parados = [];
-  for (let s = 0.15; s < C; s += 0.3) { const [x, z] = P(s, (w - atras) / 2); tab.push(caixa(0.285, 0.09, w + atras, [x, 0, z], Math.round(s / 0.3) % 4 ? 0xa57a50 : 0x8f6540, gi)); } const lat = P(C / 2, w); tab.push(caixa(C + 0.4, 0.34, 0.14, [lat[0], -0.17, lat[1]], 0x6d4a2c, gi));
-  for (let i = 0; i <= N; i++) { for (const t of [0.35, w - 0.25]) pec.push(barra(VP(i * V0, -2.4, t), VP(i * V0, 2.75, t), 0.075, 0xf0f1ef, 0.075, 9)); pec.push(barra(VP(i * V0, 2.7, 0.35), VP(i * V0, 2.7, w - 0.25), 0.05, 0xf0f1ef, 0.05, 7)); }
-  for (const t of [0.35, w - 0.25]) pec.push(barra(VP(0, 2.7, t), VP(C, 2.7, t), 0.05, 0xf0f1ef, 0.05, 7));
-  for (let i = 0; i < N; i++) { const Q = [VP(i * V0 + 0.04, 2.72, 0.2), VP((i + 1) * V0 - 0.04, 2.72, 0.2), VP((i + 1) * V0 - 0.04, 2.72, w - 0.1), VP(i * V0 + 0.04, 2.72, w - 0.1)], t = VP((i + 0.5) * V0, 4.0, w / 2 + 0.05); for (let k = 0; k < 4; k++) { const p0 = Q[k], p1 = Q[(k + 1) % 4], m = malhaDe((x, y) => { const c = p0.clone().lerp(p1, x).lerp(t, y); c.y -= 0.28 * Math.sin(y * 3.14) + 0.10 * Math.sin(x * 3.14) * (1 - y); return c; }, 6, 6); lona.push(pinta(m, k % 2 ? 0x3558b0 : 0x3f66c4)); } }
-  // guarda-corpo do lado da terra, com três passagens
-  for (let s = 0; s < C - 0.1; s += V0 / 3) { const k = Math.round(s / (V0 / 3)); if (k % 9 === 4) continue; const e = Math.min(C, s + V0 / 3); pec.push(barra(VP(s, 0, -0.1), VP(s, 1.05, -0.1), 0.04, 0xf0f1ef), barra(VP(e, 0, -0.1), VP(e, 1.05, -0.1), 0.04, 0xf0f1ef), barra(VP(s, 1.03, -0.1), VP(e, 1.03, -0.1), 0.035, 0xf0f1ef), barra(VP(s, 0.55, -0.1), VP(e, 0.55, -0.1), 0.025, 0xf0f1ef)); }
-  for (let i = 0; i < 17; i++) { if (i % 6 === 5) continue; const [x, z] = P(2.2 + i * 3.05, w + 1.95); parados.push([x, z, gi - Math.PI / 2 + Math.sin(i * 7.1) * 0.06]); }
-  for (const s of [1, -1]) { const p = placa('PEDALINHOS', 4.4, 0.72, { fundo: '#2747a0', px: 192 }), [x, z] = P(V0 * 4.5, s > 0 ? 0.16 : 0.2); p.position.set(x, 2.98, z); p.rotation.y = gi + (s > 0 ? Math.PI : 0); g.add(p); }
-  const mT = juntar(tab, vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.tabua, 1.4, { forca: 0.7 })), mL = juntar(lona, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide })); g.add(mT, juntar(pec, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5 })), mL);
-  return { g, poli, parados, P, C, saida: P(V0 * 4.5 + 1.5, w + 12), embarque: P(V0 * 4.5, w - 1.4), giro: Math.atan2(n[0], -n[1]) };
+// orla dos pedalinhos: piso de bloquete até a água, uma fila de dez mastros na beira segurando nove lonas azuis arqueadas, cisnes encostados de popa embaixo delas
+// e a grade preta que segue na ponta leste. Vão, largura e lugar medidos na vista de cima; alturas, travessas e cabos na foto. Coordenadas: s ao longo da beira, t para a água.
+export const PIER = { a: [359.8, -277], b: [413.2, -286], beira: 3.3, atras: -4.6, piso: 0.07, trava: 2.45, ponta: 3.45, agua: 2.5, terra: 1.9 };
+export function criarPier({ nivel = 0 } = {}) {
+  const g = new THREE.Group(), { a, b, beira: B0, atras, piso, trava, ponta, agua, terra } = PIER, C = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / C, (b[1] - a[1]) / C], n = [-u[1], u[0]], P = (s, t) => [a[0] + u[0] * s + n[0] * t, a[1] + u[1] * s + n[1] * t], gi = -Math.atan2(u[1], u[0]), VP = (s, y, t) => { const [x, z] = P(s, t); return V(x, y, z); };
+  const N = 9, V0 = C / N, TM = B0 - 0.16, BEIRA = [[-0.4, B0], [C + 0.6, B0], [59.5, 3.9], [63, 4.9], [67, 6.2], [71, 7.7]], poli = [[-0.4, atras], ...BEIRA, [71, -8.4], [62, -7.4], [C, -5.6]].map(([s, t]) => P(s, t)), pec = [], lona = [], ferro = [], parados = [];
+  // piso, borda de concreto e o muro que desce na água
+  const chao = new THREE.ShapeGeometry(new THREE.Shape(poli.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, piso, 0), muro = []; chao.deleteAttribute('uv');
+  for (let i = 0; i < BEIRA.length - 1; i++) { const [p, q] = [BEIRA[i], BEIRA[i + 1]], A = VP(p[0], 0, p[1]), D = VP(q[0], 0, q[1]), L = A.distanceTo(D), r = -Math.atan2(D.z - A.z, D.x - A.x), m = A.clone().lerp(D, 0.5); muro.push(caixa(L + 0.06, 2.5, 0.22, [m.x, piso - 1.24, m.z], 0x9c9387, r)); }
+  for (const [s, t0, t1] of [[-0.4, atras, B0], [71, -8.4, 7.7]]) { const m = VP(s, 0, (t0 + t1) / 2); muro.push(caixa(0.16, 1.6, t1 - t0, [m.x, piso - 0.79, m.z], 0x9c9387, gi)); }
+  // mastros com a travessa, as duas escoras que descem da ponta e o cabo do lado da terra
+  const CZ = 0xd9dcdb, W0 = TM - terra, W1 = TM + agua;
+  for (let i = 0; i <= N; i++) { const s = i * V0, topo = VP(s, ponta, TM); pec.push(barra(VP(s, piso - 0.02, TM), topo, 0.075, CZ, 0.075, 10), caixa(0.3, 0.03, 0.3, [topo.x, piso + 0.02, topo.z], 0xb9bcbb, gi), barra(VP(s, trava, W0), VP(s, trava, W1), 0.05, CZ, 0.05, 8), barra(topo, VP(s, trava + 0.02, W0), 0.04, CZ, 0.04, 7), barra(topo, VP(s, trava + 0.02, W1), 0.04, CZ, 0.04, 7), barra(VP(s, trava, W0 + 0.04), VP(s, piso, TM - 0.22), 0.009, 0x6d7274, 0.009, 4)); }
+  // lona de cada vão: dois arcos em X seguram o meio alto; as bordas ficam mais baixas e recortadas para dentro
+  const alto = (p, q) => ponta - trava - 0.02 - (ponta - trava - 0.02) * (0.5 * (p * p + q * q) + 0.2 * Math.abs(p * p - q * q)), noVao = (i, p, q, y = 0) => { const p1 = p * (1 - 0.05 * (1 - q * q) * p * p), q1 = q * (1 - 0.13 * (1 - p * p) * q * q); return VP((i + 0.5 + p1 * 0.488) * V0, trava + 0.03 + y + alto(p, q), (W0 + W1) / 2 + q1 * (W1 - W0) / 2); }, d = nivel ? 8 : 14;
+  for (let i = 0; i < N; i++) { lona.push(pinta(malhaDe2((p, q) => noVao(i, p * 2 - 1, q * 2 - 1), d), i % 3 === 1 ? 0x2d6187 : 0x2a5a80)); for (const k of [-1, 1]) pec.push(tubo(Array.from({ length: 7 }, (_, j) => { const v = j / 3 - 1; return noVao(i, v, v * k, -0.045); }), 0.028, CZ, 5)); for (const t of [W0, W1]) pec.push(barra(VP(i * V0, trava, t), VP((i + 1) * V0, trava, t), 0.012, 0x8b9092, 0.012, 4)); }
+  // três cisnes por vão, de popa na beira; o primeiro vão, junto da grade, fica quase vazio. A corda passa pelas popas
+  for (let i = 0; i < 25; i++) { const s = 1 + i * V0 / 3, [x, z] = P(s, B0 + 1.78 + Math.sin(i * 5.3) * 0.05); parados.push([x, z, gi - Math.PI / 2 + Math.sin(i * 7.1) * 0.03]); }
+  for (let i = 0; i < 8; i++) ferro.push(tubo([VP(i * V0, 0.62, TM + 0.06), VP((i + 0.5) * V0, 0.42, TM + 0.2), VP((i + 1) * V0, 0.62, TM + 0.06)], 0.014, 0x23262a, 4));
+  // grade preta: montantes a cada 2 m, duas travessas e barras finas
+  const GR = [[C + 0.35, B0 - 0.2], ...BEIRA.slice(2).map(([s, t]) => [s, t - 0.22])], PT = 0x1b1d20;
+  for (let i = 0; i < GR.length - 1; i++) { const A = VP(GR[i][0], piso, GR[i][1]), D = VP(GR[i + 1][0], piso, GR[i + 1][1]), L = A.distanceTo(D), k = Math.max(1, Math.round(L / 2)), nb = Math.round(L / 0.135), r = -Math.atan2(D.z - A.z, D.x - A.x), m = A.clone().lerp(D, 0.5), q = V(0, 0, 0); for (const y of [0.12, 1.06]) ferro.push(caixa(L, 0.045, 0.05, [m.x, piso + y, m.z], PT, r)); for (let j = i ? 1 : 0; j <= k; j++) { q.lerpVectors(A, D, j / k); ferro.push(caixa(0.075, 1.14, 0.075, [q.x, piso + 0.57, q.z], PT, r)); } for (let j = 1; j < nb; j++) { q.lerpVectors(A, D, j / nb); ferro.push(caixa(0.022, 0.94, 0.022, [q.x, piso + 0.59, q.z], PT, r)); } }
+  const liso = (l, m) => juntar(l.map((x) => { const y = x.index ? x.toNonIndexed() : x; y.deleteAttribute('uv'); return y; }), m), std = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, ...o });
+  const mC = liso([pinta(chao, 0xa49a97)], vestir(std({ roughness: 0.95 }), CAM.bloquete, 2.6, { forca: 0.9 })); mC.castShadow = false;
+  g.add(mC, liso(muro, vestir(std({ roughness: 1 }), CAM.concreto, 2.4, { forca: 0.7 })), liso(pec, std({ roughness: 0.45, metalness: 0.15 })), liso(lona, std({ roughness: 0.75, side: THREE.DoubleSide })), liso(ferro, std({ roughness: 0.6 })));
+  // colisão: mastros e grade (dá para pular por cima da grade)
+  const paus = Array.from({ length: N + 1 }, (_, i) => P(i * V0, TM)), GW = GR.map(([s, t]) => P(s, t));
+  const empurra = (p) => { if (p.y > 0.95 || Math.abs(p.x - 398) > 44 || Math.abs(p.z + 283) > 24) return; for (const [x, z] of paus) { const dx = p.x - x, dz = p.z - z, D = Math.hypot(dx, dz); if (D < 0.36 && D > 1e-4) { p.x = x + dx / D * 0.36; p.z = z + dz / D * 0.36; } } for (let i = 0; i < GW.length - 1; i++) { const [A, D] = [GW[i], GW[i + 1]], ex = D[0] - A[0], ez = D[1] - A[1], k = Math.max(0, Math.min(1, ((p.x - A[0]) * ex + (p.z - A[1]) * ez) / (ex * ex + ez * ez))), dx = p.x - A[0] - ex * k, dz = p.z - A[1] - ez * k, L = Math.hypot(dx, dz); if (L < 0.36 && L > 1e-4) { p.x += dx / L * (0.36 - L); p.z += dz / L * (0.36 - L); } } };
+  // dentro d'água, encostado no muro da orla: direção para subir no piso (null fora dali)
+  const subida = (x, z) => { const dx = x - a[0], dz = z - a[1], s = dx * u[0] + dz * u[1], t = dx * n[0] + dz * n[1]; return s > 0 && s < C + 0.2 && t > B0 - 0.2 && t < B0 + 2.2 ? Math.atan2(-n[0], n[1]) : null; };
+  return { g, poli, parados, P, C, piso, empurra, subida, mastros: paus, saida: P(V0 * 4.5 + 1.5, B0 + 13.9), embarque: P(V0 * 4.5, B0 - 1.6), giro: Math.atan2(n[0], -n[1]) };
 }
+// folha quadrada com a face para cima nos dois sentidos de u e v
+function malhaDe2(f, n) { return malhaCheia((u, v) => f(u, 1 - v), n, n); }
