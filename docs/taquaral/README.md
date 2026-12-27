@@ -6,7 +6,7 @@ Página de teste separada do jogo: `/taquaral/`. Não mexe na corrida, no rankin
 
 **Pedido**: antes da largada o corredor explora o parque livre (andar, correr, pular, polichinelo, mergulhar e nadar) por um tempo; depois
 vem a largada de sempre. Começar por um pedaço pequeno: o canto da Caravela Anunciação. Hoje o parque inteiro já dá para percorrer (chão, lagoa,
-caminhos, trilho, 3.395 árvores no lugar), mas só a caravela está no detalhe final; a Concha Acústica é um primeiro modelo.
+caminhos, trilho, 3.395 árvores no lugar), mas só a caravela está no detalhe final (a Concha Acústica foi refeita em 27/12/2026, ver abaixo).
 
 - `mundo.js`: chão, lagoa com reflexo, árvores, trilho, cais, casas em volta, pedalinhos. `vestir()` põe foto de superfície em qualquer peça.
 - `caravela.js`: modelo pelas fotos (velas com cruz, olho em losango, três níveis de convés, escada de ferro). `pisoCaravela` deixa subir a bordo.
@@ -242,3 +242,14 @@ Triângulos por quadro no celular (nível 1), antes e depois: Pedalinhos 2.963 m
 O botão "Deitar / Em pé" ao lado do som deixa a pessoa escolher a posição da tela; a escolha fica guardada no aparelho (`taquaral-tela`). `taquaral/tela.js` gira a própria página, porque o iPhone não deixa o site travar a posição e o aplicativo instalado é preso na vertical. Enquanto está girada, `innerWidth`, `innerHeight`, `clientX/Y` e `getBoundingClientRect` já respondem na posição escolhida.
 
 No CSS do parque, **não usar** `@media (orientation)`, `vw`, `vh` nem `env(safe-area-inset-*)`: use as classes `html.empe`, `html.deitada`, `html.baixa` (deitado e com até 480 px de altura) e `html.larga`, e as variáveis `--w`, `--h`, `--st`, `--sr`, `--sb`, `--sl`.
+
+## Concha Acústica refeita (27/12/2026)
+- **Referências**: sete fotos enviadas pelo dono (cinco com a pintura colorida atrás; duas mais antigas, sem ela), fotos do Museu Virtual e a vista de cima.
+  A pintura já aparece nas fotos de 2020 do Wikimedia. Fotos nunca entram no jogo.
+- **Medido na vista de cima** (`CONCHA` e `PLATEIA` em `mundo.js`): 31 m de largura, 8,9 m de fundo, direção da frente, 25 fileiras (11 + 14),
+  passagem do meio, corredores (não são bem radiais) e o largo da frente.
+- **Tirado das fotos**: altura (15,8 m) e avanço da ponta (5,4 m), porque a altura na vista de cima sai achatada; 10 aletas, 11 vãos, gradil, caixas triangulares, blocos.
+- **Aproximado**: a pintura (desenho nosso, folhas e formas soltas, não é cópia do mural), portas e janelinhas, corrimãos, quadros sem texto,
+  inclinação da arquibancada (2,6 m no total) e as pontas do leque que as copas tapam.
+- Só duas árvores saíram, as que ficariam em cima dos blocos e da casca. `ajustarPassagem` leva quem passeia para a passagem do meio, sem pisar nos blocos.
+- Peso: 21 mil triângulos (nível celular), contra 15 mil do primeiro modelo.

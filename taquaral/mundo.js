@@ -1,4 +1,3 @@
-import { alturaArquibancada } from './concha.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Chão, água, trilho, caminhos e árvores do Parque Portugal, a partir de public/taquaral/parque.json (OpenStreetMap, ODbL).
 // Metros, no mesmo zero da Corrida de Campinas: x para leste, z para o sul.
@@ -26,11 +25,13 @@ const acaso = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5
 // margem medida na planta entre o deque da tirolesa e o píer (no mapa aberto ela fica ~6 m para dentro da lagoa)
 const MARGEM = [[285.4, -209.5], [297, -228.8], [304.6, -241.3], [313.3, -248.2], [320.3, -253.9], [327.3, -261], [339, -267.5], [355.2, -273.6], [359.8, -275.6], [413.2, -284.8]];
 // o gramado sobe devagar debaixo da arquibancada da Concha e desce por trás dela
-export const CONCHA = { x: -28, z: -88, ang: Math.atan2(-6, -38) };
+// CONCHA: meio da boca e direção da frente; PLATEIA: centro das fileiras em leque e o meio do leque (do norte para oeste)
+export const CONCHA = { x: -29.5, z: -91.8, ang: Math.PI + 0.122 }, PLATEIA = { x: -31, z: -88, meio: 0.17 };
+export const alturaArquibancada = (r) => { const t = Math.max(0, r - 21.2); return Math.min(2.6, t < 3 ? 0.018 * t * t : 0.108 * (t - 1.5)); };
 const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // barranco com árvores ao lado da pista de skate (oeste), de onde o público assiste
 function barranco(x, z) { const [u, v] = daPista(x, z); if (u > -1.5 || u < -15.5 || v < -3 || v > 45) return 0; return 2 * suave(1.5, 8.5, -u) * (1 - suave(11, 15.5, -u)) * suave(-3, 5, v) * (1 - suave(36, 45, v)); }
-export function morro(x, z) { const b = barranco(x, z) || barrancoDoGinasio(x, z); if (b) return b; const dx = x - CONCHA.x, dz = z - CONCHA.z, r = Math.hypot(dx, dz); if (r < 22 || r > 66) return 0; const s = Math.sin(CONCHA.ang), c = Math.cos(CONCHA.ang), a = Math.abs(Math.atan2(dx * c - dz * s, dx * s + dz * c)); return alturaArquibancada(r) * (1 - suave(48, 66, r)) * (1 - suave(0.72, 1.15, a)); }
+export function morro(x, z) { const b = barranco(x, z) || barrancoDoGinasio(x, z); if (b) return b; const dx = x - PLATEIA.x, dz = z - PLATEIA.z, r = Math.hypot(dx, dz); if (r < 21.2 || r > 66) return 0; const a = Math.abs(Math.atan2(-dx, -dz) - PLATEIA.meio); return alturaArquibancada(r) * (1 - suave(48, 66, r)) * (1 - suave(0.72, 1.15, a)); }
 
 export function lerParque(D) {
   D.linha = D.linha.filter((o) => !(o.t.highway === 'cycleway' && o.p.every(([x, z]) => x > -986 && x < -822 && z > 188 && z < 374))); // ciclovia de dentro do kartódromo: a pista é desenhada em kart.js
