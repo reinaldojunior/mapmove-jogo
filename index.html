@@ -15,8 +15,18 @@
     // endereço oficial: o login (Google/Strava) fica salvo por domínio e o Strava só aceita mapmove.com.br
     if (location.hostname === 'mapmove-jogo.vercel.app') location.replace('https://jogo.mapmove.com.br' + location.pathname + location.search + location.hash);
   </script>
+  <script>
+    // o arquivo principal não veio (página antiga guardada no celular ou internet caindo): tenta de novo sozinho, sem deixar a tela vazia
+    addEventListener('error', function (e) {
+      var u = e.target && (e.target.src || e.target.href) || ''; if (!/\/assets\/main-/.test(u) || window.__refaz) return; window.__refaz = 1;
+      var n = 9; try { n = Number(sessionStorage.getItem('mapmove-refaz')) || 0; sessionStorage.setItem('mapmove-refaz', n + 1); } catch (x) { /* sem storage */ }
+      if (n < 3) return void (window.caches ? caches.delete('paginas') : Promise.resolve()).then(function () { setTimeout(function () { location.reload(); }, 800 + n * 2000); });
+      document.body.innerHTML = '<p style="font:700 18px sans-serif;color:#fff;text-align:center;margin:40vh 20px 16px">Sem internet para abrir o jogo</p><p style="text-align:center"><button onclick="sessionStorage.removeItem(\'mapmove-refaz\');location.reload()" style="font:700 18px sans-serif;padding:14px 28px">Tentar de novo</button></p>';
+    }, true);
+    addEventListener('load', function () { setTimeout(function () { try { if (window.__jogo) sessionStorage.removeItem('mapmove-refaz'); } catch (x) { /* sem storage */ } }, 1000); });
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Barlow+Condensed:ital,wght@1,900&family=Lilita+One&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Barlow+Condensed:ital,wght@1,900&family=Lilita+One&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 </head>
 <body>
   <main id="palco">

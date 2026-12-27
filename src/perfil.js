@@ -149,10 +149,14 @@ export function registrarCorrida(perfil, c, agora = Date.now(), { fatorPerda = 1
   };
 }
 
+const NUMEROS = ['moves', 'ultimaCorrida', 'corridas', 'kmTotal'], CAIXAS = ['conquistas', 'medalhas', 'medalhasGanhas', 'recordes', 'desafios', 'eixos', 'consumiveis', 'inventario', 'usando', 'bausPendentes', 'missoes'];
 export function lerPerfil(texto) {
   try {
     const p = JSON.parse(texto);
     if (!p || typeof p.xp !== 'number') return perfilNovo();
+    // campo estragado (número em texto, lista vazia gravada como null) volta ao padrão: derrubava a loja e a tela inicial
+    for (const k of NUMEROS) if (k in p && !Number.isFinite(p[k])) delete p[k];
+    for (const k of CAIXAS) if (k in p && (p[k] === null || typeof p[k] !== 'object')) delete p[k];
     return { ...perfilNovo(), ...p };
   } catch { return perfilNovo(); }
 }

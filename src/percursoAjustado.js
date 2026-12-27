@@ -16,7 +16,8 @@ export const SUFIXO = '-ajustado';
 export const PADRAO_AJUSTADO = new Set(['9-maratona-sorocaba-novembro-azul-2026-11-21', 'corrida-da-virada-sp']);
 // 'ajustado', 'gps' ou 'padrao' (nada escolhido: vale PADRAO_AJUSTADO). O parâmetro da URL vale e fica guardado; sem
 // parâmetro, vale o guardado.
-export function modoPercurso(busca = globalThis.location?.search || '', armazenamento = globalThis.localStorage) {
+const guardado = () => { try { return globalThis.localStorage; } catch { return null; } }; // com os dados do site bloqueados, só ler `localStorage` já dá erro
+export function modoPercurso(busca = globalThis.location?.search || '', armazenamento = guardado()) {
   const pedido = new URLSearchParams(busca).get('percurso');
   if (pedido === 'ajustado' || pedido === 'gps') {
     try { armazenamento?.setItem(CHAVE_MODO, pedido); } catch { /* sem storage */ }
@@ -72,7 +73,7 @@ export const sufixo = (d) => (d?.ajustado ? SUFIXO : '');
 // ?ruas=osm força, ?ruas=atual desliga (lembrado no aparelho); sem escolha, 'padrao'. Só vale junto com o percurso ajustado. Sem arquivo
 // public/ruas/<slug>.json válido para a distância, o desenho fica o de sempre.
 export const CHAVE_RUAS = 'mapmove-ruas';
-export function modoRuas(busca = globalThis.location?.search || '', armazenamento = globalThis.localStorage) {
+export function modoRuas(busca = globalThis.location?.search || '', armazenamento = guardado()) {
   const pedido = new URLSearchParams(busca).get('ruas');
   if (pedido === 'osm' || pedido === 'atual') {
     try { armazenamento?.setItem(CHAVE_RUAS, pedido); } catch { /* sem storage */ }

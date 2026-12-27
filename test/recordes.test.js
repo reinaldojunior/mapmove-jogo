@@ -58,12 +58,14 @@ describe('registrarResultado', () => {
     assert.equal(p.recordes['ind/21km'].corridas, 2);
   });
 
-  it('preserva fantasmaId ao melhorar', () => {
+  it('recorde novo não herda o fantasma do antigo (corria contra o tempo velho)', () => {
     const p = {};
     registrarResultado(p, 'ind/21km', 5400, 257.1);
     p.recordes['ind/21km'].fantasmaId = 'uuid-1';
-    registrarResultado(p, 'ind/21km', 5300, 252.4);
-    assert.equal(p.recordes['ind/21km'].fantasmaId, 'uuid-1');
+    registrarResultado(p, 'ind/21km', 5450, 259); assert.equal(p.recordes['ind/21km'].fantasmaId, 'uuid-1'); // não melhorou: fica
+    registrarResultado(p, 'ind/21km', 5300, 252.4); assert.equal(p.recordes['ind/21km'].fantasmaId, null);
+    salvarFantasmaNoRecorde(p, 'ind/21km', 'atrasado', 5400); assert.equal(p.recordes['ind/21km'].fantasmaId, null); // envio de uma corrida que já não é o recorde
+    salvarFantasmaNoRecorde(p, 'ind/21km', 'certo', 5300); assert.equal(p.recordes['ind/21km'].fantasmaId, 'certo');
   });
 
   it('sobrescreve fantasmaId ao melhorar se novo fornecido depois', () => {

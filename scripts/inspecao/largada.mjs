@@ -38,6 +38,10 @@ const treino = async (erros) => {
   await p.evaluate(() => document.querySelector('#btnTreino').click());
   await p.waitForSelector('#btnLargar', { state: 'visible', timeout: 30000 });
   await p.evaluate(() => document.querySelector('#btnLargar').click());
+  // pausa durante o 3-2-1: o botão está na tela e não respondia (12/2026)
+  await p.waitForFunction(() => window.__jogo.estado.modo === 'contagem', null, { timeout: 60000 });
+  const pausa = await p.evaluate(() => { const J = window.__jogo, m = []; for (const b of ['#btnPausa', '#btnContinuar']) { document.querySelector(b).click(); m.push(J.estado.modo); } return m.join(' '); });
+  if (pausa !== 'pausa contagem') erros.push(`pausar e continuar na contagem: ${pausa}`);
   // para de esperar assim que der erro: sem isso o defeito só aparecia como demora
   for (let k = 0; k < 80 && !erros.length && modo !== 'jogando'; k++) { await p.waitForTimeout(500); modo = await p.evaluate(() => window.__jogo.estado.modo); }
   if (modo !== 'jogando') erros.push(`não largou (modo ${modo})`);

@@ -47,7 +47,28 @@ Menus (cada um falha na versão no ar e passa aqui):
 - `[hidden]` esconde sempre: cartões vazios e a confirmação do Prestígio apareciam para quem não podia usar.
 - Sair da conta sem internet sai de verdade; lista do ranking é a da aba escolhida; cancelar o convite não abre o WhatsApp.
 - Toque duplo: o segundo toque no mesmo ponto, até 350 ms depois de a tela mudar, é ignorado (`telaMudouEm`).
-- Conferido por `test/controles.test.js`, `test/desafioDia.test.js` e o caso "menus" de `scripts/inspecao/largada.mjs` (`SO=menus` roda só ele).
+
+Entrada e troca de versão:
+- O celular ficava na versão antiga: só procurava versão nova ao abrir e ao voltar para o app, e "Correr de novo" nunca trocava. Agora `procurarVersao` compara o arquivo principal do servidor com o
+  que está rodando (ao abrir, ao voltar, no fim da corrida e a cada 5 min), guarda tudo antes e `trocarVersao` recarrega **uma vez**, só na tela inicial sem nada aberto ou no toque em LARGAR (volta
+  para a previsão da mesma prova). Nunca na corrida nem no resultado. A publicação que leva esta mudança ainda é recebida pelo código antigo; o ganho vale a partir da seguinte.
+- Página velha pedindo arquivo que já saiu do servidor (tela sem estilo e botões mortos): `index.html` limpa a página guardada e tenta de novo até 3 vezes; depois mostra "Tentar de novo".
+- Arquivo que não chega não prende mais o "Preparando a corrida": limites de 25 s (modelos) e 45 a 60 s (relevo, casas, ruas).
+- Letras do Google não seguram a abertura; site com armazenamento bloqueado abre; perfil com campo estragado não derruba a loja; a conta que sincroniza não fecha a tela aberta.
+
+Corrida e pausa ("Sair da corrida": 70 saídas nas 13 provas, sem falha):
+- Pausa funciona na contagem; toques dados na pausa ou na contagem não viram o corredor; sirene, trator, helicóptero e córrego param mesmo ao sair pela pausa; a música para com o celular em
+  segundo plano também na contagem e no resultado; toque duplo no isotônico ou na garrafinha gasta um só.
+
+Fim de prova:
+- **Corrida sem internet** fica guardada no aparelho e vai para o ranking depois (`src/pendentes.js`; o `cliente_id` impede contar em dobro; 7 dias, 20 itens). O fantasma do recorde também.
+- "Desafiar meu recorde": resposta atrasada não cobre mais a corrida seguinte, servidor sem resposta não deixa o botão morto, e corre contra o recorde atual, não o antigo.
+- Nomes de outros jogadores entram na tela sempre como texto (`escapar`).
+- O resultado abre no alto; o aviso aparece por cima da janela da arte; o desafio "Treineiro" pode ser cumprido.
+- **Decisão do dono, sem mexer**: 4K, 8K, 12K e 15K não têm bônus de prova completa (`BONUS_PROVA`, `MOVES_PROVA`, `MULT_PROVA`), então os 12K valem menos que os 10K.
+- Fica para depois: duas abas abertas ao mesmo tempo (a segunda pode gravar por cima, em parte resolvido); quem sai da conta deixa o perfil no aparelho para a próxima conta.
+
+- Conferido por `test/controles.test.js`, `test/desafioDia.test.js`, `test/pendentes.test.js` e `scripts/inspecao/largada.mjs` (casos "menus" e "treino"; `SO=menus` roda só ele).
 
 ## Vikings Run refeita em cima da pista de verdade (27/12/2026, só na branch, falta o ok do dono)
 

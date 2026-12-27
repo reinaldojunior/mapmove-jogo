@@ -44,7 +44,7 @@ export function verificar(ctx) {
     c.push('recorde-pessoal');
   if (ctx.prova && ctx.concluiu && ctx.dist >= 20900)
     c.push('meia-maratona');
-  if (!ctx.prova && ctx.concluiu && (ctx.pontos || 0) >= 500)
+  if (!ctx.prova && (ctx.pontos || 0) >= 500) // (o treino de reta não tem chegada: exigir `concluiu` deixava o desafio impossível)
     c.push('treino-reta');
   if (ctx.concluiu && ctx.desafioAtivo && ctx.tempoReal < ctx.desafioTempo)
     c.push('rival-superado');

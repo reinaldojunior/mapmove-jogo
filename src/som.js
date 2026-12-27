@@ -455,12 +455,13 @@ export function criarSom() {
   }
 
   function pararLoops() {
-    if (S.carro) carro(0);
-    if (S.sirene) sirene(0);
+    // direto nos nós: com o som suspenso pela pausa, carro(0), sirene(0)… não faziam nada e o barulho voltava na tela inicial
+    if (S.carro) { const x = S.carro; S.carro = null; S.carroGain.gain.cancelScheduledValues(0); S.carroGain.gain.value = 0; try { x.stop(); } catch { /* já parou */ } }
+    for (const k of ['sirene', 'trator', 'heli', 'corrego']) {
+      const x = S[k]; if (!x) continue;
+      S[k] = null; x.g.gain.cancelScheduledValues(0); x.g.gain.value = 0; for (const o of x.oscs || [x.o, x.lfo]) try { o.stop(); } catch { /* já parou */ }
+    }
     S.cascos = null;
-    if (S.trator) trator(0);
-    if (S.heli) helicoptero(0);
-    if (S.corrego) corrego(0);
     S.trem = null;
     if (S.aero) { const x = S.aero; S.aero = null; x.g.gain.value = 0; for (const o of x.oscs) try { o.stop(); } catch { /* já parou */ } }
     for (const k of ['resp', 'torc']) {
