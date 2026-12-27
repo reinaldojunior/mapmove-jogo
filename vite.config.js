@@ -8,7 +8,7 @@ const DIA = 24 * 60 * 60;
 
 export default defineConfig({
   // outras páginas: o teste gráfico (/teste-grafico/) a prévia da Rústica nova (/rustica-nova/) o trecho de 50 m (/cenario-50m/) e a largada da Meia de São Paulo (/meia-sp-50m/), separadas do jogo
-  build: { rollupOptions: { input: { main: 'index.html', testeGrafico: 'teste-grafico/index.html', rusticaNova: 'rustica-nova/index.html', cenario50m: 'cenario-50m/index.html', meiaSp50m: 'meia-sp-50m/index.html' } } },
+  build: { rollupOptions: { input: { main: 'index.html', testeGrafico: 'teste-grafico/index.html', rusticaNova: 'rustica-nova/index.html', cenario50m: 'cenario-50m/index.html', meiaSp50m: 'meia-sp-50m/index.html', taquaral: 'taquaral/index.html' } } },
   define: {
     __MAPMOVE_PREVIA__: JSON.stringify(process.env.VERCEL_ENV === 'preview' || process.env.MAPMOVE_PREVIA === '1')
   },
