@@ -36,7 +36,7 @@ import { criarBeira, arbustosDaBeira } from './beira.js';
 import { criarPovo } from './povo.js';
 import { criarBichos } from './bichos.js';
 import { criarMuseu, AREA as AREA_MUSEU, ARVORES as ARV_MUSEU, C_MUSEU } from './museu.js';
-import { criarCampos, PELADA, AMERICANO } from './campos.js';
+import { criarCampos, ajustaSociety, ARVORES as ARV_CAMPOS, PELADA, AMERICANO } from './campos.js';
 import { criarConvivencia, AREA as AREA_NO, ARVORES as ARV_NO, SEM_SEBE, TERRA, C_CONV, FRENTE_CONV } from './convivencia.js';
 import { criarAeromodelo, C_AERO, FRENTE_AERO } from './aeromodelo.js';
 
@@ -61,7 +61,7 @@ const sol = new THREE.DirectionalLight(0xffe4bd, 3.8); sol.castShadow = true; so
 const PROVA = '/urbano/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/percurso.json';
 const [dados, cidade] = await Promise.all([fetch('/taquaral/parque.json').then((r) => r.json()), fetch(PROVA).then((r) => r.json()), carregarFotos(NIVEL)]);
 dados.area = dados.area.filter((o) => !(o.t.sport === 'skateboard' && Math.hypot(o.p[0][0] + 604, o.p[0][1] + 51) < 3)); for (const o of dados.linha) if (o.t.surface === 'paving_stones' && o.p.some(([x, z]) => x < -540 && x > -632 && z > -30 && z < 73)) o.t.claro = 1; // esplanada: calçadão claro (não é asfalto) e galpão coberto no lugar da pista de skate do mapa
-const P = lerParque(dados); P.ruas = cidade.ruas.filter(([, p]) => p.some(([x, z]) => !noPoligono(x, z, dados.limite)));
+ajustaSociety(dados); const P = lerParque(dados); P.ruas = cidade.ruas.filter(([, p]) => p.some(([x, z]) => !noPoligono(x, z, dados.limite)));
 const chao = criarChao(P, { nivel: NIVEL }); cena.add(chao.grupo);
 const agua = criarAgua(P, SOL, { espelho: [768, 512, 256][NIVEL] }); cena.add(agua);
 const NAVIO = { x: 679.5, z: -262.5, ang: Math.atan2(24.5, 14.5) }; // proa a noroeste, popa a sudeste (medido no Mini World)
@@ -90,8 +90,8 @@ const semArvore = (x, z, r = 2) => !noPoligono(x, z, poliDeque) && P.beira(x, z)
 { const [c, s] = [Math.cos(CONCHA.ang), Math.sin(CONCHA.ang)]; P.D.arvores = P.D.arvores.filter(([x, z, r]) => { const [u, w] = noNavio(x, z); if (Math.abs(u) < CARAVELA_L / 2 + r + 1 && Math.abs(w) < CARAVELA_B / 2 + r + 1) return false; const dx = x - CONCHA.x, dz = z - CONCHA.z, f = dx * s + dz * c, l = dx * c - dz * s, R = Math.hypot(f, l); return semArvore(x, z, r) && !(f > 0 && R < 46 && Math.abs(Math.atan2(l, f)) < 0.68); }); }
 P.D.arvores = P.D.arvores.filter(([x, z]) => !noPoligono(x, z, AREA_NO) && !noPoligono(x, z, AREA_MUSEU));
 P.D.arvores.push(...ESP.ARVORES); // canteiros da esplanada
-P.D.arvores.push(ARV_MUSEU[0], ...ARV_MUSEU.slice(1).concat(ARV_NO.filter(([x, z, r]) => aero.livra(x, z, r) && noPoligono(x, z, AREA_NO))).filter(([x, z, r]) => semArvore(x, z, r * 0.6) && noPoligono(x, z, P.D.limite)));
-P.semSebe = [SEM_SEBE]; P.batidos = TERRA;
+P.D.arvores.push(ARV_MUSEU[0], ...ARV_MUSEU.slice(1).concat(ARV_NO.filter(([x, z, r]) => aero.livra(x, z, r) && noPoligono(x, z, AREA_NO)), ARV_CAMPOS).filter(([x, z, r]) => semArvore(x, z, r * 0.6) && noPoligono(x, z, P.D.limite)));
+P.semSebe = [SEM_SEBE]; P.semFlor = [[-840, 70, -610, 300]]; P.batidos = TERRA;
 const livreMovel = (x, z) => P.margem(x, z) > 1.2 && P.beira(x, z) > 1.6 && P.altura(x, z) < 0.03 && !P.D.arvores.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2) && !noPoligono(x, z, poliDeque) && !PISOS.some((p) => noPoligono(x, z, p) || p.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6)) && Math.hypot(x - 327.2, z + 299.5) > 15 && bonde.livre(x, z, 2.6) && !parcao.perto(x, z, 17) && (x > -810 || z < 170 || kart.livra(x, z, 0.8)); const mobilia = new THREE.Group(); mobilia.add(criarMobilia(P, livreMovel)); cena.add(mobilia);
 const naVia = (() => { const L = P.D.linha.filter((o) => o.t.highway || o.t.railway).map(({ p, t }) => [p, (t.width === '10' ? 6.4 : +t.width || 3) / 2, Math.min(...p.map((q) => q[0])) - 8, Math.max(...p.map((q) => q[0])) + 8, Math.min(...p.map((q) => q[1])) - 8, Math.max(...p.map((q) => q[1])) + 8]); return (x, z, f = 0) => L.some(([p, r, a, b, c, d]) => x > a && x < b && z > c && z < d && p.some((q, i) => { const n = p[i + 1]; if (!n) return false; const u = n[0] - q[0], v = n[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * u + (z - q[1]) * v) / (u * u + v * v || 1))); return Math.hypot(x - q[0] - u * t, z - q[1] - v * t) < r + f; })); })();
 // ─── totens com o nome dos lugares e tampas de ferro nos caminhos ───
