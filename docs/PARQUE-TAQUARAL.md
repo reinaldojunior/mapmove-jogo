@@ -5,9 +5,10 @@ está em `docs/taquaral/README.md`.
 
 ## Cole isto na outra conta
 
-> Leia o `CLAUDE.md`, o `docs/PARQUE-TAQUARAL.md` e o `docs/taquaral/README.md`. Continue o Parque Taquaral no ramo de teste
-> `claude/passagem-markdown-file-8tylqv`. Siga as referências reais (tem que ser uma réplica), mostre sempre a referência ao lado do que foi criado,
-> responda curto e em português, e só publique na `main` quando eu disser "publicar".
+> Trabalhe no repositório `reinaldojunior/mapmove-jogo`. Busque o ramo `claude/passagem-markdown-file-8tylqv` e crie o seu a partir dele:
+> `claude/parque-conta-2`. Leia nesta ordem: `CLAUDE.md`, `docs/PARQUE-TAQUARAL.md` e `docs/taquaral/README.md`.
+> Faça só os itens da lista "Para a outra conta", um de cada vez, começando pelo primeiro. Siga as referências reais (tem que ser uma réplica) e me mostre
+> cada item com a referência à esquerda e o que foi criado à direita. Responda curto e em português. Envie só para o seu ramo e não publique na `main`.
 
 ## O que é
 
@@ -39,7 +40,7 @@ está em `docs/taquaral/README.md`.
 No parque todo: gente, bichos e sons (`povo.js`, `bichos.js`, `sons.js`), árvores, grama e folhas (`arvores.js`, `grama.js`, `detalhes.js`), o personagem
 escolhido no jogo com os itens da loja (`personagem.js`) e o mapa que leva direto a qualquer lugar.
 
-## Em construção
+## Em construção (primeira conta)
 
 Dois agentes trabalham ao mesmo tempo, cada um na sua pasta. **Esse trabalho só chega ao ramo de teste depois de conferido e juntado**; até lá, não está no GitHub.
 
@@ -55,6 +56,33 @@ Ajustes pedidos na primeira comparação com a referência (27/12/2026):
 - **Praças**: copas fechando por cima do corredor, telha menos vermelha, carros mais redondos, em menor número e espalhados.
 - **Museu**: telhado do anel mais largo e claro, árvore verde no pátio, laje da entrada cinza-escura, gramado aberto ao sul.
 - **Futebol americano**: terra em uma mancha só no meio, linhas de cal gastas.
+
+## Para a outra conta
+
+Estes pontos estão vazios ou simples demais no jogo (conferido em 27/12/2026, vista de cima contra o Mini World) e ninguém está mexendo neles.
+Posições em metros da prova, `x, z`.
+
+| Ordem | Item | Onde | O que a referência mostra | Hoje no jogo |
+|---|---|---|---|---|
+| 1 | **Estacionamento grande** do Portão 5 | −731, −135 | Faixas de carros separadas por canteiros compridos com palmeiras e árvores, poucos carros | Só um asfalto liso |
+| 2 | **Pátio murado** ao lado do kartódromo | −848, 168 | Construção quadrada, com piso claro, área de brinquedos e muro baixo (o mapa aberto marca como parquinho) | Só a mancha do piso |
+| 3 | **Avenida em volta do parque** | contorno todo | Ciclovia vermelha, canteiro central com palmeiras, faixas de pedestre, carros e casas de frente | Asfalto e casas simples |
+| 4 | **Estacionamentos menores** | −46, −227 · −531, 182 · −1008, 408 | Vagas pintadas, árvores e carros | Asfalto liso |
+| 5 | **Peças pequenas** | ver `ponto` no `parque.json` | Nove bebedouros, mesa de xadrez (438, −35), sanitário do bosque (−48, −176), mirante (142, −236) | Não existem |
+
+No item 3, não mexer no traçado da corrida: ele é de outra página e não muda.
+
+**Para as duas contas não se atrapalharem**
+
+- Cada item num arquivo novo, com nome próprio: `estacionamentos.js`, `patio.js`, `avenida.js`, `miudezas.js`.
+- **Não mexer** nestes arquivos, que estão em obra na primeira conta: `alimentacao.js`, `portoes.js`, `oficina.js`, `piquenique.js`, `servicos.js`, `construcao.js`,
+  `museu.js`, `convivencia.js`, `voo.js`, `campos.js`, `pelada.js`. Alguns ainda não estão no GitHub.
+- No `main.js`, só acrescentar linhas novas, sem mudar nem reformatar as que existem.
+- Portões, guaritas e a cerca são da primeira conta: nos estacionamentos, deixar livre a passagem até o portão.
+- Enviar só para `claude/parque-conta-2`. A primeira conta confere, junta tudo no ramo de teste e avisa o dono.
+
+**O que o ambiente da outra conta precisa**: acesso a este repositório e a rede liberada para `themini.world` e `tiles.themini.world` (vista de cima) e
+`museuvirtualcampinas.com.br` (fotos reais). As imagens de referência não estão no repositório; cada conta busca as suas.
 
 ## Regras que não mudam
 
@@ -111,7 +139,7 @@ npx vite build
 
 ## O que falta
 
-1. Juntar o trabalho dos dois agentes, medir o peso de novo (também deitado) e mandar para o ramo de teste.
+1. Juntar o trabalho dos dois agentes e o da outra conta, medir o peso de novo (também deitado) e mandar para o ramo de teste.
 2. **Teste em celular de verdade**, principalmente no iPhone e dentro do aplicativo: `?fps=1` e um print.
 3. Depois da aprovação do dono, publicar.
 4. Ideias ainda sem aprovação: missões de exploração.
