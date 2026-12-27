@@ -93,6 +93,11 @@ function gasto(c, p, tipo) {
     c.fillStyle = `rgba(${tipo === 'seco' ? (i % 4 ? '186,180,98' : '200,170,112') : tipo === 'oval' ? '196,138,96' : '214,170,118'},${op})`; c.beginPath(); c.ellipse(x, z, g * 1.5, g, ang, 0, 7); c.fill(); }
 }
 
+// terra batida ao longo de uma linha, com a beirada comida pela grama
+function batido(c, p, w) {
+  for (let i = 0; i + 1 < Math.max(2, p.length); i++) { const a = p[i], b = p[i + 1] || a, L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(6, Math.ceil(L * 7 + w * 3)); for (let k = 0; k < n; k++) { const t = k / n, s = acaso(a[0] + k, a[1]), q = acaso(k, a[0] * 1.7), o = (s - 0.5) * w * (0.75 + 0.5 * q), e = (acaso(k * 1.3, b[1]) - 0.5) * w * 0.8, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, g = w * (0.1 + 0.16 * q) * (1.25 - Math.abs(o) / w); c.fillStyle = `rgba(${q > 0.5 ? '192,134,98' : '178,120,86'},${0.42 + s * 0.3})`; c.beginPath(); c.ellipse(x + o, z + e, g * 1.25, g, s * 6.28, 0, 7); c.fill(); } }
+}
+
 // pintura do chão vista de cima: cor na primeira imagem; na segunda, o tipo (R = piso de bloquete, G = asfalto, B = terra e folhas)
 function pintarChao(P, N, x0, z0, lado, cv) {
   const k = N / lado, [c, t] = cv.map((o) => o.getContext('2d', { willReadFrequently: false })), D = P.D, dentro = (p) => p.some(([x, z]) => x > x0 - 60 && x < x0 + lado + 60 && z > z0 - 60 && z < z0 + lado + 60) || noPoligono(x0 + lado / 2, z0 + lado / 2, p);
@@ -105,6 +110,7 @@ function pintarChao(P, N, x0, z0, lado, cv) {
   for (const [lg, p] of P.ruas || []) if (dentro(p)) { linha(p, lg + 3.6, '#b9b0a4', '#f0f'); } for (const [lg, p] of P.ruas || []) if (dentro(p)) linha(p, lg, ...CA.asphalt);
   for (const o of D.area) if (dentro(o.p)) { const q = o.t; if (q.name === 'Pista de aeromodelismo') continue; const f = q.leisure === 'pitch' && campoDe(o); if (f === 'society') area(o.p, '#4c8f88', '#0f0'); else if (f) gasto(c, o.p, f); else if (q.leisure === 'pitch') area(o.p, q.sport?.includes('beach') || q.surface === 'sand' ? '#d9b98c' : q.surface === 'grass' ? '#7f9f4a' : '#b5604a', q.surface === 'grass' ? '#000' : '#00f'); else if (q.leisure === 'playground') area(o.p, '#d8b48c', '#00f'); else if (q.amenity === 'parking') area(o.p, ...CA.asphalt); else if (q.leisure === 'track') area(o.p, ...CA.asphalt); }
   for (const p of P.secos || []) if (dentro(p)) gasto(c, p, 'seco'); // grama seca do ParCão
+  for (const [p, w] of P.batidos || []) if (dentro(p)) batido(c, p, w); // trilhas de terra
   const L = D.linha.filter((o) => larg(o.t) && dentro(o.p)); for (const o of L) linha(o.p, larg(o.t) + 0.36, '#a9a39a', '#f0f'); // guia
   for (const o of D.area) if (o.t.highway === 'pedestrian' && dentro(o.p)) area(o.p, ...PISO);
   for (const o of L) linha(o.p, larg(o.t), ...(!o.t.claro && ['cycleway', 'service'].includes(o.t.highway) || o.t.surface === 'asphalt' ? CA.asphalt : PISO));
