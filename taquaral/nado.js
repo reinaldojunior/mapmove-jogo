@@ -30,6 +30,25 @@ export function nadar(o, fase, deitado) {
   const H = o.ossos.neck; if (H) { const resp = Math.max(0, Math.sin(fase * 0.5) - 0.55) / 0.45; H.rotateX(-0.75 * deitado); H.rotateY((1.05 * resp - rola * 0.6) * deitado); }
 }
 
+// ─── nado de verdade: braçadas gravadas de um nadador (mocap.cs.cmu.edu), guardadas como direções dos ossos ───
+let CAP = null; const N3 = 17, mA = new THREE.Matrix4(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), D = Array.from({ length: N3 }, () => new THREE.Vector3());
+export const carregarNado = async (url) => { CAP = await (await fetch(url)).json(); };
+const base = (cima, lado, s) => { ey.copy(cima).normalize(); ez.crossVectors(lado, ey).normalize(); ex.crossVectors(ey, ez); return s.setFromRotationMatrix(mA.makeBasis(ex, ey, ez)); };
+const onde = (o, n, v) => v.setFromMatrixPosition(o.ossos[n].matrixWorld);
+function ler(nome, t, peso) { const L = CAP[nome], n = L.length, i = ((t * CAP.fps) % n + n) % n, i0 = Math.floor(i), k = i - i0, A = L[i0], B = L[(i0 + 1) % n]; for (let j = 0; j < N3; j++) { D[j].x += (A[j * 3] * (1 - k) + B[j * 3] * k) * peso; D[j].y += (A[j * 3 + 1] * (1 - k) + B[j * 3 + 1] * k) * peso; D[j].z += (A[j * 3 + 2] * (1 - k) + B[j * 3 + 2] * k) * peso; } }
+// gira o osso inteiro: do quadro que os ossos formam agora (cima, lado) para o quadro gravado
+function virar(o, osso, de, ate, dir, esq, cima, lado, k) {
+  o.corpo.updateWorldMatrix(true, true); const O = o.ossos[osso]; if (!O) return; onde(o, ate, a).sub(onde(o, de, b)); onde(o, esq, d).sub(onde(o, dir, b)); base(a, d, qa).invert(); base(cima, lado, qb); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(qa); if (k < 1) q.slerp(qw.identity(), 1 - k);
+  O.getWorldQuaternion(qw); O.parent.getWorldQuaternion(qp); O.quaternion.copy(qp.invert().multiply(q.multiply(qw)));
+}
+// t = tempo do ciclo; crawl = 0 (peito, calmo) a 1 (crawl, forte); k = 0 parado na água, 1 nadando
+export function nadarGravado(o, t, crawl, k) {
+  nadar(o, t * 2.2, 0); if (!CAP || k <= 0) return; for (const v of D) v.set(0, 0, 0); if (crawl < 1) ler('peito', t, 1 - crawl); if (crawl > 0) ler('crawl', t, crawl);
+  virar(o, 'Hips', 'Hips', 'neck', 'RightUpLeg', 'LeftUpLeg', D[0], D[1], k); virar(o, 'Spine', 'Spine', 'neck', 'RightArm', 'LeftArm', D[0], D[2], k);
+  o.corpo.updateWorldMatrix(true, true); const H = o.ossos.Head; if (H && o.cabeca0) { ez.copy(D[4]).normalize(); ex.crossVectors(D[3], ez).normalize(); ey.crossVectors(ez, ex); qb.setFromRotationMatrix(mA.makeBasis(ex, ey, ez)); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(o.cabeca0); H.getWorldQuaternion(qw); qw.slerp(q, k); H.parent.getWorldQuaternion(qp); H.quaternion.copy(qp.invert().multiply(qw)); }
+  let j = 5; for (const [par, filhos] of [['Arm', ['Arm', 'ForeArm', 'Hand']], ['Leg', ['UpLeg', 'Leg', 'Foot', 'ToeBase']]]) for (const n of ['Left', 'Right']) { if (par === 'Arm') { for (let i = 0; i < 2; i++) { const v = D[j + i]; apontar(o, n + filhos[i], n + filhos[i + 1], v.x, v.y, v.z, k); } j += 3; } else { for (let i = 0; i < 3; i++) { const v = D[j + i]; if (i === 2) v.y -= 0.9 * crawl; /* pé esticado na pernada */ apontar(o, n + filhos[i], n + filhos[i + 1], v.x, v.y, v.z, k); } j += 3; } }
+}
+
 export function mergulhar(o, k) { // flecha: braços juntos acima da cabeça, pernas e pés esticados
   for (const [n, l] of LADOS) {
     apontar(o, n + 'Arm', n + 'ForeArm', l * 0.10, 1, 0.10, k); apontar(o, n + 'ForeArm', n + 'Hand', -l * 0.13, 1, 0.04, k);

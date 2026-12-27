@@ -33,3 +33,11 @@ Fonte: museuvirtualcampinas.com.br/lagoa-do-taquaral (46 fotos vistas, só como 
 - **Academia**: cobertura metálica laranja sobre treliça cinza, piso verde. **Piscinas**: borda azul, piso de pedra avermelhada, blocos vermelhos.
 - **Kartódromo**: asfalto largo com calçada rosada, ciclovia de 1 km; campo society; ParCão com brinquedos de pneu amarelo. **Skate**: concreto com bordas vermelhas e grafite.
 - **Quadras**: piso vermelho e azul gasto. **Bichos**: garças, patos, capivaras e gatos soltos. Copas fechadas e contínuas em volta de quase toda a lagoa.
+
+## Nado (movimento gravado de nadador real)
+
+- `public/taquaral/nado.json` (42 KB): crawl (4,5 s) e peito (2 s) que se repetem sem emenda, tirados por `scripts/taquaral/nado.mjs` das gravações 126_11 e 126_03 da
+  CMU Graphics Lab Motion Capture Database (cópia em GLB: Hugging Face `codepawl/cmu-mocap-glb`, pasta `skeleton/`).
+- **Licença**: livre, inclusive em produto vendido; não pode revender o movimento em si, nem convertido. Crédito pedido, a colocar nos créditos do jogo:
+  "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
+- No jogo: devagar nada peito, correndo nada crawl (`nadarGravado` em `taquaral/nado.js`), em qualquer personagem. O mergulho e o parado na água continuam feitos na conta.
