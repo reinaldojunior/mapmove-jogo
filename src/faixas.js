@@ -155,6 +155,17 @@ export function limitarLateral(lat, d) {
   return -d <= M ? -Math.min(-d, beira) : -Math.max(beira, Math.min(-d, lat.limE));
 }
 
+// metros que a textura da faixa ainda tem de andar em cada amostra: no leque (ponta de curva fechada) várias amostras têm o mesmo s, e a
+// faixa de fora anda em arco sem o s andar. Conta o arco no meio da faixa e leva a soma adiante (sem salto no fim do leque)
+export function avancoDoLeque(amostras, xz) {
+  const r = new Float32Array(amostras.length);
+  for (let i = 1; i < amostras.length; i++) {
+    const a = i * 4 - 4, b = i * 4, junto = amostras[i].leque && amostras[i - 1].leque && Math.abs(amostras[i].s - amostras[i - 1].s) < 0.01;
+    r[i] = r[i - 1] + (junto ? (Math.hypot(xz[b] - xz[a], xz[b + 1] - xz[a + 1]) + Math.hypot(xz[b + 2] - xz[a + 2], xz[b + 3] - xz[a + 3])) / 2 : 0);
+  }
+  return r;
+}
+
 // vértices em planta de uma faixa entre os afastamentos d0..d1 (números ou funções da amostra):
 // xz[i*4 + 0..1] = borda d0, xz[i*4 + 2..3] = borda d1; u = posição na largura nominal (textura recortada, não
 // espremida, onde a faixa encolhe); ativo[i] = 0 quando o pedaço entre a amostra i e a i+1 não é desenhado (trecho

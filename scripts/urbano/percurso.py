@@ -13,7 +13,8 @@
 #   VIADUTOS=a+b,c+d:45:0   vias do OSM que passam POR CIMA da prova (as duas mãos juntas com +): saem das ruas (senão a malha põe
 #                     asfalto sobre a pista, o defeito de Campinas) e viram um tabuleiro só no campo `viadutos`, que o jogo
 #                     levanta. :45:0 = a rampa segue 45 m na rua depois da ponta inicial da primeira via e 0 m depois da final
-#   FORA_VIAS=a,b     vias do OSM que não viram rua (o tabuleiro do elevado por onde a própria prova passa: é o jogo que levanta)
+#   FORA_VIAS=id,id   vias do OSM que não viram rua: alça de viaduto que passa a 2 m do eixo da prova (Maratona de Piracicaba 21K) ou o tabuleiro
+#                     do elevado por onde a própria prova passa (Meia de São Paulo: é o jogo que levanta)
 #   SEM_PATIO=1       corredor de estacionamento e entrada de garagem não viram rua (tinham 5 m de asfalto, calçada e fim no nada)
 #   LIMPA_PISTA=1     tira contorno do Open Buildings que cai na pista da prova, no córrego ou no meio de uma rua (detecção errada)
 #   SEM_CASAS=1       aceita prova sem nenhuma casa (a Virada: a cidade nova desenha os prédios); sem isso, 0 casas é erro
@@ -171,6 +172,7 @@ for e in OSM:
         # não segue o chão nem mexe nele; mão e faixas decidem a pintura e o canteiro
         P = pts(e)
         if t.get('oneway') == '-1': P = P[::-1]
+        if e['id'] in FORA_VIAS: continue
         if e['id'] in VIADUTOS: viadutos.append({'id': e['id'], 'larg': w, 'p': P, 'tipo': t['highway'], 'nome': t.get('name'), 'faixas': fx}); continue
         ruas.append([w, P, t['highway'], 1 if t.get('bridge') not in (None, 'no') else 0, mao, fx]); continue
     fechado = len(g) > 3 and g[0] == g[-1]

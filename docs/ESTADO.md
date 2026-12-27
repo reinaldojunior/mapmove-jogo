@@ -5,27 +5,79 @@ Resumo para quem continuar o projeto (pessoa ou Claude em outra conta/sessão). 
 
 Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
 
-## Só na branch de teste, esperando aprovação do dono (25/12/2026)
+## Publicado em 26/12/2026
 
-- **Corredor Mapmove novo e itens da loja refeitos**: já ligado no jogo da branch (`public/modelos/corredor.glb`,
-  `src/itensPadrao.js`). Personagem com `padrao: true` usa os itens de `public/modelos/acessorios/padrao/`; os outros três
-  seguem com os antigos até serem refeitos. Prancha, passo a passo e medida padrão: `docs/personagens/corredor-2026-12/`.
-  Os `atleta-*.glb` antigos ficam no ar até a versão nova ter sido baixada por todos (quem está com o jogo aberto ainda os pede).
-- **Trecho de 50 m com material novo** (`/cenario-50m/`, página separada do jogo): torcida de gente real animada, texturas, prédios
-  com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
-  `docs/cenario-50m/README.md`. Falta medir o fps em celular de verdade e decidir o que entra nas provas.
-- **Mundo Vivo** (Mundo Real + torcida, asfalto e calçada novos): 5K da Run for Girls e 5K de Ribeirão (`src/torcida.js`, `src/chaoFoto.js`,
-  `mundoVivo` em PROVAS). Explicação em `docs/cenario-50m/README.md`, parte "Mundo Vivo".
-  **Criar uma prova nova: `docs/MUNDO-VIVO.md`** (guia completo, serve para outra conta).
-- **Maratona de Piracicaba, 5K e 10K** (02/05/2027), no padrão Mundo Vivo, com as duas pontes sobre o rio: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`.
-  Faltam 21, 30 e 42 km. Pontos conhecidos e surpresas esperam aprovação (lista em `docs/ideias.md`).
+- **Quatro personagens da terceira leva** (com o ok do dono): Coelho, Triatleta, Bailarina e Executivo Atrasado, com todos os itens da loja (`src/itensLeva3.js`,
+  `docs/personagens/leva3-2026-12/README.md`). Livres na loja, depois da Vovó.
+- **Loja mais leve**: a vitrine guarda na memória só os cinco últimos personagens vistos (`src/vitrine.js`).
+- **Cinco tipos de corredor** (com o ok do dono): Tiozão do Churrasco, Blogueira Fitness, Marombeiro, Roqueiro e Vovó Maratonista, com todos os itens da loja
+  (`src/itensTipos.js`, `docs/personagens/tipos-2026-12/README.md`). Livres na loja, depois do Viking.
+- **Seis personagens exóticos** (com o ok do dono): Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking, com todos os itens da loja
+  (`src/itensExoticos.js`, `docs/personagens/exoticos-2026-12/README.md`). Livres na loja, depois dos quatro que já existiam.
+- **Maratona de Piracicaba, 21K, 30K e 42K** (com o ok do dono): percurso, relevo, mapa e ruas próprios (arquivos `-longas`, campo `longas` na ficha), até quatro mãos
+  separadas na mesma avenida, quatro pontes e dois viadutos por cima. O 5K e o 10K leem os arquivos de antes. Conferência (inspetor, robô, peso e torcida):
+  `docs/auditoria-ruas/MARATONA-PIRACICABA.md`, seções "21K, 30K e 42K" e "Conferência das longas".
+- **Esquinas num desenho só em toda prova com GPS** (`esquinaJunta` em `src/main.js`): cones e fiscais soltos eram a maior causa de lentidão. Qualidade baixa, desenhos
+  no pior ponto do 21K (limite 728): Americana 1.931 para 387, Indaiatuba 1.587 para 303, Sorocaba realista 1.684 para 318.
+- **Vikings Run e Desafio 42K de Sorocaba no modo realista** (Mundo Real). A beira de um grampo da Vikings entrava na pista do outro: corrigido (`calcadaCede`).
+  Sorocaba 21K ainda tem a boca de rua solta do km 0,664 (cosmético).
+- **Mundo Vivo** (torcida, asfalto e calçada novos) no 5K da Run for Girls e no 5K de Ribeirão (`mundoVivo` em PROVAS), e **prédios altos de dia** em Ribeirão.
+  Criar uma prova nova: `docs/MUNDO-VIVO.md` (guia completo, serve para outra conta).
+- **Postes soltos no ar da Meia de São Paulo** (176 no 21K e 80 no 15K, entre um elevado e outro): corrigido em `src/viaduto.js`.
+- Conferência de 26/12/2026: inspetor nas distâncias mexidas de Ribeirão 5K, Run for Girls, Virada 15K, Indaiatuba, Americana, Vikings e Sorocaba, contra a versão que estava
+  no ar: nenhum defeito novo. Robô sem penalidade na Vikings, em Sorocaba e nas longas de Piracicaba. Falta medir em celular de verdade.
+- **Personagens novos e loja sem item em branco** (publicados em 26/12/2026, com o ok do dono): Corredor, Corredora Rosa, Atleta de Elite (no lugar do Maratonista) e
+  Corredora de Elite (no lugar da antiga Corredora), com os itens da loja feitos sobre o corpo de cada um (`src/itensPadrao.js`, `docs/personagens/*-2026-12/`). Os arquivos
+  antigos ficam no ar até a versão nova chegar a todos. Tênis de aderência, Tênis de trilha, Relógio GPS avançado e Garrafinha ganharam imagem.
+- **Maratona de Piracicaba, 5K e 10K** (02/05/2027), no padrão Mundo Vivo, com as duas pontes sobre o rio, o Engenho Central, os barcos do Divino, os bonecos pescadores, o carro da pamonha, os pedalinhos e seis surpresas: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`. Torcida, asfalto e calçada novos (Mundo Vivo, `docs/MUNDO-VIVO.md`) só nesta prova.
 - **Meia Maratona de São Paulo, 15K e 21K**, no padrão Mundo Vivo, com as ruas, viadutos, pisos e prédios do mapa real: `docs/auditoria-ruas/MEIA-SAO-PAULO.md`.
-  Luz quente, sombra comprida e faixas de pedestre do mapa (26/12). Conhecido: sem murais.
+  Luz quente, sombra comprida e faixas de pedestre do mapa. Usa `cenario-50m/materiais.js`, `cenario-50m/rua.js`, `meia-sp-50m/parque.js` e `public/cenario-50m/verde.webp` (as páginas de teste desses trechos não foram publicadas).
+- **Calçada no leque das curvas fechadas** (todas as provas): a textura agora anda com o arco (`avancoDoLeque` em `src/faixas.js`); antes a linha do rejunte se repetia e o piso ficava escuro e chuviscado.
+- **Curva automática nas curvas fechadas da Meia de Indaiatuba, nas três distâncias** (`curvaAutomaticaEm`): `docs/auditoria-ruas/MALHA-21K.md`, "Penalidades do robô".
+- **Postos de combustível** novos, em três cores, sem marca, em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`): `docs/personagens/posto/README.md`.
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
-- **Postos de combustível** em três cores em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`). Prédio do
-  mapa ou sorteado que caía no lote ou na frente dele sai.
-- **Prédios altos de dia** em Ribeirão. Faltam, antes de publicar: inspetor, robô, peso e abertura de todas as provas.
+
+## Botão voltar e Correr de novo (26/12/2026)
+
+- Botão voltar do Android: fechava o jogo em qualquer tela. `src/voltar.js` recua um passo por vez (na corrida pausa; na tela inicial sai do jogo). Usa o CloseWatcher; no Android sem ele, o
+  histórico. Tela ou janela nova com botão de fechar entra na lista `BOTOES` (e em `JANELAS`, se abrir por cima da tela inicial) no fim do `src/main.js`.
+- Voltar da previsão: volta para a lista de provas ou para o resultado (antes ia para a tela inicial, perdia o resultado e deixava a música tocando).
+- Fim de corrida: "Correr de novo" e "Trocar percurso" ficam presos embaixo (`.fim-acoes`); numa prova concluída ficavam a uns 400 px do fim da tela.
+- Conferido por `scripts/inspecao/largada.mjs`. Falta confirmar o botão físico num celular de verdade.
+
+## Trocar percurso e Desafiar meu recorde sem resposta (achado em 26/12/2026)
+
+Depois de correr numa prova com a torcida nova (`mundoVivo`: Ribeirão 5K, Run for Girls 5K, Meia de São Paulo e todas as de Piracicaba), "Trocar percurso" e "Sair" quebravam no meio
+(`pista.pertoDe is not a function`): a torcida da prova continuava montada quando a pista já era a reta do início. A tela ficava no resultado, já sem prova carregada, e aí
+"Desafiar meu recorde" também não fazia nada.
+
+- `passosDoPercurso` descarta a torcida antes de trocar de pista. Peça nova de cenário que consulte a pista precisa sair ali também.
+- `mostrarInicio` abre a tela inicial mesmo se o cenário dela falhar (o erro sai no console como "abertura"), e `loop` pede o próximo quadro antes de desenhar.
+- "Trocar percurso" abre a lista de provas (antes ia para a tela inicial). O voltar do Android, no resultado, continua indo para a tela inicial.
+- Esc no computador: pausava e continuava no mesmo toque (dois ouvintes); agora só o `src/voltar.js` cuida dele.
+- `largada.mjs` tem o caso "sair de uma prova com a torcida nova" (o 5K de Ribeirão: o 10K, que vem marcado, usa a torcida antiga).
+
+## Tela de provas presa em "Carregando…" (achado em 26/12/2026)
+
+Quem estava no último degrau do Elite (Elite 10, de 53.203 a 60.750 XP) abria o jogo e as provas não carregavam: `mostrarTreinoDoDia` lia o pace do próximo nível, que não
+existe ali, e a abertura parava antes de `carregarProva()` e do `loop()`. Vinha de 15/12 (b7d3993), sem ligação com os personagens novos. Quem já tinha 3:00/km cai nesse degrau quando
+perde forma por ficar dias sem correr. A tela de resultado parava no mesmo ponto: o XP era salvo, mas o que vem depois (ranking e recorde da conta) não rodava.
+Corrigido com `proximoPace` em `src/perfil.js`. Também: a abertura segue mesmo se a tela inicial der erro, e o celular que não consegue abrir o segundo 3D fica só sem o boneco
+(`abrirVitrine`). `scripts/inspecao/largada.mjs` agora abre o jogo com perfis de cada faixa, sem o segundo 3D, larga e confere o resultado.
+
+## Treino que não largava (corrigido em 26/12/2026)
+
+Desde a publicação da Maratona de Piracicaba (79292e6), "Largar" no treino parava com `reading 'includes'` em `largar` (`src/main.js`): a escolha
+da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` fora de prova. Corrigido em f640748.
+`node scripts/inspecao/largada.mjs` larga o treino de verdade: **rodar antes de toda publicação** (os testes de abertura só largavam em provas).
+
+## Só na branch de teste, esperando aprovação do dono
+
+- **Trecho de 50 m com material novo** (`/cenario-50m/`, página separada do jogo): torcida de gente real animada, texturas, prédios
+  com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
+  `docs/cenario-50m/README.md` (só na branch). Falta medir o fps em celular de verdade e decidir o que entra nas provas.
+- **Karts no kartódromo de Interlagos** (`src/karts.js`, só na branch): fora do jogo por decisão do dono ("Sem os karts").
 
 ## O que é
 

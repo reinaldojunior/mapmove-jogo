@@ -9,7 +9,7 @@
 #  4. ao longo de cada rua, a largura do lote sai da repetição das cores do telhado (autocorrelação, 4,5–12 m);
 #  5. cada lote vira uma construção retangular de frente para a rua, com o fundo medido pela ocupação;
 #  6. classe pela área, cor do telhado e etiquetas do OSM; confiança 2 (OSM confirmado pelo CBERS), 1 (só CBERS), 0 (só OSM).
-import sys, os, json, math
+import sys, os, json, math, re
 import numpy as np
 from scipy import ndimage
 from PIL import Image, ImageDraw
@@ -71,6 +71,11 @@ def direcao(w, x, z):
 construcoes = []
 # 1) OSM: entram como estão; confirmados pela ocupação do CBERS dentro do contorno (sem a máscara de ocupado)
 cons_cbers = ~veg & ~sombra
+# etiqueta de número do OSM vem como a pessoa digitou: '5', '5,5', '12 m', '3;4'
+def numero(v, inteiro=False):
+    m = re.match(r'\s*(\d+(?:[.,]\d+)?)', str(v or '')); x = float(m[1].replace(',', '.')) if m else None
+    return int(x) if inteiro and x is not None else x
+
 for bld in O['predios']:
     m = Image.new('L', (Wd, H), 0); ImageDraw.Draw(m).polygon([px(*p) for p in bld['p']], fill=255); m = np.array(m) > 0
     if not (m & dentro_q).any(): continue
@@ -79,7 +84,7 @@ for bld in O['predios']:
     nv = t.get('building:levels'); h = t.get('height')
     classe = 'galpao' if tipo in ('warehouse', 'industrial') else 'predio_res' if tipo == 'apartments' else 'comercio' if tipo in ('commercial', 'retail') else 'casa_telha'
     construcoes.append({'fonte': 'osm', 'osm_id': bld['id'], 'classe': classe, 'contorno': [list(p) for p in bld['p']],
-                        'andares': int(float(nv)) if nv else None, 'altura': float(str(h).split()[0]) if h else None,
+                        'andares': numero(nv, True), 'altura': numero(h),
                         'conf': 2 if frac > 0.5 else 0, 'ocupacao_cbers': round(frac, 2)})
 
 # 2a) Google Open Buildings (se o openbuildings.py rodou): contorno real de cada casa, tirado de imagem de alta resolução.

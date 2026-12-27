@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { construirViadutos, ajustarCameraViaduto, fundoDoTabuleiro, ATERRO } from '../src/viaduto.js';
 import { direita } from '../src/pista.js';
+import * as THREE from 'three';
 
 // percurso de mentira com viaduto: sobe para o norte por cima de x = 0 (s 0–400, 7 m de altura no meio), vira a
 // leste, desce para o sul e volta para oeste no chão passando por baixo dele em (0, −200), no s = 1000
@@ -54,6 +55,18 @@ test('viaduto: pilares fora da rua e da calçada de baixo, gabarito ≥ 5,5 m so
   // fundo das vigas em cima da rua de baixo
   for (const xx of [-6, 0, 6]) assert.ok(fundoDoTabuleiro(xx, -200) >= 5.5, `gabarito ${fundoDoTabuleiro(xx, -200)}`);
   assert.equal(fundoDoTabuleiro(40, -200), Infinity);
+});
+
+// Maratona de Piracicaba 30K (26/12/2026): três pontes na prova, e os postes iam da primeira à última, enchendo 14 km de rua. Na Meia de
+// São Paulo, com cinco trechos de elevado, 176 postes ficavam soltos no ar entre um e outro
+test('viaduto: com duas pontes na prova, poste só em cima delas', () => {
+  const pista = pistaFalsa(), umaPonte = pista.elevacao; pista.elevacao = (v) => umaPonte(v) + (v > 900 && v < 1000 ? 6 : 0);
+  const em = pista.em; pista.em = (v) => ({ ...em(v), y: pista.elevacao(v) }); pista.elev = Float32Array.from(pista.s, pista.elevacao);
+  const amostras = []; for (let v = 0; v <= 1200; v += 4) amostras.push({ s: v, ...pista.em(v), lat: null });
+  const g = construirViadutos({ pista, amostras }), M = new THREE.Matrix4(), q = new THREE.Vector3(); let n = 0;
+  for (const o of g.children) { if (!o.isInstancedMesh) continue; o.geometry.computeBoundingBox(); if (o.geometry.boundingBox.max.y < 8) continue;
+    for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M); q.setFromMatrixPosition(M); n++; assert.ok(q.y > 1.2, `poste no chão em ${q.x.toFixed(0)}, ${q.z.toFixed(0)}`); } }
+  assert.ok(n >= 6, `${n} postes`);
 });
 
 test('câmera: desce para baixo do tabuleiro quando o corredor passa por baixo, e não mexe em cima dele', () => {

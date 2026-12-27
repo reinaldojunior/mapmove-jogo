@@ -82,7 +82,7 @@ export function amaciar(ruas, nos, g, preso, dist, voltas = 400) {
 // lado da estrada de terra da Rústica, a 9–27 m dela) segue o relevo, alisado, e não é puxada para o nível da prova:
 // antes ela pegava a altura da faixa onde o chão passa do nível da estrada ao relevo (4,8 a 22 m do eixo), subia e
 // descia com a distância até a prova e tombava para o lado dela (Rústica 6K, 240 m: 1,1 m de um lado ao outro)
-export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, ladeira = 0, DIF = 0.15, RAMPA = 0.12, corte = 0, livre = null }) {
+export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, ladeira = 0, preso = BEIRA + 2, DIF = 0.15, RAMPA = 0.12, corte = 0, livre = null }) {
   const t0 = performance.now(), E = malha.escala || 1000;
 
   // ─── ruas: perfil (altura do meio), quanto sobe lá longe e se corre junto da prova, a cada amostra ───
@@ -155,7 +155,7 @@ export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null,
     for (let k = 0; k < 2; k++) { const o = sobe.slice(); for (let i = 0; i < n; i++) { const f = o.slice(Math.max(0, i - 2), i + 3); sobe[i] = f.reduce((t, x) => t + x, 0) / f.length; } }
     r.perfil = v; r.sobe = sobe; r.ds = ds; r.R = [Ra, Rb];
   }
-  if (ladeira) amaciar(ruas, yNos, ladeira, BEIRA + 2, (x, z) => perto(x, z).d);
+  if (ladeira) amaciar(ruas, yNos, ladeira, preso, (x, z) => perto(x, z).d);
   const naRua = (r, s, campo) => { // valor do campo da rua na distância s (interpolado entre as amostras)
     const { acc, n } = r, L = r[campo];
     if (s <= 0) return L[0]; if (s >= acc[n - 1]) return L[n - 1];

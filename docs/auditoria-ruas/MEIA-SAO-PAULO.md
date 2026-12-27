@@ -1,7 +1,7 @@
-# Meia de São Paulo — 15K e 21K (Mundo Vivo, em teste)
+# Meia de São Paulo — 15K e 21K (Mundo Vivo, publicada em 26/12/2026)
 
 Prova `meia-de-sao-paulo` em `src/main.js`. Percurso do GPX de 2026 mandado pelo dono: largada no Ibirapuera (Obelisco), 23 de Maio,
-Sé, Viaduto do Chá, República, Minhocão ida e volta, Rio Branco e chegada na Praça Charles Miller. Só na branch de teste.
+Sé, Viaduto do Chá, República, Minhocão ida e volta, Rio Branco e chegada na Praça Charles Miller. Publicada em 26/12/2026.
 
 ## Referência de posição
 

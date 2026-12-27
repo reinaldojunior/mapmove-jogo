@@ -26,3 +26,6 @@ logotipo, texto, carro ou gente; vista de três quartos, fundo cinza-claro.
 
 `src/postos.js` guarda o lugar de cada posto por prova, com o terreno reservado (nada de casa, árvore ou prédio em cima) e a entrada de
 concreto até a calçada. O jogo só baixa as cores usadas na prova escolhida.
+
+Sem o Mundo Real (Sorocaba no ar, ou prova sem rede), o posto usa o mesmo lote, no chão plano. Prédio genérico, árvore, banco e grade da
+torcida não entram no lote nem na entrada (`posicionarCenario`): antes, em Sorocaba, prédio nascia dentro do posto.

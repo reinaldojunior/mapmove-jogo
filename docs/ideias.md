@@ -132,16 +132,15 @@ Ideias do site gamedev-cheatsheet.com (39 conceitos, sem modelos nem texturas) e
 
 Nada disso mexe em velocidade, relógio, distância ou penalidade.
 
-## Maratona de Piracicaba: pontos conhecidos e surpresas (25/12/2026, só com autorização)
+## Maratona de Piracicaba: pontos conhecidos e surpresas
 
-Todos feitos no código, sem gastar créditos. Nada de marca nem de rosto de pessoa real.
+Os cinco pontos (Engenho Central, Barcos do Divino, bonecos pescadores, carro da pamonha e pedalinhos) foram autorizados e feitos em 25/12/2026,
+publicados em 26/12/2026: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`.
 
-- **Engenho Central** (5K km 1,9 a 2,1; 10K km 6,8 a 7,0): galpões de tijolo e chaminé. Fundado em 1881, hoje centro cultural tombado. Forma dos prédios a conferir em foto.
-- **Bonecos pescadores na margem** (5K km 2,4 a 3,0): bonecos coloridos de roupa velha com vara de pescar, tradição da beira do rio desde o fim dos anos 1970,
-  criada por Elias Rocha. Genéricos, com o nome só na explicação.
-- **Barcos do Divino** (visíveis da Ponte Pênsil, km 2,3): barcos com bandeiras vermelhas; a festa existe desde 1826 e o encontro dos barcos desde 1862.
-- **Carro da pamonha** (km 4,2): perua com alto-falante no teto parada fora da pista; texto próprio, sem a gravação conhecida.
-- **Pedalinhos no lago do parque** (km 4,8 a 5,0, na chegada).
+As seis surpresas (peixe que para, Cobrona, boneco que não era boneco, chaminé, Noiva da Colina e duelo de cururu) também foram autorizadas, feitas e
+publicadas: mesmo documento.
+
+Reservas, sem autorização: a bola que escapa do campo de futebol (km 0,4) e volta sozinha para o gol; um lápis gigante desenha a caricatura do corredor na parede do Engenho (Salão Internacional de Humor, desde 1974).
 
 ## Provas com GPS no Portal que ainda não estão no jogo (consulta de 25/12/2026)
 
@@ -152,3 +151,33 @@ Todos feitos no código, sem gastar créditos. Nada de marca nem de rosto de pes
   Petrópolis (30K, montanha); Noel Night Run, Chapecó (5K); Rústica de Getúlio Vargas (5K); Night Run Ampére (5K); Desafio das Araucárias, Campo
   Erê (5K); CDS Night Run, Coronel Domingos Soares (5K); Corrida Villa Milani, São Domingos (5K); Desafio Jaborá (5K, o GPS mede 4,7 km).
 - Campo Grande e Manaus têm trechos longos sem ponto de GPS (753 m e 277 m): conferir o traçado antes.
+
+## Personagens alternativos (pedido do dono em 26/12/2026)
+
+"Modelos alternativos e exóticos, 6 modelos, não tão extravagantes", com aprovação das imagens **antes** de gerar o 3D. O dono aprovou os seis ("Sim, faça todos"):
+Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking. **Feitos em 26/12/2026**, com todos os itens da loja, **publicados no mesmo dia** com o
+ok do dono: `docs/personagens/exoticos-2026-12/README.md`. Em seguida ele pediu mais seis.
+
+**Segunda leva ("Quero mais 6", 26/12/2026)**, com "alguns estereótipos de pessoas". O dono escolheu cinco: **Tiozão do Churrasco, Blogueira Fitness, Marombeiro,
+Roqueiro e Vovó Maratonista**, aprovou as imagens e o gasto. **Feitos em 3D em 26/12/2026**, com todos os itens da loja, **publicados no mesmo dia**
+com o ok dele (`docs/personagens/tipos-2026-12/README.md`). Recusados: Lobo-guará, Bicho-preguiça e
+Estátua Grega. Vaga do sexto em aberto: Executivo Atrasado, Surfista, Astronauta, Samurai, Zumbi do km 35 ou Pirata. A graça vem do
+jeito e do hobby da pessoa, nunca de raça, região ou religião. Evitar capacete, chapéu, capa, saia longa, bico e
+focinho comprido: atrapalham os itens da loja ou a animação.
+
+**Ideias para a próxima leva** (o dono perguntou "Quais mais dá pra criar?", 26/12/2026; falta ele escolher). Preço por personagem: 1,5 crédito do Higgsfield e 35 do Meshy.
+Tipos de corredor: Executivo Atrasado, Médica de Plantão, Surfista, Gamer, Skatista, Professor de Ioga, Garçom, Noivo Fujão. Fantasia: Vira-lata Caramelo (em pé, como a Capivara),
+Astronauta, Zumbi do km 35, Samurai, Pirata, Múmia, Super-herói inventado. Época do ano: Papai Noel de Verão, Folião de Carnaval, Caipira de Festa Junina.
+Sugestão para os seis: Caramelo, Executivo, Médica, Surfista, Astronauta e Zumbi.
+**Outros modelos** (ele pediu mais opções além dessas, 26/12/2026; mesmo preço). Bichos em pé, como a Capivara: Coelho (na corrida, "coelho" é quem marca o ritmo), Gato Laranja, Panda,
+Tartaruga, Leão, Raposa. Gente: Triatleta, Trilheiro, Estreante, Entregador, Goleiro de Várzea, Bailarina, Lutador de Jiu-jítsu, Mecânico, Bombeiro (sem capacete), Chef de Cozinha.
+Fantasia: Pé Grande, Gladiador, Vampiro (sem capa), Ninja (rosto de fora), Elfo. Sugestão: Coelho, Pé Grande, Triatleta, Bailarina, Entregador e Goleiro de Várzea.
+
+**Terceira leva (26/12/2026)**: o dono escolheu Vira-lata Caramelo, Coelho, Pé Grande, Triatleta, Bailarina e Executivo Atrasado. Vistas as imagens, pediu o 3D de quatro:
+**Coelho, Triatleta, Bailarina e Executivo Atrasado**, com todos os itens da loja (`docs/personagens/leva3-2026-12/README.md`), **publicados em 26/12/2026** com o ok dele.
+Caramelo e Pé Grande ficaram de fora por decisão dele; as imagens estão guardadas (1 crédito do Higgsfield e 35 do Meshy cada, se um dia pedir).
+
+**Quarta leva (26/12/2026)**: ele pediu "Criar mais" e aprovou gerar as imagens dos seis (**o 3D ainda não**): **Bicho-Preguiça** (a preguiça mais rápida do mundo), **Múmia**
+(descansou 3 mil anos, agora ninguém segura), **Carteiro** (anos de treino fugindo de cachorro bravo), **Garçom** (colete e gravata borboleta, corre sem derrubar nada), **Médica de
+Plantão** (largou direto de um plantão de 36 horas) e **Noiva em Fuga** (vestido curto e tênis). Imagens dos seis: 3 créditos do Higgsfield. O 3D vem depois, só dos aprovados: 1 do
+Higgsfield e 35 do Meshy cada.

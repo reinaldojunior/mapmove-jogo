@@ -37,15 +37,16 @@ export function situacao(xp) {
     indice: i, nivel: d.nivel, nome: d.nome, sub: d.sub, rotulo: `${d.nome} ${d.sub}`,
     pace: completo ? PACE_MAXIMO : d.pace,
     xpNoDegrau: Math.min(noDegrau, custo), xpDoDegrau: custo, progresso: Math.min(1, noDegrau / custo),
-    proximo: DEGRAUS[i + 1] || null, completo
+    // no último degrau não há `proximo`: quem o completa chega ao pace máximo (sem isto a abertura parava para quem estava no Elite 10)
+    proximo: DEGRAUS[i + 1] || null, proximoPace: DEGRAUS[i + 1]?.pace ?? PACE_MAXIMO, completo
   };
 }
 
 // ── ganho de uma corrida ──
 export const XP_POR_KM = 10;
-export const BONUS_PROVA = { '5K': 35, '6K': 40, '10K': 80, '21K': 200, '42K': 450 };
+export const BONUS_PROVA = { '5K': 35, '6K': 40, '10K': 80, '21K': 200, '30K': 300, '42K': 450 };
 export const MOVES_POR_KM = 1;
-export const MOVES_PROVA = { '5K': 8, '6K': 10, '10K': 20, '21K': 50, '42K': 120 };
+export const MOVES_PROVA = { '5K': 8, '6K': 10, '10K': 20, '21K': 50, '30K': 80, '42K': 120 };
 export const XP_MISSAO = 30;
 
 // missões de cada corrida (só valem em prova concluída, menos "correr 1 km" no treino)
