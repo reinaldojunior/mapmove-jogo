@@ -29,7 +29,7 @@ está em `docs/taquaral/README.md`.
 | Tirolesa | Atravessar a lagoa ou soltar no meio | `tirolesa.js`, `capacete.js` |
 | Taquaralzinho | Brincar, pular na cama elástica | `parquinho.js` |
 | Bondinho | Dirigir, tocar o sino, descer onde quiser | `trilho.js`, `bonde.js` |
-| Kartódromo | Bateria de 3 voltas com 10 pilotos | `bateria.js`, `kart.js` |
+| Antigo Kartódromo | Pista de caminhada e ciclovia, como é hoje; o botão "Correr de kart" faz aparecer a bateria de 3 voltas com 10 pilotos | `pista-lazer.js`, `bateria.js`, `kart.js` |
 | Pista de skate | Manobras, transfer e pontos em 2 minutos | `skatista.js`, `skate.js` |
 | Quadras | Chutar, arremessar na cesta | `quadras.js` |
 | Piscinas | Nadar na grande, andar na redonda | `piscinas.js` |

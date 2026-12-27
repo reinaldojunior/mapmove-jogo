@@ -33,7 +33,7 @@ Fonte: museuvirtualcampinas.com.br/lagoa-do-taquaral (46 fotos vistas, só como 
 - **Fonte sonora**: barra preta comprida na água, jatos altos em leque.
 - **Planetário**: laje baixa de concreto, fachada de vidro escuro, cobertura em pirâmide atrás.
 - **Academia**: cobertura metálica laranja sobre treliça cinza, piso verde. **Piscinas**: borda azul, piso de pedra avermelhada, blocos vermelhos.
-- **Kartódromo**: asfalto largo com calçada rosada, ciclovia de 1 km; campo society; ParCão com brinquedos de pneu amarelo. **Skate**: concreto com bordas vermelhas e grafite.
+- **Antigo Kartódromo**: asfalto com ciclovia de 1 km; campo society; ParCão com brinquedos de pneu amarelo. **Skate**: concreto com bordas vermelhas e grafite.
 - **Quadras**: piso vermelho e azul gasto. **Bichos**: garças, patos, capivaras e gatos soltos. Copas fechadas e contínuas em volta de quase toda a lagoa.
 
 ## Nado (movimento gravado de nadador real)
@@ -62,7 +62,18 @@ O Wikimedia recusa download automático a partir do ambiente de desenvolvimento;
 - Desempenho: barcos longe da câmera usam malha leve e o reflexo da lagoa usa as árvores de longe.
 - Fotos reais só como referência; nenhuma entrou no jogo.
 
-## Kartódromo (27/12/2026)
+## Antigo Kartódromo como é hoje (27/12/2026)
+
+O kart acabou ali em 2008 (informado pelo dono do projeto). A Prefeitura entregou a reforma em 23/12/2021: ciclovia e pista de caminhada de 1 km, asfalto refeito e pista infantil de 100 m.
+
+- `taquaral/pista-lazer.js` desenha o dia a dia: ciclovia de 1,9 m pintada na borda de dentro do asfalto (rosa cheio só nos cruzamentos, duas linhas claras no resto), setas, postes em Y,
+  palmeiras, mudas plantadas e a cerca de mourões do ParCão. Fontes: vista de cima, foto da entrega (12/2021) e uma foto sem data.
+- Tudo o que é de kart (pórtico, pneus, zebras, cones, grid, karts) fica no grupo `corrida` de `taquaral/kart.js`. Ele aparece em `iniciar()` e some em `encerrar()`. Nesse tempo as pessoas na pista também somem.
+- O botão "Correr de kart" vale em qualquer ponto do asfalto. Física, voltas e adversários não mudaram.
+- A vista de cima está uns 7,5 m ao norte do mapa de ruas nesta área: some (+1, +7,5) ao que medir nela.
+- Aproximado: posição das setas e bicicletas pintadas, o vão da cerca, a altura das palmeiras. Falta: pista infantil (sem foto).
+
+## Corrida de kart (27/12/2026)
 
 - `taquaral/bateria.js`: contas da bateria (traçado, física, 9 adversários, voltas, posições), testadas em `test/kartTaquaral.test.js`.
 - `taquaral/kart.js`: pista de asfalto, calçada rosada, miolo, zebras, pneus, cones, pórtico, karts, placar e som (motor sintetizado, sem arquivo).

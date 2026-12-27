@@ -67,9 +67,9 @@ const VENDAS = {
 function pique() { const p = [], a = sorteador(3); const n = 8, T = 2.1; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = T / n; p.push(pinta(new THREE.PlaneGeometry(q, q).rotateX(-Math.PI / 2).translate(-T / 2 + (i + 0.5) * q, 0.05, -T / 2 + (j + 0.5) * q), (i + j) % 2 ? 0xffffff : 0xf6f1e4)); }
   p.push(pinta(new THREE.CylinderGeometry(0.24, 0.2, 0.2, 14).scale(1.25, 1, 0.85).translate(0.3, 0.15, 0.1), 0xa9743f), pinta(new THREE.TorusGeometry(0.22, 0.015, 5, 16, Math.PI).scale(1.2, 1, 1).translate(0.3, 0.24, 0.1), 0x7a4f28), pinta(new THREE.CylinderGeometry(0.042, 0.042, 0.24, 10).translate(-0.22, 0.17, -0.28), 0xf0932b), pinta(new THREE.CylinderGeometry(0.018, 0.035, 0.07, 8).translate(-0.22, 0.32, -0.28), 0xffffff)); for (let i = 0; i < 4; i++) p.push(pinta(new THREE.CylinderGeometry(0.09, 0.07, 0.015, 12).translate(-0.45 + a() * 0.5, 0.06, -0.1 + a() * 0.6), 0xf7f7f4), pinta(new THREE.SphereGeometry(0.04, 8, 6).translate(-0.1 + a() * 0.3, 0.09, 0.45 + a() * 0.15), i % 2 ? 0xd8343c : 0xf2b631)); return p; }
 
-export async function criarPovo(P, { nivel, uTempo, chao, livre, livrePiso, desvia, cenas = [], vendas = [], criancas = [], plateia = [] }) {
+export async function criarPovo(P, { vias = [], nivel, uTempo, chao, livre, livrePiso, desvia, cenas = [], vendas = [], criancas = [], plateia = [] }) {
   const N = NIVEIS[nivel], g = new THREE.Group(), R = sorteador(2027), G = await carregarGente('/modelos/torcida/', { max: 36, aniso: nivel > 1 ? 2 : 4, sombraLonge: nivel < 2, extras: '/taquaral/movimentos.json', so: ['andar', 'empurra', 'pedala', 'chao', 'estica', 'foto', 'serve', 'run_neutral_01', 'sit_chair_idle_relaxed_01', 'idle_neutral_01', 'cell_phone_textmessage', 'claphands_01', 'wave_01', 'cheer_02'] }); g.add(G.grupo);
-  const via = (f) => encadear(P.D.linha.filter(f).map((o) => o.p)).map(trilha).filter((t) => t.L > 45), pav = (t) => ['paving_stones', 'asphalt', 'concrete'].includes(t.surface);
+  const via = (f) => encadear([...P.D.linha, ...vias].filter(f).map((o) => o.p)).map(trilha).filter((t) => t.L > 45), pav = (t) => ['paving_stones', 'asphalt', 'concrete'].includes(t.surface);
   const PE = via(({ t }) => ['footway', 'service'].includes(t.highway) && pav(t)), CICLO = via(({ t }) => t.highway === 'cycleway');
   const amostra = (L) => L.flatMap((t) => Array.from({ length: Math.floor(t.L / 6) }, (_, i) => ({ t, s: i * 6 + 3, x: t.x[i * 6 + 3], z: t.z[i * 6 + 3] }))), aPE = amostra(PE), aCI = amostra(CICLO);
 
@@ -120,11 +120,12 @@ export async function criarPovo(P, { nivel, uTempo, chao, livre, livrePiso, desv
       p.m.compose(W.set(p.x, p.y, p.z), Q.setFromAxisAngle(eixoY, p.ang + gi), S.setScalar(e)); if (p.tomba) p.m.multiply(aux.makeRotationZ(p.tomba)); if (p.encosta) p.m.multiply(aux.makeRotationX(p.encosta)); p.det = d < N.perto ? 0 : 1; lista.push(p);
       if (o?.bike) { poe(mB, p.m, p.carro); for (const z of RODAS) poe(mR, aux.makeRotationX(p.gira).setPosition(0, RODA, z).premultiply(p.m), branco); const n = G.pessoas[p.id].inicio[p.clipe][1], f = ((uTempo.value * 15 * p.vel + p.fase * n) % (n - 1)) / (n - 1) * TAU; poe(mP, aux.makeRotationX(f).setPosition(0, EIXO[0], EIXO[1]).premultiply(p.m), branco); poe(mC, aux.makeRotationX(0.02).setPosition(...CABECA[p.id[0]]).premultiply(p.m), p.elmo); }
       else if (p.leva) poe(mN, p.m, p.carro); };
-    for (const p of parados) entra(p); for (const r of rodas) for (const p of r.k) entra(p); for (const o of grupos) if (o.vivo) for (const p of o.gente) entra(p, o);
+    for (const p of parados) entra(p); for (const r of rodas) for (const p of r.k) entra(p); for (const o of grupos) if (o.vivo) for (const p of o.gente) if (!api.some?.(p)) entra(p, o); // some: quem está na pista enquanto a bateria de kart corre
     for (const t of toalhas) { const d = Math.hypot(t.x - c.x, t.z - c.z); bola.center.set(t.x, 0.2, t.z); if (d < N.longe && tela.intersectsSphere(bola)) poe(mT, aux.makeRotationY(t.giro).setPosition(t.x, chao(t.x, t.z), t.z), (t.c ||= new THREE.Color(t.cor))); }
     for (const b of barracas) b.visible = Math.hypot(b.position.x - c.x, b.position.z - c.z) < 170; for (const m of [mB, mR, mP, mC, mN, mT]) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
     G.mostrar(lista, (p) => p.det); for (const p of Object.values(G.pessoas)) for (const l of p.lods) l.visible = l.count > 0;
   }
-  return { g, atualizar, obst, parados, grupos, toalhas, rodas, trilhas: { PE, CICLO }, info: () => ({ gente: lista.length, perto: lista.filter((p) => !p.det).length, bikes: mB.count }) };
+  const api = { g, atualizar, obst, parados, grupos, toalhas, rodas, trilhas: { PE, CICLO }, info: () => ({ gente: lista.length, perto: lista.filter((p) => !p.det).length, bikes: mB.count }) };
+  return api;
 }
 export const CABECA = { m: [0, 1.735, 0.118], f: [0, 1.69, 0.068] }; // onde vai o capacete de quem pedala
