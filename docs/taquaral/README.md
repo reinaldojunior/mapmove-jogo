@@ -59,3 +59,14 @@ O Wikimedia recusa download automático a partir do ambiente de desenvolvimento;
 - Margem da lagoa entre o deque da tirolesa e o píer corrigida em `lerParque` (no mapa aberto ela fica alguns metros fora).
 - Desempenho: barcos longe da câmera usam malha leve e o reflexo da lagoa usa as árvores de longe.
 - Fotos reais só como referência; nenhuma entrou no jogo.
+
+## Kartódromo (27/12/2026)
+
+- `taquaral/bateria.js`: contas da bateria (traçado, física, 9 adversários, voltas, posições), testadas em `test/kartTaquaral.test.js`.
+- `taquaral/kart.js`: pista de asfalto, calçada rosada, miolo, zebras, pneus, cones, pórtico, karts, placar e som (motor sintetizado, sem arquivo).
+- Medidas: anel de fora e ligações do miolo medidos na planta. O traçado da bateria (738 m) entra duas vezes no miolo por ligações que existem.
+  A pista real tem ~6 m de largura; no jogo ficou com 6,8 m para caberem dois karts lado a lado com folga.
+- Zebras, pneus, cones e pórtico são montagem de prova: no lugar real hoje não existem.
+- Bateria: 10 pilotos, largada em 6º, 3 voltas (~2min30). O relógio da largada da corrida fica parado durante a bateria.
+- Controles: acelera sozinho; alavanca vira; botão Freio (ou alavanca para baixo, ou S).
+

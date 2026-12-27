@@ -16,6 +16,7 @@ const acaso = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5
 // margem medida na planta entre o deque da tirolesa e o píer (no mapa aberto ela fica ~6 m para dentro da lagoa)
 const MARGEM = [[285.4, -209.5], [297, -228.8], [304.6, -241.3], [313.3, -248.2], [320.3, -253.9], [327.3, -261], [339, -267.5], [355.2, -273.6], [359.8, -275.6], [413.2, -284.8]];
 export function lerParque(D) {
+  D.linha = D.linha.filter((o) => !(o.t.highway === 'cycleway' && o.p.every(([x, z]) => x > -986 && x < -822 && z > 188 && z < 374))); // ciclovia de dentro do kartódromo: a pista é desenhada em kart.js
   { const L = D.area.find((o) => o.t.natural === 'water' && o.p.length > 60), i = L.p.findIndex(([x, z]) => x === 301.04 && z === -223.94); if (i > 0) { const q = L.p, n = q.length, fim = q.findIndex(([x, z]) => x === 419.52 && z === -282.12); L.p = [...MARGEM, ...Array.from({ length: (i - fim + n) % n }, (_, k) => q[(fim + k) % n])]; } }
   const aguas = D.area.filter((o) => o.t.natural === 'water').map((o) => { const xs = o.p.map((p) => p[0]), zs = o.p.map((p) => p[1]); return { p: o.p, cx: [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9] }; });
   // distância até a margem: positiva na terra, negativa dentro d'água (só vale até ~8 m da margem)

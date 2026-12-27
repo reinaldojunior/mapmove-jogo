@@ -66,6 +66,12 @@ export function pendurar(o, t) { // tirolesa: mãos nas alças, corpo solto, per
     const p = Math.sin(t * 2.2 + de * 0.4) * 0.16; apontar(o, n + 'UpLeg', n + 'Leg', l * 0.12, -1, 0.5 + p); apontar(o, n + 'Leg', n + 'Foot', l * 0.05, -1, -0.35 + p); apontar(o, n + 'Foot', n + 'ToeBase', l * 0.1, -0.7, 0.8);
   }
 }
+export function dirigir(o, vira) { // kart: sentado baixo, pernas esticadas para os pedais, mãos no volante
+  for (const [n, l] of LADOS) {
+    apontar(o, n + 'UpLeg', n + 'Leg', l * 0.2, 0.3, 1); apontar(o, n + 'Leg', n + 'Foot', -l * 0.06, -0.4, 1); apontar(o, n + 'Foot', n + 'ToeBase', 0, 0.75, 0.6);
+    apontar(o, n + 'Arm', n + 'ForeArm', l * 0.3, -0.85, 0.5); apontar(o, n + 'ForeArm', n + 'Hand', -l * 0.3, -0.18 - l * vira * 0.12, 1);
+  }
+}
 export function pedalar(o, t) { // pedalinho: sentado, mãos no volante, pés girando os pedais
   for (const [n, l, de] of LADOS) {
     const c = Math.cos(t + de), s = Math.sin(t + de);
