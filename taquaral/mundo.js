@@ -7,6 +7,8 @@ import { Water } from 'three/addons/objects/Water.js';
 import { pilha } from '../src/chaoFoto.js';
 import { V, caixa, barra, juntar, pinta } from './pecas.js';
 import { daPista } from './skatista.js';
+import { FURO } from './piscinas.js';
+import { barrancoDoGinasio, FURO as FURO_GIN } from './ginasio.js';
 import { onda, perfil, mapaDaBeira, GLSL as GLSL_BEIRA } from './beira.js';
 
 export const NIVEL_AGUA = -0.75;
@@ -21,7 +23,7 @@ export const CONCHA = { x: -28, z: -88, ang: Math.atan2(-6, -38) };
 const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // barranco com árvores ao lado da pista de skate (oeste), de onde o público assiste
 function barranco(x, z) { const [u, v] = daPista(x, z); if (u > -1.5 || u < -15.5 || v < -3 || v > 45) return 0; return 2 * suave(1.5, 8.5, -u) * (1 - suave(11, 15.5, -u)) * suave(-3, 5, v) * (1 - suave(36, 45, v)); }
-export function morro(x, z) { const b = barranco(x, z); if (b) return b; const dx = x - CONCHA.x, dz = z - CONCHA.z, r = Math.hypot(dx, dz); if (r < 22 || r > 66) return 0; const s = Math.sin(CONCHA.ang), c = Math.cos(CONCHA.ang), a = Math.abs(Math.atan2(dx * c - dz * s, dx * s + dz * c)); return alturaArquibancada(r) * (1 - suave(48, 66, r)) * (1 - suave(0.72, 1.15, a)); }
+export function morro(x, z) { const b = barranco(x, z) || barrancoDoGinasio(x, z); if (b) return b; const dx = x - CONCHA.x, dz = z - CONCHA.z, r = Math.hypot(dx, dz); if (r < 22 || r > 66) return 0; const s = Math.sin(CONCHA.ang), c = Math.cos(CONCHA.ang), a = Math.abs(Math.atan2(dx * c - dz * s, dx * s + dz * c)); return alturaArquibancada(r) * (1 - suave(48, 66, r)) * (1 - suave(0.72, 1.15, a)); }
 
 export function lerParque(D) {
   D.linha = D.linha.filter((o) => !(o.t.highway === 'cycleway' && o.p.every(([x, z]) => x > -986 && x < -822 && z > 188 && z < 374))); // ciclovia de dentro do kartódromo: a pista é desenhada em kart.js
@@ -117,7 +119,7 @@ export function criarChao(P, { nivel = 0 } = {}) {
       precision highp sampler2DArray; uniform sampler2DArray uCor, uRel; varying vec3 vM; uniform sampler2D cL, tL, cP, tP; uniform vec3 uL, uP; float gAsp; vec3 gRel; ${GLSL_BEIRA}
       float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }${GASTO}`)
-      .replace('#include <map_fragment>', /* glsl */`{
+      .replace('#include <map_fragment>', /* glsl */`${FURO}${FURO_GIN}{
         vec2 w = vM.xz, uf = (w - uP.xy) / uP.z, bf = min(uf, 1.0 - uf); float k = smoothstep(0.0, 0.04, min(bf.x, bf.y));
         // a beira do piso é um pouco irregular (grama invadindo)
         vec2 tr = (vec2(ru(w * 2.3), ru(w * 2.3 + 31.0)) - 0.5) * 0.22; vec2 ug = (w - uL.xy) / uL.z;

@@ -173,3 +173,26 @@ Réplica da pista real, medida pelas fotos do dono (fotos só como referência, 
 - Totens com o nome dos lugares: forma, cor e letra conforme as fotos do Museu Virtual de Campinas (Taquaralzinho e sanitário do ParCão). **A forma é a real; a posição é aproximada** (ao lado do caminho mais perto), e os totens dos outros lugares repetem o modelo. O nome da pessoa homenageada no Taquaralzinho não aparece.
 - Lixeiras azuis em poste, tampas de ferro nos caminhos e grelhas nas ruas de serviço.
 - Piso gasto no sombreador do chão (`mundo.js`): limo perto da grama, manchas, remendos e trincas no asfalto (as trincas ficam fora do modo leve).
+
+## Piscinas (balneário)
+
+`taquaral/piscinas.js`. A piscina grande (40 × 25 m) e o vestiário usam o contorno do OpenStreetMap; o deque, os desenhos laranja, a base em hexágono da piscina
+redonda, os degraus de concreto e a rampa foram medidos na vista de cima (podem ter erro de 1 a 3 m). Cores, raias, blocos vermelhos, borda azul descascada e alambrado seguem as fotos do
+Museu Virtual de Campinas (só referência, nenhuma foto entra no jogo).
+
+- O chão do parque é recortado no shader (`FURO`) e o tanque fica embaixo. Grande: fundo a −1,95 m, dá para mergulhar e nadar; redonda: 34 cm de água, só anda.
+- O nível da água depende do lugar (`nivelEm(x, z)` em `main.js`): −0,75 m na lagoa e −0,12 m nas piscinas. Mergulho, respingo, nado e câmera usam esse valor.
+- Perto da borda aparece o botão **Sair da piscina**, que dá o impulso para fora (vale para os quatro lados).
+- Portões no alambrado: caminho da lagoa, lado das quadras de tênis, lado do ginásio e rampa do vestiário. A posição dos portões é aproximada.
+
+## Ginásio de Esportes
+
+`taquaral/ginasio.js` (prédio, torcida, colisão) e `taquaral/volei.js` (regras da bola, sem gráficos). Contorno do OpenStreetMap (70 × 39 m); três coberturas com calhas verdes e
+janelas da avenida conforme a vista de cima; barranco de grama do lado das piscinas; salão conforme foto do museu: teto de nervuras, estrutura azul, piso verde-água, quadra salmão. As placas em volta da
+quadra são lisas, **sem marcas nem patrocínio**. Altura do prédio, marquise, portas e número de fileiras são estimados.
+
+- Entra-se pela porta da avenida ou pelas duas pontas; a arquibancada tem quatro corredores para subir.
+- O jogo de vôlei anda sozinho: a bola segue arcos com gravidade e sempre passa por cima da rede; o placar vai a 25 com dois de diferença. O botão **🏐 Sacar** começa uma jogada do corredor.
+- Torcida em uma única malha instanciada (até 860 no computador, 430 no celular, 170 no modo leve) que levanta os braços a cada ponto.
+
+Testes: `test/ginasioPiscinas.test.js`.
