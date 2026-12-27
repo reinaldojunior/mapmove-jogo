@@ -37,7 +37,7 @@ import { criarPovo } from './povo.js';
 import { criarBichos } from './bichos.js';
 import { criarMuseu, AREA as AREA_MUSEU, ARVORES as ARV_MUSEU, C_MUSEU } from './museu.js';
 import { criarCampos, PELADA, AMERICANO } from './campos.js';
-import { criarConvivencia, AREA as AREA_NO, ARVORES as ARV_NO, C_CONV, FRENTE_CONV } from './convivencia.js';
+import { criarConvivencia, AREA as AREA_NO, ARVORES as ARV_NO, SEM_SEBE, TERRA, C_CONV, FRENTE_CONV } from './convivencia.js';
 import { criarAeromodelo, C_AERO, FRENTE_AERO } from './aeromodelo.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), $ = (s) => document.querySelector(s), Q = new URLSearchParams(location.search);
@@ -91,6 +91,7 @@ const semArvore = (x, z, r = 2) => !noPoligono(x, z, poliDeque) && P.beira(x, z)
 P.D.arvores = P.D.arvores.filter(([x, z]) => !noPoligono(x, z, AREA_NO) && !noPoligono(x, z, AREA_MUSEU));
 P.D.arvores.push(...ESP.ARVORES); // canteiros da esplanada
 P.D.arvores.push(ARV_MUSEU[0], ...ARV_MUSEU.slice(1).concat(ARV_NO.filter(([x, z, r]) => aero.livra(x, z, r) && noPoligono(x, z, AREA_NO))).filter(([x, z, r]) => semArvore(x, z, r * 0.6) && noPoligono(x, z, P.D.limite)));
+P.semSebe = [SEM_SEBE]; P.batidos = TERRA;
 const livreMovel = (x, z) => P.margem(x, z) > 1.2 && P.beira(x, z) > 1.6 && P.altura(x, z) < 0.03 && !P.D.arvores.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2) && !noPoligono(x, z, poliDeque) && !PISOS.some((p) => noPoligono(x, z, p) || p.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6)) && Math.hypot(x - 327.2, z + 299.5) > 15 && bonde.livre(x, z, 2.6) && !parcao.perto(x, z, 17) && (x > -810 || z < 170 || kart.livra(x, z, 0.8)); const mobilia = new THREE.Group(); mobilia.add(criarMobilia(P, livreMovel)); cena.add(mobilia);
 const naVia = (() => { const L = P.D.linha.filter((o) => o.t.highway || o.t.railway).map(({ p, t }) => [p, (t.width === '10' ? 6.4 : +t.width || 3) / 2, Math.min(...p.map((q) => q[0])) - 8, Math.max(...p.map((q) => q[0])) + 8, Math.min(...p.map((q) => q[1])) - 8, Math.max(...p.map((q) => q[1])) + 8]); return (x, z, f = 0) => L.some(([p, r, a, b, c, d]) => x > a && x < b && z > c && z < d && p.some((q, i) => { const n = p[i + 1]; if (!n) return false; const u = n[0] - q[0], v = n[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * u + (z - q[1]) * v) / (u * u + v * v || 1))); return Math.hypot(x - q[0] - u * t, z - q[1] - v * t) < r + f; })); })();
 // ─── totens com o nome dos lugares e tampas de ferro nos caminhos ───
@@ -192,7 +193,7 @@ function embarcar(novo) { apaga(() => { zera(); J.modo = 'barco'; if (novo) { [b
 function solta_() { if (J.modo === 'kart') { kart.encerrar(); document.body.classList.remove('noKart'); cam.fov = fov0(); cam.updateProjectionMatrix(); } if (J.modo === 'skate') { skate.fecha(); document.body.classList.remove('noSkate'); } if (J.modo === 'bonde') { document.body.classList.remove('noBonde'); $('#bPula').textContent = 'Pular'; $('#bCorre').textContent = 'Correr'; bonde.M.desce = false; } if (J.modo === 'ceu') { document.body.classList.remove('noCeu'); planet.sessao.acaba(); eu.f.visible = true; $('#dicaCeu').textContent = ''; } J.modo = null; tirolesa.carro.visible = tirolesa.capacete.visible = false; for (const m of [...eu.cabeca, ...eu.rosto]) m.visible = true; if (J.distAntes) { J.dist = J.distAntes; J.distAntes = null; } }
 // ─── aviãozinho por rádio: quem brinca fica na pista com o rádio na mão e a câmera segue o avião ───
 const ALTOS = []; // telhados e torres por cima de que o aviãozinho passa: [x, z, raio, altura]
-aero.prepara(arv.copas, [...museu.altos, ...conv.altos, ...ALTOS], (x, z) => noPoligono(x, z, LIM));
+aero.prepara(arv.copas, [...museu.altos, ...conv.altos, ...ALTOS], (x, z) => noPoligono(x, z, LIM), (x, z) => (alturaDoPiso(x, z) < nivelEm(x, z) - 0.3 ? 'agua' : 'chao'));
 function entrarAero() { apaga(() => { zera(); J.modo = 'aero'; J.distAntes ??= J.dist; J.dist = 6.4; J.incl = 0.24; J.mexeu = 9; aero.entra(); J.ang = J.giro = aero.voo().ang; eu.f.visible = true; }); }
 aero.aoSair(() => { if (J.modo === 'aero') apaga(() => { const [x, z] = aero.piloto; solta_(); aero.fecha(); zera(); J.p.set(x, 0, z); J.ang = J.giro = aero.voo().ang; J.incl = 0.2; }); });
 function noAero(dt, fx, fy) {
@@ -267,7 +268,7 @@ function noBarco(dt, fx, fy, forca, correndo) {
 // ─── mapa grande: um toque no mapa redondo abre; escolher um lugar (ou qualquer ponto do parque) leva até lá na hora ───
 const mapao = $('#mapao'), telaM = $('#telaM'), listaM = $('#listaM');
 function chaoLivre(x, z) { // procura em espiral o chão seco e livre mais perto
-  for (let i = 0; i < 900; i++) { const r = 0.75 * Math.sqrt(i) * (i < 60 ? 1 : 1.6), a = i * 2.39996, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (noPoligono(X, Z, LIM) && P.margem(X, Z) > 1.6 && !predios.polis.some((q) => noPoligono(X, Z, q)) && !pulaPula(X, Z)) { pH.set(X, 0, Z); empurra(pH); if (Math.hypot(pH.x - X, pH.z - Z) < 0.05 && Math.abs(P.altura(X, Z)) < 1.2) return [X, Z]; } } return null; }
+  for (let i = 0; i < 900; i++) { const r = 0.75 * Math.sqrt(i) * (i < 60 ? 1 : 1.6), a = i * 2.39996, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (noPoligono(X, Z, LIM) && P.margem(X, Z) > 1.6 && !PREDIOS.some((q) => noPoligono(X, Z, q)) && !pulaPula(X, Z)) { pH.set(X, 0, Z); empurra(pH); if (Math.hypot(pH.x - X, pH.z - Z) < 0.05 && Math.abs(P.altura(X, Z)) < 1.2) return [X, Z]; } } return null; }
 function levar(x, z, nome) { const c = chaoLivre(x, z); if (!c || escuro) return; mapao.style.display = 'none'; apaga(() => { solta_(); if (barco.usado) { barco.usado = false; cisnes.meu.visible = false; } zera(); J.p.set(c[0], 0, c[1]); J.p.y = alturaDoPiso(c[0], c[1]); const d = Math.hypot(x - c[0], z - c[1]); if (d > 1.5) J.ang = J.giro = Math.atan2(x - c[0], -(z - c[1])); else J.ang = J.giro; J.incl = 0.24; if (nome) { aqui = nome; aviso(nome); } }); }
 const pinos = () => LUGARES.map(([n, x, z, r]) => ({ n, x, z, r }));
 function abreMapa() {
