@@ -166,3 +166,10 @@ Réplica da pista real, medida pelas fotos do dono (fotos só como referência, 
 - `sons.js`: um contexto de áudio para o parque todo (kart, skate e bonde usam `contexto()` e `saida()`), ligado no primeiro toque; botão 🔊 junto do mapa, lembrado no aparelho.
 - Conforme o lugar: crianças no Taquaralzinho, chafariz, marola e patos na margem, latidos no ParCão. Em todo o parque: vento nas folhas, sabiá-laranjeira e bem-te-vi em pontos sorteados em volta do corredor, passos (grama ou piso), braçadas e mergulho; debaixo d'água tudo fica abafado.
 - Gravações livres com origem e licença em `public/taquaral/sons/LICENCAS.md`. **Som novo só entra com a linha dele lá** (o teste cobra).
+
+## Detalhes do chão
+
+- `detalhes.js`: folhas caídas sorteadas por copa (sempre as mesmas no mesmo lugar), pétalas debaixo dos ipês na cor de cada um, algumas folhas caindo com o vento. Só existem em volta do corredor (34 m no computador, 22 m no celular, 13 m no modo leve).
+- Totens com o nome dos lugares: forma, cor e letra conforme as fotos do Museu Virtual de Campinas (Taquaralzinho e sanitário do ParCão). **A forma é a real; a posição é aproximada** (ao lado do caminho mais perto), e os totens dos outros lugares repetem o modelo. O nome da pessoa homenageada no Taquaralzinho não aparece.
+- Lixeiras azuis em poste, tampas de ferro nos caminhos e grelhas nas ruas de serviço.
+- Piso gasto no sombreador do chão (`mundo.js`): limo perto da grama, manchas, remendos e trincas no asfalto (as trincas ficam fora do modo leve).

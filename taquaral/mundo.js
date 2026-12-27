@@ -99,20 +99,24 @@ function pintarChao(P, N, x0, z0, lado, cv) {
   if (P.semGrama) { const M = '#180000'; t.globalCompositeOperation = 'lighter'; for (const p of P.semGrama.areas) if (dentro(p)) area(p, null, M); for (const [p, w] of P.semGrama.linhas) if (dentro(p)) linha(p, w, null, M); t.globalCompositeOperation = 'source-over'; }
 }
 
+// piso gasto: malha de trincas (bordas de células sorteadas) e manchas; só de perto, porque de longe some mesmo
+const GASTO = /* glsl */`
+      vec2 h2(vec2 p) { return vec2(hs(p), hs(p + 71.7)); }
+      float trinca(vec2 p) { vec2 n = floor(p), f = fract(p), mg = vec2(0.0), mr = vec2(0.0); float m = 8.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(i, j), r = g + h2(n + g) - f; float d = dot(r, r); if (d < m) { m = d; mr = r; mg = g; } } m = 8.0; for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) { vec2 g = mg + vec2(i, j), r = g + h2(n + g) - f; if (dot(mr - r, mr - r) > 1e-4) m = min(m, dot(0.5 * (mr + r), normalize(r - mr))); } return m; }`;
 export function criarChao(P, { nivel = 0 } = {}) {
   const RUAS = P.ruas || [];
   const grupo = new THREE.Group(), N = nivel >= 2 ? 1024 : 2048, LADO = 420, xs = P.D.limite.map((p) => p[0]), zs = P.D.limite.map((p) => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2, TODO = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)) + 160;
   const telas = () => [0, 1].map(() => { const c = document.createElement('canvas'); c.width = c.height = N; return c; }), tex = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const longe = telas(), perto = telas(), T = [tex(longe[0], true), tex(longe[1]), tex(perto[0], true), tex(perto[1])], uL = { value: V(cx - TODO / 2, cz - TODO / 2, TODO) }, uP = { value: V(1e9, 0, LADO) };
   pintarChao(P, N, uL.value.x, uL.value.y, TODO, longe);
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.96 });
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.96 }); m.defines = { NIVEL_CHAO: Math.min(2, nivel) };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, { cL: { value: T[0] }, tL: { value: T[1] }, cP: { value: T[2] }, tP: { value: T[3] }, uL, uP }, P.mapa.uniforms, fotos);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
       precision highp sampler2DArray; uniform sampler2DArray uCor, uRel; varying vec3 vM; uniform sampler2D cL, tL, cP, tP; uniform vec3 uL, uP; float gAsp; vec3 gRel; ${GLSL_BEIRA}
       float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-      float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }`)
+      float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }${GASTO}`)
       .replace('#include <map_fragment>', /* glsl */`{
         vec2 w = vM.xz, uf = (w - uP.xy) / uP.z, bf = min(uf, 1.0 - uf); float k = smoothstep(0.0, 0.04, min(bf.x, bf.y));
         // a beira do piso é um pouco irregular (grama invadindo)
@@ -130,7 +134,14 @@ export function criarChao(P, { nivel = 0 } = {}) {
         // piso: bloquete em espinha (peças de 20 cm), clareado para o tom rosado do parque; asfalto gasto na ciclovia
         vec2 b1 = w * mat2(0.94, -0.34, 0.34, 0.94) / 1.9; vec3 fb = texture(uCor, vec3(b1, 3.0)).rgb, rb = texture(uRel, vec3(b1, 3.0)).rgb; float man = texture(uCor, vec3(w / 13.0, 7.0)).g / 0.2414;
         vec3 piso = mix(fb / ${v3(3)}, fb / fb.g, 0.12) * base * (0.70 + 0.32 * n1) * man; vec3 fa = texture(uCor, vec3(w / 2.4, 4.0)).rgb / ${luz(4)}, ra = texture(uRel, vec3(w / 2.4, 4.0)).rgb;
-        vec3 asf = mix(vec3(dot(fa, vec3(0.33))), fa, 0.35) * base * 0.62; cor = mix(cor, mix(piso, asf, brita), duro); gRel = mix(gRel, mix(rb, ra, brita), duro);
+        vec3 asf = mix(vec3(dot(fa, vec3(0.33))), fa, 0.35) * base * 0.62; 
+        // gasto: limo no piso perto da grama e na sombra, manchas escuras, faixa mais clara onde se pisa, trincas no asfalto
+        float guia = smoothstep(0.15, 0.7, tipo.b) * duro, limo = smoothstep(0.50, 0.78, n2 * 0.55 + ru(w * 2.6) * 0.45 + guia * 0.22) * (1.0 - brita); piso = mix(piso, piso * vec3(0.62, 0.74, 0.46), limo * (0.34 + 0.4 * guia)); float suja = smoothstep(0.66, 0.86, ru(w * 0.33 + 11.0) * 0.7 + ru(w * 1.4 + 5.0) * 0.3); piso *= 1.0 - 0.30 * suja; piso *= 1.0 + 0.16 * smoothstep(0.55, 0.8, ru(w * 0.21 + 40.0));
+        asf *= 1.0 - 0.22 * suja; asf = mix(asf, asf * 1.28, smoothstep(0.60, 0.64, ru(floor(w / vec2(3.7, 2.3)) + 0.5)) * 0.35 * step(0.82, hs(floor(w / vec2(3.7, 2.3)))));
+        #if NIVEL_CHAO < 2
+        { float lj = length(vViewPosition); if (duro > 0.5 && brita > 0.5 && lj < 45.0) { vec2 wt = w + (vec2(ru(w * 1.9), ru(w * 1.9 + 9.0)) - 0.5) * 0.5; float larg = 0.0025 + 0.0075 * ru(w * 0.9 + 3.0), px = lj * 0.0016, t = trinca(wt / 1.25) * 1.25, onde = smoothstep(0.40, 0.62, ru(w * 0.17 + 20.0)); asf *= 1.0 - 0.72 * onde * (1.0 - smoothstep(larg, larg + px + 0.004, t)) * min(1.0, larg / px * 1.4) * (1.0 - smoothstep(22.0, 45.0, lj)); } }
+        #endif
+        cor = mix(cor, mix(piso, asf, brita), duro); gRel = mix(gRel, mix(rb, ra, brita), duro);
         // beira da lagoa: terra vermelha no barranco e nas falhas, faixa molhada e brilhante na linha d'água, barro escuro no fundo
         float bd = beira(w), bk = barroB(w, bd) * (1.0 - duro) * step(bd, 5.05), molh = smoothstep(-0.50, -0.72, vM.y + (n2 - 0.5) * 0.08); vec3 bc = texture(uCor, vec3(w / 1.7, 8.0)).rgb, br = texture(uRel, vec3(w / 1.7, 8.0)).rgb;
         vec3 barro = bc * mix(vec3(1.18, 1.02, 0.95), vec3(0.88, 0.92, 0.95), n2); barro = mix(barro, barro * vec3(0.46, 0.44, 0.46), molh); barro = mix(barro, vec3(0.045, 0.043, 0.022), smoothstep(-0.95, -1.75, vM.y)); cor = mix(cor, barro, max(bk, molh * step(vM.y, -0.45))); gRel = mix(gRel, br, bk);
@@ -194,11 +205,11 @@ export function criarDeque(P, poli, lado) {
 
 // bancos, bebedouros, lixeiras e postes de luz ao longo do caminho principal
 export function criarMobilia(P, livre) {
-  const pecas = []; P.bancos = []; for (const o of P.D.linha) { if (o.t.highway !== 'footway' || o.t.width !== '10') continue; let sobra = 9, n = 0;
+  const pecas = []; P.bancos = []; P.postes = []; for (const o of P.D.linha) { if (o.t.highway !== 'footway' || o.t.width !== '10') continue; let sobra = 9, n = 0;
     for (let i = 0; i + 1 < o.p.length; i++) { const [a, b] = [o.p[i], o.p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; while (sobra < L) { const l = n % 2 ? 1 : -1, d = 4.3, x = a[0] + u[0] * sobra - u[1] * d * l, z = a[1] + u[1] * sobra + u[0] * d * l, ang = Math.atan2(-u[1] * l, u[0] * l); sobra += 13; n++; if (!livre(x, z)) continue;
       const R = (g) => g.rotateY(ang).translate(x, 0, z);
-      if (n % 3 === 0) { pecas.push(R(barra(V(0, 0, 0), V(0, 5.2, 0), 0.07, 0x2b3d38, 0.05, 8)), R(barra(V(0, 5.1, 0), V(0, 5.35, -1.1), 0.035, 0x2b3d38)), R(caixa(0.26, 0.09, 0.6, [0, 5.35, -1.25], 0x37443f)), R(caixa(0.2, 0.03, 0.5, [0, 5.3, -1.25], 0xfff4d2))); }
-      else { P.bancos.push([x, z, ang]); for (const y of [0, 1, 2]) pecas.push(R(caixa(1.7, 0.05, 0.13, [0, 0.46, -0.17 + y * 0.17], 0x8c5a36)), y < 2 ? R(caixa(1.7, 0.13, 0.04, [0, 0.66 + y * 0.2, 0.27 + y * 0.03], 0x8c5a36)) : caixa(0.01, 0.01, 0.01, [x, -3, z], 0)); for (const s of [-0.65, 0.65]) pecas.push(R(caixa(0.07, 0.46, 0.46, [s, 0.23, 0.02], 0x3d4244)), R(caixa(0.06, 0.55, 0.06, [s, 0.68, 0.31], 0x3d4244))); if (n % 5 === 1) pecas.push(R(barra(V(1.6, 0, 0), V(1.6, 0.8, 0), 0.2, 0x3d7a4e, 0.24, 10)), R(barra(V(1.6, 0.8, 0), V(1.6, 0.86, 0), 0.26, 0x2c5a3a, 0.2, 10))); } } sobra -= L; } }
+      if (n % 3 === 0) { P.postes.push([x, z]); pecas.push(R(barra(V(0, 0, 0), V(0, 5.2, 0), 0.07, 0x2b3d38, 0.05, 8)), R(barra(V(0, 5.1, 0), V(0, 5.35, -1.1), 0.035, 0x2b3d38)), R(caixa(0.26, 0.09, 0.6, [0, 5.35, -1.25], 0x37443f)), R(caixa(0.2, 0.03, 0.5, [0, 5.3, -1.25], 0xfff4d2))); }
+      else { P.bancos.push([x, z, ang]); for (const y of [0, 1, 2]) pecas.push(R(caixa(1.7, 0.05, 0.13, [0, 0.46, -0.17 + y * 0.17], 0x8c5a36)), y < 2 ? R(caixa(1.7, 0.13, 0.04, [0, 0.66 + y * 0.2, 0.27 + y * 0.03], 0x8c5a36)) : caixa(0.01, 0.01, 0.01, [x, -3, z], 0)); for (const s of [-0.65, 0.65]) pecas.push(R(caixa(0.07, 0.46, 0.46, [s, 0.23, 0.02], 0x3d4244)), R(caixa(0.06, 0.55, 0.06, [s, 0.68, 0.31], 0x3d4244))); if (n % 5 === 1) pecas.push(R(barra(V(1.6, 0, 0.06), V(1.6, 1.12, 0.06), 0.03, 0x8a8f92, 0.03, 8)), R(barra(V(1.6, 0.5, -0.14), V(1.6, 1.0, -0.14), 0.14, 0x1f4f9e, 0.18, 12)), R(barra(V(1.6, 1.0, -0.14), V(1.6, 1.1, -0.14), 0.195, 0x173f80, 0.12, 12))); /* lixeira azul em poste, como nas fotos do parque */ } } sobra -= L; } }
   return juntar(pecas);
 }
 
