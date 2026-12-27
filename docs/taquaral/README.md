@@ -298,3 +298,14 @@ No CSS do parque, **não usar** `@media (orientation)`, `vw`, `vh` nem `env(safe
 - `abrirEstacionamento` muda a divisa: o corredor anda no estacionamento, mas não na avenida. O traçado da corrida não muda, porque `ajustaAvenida` só vale nesta página.
 - **Aproximado**: terra nos canteiros do norte (na vista de cima há mais), piso perto do trailer todo de bloquete, fila de carros do canteiro oeste.
 - Peso no nível celular, deitado: 1,02 milhão de triângulos no pior ângulo, dentro da faixa dos outros lugares. Medido no computador, não em celular de verdade. Testes em `test/estacionamentoTaquaral.test.js`.
+
+## Espaço Criança (27/12/2026)
+
+O "pátio murado" da vista de cima é o Espaço Criança, inaugurado em 5 de agosto de 2022 perto do antigo kartódromo: laje de concreto de 500 m² (medi 474 m²), rente à grama, sem muro.
+Código em `taquaral/espaco-crianca.js`, ligado pelo `servicos.js`.
+
+- **Medido na vista de cima**: contorno e giro da laje, divisão dos pisos, lugar do brinquedo, do labirinto e das fileiras da amarelinha, árvores em volta e caminho do sul.
+- **Das fotos da inauguração (agosto de 2022)**: brinquedo (golfinhos, casinha sextavada, cúpula roxa, ponte), cores do chão, areia ao norte e o traçado das linhas coloridas,
+  recuperado achando a posição da câmera da foto. Cada linha sai de um número na borda oeste e uma criança a segue até o fim.
+- **Aproximado (sem foto)**: ponta leste do brinquedo, parte sul das linhas, desenho do labirinto, bancos, pegadas brancas e postes.
+- O contorno do mapa aberto (parquinho) estava uns 5 m a oeste; foi trocado pelo medido. As árvores espalhadas em volta deram lugar às sete medidas.

@@ -337,7 +337,7 @@ function comum(dt) {
   quadras.atualizar(dt, J, aviso); parcao.atualizar(dt, J, aviso); gin.atualizar(dt, J, aviso); espl.atualizar(dt, aviso, J.v > 0.4); if (J.modo !== 'bonde') bonde.atualizar(dt, J, 0, aviso);
   museu.atualizar(J); campos.atualizar(dt, J, aviso);
   aero.atualizar(dt, J, cam);
-  povo.atualizar(dt, J, cam); bichos.atualizar(dt, J, cam); cisnes.andar(hora += dt, cam.position, cam); andaRespingo(dt); parquinho.animar(hora); acaoNaTela(dt);
+  serv.animar(dt, J); povo.atualizar(dt, J, cam); bichos.atualizar(dt, J, cam); cisnes.andar(hora += dt, cam.position, cam); andaRespingo(dt); parquinho.animar(hora); acaoNaTela(dt);
   if (J.modo === 'skate') J.aquece = Math.min(100, J.aquece + dt * 1.7); else if (J.modo !== 'kart') J.aquece = Math.min(100, J.aquece + dt * (J.poli > 0 ? 4 : J.nada && J.v > 0.5 ? 2.4 : J.v > 3.4 ? 1.7 : J.v > 0.5 ? 0.6 : 0)); if (conta++ % 12 === 0) { $('#pct').textContent = Math.floor(J.aquece) + '%'; $('#aquece b').style.width = J.aquece + '%'; const l = LUGARES.find(([, x, z, r]) => Math.hypot(J.p.x - x, J.p.z - z) < r)?.[0] || null; if (l && l !== aqui) { aviso(l); } aqui = l; if (uTempo.value > some) $('#lugar').style.opacity = 0; }
   if (!J.fim && !['kart', 'skate', 'bonde', 'ceu'].includes(J.modo)) { J.resta = Math.max(0, J.resta - dt); if (conta % 12 === 1) $('#tempo').textContent = `${Math.floor(J.resta / 60)}:${String(Math.floor(J.resta % 60)).padStart(2, '0')}`; if (J.resta <= 0) largada(true); }
   camera(dt); minimapa(); kart.desenhar(cam); gramado.atualizar(cam); if (!Q_.grama) gramado.grupo.visible = false;

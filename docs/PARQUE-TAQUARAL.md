@@ -58,7 +58,7 @@ Posições em metros da prova, `x, z`.
 | Ordem | Item | Onde | O que a referência mostra | Hoje no jogo |
 |---|---|---|---|---|
 | 1 | **Estacionamento grande** do Portão 5 | −731, −135 | Faixas de carros separadas por canteiros compridos com palmeiras e árvores, poucos carros | **Feito** em 27/12/2026, com o portal e o trecho da avenida ao lado (`estacionamento.js`) |
-| 2 | **Pátio murado** ao lado do kartódromo | −848, 168 | Construção quadrada, com piso claro, área de brinquedos e muro baixo (o mapa aberto marca como parquinho) | Só a mancha do piso |
+| 2 | ~~Pátio murado~~ **Espaço Criança** (feito) | −843, 171 | Não é murado: é a laje de 500 m² inaugurada em agosto de 2022, com brinquedo dos golfinhos, areia, linhas coloridas, labirinto e amarelinha | `taquaral/espaco-crianca.js` |
 | 3 | **Avenida em volta do parque** | contorno todo | Ciclovia vermelha, canteiro central com palmeiras, faixas de pedestre, carros e casas de frente | Feito só ao lado do estacionamento do Portão 5; no resto, asfalto e casas simples |
 | 4 | **Estacionamentos menores** | −46, −227 · −531, 182 · −1008, 408 | Vagas pintadas, árvores e carros | Asfalto liso |
 | 5 | **Peças pequenas** | ver `ponto` no `parque.json` | Nove bebedouros, mesa de xadrez (438, −35), sanitário do bosque (−48, −176), mirante (142, −236) | Não existem |

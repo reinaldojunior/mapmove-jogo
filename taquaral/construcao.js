@@ -83,9 +83,9 @@ export function carros(lista, { faixa = null } = {}) {
   const M = lista.map(([x, z, r], i) => onde(x, 0, z, -r).multiply(new THREE.Matrix4().makeScale(0.94 + ((i * 7) % 5) * 0.022, 0.98 + ((i * 3) % 4) * 0.03, 1))); g.add(repete(CARRO.lata, LATA, M, lista.map((c) => c[3] ?? 0xffffff)), repete(esc, matPecas, M)); g.children[1].castShadow = false; /* a lata já faz a sombra */ return { g, caixas: lista.map(([x, z, r]) => caixaDe(quadro(x, z, r), 0, 0, 4.2, 1.8)) };
 }
 
-// ─── gente parada: [x, z, rumo, clipe, criança, cor, pessoa]; entra na lista do povo, que cuida de mostrar só quem está perto e na tela ───
+// ─── gente parada: [x, z, rumo, clipe, criança, cor, pessoa, altura do piso]; entra na lista do povo, que cuida de mostrar só quem está perto e na tela ───
 export function povoar(povo, L, parte = 1) {
   const b = povo.parados[0]; if (!b) return; const H = ['m002', 'm019', 'm012', 'm026', 'm007'], M = ['f001', 'f006', 'f022', 'f013', 'f012'];
-  L.filter((_, i) => (i * 0.618) % 1 < parte).forEach(([x, z, ang, clipe, crianca, cor, quem], i) => { const f = quem ? quem[0] === 'f' : i % 2 === 1, id = quem || (crianca ? ['cf001', 'cm012'][i % 2] : (f ? M : H)[(i * 3 + (i >> 2)) % 5]), g = id === 'cm012' || id[0] === 'm' ? 'm' : 'f', s = /^sit|chao|estica/.test(clipe);
-    povo.parados.push({ ...b, id, x, z, y: 0, ang, clipe: `${g}_${clipe}`, clipe2: `${g}_wave_01`, senta: s, fixo: clipe === 'serve', correndo: false, encosta: 0, mistura: 0, vel: 0.92 + (i * 0.37) % 0.16, fase: (i * 0.29) % 1, esc: crianca ? 0.84 : 1, m: new THREE.Matrix4(), cor: new THREE.Color(cor ?? [0xd93434, 0x2a78cf, 0xf0b428, 0x20a6a6, 0xe0588f, 0xf4f1ea, 0x7e4cba, 0x39424e, 0x2a9d62][(i * 5) % 9]) }); });
+  L.filter((_, i) => (i * 0.618) % 1 < parte).forEach(([x, z, ang, clipe, crianca, cor, quem, y = 0], i) => { const f = quem ? quem[0] === 'f' : i % 2 === 1, id = quem || (crianca ? ['cf001', 'cm012'][i % 2] : (f ? M : H)[(i * 3 + (i >> 2)) % 5]), g = id === 'cm012' || id[0] === 'm' ? 'm' : 'f', s = /^sit|chao|estica/.test(clipe);
+    povo.parados.push({ ...b, id, x, z, y, ang, clipe: `${g}_${clipe}`, clipe2: `${g}_wave_01`, senta: s, fixo: clipe === 'serve', correndo: false, encosta: 0, mistura: 0, vel: 0.92 + (i * 0.37) % 0.16, fase: (i * 0.29) % 1, esc: crianca ? 0.84 : 1, m: new THREE.Matrix4(), cor: new THREE.Color(cor ?? [0xd93434, 0x2a78cf, 0xf0b428, 0x20a6a6, 0xe0588f, 0xf4f1ea, 0x7e4cba, 0x39424e, 0x2a9d62][(i * 5) % 9]) }); });
 }
