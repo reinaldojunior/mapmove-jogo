@@ -37,6 +37,11 @@
     #fechaM { position: absolute; right: 12px; top: max(10px, var(--st)); width: 42px; height: 42px; border: 0; border-radius: 50%; background: #fff; color: #10233f; font: 800 20px system-ui, sans-serif; }
     body.noCeu #botoes, body.noCeu #aquece, body.noCeu #bLargada, body.noCeu #dica, body.noCeu #mapa, body.noCeu #alav { display: none; } #dicaCeu { position: fixed; left: 0; right: 0; bottom: calc(118px + var(--sb)); text-align: center; color: #cfe4ff; font: 600 17px system-ui, sans-serif; text-shadow: 0 1px 6px #000; pointer-events: none; padding: 0 24px; }
     body.noBonde #bPoli { display: none; } body.noBonde #bCorre { font-size: 13px; }
+    /* corrida no antigo kartódromo: imagem com cor de filme antigo (só a cena; placar e botões ficam nítidos) */
+    body.noKart > canvas:not(#mapa) { filter: sepia(.3) saturate(1.12) contrast(1.02) brightness(1.03); }
+    #retro { display: none; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,205,130,.06) 45%, rgba(74,40,14,.34) 100%); } body.noKart #retro { display: block; }
+    #kConvite { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(26px, var(--sb)) + 262px); width: max-content; max-width: min(86vw, 380px); box-sizing: border-box; padding: 10px 16px; border-radius: 14px; background: rgba(44,28,14,.84); color: #f6e7cd; font: 500 14px/1.35 system-ui, sans-serif; text-align: center; pointer-events: none; animation: convite 9s forwards; } #kConvite b { display: block; font-size: 15.5px; } #kConvite.on { display: block; }
+    html.deitada #kConvite { bottom: calc(max(26px, var(--sb)) + 62px); } @keyframes convite { 0%, 100% { opacity: 0; } 5%, 90% { opacity: 1; } }
     body.noKart #botoes, body.noKart #aquece, body.noKart #bLargada, body.noKart #dica, body.noKart #lugar { display: none; } body.noKart #mapa { pointer-events: none; }
     #kart { display: none; color: #fff; font: 800 15px system-ui, sans-serif; text-shadow: 0 1px 5px rgba(0,0,0,.6); }
     #kPos { position: fixed; right: calc(16px + var(--sr)); top: max(10px, var(--st)); font-size: 20px; pointer-events: none; } #kPos b { font-size: 52px; line-height: 1; }
@@ -68,7 +73,9 @@
   <button id="bSom" aria-label="Desligar o som">🔊</button>
   <button id="bTela"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="9" height="15" rx="2"/><path d="M15 21h4a2 2 0 0 0 2-2v-5M16 4a6 6 0 0 1 5 6M18.6 8.2 21 10l2-2.2"/></svg><span></span></button>
   <div id="dica">📍 Ir para…</div>
+  <div id="retro"></div>
   <button id="bAcao"></button>
+  <div id="kConvite">O kartódromo foi desativado entre 2007 e 2008.<b>Quer sentir como era correr aqui?</b></div>
   <div id="mapao"><h2>Para onde você quer ir?</h2><canvas id="telaM"></canvas><div id="listaM"></div><small>🚧 lugar ainda em obras</small><button id="fechaM">✕</button></div>
   <div id="pisca"></div>
   <div id="cred">Mapa © colaboradores do OpenStreetMap · Movimentos de nado e skate: mocap.cs.cmu.edu (NSF EIA-0196217) · <a href="/taquaral/sons/LICENCAS.md" target="_blank" rel="noopener">Sons: Eurico Zimbres (CC BY-SA) e outros</a></div>
