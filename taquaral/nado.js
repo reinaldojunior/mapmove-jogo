@@ -41,12 +41,15 @@ function virar(o, osso, de, ate, dir, esq, cima, lado, k) {
   o.corpo.updateWorldMatrix(true, true); const O = o.ossos[osso]; if (!O) return; onde(o, ate, a).sub(onde(o, de, b)); onde(o, esq, d).sub(onde(o, dir, b)); base(a, d, qa).invert(); base(cima, lado, qb); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(qa); if (k < 1) q.slerp(qw.identity(), 1 - k);
   O.getWorldQuaternion(qw); O.parent.getWorldQuaternion(qp); O.quaternion.copy(qp.invert().multiply(q.multiply(qw)));
 }
-// t = tempo do ciclo; crawl = 0 (peito, calmo) a 1 (crawl, forte); k = 0 parado na água, 1 nadando
-export function nadarGravado(o, t, crawl, k) {
-  nadar(o, t * 2.2, 0); if (!CAP || k <= 0) return; for (const v of D) v.set(0, 0, 0); if (crawl < 1) ler('peito', t, 1 - crawl); if (crawl > 0) ler('crawl', t, crawl);
+export const ESTILOS = [['crawl', 'Crawl'], ['costas', 'Costas'], ['peito', 'Peito'], ['borboleta', 'Borboleta']];
+// t = tempo do ciclo; de → para = estilos, m = mistura (0 a 1); rola = giro do corpo no próprio eixo (π = de costas); k = 0 parado na água, 1 nadando
+export function nadarGravado(o, t, de, para, m, rola, k) {
+  nadar(o, t * 2.2, 0); if (!CAP || k <= 0) return; for (const v of D) v.set(0, 0, 0); if (m < 1) ler(de, t, 1 - m); if (m > 0) ler(para, t, m);
+  const esticado = (de === 'peito' ? 0 : 1 - m) + (para === 'peito' ? 0 : m); for (const n of [13, 16]) D[n].y -= 0.9 * esticado; // pé esticado na pernada
+  if (rola) { const c = Math.cos(rola), s = Math.sin(rola); for (const v of D) { const x = v.x; v.x = x * c + v.z * s; v.z = v.z * c - x * s; } }
   virar(o, 'Hips', 'Hips', 'neck', 'RightUpLeg', 'LeftUpLeg', D[0], D[1], k); virar(o, 'Spine', 'Spine', 'neck', 'RightArm', 'LeftArm', D[0], D[2], k);
   o.corpo.updateWorldMatrix(true, true); const H = o.ossos.Head; if (H && o.cabeca0) { ez.copy(D[4]).normalize(); ex.crossVectors(D[3], ez).normalize(); ey.crossVectors(ez, ex); qb.setFromRotationMatrix(mA.makeBasis(ex, ey, ez)); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(o.cabeca0); H.getWorldQuaternion(qw); qw.slerp(q, k); H.parent.getWorldQuaternion(qp); H.quaternion.copy(qp.invert().multiply(qw)); }
-  let j = 5; for (const [par, filhos] of [['Arm', ['Arm', 'ForeArm', 'Hand']], ['Leg', ['UpLeg', 'Leg', 'Foot', 'ToeBase']]]) for (const n of ['Left', 'Right']) { if (par === 'Arm') { for (let i = 0; i < 2; i++) { const v = D[j + i]; apontar(o, n + filhos[i], n + filhos[i + 1], v.x, v.y, v.z, k); } j += 3; } else { for (let i = 0; i < 3; i++) { const v = D[j + i]; if (i === 2) v.y -= 0.9 * crawl; /* pé esticado na pernada */ apontar(o, n + filhos[i], n + filhos[i + 1], v.x, v.y, v.z, k); } j += 3; } }
+  let j = 5; for (const [par, filhos] of [['Arm', ['Arm', 'ForeArm', 'Hand']], ['Leg', ['UpLeg', 'Leg', 'Foot', 'ToeBase']]]) for (const n of ['Left', 'Right']) { if (par === 'Arm') { for (let i = 0; i < 2; i++) { const v = D[j + i]; apontar(o, n + filhos[i], n + filhos[i + 1], v.x, v.y, v.z, k); } j += 3; } else { for (let i = 0; i < 3; i++) { const v = D[j + i]; apontar(o, n + filhos[i], n + filhos[i + 1], v.x, v.y, v.z, k); } j += 3; } }
 }
 
 export function mergulhar(o, k) { // flecha: braços juntos acima da cabeça, pernas e pés esticados
