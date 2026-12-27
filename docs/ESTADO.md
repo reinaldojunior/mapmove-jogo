@@ -37,6 +37,18 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 
+## Botões testados um a um (27/12/2026, só na branch, falta o ok do dono)
+
+Menus (cada um falha na versão no ar e passa aqui):
+- Trocar de prova com a internet lenta deixava as distâncias da prova anterior, e a corrida saía no percurso errado: cada pedido tem a sua vez (`pedidoProva`). Percurso que não carregou tenta de
+  novo ao tocar na mesma prova, em JOGAR e quando a internet volta.
+- Desafio do Dia pedia distância que a prova não tem e nunca contava os pontos: distâncias por prova em `DISTANCIAS` (`src/desafioDia.js`; **prova nova no sorteio entra ali**, há teste).
+- Fora da corrida os controles não prendem mais o dedo nem as teclas (girar o boneco; código do amigo saía sem A, C, D, E, G, P, S e W).
+- `[hidden]` esconde sempre: cartões vazios e a confirmação do Prestígio apareciam para quem não podia usar.
+- Sair da conta sem internet sai de verdade; lista do ranking é a da aba escolhida; cancelar o convite não abre o WhatsApp.
+- Toque duplo: o segundo toque no mesmo ponto, até 350 ms depois de a tela mudar, é ignorado (`telaMudouEm`).
+- Conferido por `test/controles.test.js`, `test/desafioDia.test.js` e o caso "menus" de `scripts/inspecao/largada.mjs` (`SO=menus` roda só ele).
+
 ## Vikings Run refeita em cima da pista de verdade (27/12/2026, só na branch, falta o ok do dono)
 
 - **Defeito**: os pontos do Portal cortavam as curvas do autódromo. O jogo fazia 4.923 m, com curva de 2,7 m de raio, 38 m de pista com raio menor que 6 m e, na primeira curva automática
@@ -47,12 +59,12 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Mundo Vivo** no autódromo (`src/autodromoVivo.js`): asfalto com textura, grama do próprio terreno na beira, discos baixos entre as mãos (sem batida), pneus só por fora das curvas fechadas,
   as outras pistas do autódromo pintadas no chão, torcida nova. Saíram os pneus e eucaliptos antigos e a faixa branca entre as mãos.
 - **Pórtico das duas mãos** (`OBJ.porticoDuplo`): LARGADA e CHEGADA ficam no mesmo lugar da pista, uma lona para cada mão; km 1 e km 4 também quando caem juntos.
-- **Grito dos vikings** gravado no Higgsfield (`public/som/vikings-*.mp3`, `som.huh`): baixa só nesta prova; sem o arquivo toca o som sintetizado de antes.
+- **Grito dos vikings**: continua o som de sempre. O dono ouviu a gravação feita no Higgsfield (27/12/2026) e não gostou: não usar.
 - **Lago do barco viking** (`lagoNoRelevo`): no modo realista o terreno passava por cima do lago e o barco ficava enterrado (só a vela aparecia). Agora o lago é cavado no contorno do mapa, com
   água, e o grito só dispara onde o barco fica de frente (2,78 km).
 - Robô: prova inteira sem penalidade a 3:00/km e a 3:45/km. Inspetor: só copos do posto do km 4 no chão da outra mão (cosmético).
 - **Tempos antigos**: foram feitos num percurso 77 m mais curto e mais travado. Continuam no ranking como estão.
-- Teste: `test/vikings.test.js` (distância, subida, raio das curvas, mãos lado a lado, sons).
+- Teste: `test/vikings.test.js` (distância, subida, raio das curvas, mãos lado a lado, lago).
 
 ## Botão voltar e Correr de novo (26/12/2026)
 

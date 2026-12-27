@@ -25,10 +25,6 @@ test('vikings: a ida e a volta dividem a pista (8,8 m entre os eixos) e nunca se
   for (const p of pares) { const l = Math.hypot(p.ida.x - p.volta.x, p.ida.z - p.volta.z); assert.ok(l > 7.8 && l < 9.7, `${l.toFixed(1)} m aos ${p.s} m`); }
 });
 
-test('vikings: o grito gravado está na pasta e é leve', () => {
-  for (const f of ['vikings-huh-1', 'vikings-huh-2', 'vikings-vitoria']) { const t = fs.statSync(new URL(`public/som/${f}.mp3`, RAIZ)).size; assert.ok(t > 3000 && t < 60000, `${f}: ${t}`); }
-});
-
 test('vikings: o lago do barco afunda dentro do contorno, tem beira rente à água e não mexe no chão da pista', () => {
   const pts = [[0, 0], [60, 0], [60, 40], [0, 40]], pistaFalsa = { pertoDe: (x) => ({ dist: Math.abs(x + 14) }) }, { plano, beira } = lagoNoRelevo({ pts, pista: pistaFalsa, nivel: 1 });
   assert.equal(beira(30, 20), 20); assert.ok(plano(30, 20, 5) < 0, 'fundo abaixo da água'); assert.ok(Math.abs(plano(62, 20, -4) - 0.85) < 0.01, 'beira 15 cm abaixo da água'); assert.equal(plano(90, 20, -4), -4);

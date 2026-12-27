@@ -61,7 +61,8 @@ export async function entrarComGoogle() {
   if (error) throw error;
 }
 
-export async function sair() { await cliente().auth.signOut(); }
+// sem internet o servidor não responde e a sessão continuava guardada (a conta voltava ao recarregar): sai ao menos deste aparelho
+export async function sair() { const { error } = await cliente().auth.signOut(); if (error) await cliente().auth.signOut({ scope: 'local' }); }
 
 export function dadosDoUsuario(u) {
   const m = u?.user_metadata || {};

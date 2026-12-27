@@ -11,14 +11,15 @@ const TOQUE_MAX_MS = 260;
 const PETELECO_PX = 16; // deslize curto e rápido para cima também pula
 const DESLIZE_NO_ARRASTO = 45; // virando e puxando o dedo para cima no mesmo gesto: pula também
 
-export function criarControles({ area, onAcao }) {
+// ativo(): só na corrida. Nos menus o dedo ficava preso na área da corrida (arrastar não girava o boneco, clicar fora com o mouse não fechava) e as letras digitadas eram engolidas
+export function criarControles({ area, onAcao, ativo = () => true }) {
   const dedos = new Map();
   const teclas = { esq: false, dir: false };
   let giro = 0;
   let toques = 0;
 
   area.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, .botao-jogo')) return;
+    if (!ativo() || e.target.closest('button, .botao-jogo')) return;
     dedos.set(e.pointerId, { x0: e.clientX, y0: e.clientY, t0: performance.now(), modo: null });
     area.setPointerCapture?.(e.pointerId);
   });
@@ -62,6 +63,8 @@ export function criarControles({ area, onAcao }) {
     p: 'pausa', P: 'pausa' // o Esc é o voltar do jogo (src/voltar.js), que na corrida pausa
   };
   window.addEventListener('keydown', (e) => {
+    if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!ativo() && ACOES[e.key] !== 'pausa') return;
     if (MAPA[e.key]) { teclas[MAPA[e.key]] = true; e.preventDefault(); return; }
     if (e.repeat || !ACOES[e.key]) return;
     e.preventDefault();

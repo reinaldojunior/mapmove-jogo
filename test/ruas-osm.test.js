@@ -83,7 +83,7 @@ test('etapa 4b: desenho novo com o percurso ajustado (?ruas=osm ou padrão da pr
   const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
   assert.match(main, /if \(prova\?\.ruasOSM\) \{[\s\S]{0,400}malhasRuasOSM\(prova\.ruasOSM\)/);
   assert.match(main, /if \(prova\?\.ruasOSM\) return; \/\/ ruas do mapa/);
-  assert.match(main, /usaAjustado\(MODO_PERCURSO, PROVA_SLUG\) && usaRuasOSM\(MODO_RUAS, PROVA_SLUG\)/);
+  assert.match(main, /const slug = PROVA_SLUG, vez/); assert.match(main, /usaAjustado\(MODO_PERCURSO, slug\) && usaRuasOSM\(MODO_RUAS, slug\)/);
 });
 
 test('etapa 4b: arquivo do jogo cobre a faixa do corredor nas 5 distâncias; refeito ao vivo no 6K e no 21K de Sorocaba', async () => {

@@ -5371,7 +5371,6 @@ function animarBarcoViking() {
   b.barco.position.y = b.agua - 0.25 + Math.sin(agora * 0.9) * 0.06; b.barco.rotation.z = Math.sin(agora * 0.7) * 0.02; // balanço na água
   // o corredor chegando perto do lago: começa o grito (de novo só depois de 1 min: o percurso passa várias vezes ali)
   // (com o barco à frente, dentro da vista)
-  if (s.modo === 'jogando' && !b.som) b.som = som.prepararHuh() || null; // baixa o grito antes de chegar perto
   const dx = b.x - s.x, dz = b.z - s.z, dd = Math.hypot(dx, dz), [fx, fz] = frente(s.ang), aFrente = (dx * fx + dz * fz) / (dd || 1);
   // (e continua de frente 20 m adiante: na curva dos 2,44 km ele passava de relance, o grito tocava sem barco na tela e não repetia nos 2,78 km, onde ele aparece)
   const deFrente = () => { const q = pista.em(Math.min(pista.total, s.s + 20)), [ax, az] = frente(q.ang), ex = b.x - q.x, ez = b.z - q.z; return (ex * ax + ez * az) / (Math.hypot(ex, ez) || 1) > 0.94; };
@@ -7042,7 +7041,15 @@ function aviso(txt, classe = '', ms = 1500) {
   avisoTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
+// toque duplo: o segundo caía no que aparecia embaixo do dedo na tela nova (abria a Loja, o mapa, ou andava dois passos)
+let telaMudouEm = -1e9;
+let ultimoToque = null; // {x, y} do último toque aceito: só o segundo toque no mesmo ponto é barrado (tocar rápido em outro botão vale)
+window.addEventListener('click', (e) => {
+  if (!e.isTrusted || !e.detail) return; // (teclado e cliques do próprio jogo)
+  if (ultimoToque && e.timeStamp - telaMudouEm < 350 && Math.hypot(e.clientX - ultimoToque.x, e.clientY - ultimoToque.y) < 40) { e.preventDefault(); e.stopImmediatePropagation(); } else ultimoToque = { x: e.clientX, y: e.clientY };
+}, true);
 function mostrar(tela) {
+  telaMudouEm = performance.now();
   if (tela !== 'telaLoja' && tela !== 'telaInicio') vitrine?.desligar();
   for (const id of ['telaInicio', 'telaPausa', 'telaFim', 'telaTreino', 'telaLoja', 'telaClima', 'telaRanking']) $('#' + id).hidden = id !== tela;
   $('#hud').hidden = ['telaInicio', 'telaFim', 'telaTreino', 'telaLoja', 'telaClima', 'telaRanking'].includes(tela);
@@ -7144,12 +7151,14 @@ $('#parceiros').addEventListener('click', (ev) => {
 });
 
 // sem escolha (Recomeçar, Correr de novo): repete a última, para a previsão e a tela de carregamento dizerem a prova certa
+let desafioDaLargada = 0; // hora da largada quando a prova e a distância são as do Desafio do Dia (vira o dia no meio da corrida: vale o da largada)
 function abrirClima(escolha = ultimaEscolha) {
   escolhaDaLargada = escolha;
   const desafioDia = DD.desafioDeHoje(PROVAS_DO_DESAFIO);
   const eDesafioDia = escolha?.tipo === 'prova' &&
     PROVA_SLUG === desafioDia.prova?.slug &&
     escolha.distancia?.rotulo === desafioDia.distancia;
+  desafioDaLargada = eDesafioDia ? Date.now() : 0;
   climaDaLargada = eDesafioDia ? DD.climaDeHoje(CL.CLIMAS) : CL.sortearClima();
   aplicarClima(climaDaLargada);
   const c = climaDaLargada, x = CL.explicarClima(c, perfil.consumiveis || {});
@@ -7437,7 +7446,7 @@ $('#btnDesafiar').addEventListener('click', async () => {
     const texto = `👻 Te desafio no ${prova.rotulo} da ${prova.nome} no Mapmove Run! Fiz ${R.formatarTempo(s.tempoReal)}. Corre contra o meu fantasma: ${link}`;
     if (navigator.share) { try { await navigator.share({ text: texto }); } catch { /* cancelou */ } }
     else window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
-  } catch (e) { aviso(`Não deu para criar o desafio: ${e.message}`, 'alerta', 2600); }
+  } catch (e) { aviso(`Não deu para criar o desafio: ${motivo(e)}`, 'alerta', 2600); }
   b.disabled = false;
 });
 $('#btnDesafiarRecorde').addEventListener('click', async () => {
@@ -7452,7 +7461,7 @@ $('#btnDesafiarRecorde').addEventListener('click', async () => {
     if (!f) throw new Error('fantasma não encontrado');
     desafio = { id: rec.fantasmaId, nome: 'Meu recorde', prova: f.prova, rotulo: f.rotulo, tempo: f.tempo_s, passo: f.passo_s, amostras: f.amostras };
     abrirClima();
-  } catch (e) { aviso(`Não deu para carregar o recorde: ${e.message}`, 'alerta', 2600); }
+  } catch (e) { aviso(`Não deu para carregar o recorde: ${motivo(e)}`, 'alerta', 2600); }
   b.disabled = false; b.textContent = '🏅 Desafiar meu recorde';
 });
 // ─── ARTE DO RESULTADO (compartilhar) ─────────────────────────────────────────
@@ -7832,7 +7841,7 @@ function acao(tipo) {
   else if (tipo === 'garrafa') tomarGarrafa();
 }
 
-const controles = criarControles({ area: palco, onAcao: acao });
+const controles = criarControles({ area: palco, onAcao: acao, ativo: () => !$('#controles').hidden }); // (mostrar(null): só na corrida)
 for (const [id, tipo] of [['#btnGel', 'gel'], ['#btnIso', 'iso'], ['#btnGarrafa', 'garrafa'], ['#btnAgua', 'agua'], ['#btnCamera', 'camera'], ['#btnPular', 'pular'], ['#btnPular2', 'pular']]) {
   $(id).addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); acao(tipo); });
 }
@@ -8387,7 +8396,7 @@ function mostrarAbasProvas() {
   box.innerHTML = `<div class="seg-cidades">${cidades.map((c) => `<button data-cidade="${c}" class="${c === cidadeEscolhida ? 'ativa' : ''}"><svg><use href="#i-pino-simples"/></svg>${c}</button>`).join('')}</div>
     ${daCidade.length > 1 ? `<div class="linha-abas">${daCidade.map((p) => `<button data-slug="${p.slug}" class="${p.slug === PROVA_SLUG ? 'ativa' : ''}">${p.curto}<i class="ponto-dif dif-${p.dificuldade}" title="${DIFICULDADES[p.dificuldade]?.nome || ''}"></i></button>`).join('')}</div>` : ''}`;
   for (const b of box.querySelectorAll('button[data-cidade]')) b.addEventListener('click', () => {
-    if (b.dataset.cidade === cidadeEscolhida) return;
+    if (b.dataset.cidade === cidadeEscolhida) { recarregarProva(); return; }
     cidadeEscolhida = b.dataset.cidade;
     // ao trocar de cidade, abre a primeira prova dela
     const primeira = PROVAS.find((p) => p.cidade === cidadeEscolhida);
@@ -8395,25 +8404,35 @@ function mostrarAbasProvas() {
   });
   for (const b of box.querySelectorAll('button[data-slug]')) b.addEventListener('click', () => trocarProva(b.dataset.slug));
 }
+// a prova escolhida não carregou (sem internet): tenta de novo ao tocar nela, ao abrir a tela de provas e quando a internet volta
+function recarregarProva() {
+  if (dadosProva || provaCarregando) return;
+  $('#provaInfo').textContent = 'Carregando o percurso…'; carregarProva();
+}
+window.addEventListener('online', recarregarProva);
 function trocarProva(slug) {
   {
-    if (slug === PROVA_SLUG) { mostrarAbasProvas(); return; }
+    if (slug === PROVA_SLUG) { if (dadosProva || provaCarregando) mostrarAbasProvas(); else recarregarProva(); return; }
     PROVA_SLUG = slug; imagemCarregando(slug); carregarCapivara(slug); osmWorkerPrefetch(slug);
     try { localStorage.setItem('mapmove-prova', PROVA_SLUG); } catch { /* sem storage */ }
-    dadosProva = null;
+    dadosProva = null; const nome = PROVAS.find((p) => p.slug === slug)?.curto;
+    if (nome) $('#provaNome').textContent = nome; // (falhando a internet, ficava o nome da prova anterior)
     $('#provaInfo').textContent = 'Carregando o percurso…';
     $('#provaDistancias').innerHTML = '';
     limparPreviaProva();
     carregarProva();
   }
 }
+// cada pedido tem a sua vez: com a internet lenta, a resposta da prova anterior chegava depois e trocava o percurso da escolhida
+let pedidoProva = 0, provaCarregando = false;
 async function carregarProva() {
+  const slug = PROVA_SLUG, vez = ++pedidoProva; provaCarregando = true;
   mostrarAbasProvas();
-  const url = `${SUPABASE_URL}/rest/v1/corridas?slug=eq.${PROVA_SLUG}&select=nome,cidade,percurso_3d,corrida_distancias(rotulo,km,subida_m,percurso)`;
+  const url = `${SUPABASE_URL}/rest/v1/corridas?slug=eq.${slug}&select=nome,cidade,percurso_3d,corrida_distancias(rotulo,km,subida_m,percurso)`;
   const box = $('#provaDistancias');
   try {
     // prova sem GPS no Portal (ex.: Interlagos): percurso num arquivo do próprio jogo, no mesmo formato do Portal
-    const local = PROVAS.find((p) => p.slug === PROVA_SLUG)?.local, longas = PROVAS.find((p) => p.slug === PROVA_SLUG)?.longas;
+    const local = PROVAS.find((p) => p.slug === slug)?.local, longas = PROVAS.find((p) => p.slug === slug)?.longas;
     const r = local ? await fetch(local) : await fetch(url, { headers: { apikey: SUPABASE_KEY } });
     const c = local ? await r.json() : (await r.json())[0];
     // rótulos padronizados em maiúsculas (21k → 21K): XP, medalhas e recordes usam esse rótulo
@@ -8422,13 +8441,13 @@ async function carregarProva() {
     // GPS espaçado (ex.: 42K = 2 voltas do 21K com metade dos pontos) é encaixado na distância mais detalhada da
     // mesma prova: voltas caem no mesmo lugar e as curvas não são cortadas (src/refino.js; nada muda no Portal)
     // distância que é N voltas de outra (ver `voltas` em PROVAS): monta a partir da volta certa; o Portal não muda
-    for (const [alvo, [base, n]] of Object.entries(PROVAS.find((p) => p.slug === PROVA_SLUG)?.voltas || {})) {
+    for (const [alvo, [base, n]] of Object.entries(PROVAS.find((p) => p.slug === slug)?.voltas || {})) {
       const b = brutas.find((d) => d.rotulo === base); let a = brutas.find((d) => d.rotulo === alvo);
       if (!a && b) brutas.push(a = { ...b, rotulo: alvo, km: b.km * n }); // (distância que o Portal não tem: Ribeirão Preto, 10K)
       if (a && b) Object.assign(a, { percurso: repetirVolta(b.percurso, n), subida_m: b.subida_m != null ? b.subida_m * n : a.subida_m });
     }
     // chegada pelo mesmo caminho da largada (ver `chegadaNaLargada` em PROVAS): encosta o fim no começo
-    for (const [alvo, metros] of Object.entries(PROVAS.find((p) => p.slug === PROVA_SLUG)?.chegadaNaLargada || {})) {
+    for (const [alvo, metros] of Object.entries(PROVAS.find((p) => p.slug === slug)?.chegadaNaLargada || {})) {
       const a = brutas.find((d) => d.rotulo === alvo);
       if (a) a.percurso = chegadaNaLargada(a.percurso, metros);
     }
@@ -8436,21 +8455,22 @@ async function carregarProva() {
     const extras = longas ? await fetch(longas.local).then((q) => (q.ok ? q.json() : null)).then((j) => (j?.corrida_distancias || []).filter((d) => longas.em.includes(d.rotulo))).catch(() => []) : [];
     const refinadas = [...refinarDistancias(brutas), ...extras];
     // modo de teste: troca o percurso pelo ajustado às ruas do OSM onde houver (as brutas do Portal não mudam)
-    let dist = usaAjustado(MODO_PERCURSO, PROVA_SLUG) ? await aplicarPercursoAjustado(PROVA_SLUG, refinadas) : refinadas;
-    if (usaAjustado(MODO_PERCURSO, PROVA_SLUG) && usaRuasOSM(MODO_RUAS, PROVA_SLUG)) dist = await aplicarRuasOSM(PROVA_SLUG, dist);
+    let dist = usaAjustado(MODO_PERCURSO, slug) ? await aplicarPercursoAjustado(slug, refinadas) : refinadas;
+    if (usaAjustado(MODO_PERCURSO, slug) && usaRuasOSM(MODO_RUAS, slug)) dist = await aplicarRuasOSM(slug, dist);
+    if (vez !== pedidoProva) return;
     if (!dist.length) throw new Error('sem percurso');
     const marcadores = {};
     for (const [rot, v] of Object.entries(c.percurso_3d?.por || {})) marcadores[rot.toUpperCase()] = v.pontos || [];
-    const nome = NOME_NO_JOGO[PROVA_SLUG] || c.nome;
+    const nome = NOME_NO_JOGO[slug] || c.nome;
     dadosProva = { nome, distancias: dist, marcadores };
     $('#provaNome').textContent = nome;
-    $('#jogarProva').textContent = `${nome} · ${PROVAS.find((p) => p.slug === PROVA_SLUG)?.cidade}`;
+    $('#jogarProva').textContent = `${nome} · ${PROVAS.find((p) => p.slug === slug)?.cidade}`;
     $('#provaInfo').textContent = `${c.cidade} · percurso e altimetria reais`
-      + (dist.some((d) => d.ruas) ? ' · ruas do mapa (teste)' : '');
+      + (dist.some((d) => d.ruas) ? ' · ruas do mapa' : '');
     box.innerHTML = '';
     // distância selecionada: a última usada nesta prova (só neste aparelho) ou a mais longa
     let lembrada = null;
-    try { lembrada = localStorage.getItem(`mapmove-dist-${PROVA_SLUG}`); } catch { /* sem storage */ }
+    try { lembrada = localStorage.getItem(`mapmove-dist-${slug}`); } catch { /* sem storage */ }
     const inicial = dist.find((d) => d.rotulo === lembrada) || dist.filter((d) => !longas?.em.includes(d.rotulo)).at(-1) || dist[dist.length - 1];
     for (const d of dist) {
       const b = document.createElement('button');
@@ -8463,8 +8483,8 @@ async function carregarProva() {
     selecionarDistancia(inicial);
     buscarMeusTempos();
   } catch {
-    $('#provaInfo').textContent = 'Não foi possível carregar o percurso agora. Tente de novo mais tarde.';
-  }
+    if (vez === pedidoProva) $('#provaInfo').textContent = 'Não foi possível carregar o percurso agora. Confira a internet e toque na prova para tentar de novo.';
+  } finally { if (vez === pedidoProva) provaCarregando = false; }
 }
 
 // selo com o seu melhor tempo em cada distância: o menor entre este aparelho, o perfil e a conta (corridas de outro aparelho)
@@ -8647,7 +8667,7 @@ async function listarStrava() {
         : kmv < km ? ` · ${kmv.toFixed(1).replace('.', ',')} km valeram (limite do dia)` : '';
       return `<li><span>${ICONE_ATIV[a.tipo] || '🏃'}</span><span class="nome">${escHtml(a.nome || 'Atividade')}<small>${dia}/${mes} · ${km.toFixed(1).replace('.', ',')} km${limite}</small></span><span class="xp">+${xp} XP<br>+${Math.floor(kmv)} M$</span></li>`;
     }).join('');
-  } catch (e) { ul.innerHTML = `<li class="vazia">Não deu para carregar: ${escHtml(e.message)}</li>`; }
+  } catch (e) { ul.innerHTML = `<li class="vazia">Não deu para carregar: ${escHtml(motivo(e))}</li>`; }
 }
 async function sincronizarStrava(forcar = false, manual = false) {
   if (!usuario || !stravaConectado) return;
@@ -8668,7 +8688,7 @@ async function sincronizarStrava(forcar = false, manual = false) {
     aviso(`🟠 Strava: ${r.novas.length} ${r.novas.length > 1 ? 'atividades' : 'atividade'}, ${g.km.toFixed(1).replace('.', ',')} km · +${g.xp} XP +${g.moves} Move$${subiu}`, 'km', 4000);
     if (premios.length) setTimeout(() => aviso(premios[0], 'km', 3000), 4200);
     if (estado.modo === 'inicio') { mostrarPerfil(); mostrarTreinoDoDia(); mostrarMissoes(); }
-  } catch (e) { console.warn('strava', e); if (manual) aviso(`Não deu para buscar no Strava: ${e.message}`, 'alerta', 3500); }
+  } catch (e) { console.warn('strava', e); if (manual) aviso(`Não deu para buscar no Strava: ${motivo(e)}`, 'alerta', 3500); }
 }
 async function iniciarStrava() {
   if (!usuario) { stravaConectado = false; mostrarStrava(); return; }
@@ -8678,7 +8698,7 @@ async function iniciarStrava() {
     history.replaceState(null, '', window.location.pathname);
     if (q.get('code')) {
       try { const r = await Conta.stravaConectar(q.get('code'), q.get('scope')); aviso('🟠 Strava conectado! Corridas e caminhadas de hoje em diante viram XP.', 'km', 3500); stravaConectado = true; fotoStrava = r.foto || null; mostrarStrava(r.nome); if (fonteDaFoto() === 'strava') salvarPerfil(); fotoMudou(); }
-      catch (e) { aviso(`Não deu para conectar o Strava: ${e.message}`, 'alerta', 3500); }
+      catch (e) { aviso(`Não deu para conectar o Strava: ${motivo(e)}`, 'alerta', 3500); }
     }
   }
   try { const s = await Conta.stravaStatus(); stravaConectado = !!s.conectado; fotoStrava = s.foto || null; mostrarStrava(s.nome); fotoMudou(); } catch { mostrarStrava(); }
@@ -8840,8 +8860,11 @@ function renderizarLinha(r, mostrarDivisao = false) {
     `<span class="nome">${r.eu ? 'Você' : escapar(r.nome)}${divBadge}<small>${r.corridas} ${Number(r.corridas) === 1 ? 'corrida' : 'corridas'}</small></span>` +
     `<span class="pts">⭐ ${Number(r.pontos).toLocaleString('pt-BR')}</span></li>`;
 }
+// falta de internet em português (o navegador diz "Failed to fetch")
+const motivo = (e) => (/failed to fetch|networkerror|load failed/i.test(e?.message || '') ? 'sem internet agora' : e?.message || 'tente de novo');
+let pedidoRanking = 0;
 async function carregarRanking() {
-  const { periodo, quem, prova } = filtroRanking;
+  const { periodo, quem, prova } = filtroRanking, vez = ++pedidoRanking; // (resposta atrasada de outra aba não entra nesta)
   for (const b of document.querySelectorAll('.aba-r[data-periodo]')) b.classList.toggle('ativa', b.dataset.periodo === periodo);
   for (const b of document.querySelectorAll('.aba-r[data-quem]')) b.classList.toggle('ativa', b.dataset.quem === quem);
   const dicaBase = periodo === 'semana' ? 'Soma dos pontos desde segunda. Top 3 ganha o Troféu da semana.' : 'Soma dos pontos dos últimos 30 dias.';
@@ -8855,13 +8878,13 @@ async function carregarRanking() {
   try {
     if (quem === 'amigos') {
       $('#rankingDica').textContent = dicaBase;
-      const lista = await Conta.ranking(periodo, true);
+      const lista = await Conta.ranking(periodo, true); if (vez !== pedidoRanking) return;
       if (!lista?.length) { ul.innerHTML = '<li class="vazio">Nenhum amigo correu ainda. Convide alguém!</li>'; return; }
       ul.innerHTML = lista.map((r) => renderizarLinha(r)).join('');
     } else {
       const divFiltro = quem === 'divisao' ? divisaoJogador : null;
       $('#rankingDica').textContent = quem === 'divisao' ? `${dicaBase} Divisão ${nomeDivisao}.` : dicaBase;
-      const lista = await Conta.rankingDivisao(periodo, divFiltro, prova || null);
+      const lista = await Conta.rankingDivisao(periodo, divFiltro, prova || null); if (vez !== pedidoRanking) return;
       if (!lista?.length) { ul.innerHTML = '<li class="vazio">Ninguém pontuou ainda. Seja o primeiro!</li>'; return; }
       ul.innerHTML = lista.map((r) => renderizarLinha(r, quem === 'geral')).join('');
       if (quem === 'divisao') {
@@ -8876,7 +8899,7 @@ async function carregarRanking() {
         }
       }
     }
-  } catch (e) { ul.innerHTML = `<li class="vazio">Não deu para carregar o ranking: ${escapar(e.message)}</li>`; }
+  } catch (e) { if (vez === pedidoRanking) ul.innerHTML = `<li class="vazio">Não deu para carregar o ranking: ${escapar(motivo(e))}</li>`; }
 }
 async function carregarAmigos() {
   try { $('#meuCodigo').textContent = await Conta.meuCodigo(); } catch { $('#meuCodigo').textContent = '—'; }
@@ -8902,7 +8925,7 @@ $('#btnConvidar').addEventListener('click', async () => {
   const codigo = $('#meuCodigo').textContent;
   if (!codigo || codigo.length !== 6) return;
   const texto = `Corre comigo no Mapmove Run! 🏃 Percursos reais de corrida no celular. Entra pelo meu convite (código ${codigo}): ${Conta.linkConvite(codigo)}`;
-  if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch { /* cancelou */ } }
+  if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e.name === 'AbortError') return; } } // (cancelou: não abre o WhatsApp)
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
 });
 $('#btnAddAmigo').addEventListener('click', async () => {
@@ -8923,7 +8946,7 @@ if (Conta.PREVIA) { // prévia da Vercel: aviso fixo de que nada é gravado (em 
   selo.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:9999;pointer-events:none;font:600 10px/1.4 system-ui,sans-serif;color:#fff;background:#c0392bcc;padding:2px 8px;border-radius:8px';
   document.body.appendChild(selo);
 }
-$('#btnGoogle').addEventListener('click', () => Conta.entrarComGoogle().catch((e) => aviso(`Não foi possível entrar: ${e.message}`, 'alerta', 3000)));
+$('#btnGoogle').addEventListener('click', () => Conta.entrarComGoogle().catch((e) => aviso(`Não foi possível entrar: ${motivo(e)}`, 'alerta', 3000)));
 $('#btnSairConta').addEventListener('click', async () => { await Conta.sair(); usuario = null; mostrarConta(); });
 $('#btnStravaBuscar').addEventListener('click', async (ev) => {
   const b = ev.currentTarget; b.disabled = true; b.textContent = '🔄 Buscando…';
@@ -8995,8 +9018,10 @@ function mostrarEvolucao(metros, concluiu) {
       copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, geral: prova && estado.resultado ? estado.resultado.geral : 0 }));
   }
   if (concluiu && prova) {
-    const fonteTemp = DD.participouHoje(perfil) && DD.desafioDeHoje(PROVAS_DO_DESAFIO).prova?.slug === prova?.slug ? 'desafioDia' : 'corrida';
-    const pt = TMP.ganharPontos(perfil, fonteTemp);
+    const dia = desafioDaLargada ? DD.desafioDeHoje(PROVAS_DO_DESAFIO, desafioDaLargada) : null;
+    const doDesafio = dia?.prova?.slug === PROVA_SLUG && dia.distancia === prova.rotulo && !DD.participouHoje(perfil, desafioDaLargada);
+    const pt = TMP.ganharPontos(perfil, doDesafio ? 'desafioDia' : 'corrida');
+    if (doDesafio) { perfil = pt.perfil = DD.registrarParticipacao(pt.perfil, desafioDaLargada); salvarPerfil(); extras.push('📅 Desafio do Dia cumprido!'); }
     if (pt.ganhos) {
       perfil = pt.perfil;
       const { novos } = TMP.verificarMarcos(perfil);
@@ -9288,7 +9313,7 @@ function mostrarPrestigio() {
   if (!pode) return;
   const nivel = (perfil.prestigio || 0) + 1;
   $('#btnPrestigio').textContent = `✦ Ativar Prestígio (nível ${nivel})`;
-  $('#prestigioConfirmar').hidden = true;
+  $('#prestigioConfirmar').hidden = true; $('#btnPrestigio').hidden = false;
 }
 
 function mostrarVitrine() {
@@ -9368,6 +9393,7 @@ function abrirBau() {
   const tela = $('#bauTela');
   tela.classList.remove('aberto');
   tela.hidden = false;
+  telaMudouEm = performance.now(); // (toque duplo no botão não cai no Pegar)
   const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (reduzido) tela.classList.add('aberto'); else setTimeout(() => tela.classList.add('aberto'), 700); // sacode e abre
   $('#btnBauOk').focus();
@@ -9376,7 +9402,7 @@ function abrirBau() {
 $('#btnMissoes').addEventListener('click', () => { mostrarMissoes(); abrirPainel('missoes'); });
 $('#btnAbrirBau').addEventListener('click', abrirBau);
 $('#btnBauOk').addEventListener('click', () => { $('#bauTela').hidden = true; });
-$('#bauTela').addEventListener('click', (e) => { if (e.target === e.currentTarget) $('#bauTela').hidden = true; });
+$('#bauTela').addEventListener('click', (e) => { if (e.target === e.currentTarget && e.currentTarget.classList.contains('aberto')) $('#bauTela').hidden = true; });
 $('#btnComprarFolga').addEventListener('click', () => {
   const r = TR.comprarFolga(perfil);
   if (r.erro) { aviso(r.erro, 'alerta', 2200); return; }
@@ -9604,6 +9630,7 @@ async function vestirAtleta() {
 
 // tela inicial: painéis (provas, treino do dia, conta, ajuda) abrem por cima da home, sem rolar a página
 function abrirPainel(nome) {
+  telaMudouEm = performance.now();
   const t = $('#telaInicio');
   if (nome) t.dataset.painel = nome; else delete t.dataset.painel;
   t.scrollTop = 0;
@@ -9617,7 +9644,7 @@ function mostrarHeroi() {
   vitrine.mostrar(PERSONAGENS[perfil.personagem] ? perfil.personagem : 'portal', { anim: 'correr', angulo: 0.75 });
   vitrine.ligar();
 }
-$('#btnJogar').addEventListener('click', () => { atualizarSelosRecorde(); abrirPainel('provas'); });
+$('#btnJogar').addEventListener('click', () => { recarregarProva(); atualizarSelosRecorde(); abrirPainel('provas'); });
 $('#btnTileTreino').addEventListener('click', () => abrirPainel('treino'));
 $('#btnTileConta').addEventListener('click', () => abrirPainel('conta'));
 $('#btnContaChip').addEventListener('click', () => abrirPainel('conta'));
