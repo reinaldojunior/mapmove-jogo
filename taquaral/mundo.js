@@ -176,7 +176,7 @@ export function criarTrilho(P) {
     const pts = c.getSpacedPoints(n), t = pts.map((_, i) => c.getTangentAt(i / n));
     for (const l of [-0.5, 0.5]) for (let i = 0; i < n; i++) { const a = pts[i].clone().add(V(-t[i].z * l, 0.13, t[i].x * l)), b = pts[i + 1].clone().add(V(-t[i + 1].z * l, 0.13, t[i + 1].x * l)); pecas.push(barra(a, b, 0.045, 0x6d5a4c, 0.045, 4)); }
     for (let s = 0; s < L; s += 0.7) { const p = c.getPointAt(s / L), d = c.getTangentAt(s / L); dorm.push([p.x, p.z, Math.atan2(d.x, d.z)]); }
-    let ant = null; for (let s = 8; s < L; s += 28) { const p = c.getPointAt(s / L), d = c.getTangentAt(s / L), b = V(p.x - d.z * -2, 0, p.z + d.x * -2), k = V(p.x, 5.1, p.z); pecas.push(barra(b, b.clone().setY(5.9), 0.09, 0x2f5a44, 0.07, 7), barra(b.clone().setY(5.5), k.clone().setY(5.35), 0.035, 0x2f5a44)); if (ant) pecas.push(barra(ant, k, 0.012, 0x222222, 0.012, 3)); ant = k; } }
+    let ant = null; g.postes ||= []; for (let s = 8; s < L; s += 28) { const p = c.getPointAt(s / L), d = c.getTangentAt(s / L), b = V(p.x - d.z * -2, 0, p.z + d.x * -2), k = V(p.x, 5.1, p.z); g.postes.push([b.x, b.z, 0.35]); pecas.push(barra(b, b.clone().setY(5.9), 0.09, 0x2f5a44, 0.07, 7), barra(b.clone().setY(5.5), k.clone().setY(5.35), 0.035, 0x2f5a44)); if (ant) pecas.push(barra(ant, k, 0.012, 0x222222, 0.012, 3)); ant = k; } }
   const d = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 0.1, 0.2), new THREE.MeshStandardMaterial({ color: 0x5c4a3b, roughness: 1 }), dorm.length); dorm.forEach(([x, z, a], i) => d.setMatrixAt(i, m4.compose(V(x, 0.04, z), q.setFromAxisAngle(V(0, 1, 0), a), V(1, 1, 1)))); d.receiveShadow = true; g.add(d, juntar(pecas)); return g;
 }
 

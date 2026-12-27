@@ -141,3 +141,12 @@ Réplica da pista real, medida pelas fotos do dono (fotos só como referência, 
 ## Beira da lagoa (27/12/2026)
 
 `taquaral/beira.js`: contorno irregular, barranco de terra vermelha, praia rasa de barro, pedras e arbustos. Uma imagem com a distância até a água serve ao chão, à grama e à água.
+
+## Bondinho (27/12/2026)
+
+- `taquaral/trilho.js`: junta os três trechos do mapa aberto num anel de ~2,8 km em volta da lagoa e move o bonde (sem desenho; testes em `test/bondeTaquaral.test.js`).
+- `taquaral/bonde.js`: bonde nº 2 conforme a foto (três janelas, "V" branco com filete azul, para-choque listrado, lança até o fio), estações, sino e som. O nº 4 fica no ramal da oficina.
+- Anda sozinho e para nas cinco estações. Quem espera vê o bonde chegar logo (ele reaparece a ~100 m). Para e toca o sino se o corredor estiver no trilho.
+- A bordo: alavanca acelera e freia, "Sino", "Câmera" (dentro/fora) e "Parar e descer" em qualquer ponto. O relógio do passeio fica parado durante a viagem.
+- **Aproximado**: só a Estação do Bondinho consta no mapa; as paradas Caravela, Piscinas, Planetário e Portão 2 são do jogo. Laterais do bonde e o desenho das
+  estações são genéricos até chegarem fotos (034 a 037, 048 e 051 da lista do dono).
