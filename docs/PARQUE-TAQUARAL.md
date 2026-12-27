@@ -3,11 +3,11 @@
 Guia para quem continuar o parque (pessoa ou Claude em outra conta). Atualizado em 27/12/2026. A parte técnica de cada lugar, com medidas e licenças,
 está em `docs/taquaral/README.md`.
 
-## Cole isto na outra conta
+## Se um dia for continuar em outra conta, cole isto
 
 > Trabalhe no repositório `reinaldojunior/mapmove-jogo`. Busque o ramo `claude/passagem-markdown-file-8tylqv` e crie o seu a partir dele:
 > `claude/parque-conta-2`. Leia nesta ordem: `CLAUDE.md`, `docs/PARQUE-TAQUARAL.md` e `docs/taquaral/README.md`.
-> Faça só os itens da lista "Para a outra conta", um de cada vez, começando pelo primeiro. Siga as referências reais (tem que ser uma réplica) e me mostre
+> Faça só os itens da lista "Próximos itens", um de cada vez, começando pelo primeiro. Siga as referências reais (tem que ser uma réplica) e me mostre
 > cada item com a referência à esquerda e o que foi criado à direita. Responda curto e em português. Envie só para o seu ramo e não publique na `main`.
 
 ## O que é
@@ -57,7 +57,10 @@ Ajustes pedidos na primeira comparação com a referência (27/12/2026):
 - **Museu**: telhado do anel mais largo e claro, árvore verde no pátio, laje da entrada cinza-escura, gramado aberto ao sul.
 - **Futebol americano**: terra em uma mancha só no meio, linhas de cal gastas.
 
-## Para a outra conta
+## Próximos itens (depois dos agentes)
+
+> 27/12/2026: o dono decidiu **não** dividir com outra conta. Estes itens ficam na primeira conta, para depois que os dois agentes terminarem.
+> As orientações para duas contas abaixo só valem se ele mudar de ideia.
 
 Estes pontos estão vazios ou simples demais no jogo (conferido em 27/12/2026, vista de cima contra o Mini World) e ninguém está mexendo neles.
 Posições em metros da prova, `x, z`.
@@ -139,7 +142,7 @@ npx vite build
 
 ## O que falta
 
-1. Juntar o trabalho dos dois agentes e o da outra conta, medir o peso de novo (também deitado) e mandar para o ramo de teste.
+1. Juntar o trabalho dos dois agentes, medir o peso de novo (também deitado) e mandar para o ramo de teste.
 2. **Teste em celular de verdade**, principalmente no iPhone e dentro do aplicativo: `?fps=1` e um print.
 3. Depois da aprovação do dono, publicar.
 4. Ideias ainda sem aprovação: missões de exploração.
