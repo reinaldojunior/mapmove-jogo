@@ -196,3 +196,17 @@ quadra são lisas, **sem marcas nem patrocínio**. Altura do prédio, marquise, 
 - Torcida em uma única malha instanciada (até 860 no computador, 430 no celular, 170 no modo leve) que levanta os braços a cada ponto.
 
 Testes: `test/ginasioPiscinas.test.js`.
+
+## Esplanada das Nações
+
+`taquaral/esplanada.js`. Contornos medidos na vista de cima do Mini World e no OpenStreetMap; alturas, cores, mastros e escultura conferidos com **uma** foto real do lugar, num
+guia de viagem (https://viajantesemfim.com.br/lagoa-do-taquaral-muito-esporte-e-lazer-no-principal-parque-de-campinas/). A foto é só referência, não está no projeto.
+
+- **Rampa em arco** de 50 m, tijolo escuro, estreita no meio e larga nas pontas, com mureta clara e taludes de grama dos dois lados. Dá para subir e atravessar.
+- **Mastros**: 72 brancos nas duas curvas e um mais alto no centro. No centro aparece "Hastear bandeiras": elas sobem em onda, do meio para as pontas. São lisas, sem país nem marca.
+- **Escultura vermelha** com furo redondo e disco dourado pendurado, na frente da rampa.
+- **Praça** de pedra irregular, canteiros com árvores, postes e pedras. **Pista de Patinação** coberta ao norte, que também está na lista de lugares.
+- **Aproximado**: o número de mastros (contado pelas sombras, 16 a 18 por trecho), a altura da rampa (1,7 m), as costas da escultura e o galpão da patinação, que só foi visto de cima
+  (o nome vem do mapa oficial, que não tem escala; pode não ser esse o prédio).
+
+Testes: `test/esplanada.test.js`.

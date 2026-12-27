@@ -95,7 +95,7 @@ function pintarChao(P, N, x0, z0, lado, cv) {
   for (const p of P.secos || []) if (dentro(p)) gasto(c, p, 'seco'); // grama seca do ParCão
   const L = D.linha.filter((o) => larg(o.t) && dentro(o.p)); for (const o of L) linha(o.p, larg(o.t) + 0.36, '#a9a39a', '#f0f'); // guia
   for (const o of D.area) if (o.t.highway === 'pedestrian' && dentro(o.p)) area(o.p, ...PISO);
-  for (const o of L) linha(o.p, larg(o.t), ...(['cycleway', 'service'].includes(o.t.highway) || o.t.surface === 'asphalt' ? CA.asphalt : PISO));
+  for (const o of L) linha(o.p, larg(o.t), ...(!o.t.claro && ['cycleway', 'service'].includes(o.t.highway) || o.t.surface === 'asphalt' ? CA.asphalt : PISO));
   for (const o of D.linha) if (o.t.railway && dentro(o.p)) linha(o.p, 2.3, '#8d8074', '#00f'); // brita do trilho
   // onde as lâminas de grama não nascem (peças que ficam por cima do chão): marca fraca no vermelho, que não muda o piso
   if (P.semGrama) { const M = '#180000'; t.globalCompositeOperation = 'lighter'; for (const p of P.semGrama.areas) if (dentro(p)) area(p, null, M); for (const [p, w] of P.semGrama.linhas) if (dentro(p)) linha(p, w, null, M); t.globalCompositeOperation = 'source-over'; }
