@@ -157,7 +157,9 @@ Réplica da pista real, medida pelas fotos do dono (fotos só como referência, 
 - `ceu.js`: posições reais das estrelas mais brilhantes, vistas da latitude de Campinas; o roteiro mostra Órion, Cruzeiro do Sul e Escorpião. O céu gira em torno do polo; a câmera acompanha sozinha e o dedo pode levá-la para outro lado.
 - Relógio de sol: as linhas das horas e a inclinação da haste (22,9°, para o sul) são as certas para Campinas. **O desenho da base é aproximado** (só há vista de cima, sem foto). A cobertura do Portão 7 também foi feita só pela vista de cima.
 - `parcao.js`: pneu pendurado, tubos, rampas em A, estacas, areia e alambrado conforme a foto; a posição de cada brinquedo dentro da área é aproximada. Um cão faz o circuito (`CIRCUITO`), dois brincam e um fica sentado; "Jogar a bolinha" faz um deles buscar e devolver. Os modelos dos cães são os do jogo e só baixam a menos de 190 m.
-- Salto: `embalo` faz o cão disparar nos 7 m antes do pneu e da barra (uns 27 km/h) e `poseSalto` recolhe as patas da frente e estica as de trás.
+- Salto: `embalo` faz o cão disparar nos 7 m antes do pneu e da barra (uns 21 km/h) e `poseSalto` recolhe as patas da frente e estica as de trás.
+
+- Andadura (`passada.js`): passo devagar, **trote** em velocidade média (patas em diagonal) e galope só ao disparar. A fase anda com a distância percorrida, para o pé não patinar. `soltaRabo` separa o rabo da pata de trás no esqueleto automático.
 
 ## Sons
 
