@@ -62,10 +62,10 @@ export function letreiros(lista) {
 export const onde = (x, y, z, giro = 0) => new THREE.Matrix4().makeRotationY(giro).setPosition(x, y, z);
 
 // ─── alambrado com mourões de concreto, como na foto da calçada do parque ─── pts em metros do mapa; vãos ficam de fora: passe um trecho por vez
-export function alambrado(trechos, alto = 2.1) {
+export function alambrado(trechos, alto = 2.1, cor = 0xaaa294) {
   const postes = [], G = [], caixas = []; for (const [a, b] of trechos) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < 0.3) continue; const n = Math.max(1, Math.round(L / 2.6)), ang = Math.atan2(b[1] - a[1], b[0] - a[0]); caixas.push(muroDe(a, b)); for (let i = 0; i <= n; i++) { const x = a[0] + (b[0] - a[0]) * i / n, z = a[1] + (b[1] - a[1]) * i / n; postes.push(new THREE.Matrix4().makeRotationY(-ang).setPosition(x, 0, z)); }
     const g = new THREE.PlaneGeometry(L, alto - 0.08), u = g.attributes.uv; for (let k = 0; k < u.count; k++) u.setXY(k, u.getX(k) * L, u.getY(k) * alto); G.push(g.applyMatrix4(onde((a[0] + b[0]) / 2, alto / 2, (a[1] + b[1]) / 2, -ang))); }
-  const g = new THREE.Group(), m = new THREE.Mesh(mergeGeometries(G), matGrade()); m.receiveShadow = true; const P = [pinta(new THREE.BoxGeometry(0.1, alto + 0.05, 0.1).translate(0, alto / 2, 0), 0xaaa294), pinta(new THREE.BoxGeometry(0.1, 0.36, 0.1).rotateX(0.7).translate(0, alto + 0.14, 0.1), 0xaaa294)]; g.add(m, repete(P, matPecas, postes)); return { g, caixas };
+  const g = new THREE.Group(), m = new THREE.Mesh(mergeGeometries(G), matGrade()); m.receiveShadow = true; const P = [pinta(new THREE.BoxGeometry(0.1, alto + 0.05, 0.1).translate(0, alto / 2, 0), cor), pinta(new THREE.BoxGeometry(0.1, 0.36, 0.1).rotateX(0.7).translate(0, alto + 0.14, 0.1), cor)]; g.add(m, repete(P, matPecas, postes)); return { g, caixas };
 }
 
 // ─── carros parados: carroceria em seções arredondadas, vidros escuros, teto e colunas na cor do carro, rodas com calota, faróis e lanternas. lista: [x, z, rumo, cor] ───

@@ -66,12 +66,14 @@ O Wikimedia recusa download automático a partir do ambiente de desenvolvimento;
 
 O kart acabou ali em 2008 (informado pelo dono do projeto). A Prefeitura entregou a reforma em 23/12/2021: ciclovia e pista de caminhada de 1 km, asfalto refeito e pista infantil de 100 m.
 
-- `taquaral/pista-lazer.js` desenha o dia a dia: ciclovia de 1,9 m pintada na borda de dentro do asfalto (rosa cheio só nos cruzamentos, duas linhas claras no resto), setas, postes em Y,
-  palmeiras, mudas plantadas e a cerca de mourões do ParCão. Fontes: vista de cima, foto da entrega (12/2021) e uma foto sem data.
+- `taquaral/pista-lazer.js` desenha o dia a dia: ciclovia de 1,9 m pintada na borda de dentro do asfalto (rosa cheio só nos cruzamentos, duas linhas claras no resto), setas, bicicletas e
+  bonequinhos de pedestre, postes em Y, palmeiras, a pista infantil (4 raias, 100 m, `INFANTIL` em `mundo.js`) e a cerca branca do ParCão, a 1,3 m do asfalto numa mureta.
+- Fontes: vista de cima, foto da entrega (12/2021), uma foto sem data e três quadros de um vídeo de drone sem data (depois da reforma). As imagens só foram consultadas; nada delas está no jogo.
+- As mudas da vista de cima não aparecem em nenhuma foto nem no vídeo e ficaram de fora. Na corrida a cerca recua para 3,4 m, para caber a área de escape e os pneus.
 - Tudo o que é de kart (pórtico, pneus, zebras, cones, grid, karts) fica no grupo `corrida` de `taquaral/kart.js`. Ele aparece em `iniciar()` e some em `encerrar()`. Nesse tempo as pessoas na pista também somem.
 - O botão "Correr de kart" vale em qualquer ponto do asfalto. Física, voltas e adversários não mudaram.
 - A vista de cima está uns 7,5 m ao norte do mapa de ruas nesta área: some (+1, +7,5) ao que medir nela.
-- Aproximado: posição das setas e bicicletas pintadas, o vão da cerca, a altura das palmeiras. Falta: pista infantil (sem foto).
+- Aproximado: posição das setas e bicicletas pintadas, o vão da cerca, a altura das palmeiras. O miolo segue o traçado da corrida, que passa até 6 m ao norte do real.
 
 ## Corrida de kart (27/12/2026)
 

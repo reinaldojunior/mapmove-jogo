@@ -33,8 +33,12 @@ const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a)
 function barranco(x, z) { const [u, v] = daPista(x, z); if (u > -1.5 || u < -15.5 || v < -3 || v > 45) return 0; return 2 * suave(1.5, 8.5, -u) * (1 - suave(11, 15.5, -u)) * suave(-3, 5, v) * (1 - suave(36, 45, v)); }
 export function morro(x, z) { const b = barranco(x, z) || barrancoDoGinasio(x, z); if (b) return b; const dx = x - PLATEIA.x, dz = z - PLATEIA.z, r = Math.hypot(dx, dz); if (r < 21.2 || r > 66) return 0; const a = Math.abs(Math.atan2(-dx, -dz) - PLATEIA.meio); return alturaArquibancada(r) * (1 - suave(48, 66, r)) * (1 - suave(0.72, 1.15, a)); }
 
+// pista infantil de 100 m ao lado da reta do antigo kartódromo: 4 raias, medida na vista de cima e num vídeo de drone
+export const INFANTIL = { a: [-938.6, 261], b: [-995.6, 343.2], larg: 4.3, raias: 4 };
+
 export function lerParque(D) {
   D.linha = D.linha.filter((o) => !(o.t.highway === 'cycleway' && o.p.every(([x, z]) => x > -986 && x < -822 && z > 188 && z < 374))); // ciclovia de dentro do kartódromo: a pista é desenhada em kart.js
+  { const o = D.linha.find((q) => q.t.highway === 'cycleway' && Math.hypot(q.p[1][0] + 945.07, q.p[1][1] - 273.82) < 0.1); if (o) o.p = [INFANTIL.b, ...o.p.slice(3)]; } // o começo dela é a pista infantil, desenhada em pista-lazer.js
   { const L = D.area.find((o) => o.t.natural === 'water' && o.p.length > 60), i = L.p.findIndex(([x, z]) => x === 301.04 && z === -223.94); if (i > 0) { const q = L.p, n = q.length, fim = q.findIndex(([x, z]) => x === 419.52 && z === -282.12); L.p = [...MARGEM, ...Array.from({ length: (i - fim + n) % n }, (_, k) => q[(fim + k) % n])]; } }
   const aguas = D.area.filter((o) => o.t.natural === 'water').map((o) => { const xs = o.p.map((p) => p[0]), zs = o.p.map((p) => p[1]); return { p: o.p, tanque: o.t.water === 'reservoir', cx: [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9] }; });
   // distância até a margem: positiva na terra, negativa dentro d'água (só vale até ~8 m da margem); os trechos ficam em quadras de 9 m para a conta ser rápida
