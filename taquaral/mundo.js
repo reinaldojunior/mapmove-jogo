@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { Water } from 'three/addons/objects/Water.js';
 import { pilha } from '../src/chaoFoto.js';
 import { V, caixa, barra, juntar, pinta } from './pecas.js';
+import { onda, perfil, mapaDaBeira, GLSL as GLSL_BEIRA } from './beira.js';
 
 export const NIVEL_AGUA = -0.75;
 export const noPoligono = (x, z, P) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) k = !k; } return k; };
@@ -22,12 +23,17 @@ export function morro(x, z) { const dx = x - CONCHA.x, dz = z - CONCHA.z, r = Ma
 export function lerParque(D) {
   D.linha = D.linha.filter((o) => !(o.t.highway === 'cycleway' && o.p.every(([x, z]) => x > -986 && x < -822 && z > 188 && z < 374))); // ciclovia de dentro do kartódromo: a pista é desenhada em kart.js
   { const L = D.area.find((o) => o.t.natural === 'water' && o.p.length > 60), i = L.p.findIndex(([x, z]) => x === 301.04 && z === -223.94); if (i > 0) { const q = L.p, n = q.length, fim = q.findIndex(([x, z]) => x === 419.52 && z === -282.12); L.p = [...MARGEM, ...Array.from({ length: (i - fim + n) % n }, (_, k) => q[(fim + k) % n])]; } }
-  const aguas = D.area.filter((o) => o.t.natural === 'water').map((o) => { const xs = o.p.map((p) => p[0]), zs = o.p.map((p) => p[1]); return { p: o.p, cx: [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9] }; });
-  // distância até a margem: positiva na terra, negativa dentro d'água (só vale até ~8 m da margem)
-  const margem = (x, z) => { let m = 9; for (const { p, cx } of aguas) { if (x < cx[0] || x > cx[1] || z < cx[2] || z > cx[3]) continue; let d = 1e9; for (let i = 0; i < p.length; i++) d = Math.min(d, distSeg(x, z, p[i], p[(i + 1) % p.length])); m = noPoligono(x, z, p) ? -d : Math.min(m, d); if (m < 0) break; } return m; };
-  const altura = (x, z) => { const d = margem(x, z); if (d >= 3.2) return morro(x, z); const t = Math.max(0, Math.min(1, (d + 3) / 6.2)); return -2.0 * (1 - t) * (1 - t) - 0.25 * (1 - t); };
+  const aguas = D.area.filter((o) => o.t.natural === 'water').map((o) => { const xs = o.p.map((p) => p[0]), zs = o.p.map((p) => p[1]); return { p: o.p, tanque: o.t.water === 'reservoir', cx: [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9] }; });
+  // distância até a margem: positiva na terra, negativa dentro d'água (só vale até ~8 m da margem); os trechos ficam em quadras de 9 m para a conta ser rápida
+  const cel = new Map(), chave = (i, j) => i * 4096 + j; aguas.forEach(({ p }) => p.forEach((a, i) => { const b = p[(i + 1) % p.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 4) + 1, ja = new Set(); for (let k = 0; k <= n; k++) { const I = Math.floor((a[0] + (b[0] - a[0]) * k / n) / 9), J = Math.floor((a[1] + (b[1] - a[1]) * k / n) / 9), q = chave(I, J); if (ja.has(q)) continue; ja.add(q); for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) { const c = chave(I + u, J + v); if (!cel.has(c)) cel.set(c, new Set()); cel.get(c).add(`${i}|${aguas.findIndex((o) => o.p === p)}`); } } }));
+  for (const [k, v] of cel) cel.set(k, [...v].map((t) => { const [i, w] = t.split('|').map(Number), p = aguas[w].p; return [p[i], p[(i + 1) % p.length]]; }));
+  const margem = (x, z) => { let d = 9; for (const [a, b] of cel.get(chave(Math.floor(x / 9), Math.floor(z / 9))) || []) d = Math.min(d, distSeg(x, z, a, b)); for (const { p, cx } of aguas) if (x > cx[0] && x < cx[1] && z > cx[2] && z < cx[3] && noPoligono(x, z, p)) return -d; return d; };
   const deques = D.area.filter((o) => o.t.highway === 'pedestrian').map((o) => o.p);
-  return { D, aguas, margem, altura, deques };
+  // margem com entradas e pontas; reta onde encosta em deque, píer ou tanque
+  const reto = (x, z) => { let d = Math.hypot(x - 386, z + 278) - 24; for (const p of deques) if (d > 0) { if (Math.abs(x - p[0][0]) > 120 || Math.abs(z - p[0][1]) > 120) continue; if (noPoligono(x, z, p)) return 0; for (let i = 0; i < p.length; i++) d = Math.min(d, distSeg(x, z, p[i], p[(i + 1) % p.length])); } for (const { tanque, cx } of aguas) if (tanque && x > cx[0] && x < cx[1] && z > cx[2] && z < cx[3]) return 0; return suave(1, 6, d); };
+  const beira = (x, z) => { const m = margem(x, z); return Math.abs(m) > 5 ? m : m + onda(x, z) * reto(x, z); };
+  const altura = (x, z) => { const d = beira(x, z); return d >= 2.6 ? morro(x, z) : perfil(d); };
+  return { D, aguas, margem, beira, altura, deques, mapa: mapaDaBeira(aguas, beira) };
 }
 
 // fotos de superfície (Poly Haven, CC0; scripts/taquaral/texturas.py): uma camada por material
@@ -87,10 +93,10 @@ export function criarChao(P, { nivel = 0 } = {}) {
   pintarChao(P, N, uL.value.x, uL.value.y, TODO, longe);
   const m = new THREE.MeshStandardMaterial({ roughness: 0.96 });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { cL: { value: T[0] }, tL: { value: T[1] }, cP: { value: T[2] }, tP: { value: T[3] }, uL, uP }, fotos);
+    Object.assign(s.uniforms, { cL: { value: T[0] }, tL: { value: T[1] }, cP: { value: T[2] }, tP: { value: T[3] }, uL, uP }, P.mapa.uniforms, fotos);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvM = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-      precision highp sampler2DArray; uniform sampler2DArray uCor, uRel; varying vec3 vM; uniform sampler2D cL, tL, cP, tP; uniform vec3 uL, uP; float gAsp; vec3 gRel;
+      precision highp sampler2DArray; uniform sampler2DArray uCor, uRel; varying vec3 vM; uniform sampler2D cL, tL, cP, tP; uniform vec3 uL, uP; float gAsp; vec3 gRel; ${GLSL_BEIRA}
       float hs(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float ru(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <map_fragment>', /* glsl */`{
@@ -110,22 +116,25 @@ export function criarChao(P, { nivel = 0 } = {}) {
         vec2 b1 = w * mat2(0.94, -0.34, 0.34, 0.94) / 1.9; vec3 fb = texture(uCor, vec3(b1, 3.0)).rgb, rb = texture(uRel, vec3(b1, 3.0)).rgb; float man = texture(uCor, vec3(w / 13.0, 7.0)).g / 0.2414;
         vec3 piso = mix(fb / ${v3(3)}, fb / fb.g, 0.12) * base * (0.70 + 0.32 * n1) * man; vec3 fa = texture(uCor, vec3(w / 2.4, 4.0)).rgb / ${luz(4)}, ra = texture(uRel, vec3(w / 2.4, 4.0)).rgb;
         vec3 asf = mix(vec3(dot(fa, vec3(0.33))), fa, 0.35) * base * 0.62; cor = mix(cor, mix(piso, asf, brita), duro); gRel = mix(gRel, mix(rb, ra, brita), duro);
-        float umido = smoothstep(-0.05, -0.62, vM.y); vec3 lama = texture(uCor, vec3(w / 2.8, 8.0)).rgb * 0.42; cor = mix(cor, lama, umido); // barranco molhado
-        gAsp = mix(gRel.b, 0.45, umido * 0.6);
+        // beira da lagoa: terra vermelha no barranco e nas falhas, faixa molhada e brilhante na linha d'água, barro escuro no fundo
+        float bd = beira(w), bk = barroB(w, bd) * (1.0 - duro) * step(bd, 5.05), molh = smoothstep(-0.50, -0.72, vM.y + (n2 - 0.5) * 0.08); vec3 bc = texture(uCor, vec3(w / 1.7, 8.0)).rgb, br = texture(uRel, vec3(w / 1.7, 8.0)).rgb;
+        vec3 barro = bc * mix(vec3(1.18, 1.02, 0.95), vec3(0.88, 0.92, 0.95), n2); barro = mix(barro, barro * vec3(0.46, 0.44, 0.46), molh); barro = mix(barro, vec3(0.045, 0.043, 0.022), smoothstep(-0.95, -1.75, vM.y)); cor = mix(cor, barro, max(bk, molh * step(vM.y, -0.45))); gRel = mix(gRel, br, bk);
+        gAsp = mix(gRel.b, 0.5, molh * smoothstep(0.35, 0.6, ru(w * 1.7)) * 0.9);
         diffuseColor.rgb = cor; }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gAsp;')
       .replace('#include <normal_fragment_maps>', '{ vec2 q = (gRel.xy * 2.0 - 1.0) * 0.8; normal = normalize(normal + (viewMatrix * vec4(q.x, 0.0, -q.y, 0.0)).xyz); }');
   };
-  // quadras de 60 m: miúdas perto da margem, grandes no resto
-  const Q = 60, a0 = uL.value.x - 240, b0 = uL.value.y - 240, nx = Math.ceil((TODO + 480) / Q); const blocos = new Map();
+  // quadras de 60 m; perto da margem, quadros de 3 m partidos em pedaços de 60 cm para o barranco aparecer
+  const Q = 60, a0 = uL.value.x - 240, b0 = uL.value.y - 240, nx = Math.ceil((TODO + 480) / Q), blocos = new Map(), FINO = [5, 4, 3][nivel] ?? 4;
   for (let i = 0; i < nx; i++) for (let j = 0; j < nx; j++) {
     const x0 = a0 + i * Q, z0 = b0 + j * Q; let beira = false, terra = false; for (let u = 0; u <= 10; u++) for (let v = 0; v <= 10; v++) { const d = P.margem(x0 + u * Q / 10, z0 + v * Q / 10); if (Math.abs(d) < 8.9 || morro(x0 + u * Q / 10, z0 + v * Q / 10) > 0.01) beira = true; if (d > 0) terra = true; }
     if (!terra && !beira) continue; if (x0 > uL.value.x + TODO + 240 || z0 > cz + 760 || z0 < cz - 760) continue;
-    const n = beira ? 44 : 2, g = new THREE.PlaneGeometry(Q, Q, n, n).rotateX(-Math.PI / 2).translate(x0 + Q / 2, 0, z0 + Q / 2); if (beira) { const p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, P.altura(p.getX(k), p.getZ(k))); g.computeVertexNormals(); }
-    const k = Math.floor(i / 5) + ',' + Math.floor(j / 5); if (!blocos.has(k)) blocos.set(k, []); blocos.get(k).push(g);
+    const k = Math.floor(i / 5) + ',' + Math.floor(j / 5); if (!blocos.has(k)) blocos.set(k, { id: new Map(), pos: [], ix: [] }); const B = blocos.get(k), pt = (x, z) => { const c = Math.round(x * 20) + '|' + Math.round(z * 20); let n = B.id.get(c); if (n === undefined) { n = B.id.size; B.id.set(c, n); B.pos.push(x, beira ? P.altura(x, z) : 0, z); } return n; };
+    const malha = (x, z, l, n) => { for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) { const p = l / n, a = pt(x + u * p, z + v * p), b = pt(x + (u + 1) * p, z + v * p), c = pt(x + (u + 1) * p, z + (v + 1) * p), d = pt(x + u * p, z + (v + 1) * p); B.ix.push(a, d, b, b, d, c); } };
+    if (!beira) malha(x0, z0, Q, 2); else for (let u = 0; u < 20; u++) for (let v = 0; v < 20; v++) { const x = x0 + u * 3, z = z0 + v * 3, d = P.margem(x + 1.5, z + 1.5); malha(x, z, 3, Math.abs(d) < 5.6 ? FINO : morro(x + 1.5, z + 1.5) > 0.005 ? 2 : 1); }
   }
-  for (const L of blocos.values()) { const c = new THREE.Mesh(mergeGeometries(L), m); c.receiveShadow = true; c.matrixAutoUpdate = false; grupo.add(c); } // quadras juntas de 300 m: bem menos desenhos
-  return { grupo, material: m, mascara: { uP, tP: T[3], cP: T[2] }, atualizar(x, z) { const o = uP.value; if (Math.hypot(x - o.x - LADO / 2, z - o.y - LADO / 2) < LADO * 0.2) return; o.x = Math.round(x - LADO / 2); o.y = Math.round(z - LADO / 2); pintarChao(P, N, o.x, o.y, LADO, perto); T[2].needsUpdate = T[3].needsUpdate = true; } };
+  for (const B of blocos.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setIndex(B.ix); g.computeVertexNormals(); const c = new THREE.Mesh(g, m); c.receiveShadow = true; c.matrixAutoUpdate = false; grupo.add(c); } // quadras juntas de 300 m: bem menos desenhos
+  return { grupo, material: m, mascara: { uP, tP: T[3], cP: T[2], beira: P.mapa.uniforms }, atualizar(x, z) { const o = uP.value; if (Math.hypot(x - o.x - LADO / 2, z - o.y - LADO / 2) < LADO * 0.2) return; o.x = Math.round(x - LADO / 2); o.y = Math.round(z - LADO / 2); pintarChao(P, N, o.x, o.y, LADO, perto); T[2].needsUpdate = T[3].needsUpdate = true; } };
 }
 
 function normaisDeOnda(n = 256) { // ondinhas sem emenda: soma de senos com número inteiro de voltas
@@ -134,8 +143,15 @@ function normaisDeOnda(n = 256) { // ondinhas sem emenda: soma de senos com núm
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 export function criarAgua(P, sol, { espelho = 512 } = {}) {
-  const f = P.aguas.map(({ p }) => { const s = new THREE.Shape(); p.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); return s; }), g = new THREE.ShapeGeometry(f);
-  const a = new Water(g, { textureWidth: espelho, textureHeight: espelho, waterNormals: normaisDeOnda(), sunDirection: sol.clone(), sunColor: 0xfff0d0, waterColor: 0x24382a, distortionScale: 0.55, fog: true }); a.rotation.x = -Math.PI / 2; a.position.y = NIVEL_AGUA; a.material.uniforms.size.value = 7; return a;
+  // quadros de 8 m onde há água: o chão, mais alto, recorta a margem
+  const B = P.mapa, q = 16, pos = [], ix = []; for (let j = 0; j < B.H; j += q) for (let i = 0; i < B.W; i += q) { let tem = false; for (let v = j; v < Math.min(B.H, j + q) && !tem; v++) for (let u = i; u < Math.min(B.W, i + q); u++) if (B.D[v * B.W + u] < 145) { tem = true; break; } if (!tem) continue; const x = B.x0 + i * B.passo, z = B.z0 + j * B.passo, l = q * B.passo, n = pos.length / 3; pos.push(x, -z, 0, x + l, -z, 0, x + l, -z - l, 0, x, -z - l, 0); ix.push(n, n + 2, n + 1, n, n + 3, n + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => +(i % 3 === 2)), 3)); g.setIndex(ix);
+  const a = new Water(g, { textureWidth: espelho, textureHeight: espelho, waterNormals: normaisDeOnda(), sunDirection: sol.clone(), sunColor: 0xfff0d0, waterColor: 0x1f4029, distortionScale: 0.55, fog: true }); a.rotation.x = -Math.PI / 2; a.position.y = NIVEL_AGUA; a.material.uniforms.size.value = 7;
+  // água rasa e transparente na beira (vê-se o barro), verde e funda no meio; o reflexo continua por cima
+  Object.assign(a.material.uniforms, B.uniforms); a.material.transparent = true; a.material.depthWrite = true; const F = a.material.fragmentShader, troca = (s, x, y) => { if (!s.includes(x)) throw new Error('água: ' + x); return s.replace(x, y); };
+  a.material.fragmentShader = troca(troca(troca(F, 'varying vec4 worldPosition;', 'varying vec4 worldPosition;\n' + GLSL_BEIRA), 'dot( surfaceNormal, eyeDirection ) ) * waterColor;', 'dot( surfaceNormal, eyeDirection ) ) * mix( vec3( 0.20, 0.105, 0.05 ), waterColor, smoothstep( 0.05, 1.0, fundoB ) );'), 'vec4 noise = getNoise( worldPosition.xz * size );', 'float bd = beira( worldPosition.xz ); if ( bd > 1.2 ) discard; float fundoB = ' + NIVEL_AGUA.toFixed(2) + ' - perfil( bd ); vec4 noise = getNoise( worldPosition.xz * size );');
+  a.material.fragmentShader = troca(a.material.fragmentShader, 'sunColor * diffuseLight * 0.3', 'sunColor * diffuseLight * mix( vec3( 0.26, 0.17, 0.10 ), vec3( 0.10, 0.17, 0.085 ), smoothstep( 0.05, 1.0, fundoB ) )');
+  a.material.fragmentShader = troca(a.material.fragmentShader, 'gl_FragColor = vec4( outgoingLight, alpha );', 'gl_FragColor = vec4( outgoingLight, clamp( max( smoothstep( -0.02, 0.85, fundoB ), reflectance * 1.4 + 0.10 ), 0.0, 1.0 ) );'); return a;
 }
 
 // árvores nos lugares medidos: três níveis de detalhe por quadra de 70 m
