@@ -1,7 +1,16 @@
 # Kart e piloto (Higgsfield → Meshy)
 
 Pedido de 27/12/2026: karts da bateria do kartódromo do parque com imagem de referência no Higgsfield e modelo 3D no Meshy.
-Enquanto o modelo não chega, a bateria usa um kart desenhado no código (`taquaral/kart.js`, `geosKart`).
+Gerado, aprovado e em uso no jogo (`public/modelos/kart.glb`, 358 KB).
+
+- **Gasto**: Higgsfield 6 imagens (~4,5 créditos); Meshy 66 créditos (kart 30, piloto 30, conferência 1, esqueleto 5).
+- **Descartada**: a vista lateral do piloto saiu com três braços; o 3D foi feito só com frente e costas.
+- **Montagem do arquivo**: `scripts/taquaral/kart.mjs` junta kart e piloto, separa as rodas, senta o piloto, faz as versões leves para longe
+  (`kart_longe`, `piloto_longe`), marca o que é branco para pintar (`_pinta`) e guarda a posição de repouso (`_repouso`).
+- **Cores** (`PINTURA` em `taquaral/kart.js`, principal/detalhe): vermelho/branco, azul/branco, amarelo/preto, verde/branco, branco/vermelho,
+  laranja/preto (jogador), preto/vermelho, azul-claro/marinho, prata/azul, limão/preto.
+- **Jogador**: o próprio corredor, com a roupa dele, só com o capacete por cima.
+- O volante é parte da carenagem no modelo: não gira (as rodas da frente giram).
 
 Um kart só basta: a carenagem sai branca e o jogo pinta uma cor por piloto (10 cores).
 

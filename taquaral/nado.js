@@ -3,12 +3,22 @@
 import * as THREE from 'three';
 
 const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), qw = new THREE.Quaternion(), qc = new THREE.Quaternion();
-// gira o osso até a ponta dele (o osso filho) apontar para a direção pedida; k = 0 deixa como está, 1 = total
-function apontar(o, osso, filho, x, y, z, k = 1) {
+// gira o osso até a ponta dele (o osso filho) apontar para a direção d, no mundo; k = 0 deixa como está, 1 = total
+function mirar(o, osso, filho, k = 1) {
   const O = o.ossos[osso], F = o.ossos[filho]; if (!O || !F || k <= 0) return;
   O.updateWorldMatrix(true, false); F.updateWorldMatrix(false, false); a.setFromMatrixPosition(O.matrixWorld); b.setFromMatrixPosition(F.matrixWorld).sub(a).normalize();
-  o.corpo.getWorldQuaternion(qc); d.set(x, y, z).normalize().applyQuaternion(qc); q.setFromUnitVectors(b, d); if (k < 1) q.slerp(qw.identity(), 1 - k);
+  q.setFromUnitVectors(b, d.normalize()); if (k < 1) q.slerp(qw.identity(), 1 - k);
   O.getWorldQuaternion(qw); O.parent.getWorldQuaternion(qp); O.quaternion.copy(qp.invert().multiply(q.multiply(qw)));
+}
+// a mesma coisa, com a direção no espaço do corpo
+function apontar(o, osso, filho, x, y, z, k = 1) { o.corpo.getWorldQuaternion(qc); d.set(x, y, z).applyQuaternion(qc); mirar(o, osso, filho, k); }
+// dois ossos (coxa e perna, braço e antebraço) dobrados para a ponta chegar em "alvo", com a junta virada para "polo" (mundo)
+const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), eD = new THREE.Vector3(), eP = new THREE.Vector3(), junta = new THREE.Vector3();
+function alcancar(o, A, B, C, alvo, polo) {
+  for (const [n, v] of [[A, p0], [B, p1], [C, p2]]) { o.ossos[n].updateWorldMatrix(true, false); v.setFromMatrixPosition(o.ossos[n].matrixWorld); }
+  const l1 = p0.distanceTo(p1), l2 = p1.distanceTo(p2); eD.copy(alvo).sub(p0); const r = Math.min(eD.length(), (l1 + l2) * 0.995); eD.normalize(); eP.copy(polo).addScaledVector(eD, -polo.dot(eD)).normalize();
+  const c = Math.max(-1, Math.min(1, (l1 * l1 + r * r - l2 * l2) / (2 * l1 * r))); junta.copy(p0).addScaledVector(eD, l1 * c).addScaledVector(eP, l1 * Math.sqrt(1 - c * c));
+  d.copy(junta).sub(p0); mirar(o, A, B); d.copy(p0).addScaledVector(eD, r).sub(junta); mirar(o, B, C);
 }
 const LADOS = [['Left', 1, 0], ['Right', -1, Math.PI]];
 
@@ -66,10 +76,12 @@ export function pendurar(o, t) { // tirolesa: mãos nas alças, corpo solto, per
     const p = Math.sin(t * 2.2 + de * 0.4) * 0.16; apontar(o, n + 'UpLeg', n + 'Leg', l * 0.12, -1, 0.5 + p); apontar(o, n + 'Leg', n + 'Foot', l * 0.05, -1, -0.35 + p); apontar(o, n + 'Foot', n + 'ToeBase', l * 0.1, -0.7, 0.8);
   }
 }
-export function dirigir(o, vira) { // kart: sentado baixo, pernas esticadas para os pedais, mãos no volante
-  for (const [n, l] of LADOS) {
-    apontar(o, n + 'UpLeg', n + 'Leg', l * 0.2, 0.3, 1); apontar(o, n + 'Leg', n + 'Foot', -l * 0.06, -0.4, 1); apontar(o, n + 'Foot', n + 'ToeBase', 0, 0.75, 0.6);
-    apontar(o, n + 'Arm', n + 'ForeArm', l * 0.3, -0.85, 0.5); apontar(o, n + 'ForeArm', n + 'Hand', -l * 0.3, -0.18 - l * vira * 0.12, 1);
+// kart: K leva do espaço do kart (+x frente, +z direita, chão em y = 0) para o mundo; as mãos vão ao volante e os pés aos pedais do modelo
+export const BANCO = { x: -0.33, y: 0.215, tomba: 0.17 }; const alvoK = new THREE.Vector3(), poloK = new THREE.Vector3();
+export function dirigir(o, K) {
+  for (const [n, l] of LADOS) { // olhando para +x, a esquerda é −z
+    alcancar(o, n + 'UpLeg', n + 'Leg', n + 'Foot', alvoK.set(0.335, 0.165, -l * 0.17).applyMatrix4(K), poloK.set(0.1, 1, -l * 0.42).transformDirection(K)); d.set(0.62, 0.78, -l * 0.05).transformDirection(K); mirar(o, n + 'Foot', n + 'ToeBase');
+    alcancar(o, n + 'Arm', n + 'ForeArm', n + 'Hand', alvoK.set(0.03, 0.485, -l * 0.155).applyMatrix4(K), poloK.set(-0.1, -1, -l * 0.75).transformDirection(K));
   }
 }
 export function pedalar(o, t) { // pedalinho: sentado, mãos no volante, pés girando os pedais

@@ -68,5 +68,18 @@ O Wikimedia recusa download automático a partir do ambiente de desenvolvimento;
   A pista real tem ~6 m de largura; no jogo ficou com 6,8 m para caberem dois karts lado a lado com folga.
 - Zebras, pneus, cones e pórtico são montagem de prova: no lugar real hoje não existem.
 - Bateria: 10 pilotos, largada em 6º, 3 voltas (~2min30). O relógio da largada da corrida fica parado durante a bateria.
-- Controles: acelera sozinho; alavanca vira; botão Freio (ou alavanca para baixo, ou S).
 
+### Como se dirige
+
+- Na bateria somem o direcional e os botões do parque; entram **◀ ▶** à esquerda, **Freio** e **Acelera** à direita (dá para escorregar o dedo de
+  um lado do volante para o outro). No teclado: setas ou WASD; espaço também freia.
+- Nada anda sozinho: sem acelerar o kart fica parado; soltando, o motor segura. O pneu tem limite de aderência: rápido demais, escapa da curva;
+  frear forte com o volante virado faz rodar. Grama tira velocidade, pilha de pneu para o kart, avisos de "Rodou!" e "Contramão!".
+- Conta em `andaEu` (`taquaral/bateria.js`). Quem mudar esses números roda `test/kartTaquaral.test.js`.
+
+### Zebra e grama em relevo
+
+- **Zebra**: malha com dentes, de 7 cm na pista a 12 cm fora; o kart sobe, inclina e treme (`alturaZebra` em `taquaral/kart.js`).
+- **Grama** (`taquaral/grama.js`, parque inteiro): lâminas instanciadas em volta da câmera, 2 desenhos (1 no nível mais leve). A pintura do chão diz
+  onde nasce; toda peça nova de piso por cima do gramado precisa entrar em `P.semGrama` (`taquaral/main.js`), senão a grama fura o piso.
+- **Concha**: o chão sobe debaixo da arquibancada (`morro` em `taquaral/mundo.js`); antes os blocos do fundo flutuavam.

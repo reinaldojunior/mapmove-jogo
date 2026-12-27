@@ -1,3 +1,4 @@
+import { alturaArquibancada } from './concha.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Chão, água, trilho, caminhos e árvores do Parque Portugal, a partir de public/taquaral/parque.json (OpenStreetMap, ODbL).
 // Metros, no mesmo zero da Corrida de Campinas: x para leste, z para o sul.
@@ -15,13 +16,18 @@ const acaso = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5
 
 // margem medida na planta entre o deque da tirolesa e o píer (no mapa aberto ela fica ~6 m para dentro da lagoa)
 const MARGEM = [[285.4, -209.5], [297, -228.8], [304.6, -241.3], [313.3, -248.2], [320.3, -253.9], [327.3, -261], [339, -267.5], [355.2, -273.6], [359.8, -275.6], [413.2, -284.8]];
+// o gramado sobe devagar debaixo da arquibancada da Concha e desce por trás dela
+export const CONCHA = { x: -28, z: -88, ang: Math.atan2(-6, -38) };
+const suave = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function morro(x, z) { const dx = x - CONCHA.x, dz = z - CONCHA.z, r = Math.hypot(dx, dz); if (r < 22 || r > 66) return 0; const s = Math.sin(CONCHA.ang), c = Math.cos(CONCHA.ang), a = Math.abs(Math.atan2(dx * c - dz * s, dx * s + dz * c)); return alturaArquibancada(r) * (1 - suave(48, 66, r)) * (1 - suave(0.72, 1.15, a)); }
+
 export function lerParque(D) {
   D.linha = D.linha.filter((o) => !(o.t.highway === 'cycleway' && o.p.every(([x, z]) => x > -986 && x < -822 && z > 188 && z < 374))); // ciclovia de dentro do kartódromo: a pista é desenhada em kart.js
   { const L = D.area.find((o) => o.t.natural === 'water' && o.p.length > 60), i = L.p.findIndex(([x, z]) => x === 301.04 && z === -223.94); if (i > 0) { const q = L.p, n = q.length, fim = q.findIndex(([x, z]) => x === 419.52 && z === -282.12); L.p = [...MARGEM, ...Array.from({ length: (i - fim + n) % n }, (_, k) => q[(fim + k) % n])]; } }
   const aguas = D.area.filter((o) => o.t.natural === 'water').map((o) => { const xs = o.p.map((p) => p[0]), zs = o.p.map((p) => p[1]); return { p: o.p, cx: [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9] }; });
   // distância até a margem: positiva na terra, negativa dentro d'água (só vale até ~8 m da margem)
   const margem = (x, z) => { let m = 9; for (const { p, cx } of aguas) { if (x < cx[0] || x > cx[1] || z < cx[2] || z > cx[3]) continue; let d = 1e9; for (let i = 0; i < p.length; i++) d = Math.min(d, distSeg(x, z, p[i], p[(i + 1) % p.length])); m = noPoligono(x, z, p) ? -d : Math.min(m, d); if (m < 0) break; } return m; };
-  const altura = (x, z) => { const d = margem(x, z); if (d >= 3.2) return 0; const t = Math.max(0, Math.min(1, (d + 3) / 6.2)); return -2.0 * (1 - t) * (1 - t) - 0.25 * (1 - t); };
+  const altura = (x, z) => { const d = margem(x, z); if (d >= 3.2) return morro(x, z); const t = Math.max(0, Math.min(1, (d + 3) / 6.2)); return -2.0 * (1 - t) * (1 - t) - 0.25 * (1 - t); };
   const deques = D.area.filter((o) => o.t.highway === 'pedestrian').map((o) => o.p);
   return { D, aguas, margem, altura, deques };
 }
@@ -71,6 +77,8 @@ function pintarChao(P, N, x0, z0, lado, cv) {
   for (const o of D.area) if (o.t.highway === 'pedestrian' && dentro(o.p)) area(o.p, ...PISO);
   for (const o of L) linha(o.p, larg(o.t), ...(['cycleway', 'service'].includes(o.t.highway) || o.t.surface === 'asphalt' ? CA.asphalt : PISO));
   for (const o of D.linha) if (o.t.railway && dentro(o.p)) linha(o.p, 2.3, '#8d8074', '#00f'); // brita do trilho
+  // onde as lâminas de grama não nascem (peças que ficam por cima do chão): marca fraca no vermelho, que não muda o piso
+  if (P.semGrama) { const M = '#180000'; t.globalCompositeOperation = 'lighter'; for (const p of P.semGrama.areas) if (dentro(p)) area(p, null, M); for (const [p, w] of P.semGrama.linhas) if (dentro(p)) linha(p, w, null, M); t.globalCompositeOperation = 'source-over'; }
 }
 
 export function criarChao(P, { nivel = 0 } = {}) {
@@ -113,13 +121,13 @@ export function criarChao(P, { nivel = 0 } = {}) {
   // quadras de 60 m: miúdas perto da margem, grandes no resto
   const Q = 60, a0 = uL.value.x - 240, b0 = uL.value.y - 240, nx = Math.ceil((TODO + 480) / Q); const blocos = new Map();
   for (let i = 0; i < nx; i++) for (let j = 0; j < nx; j++) {
-    const x0 = a0 + i * Q, z0 = b0 + j * Q; let beira = false, terra = false; for (let u = 0; u <= 10; u++) for (let v = 0; v <= 10; v++) { const d = P.margem(x0 + u * Q / 10, z0 + v * Q / 10); if (Math.abs(d) < 8.9) beira = true; if (d > 0) terra = true; }
+    const x0 = a0 + i * Q, z0 = b0 + j * Q; let beira = false, terra = false; for (let u = 0; u <= 10; u++) for (let v = 0; v <= 10; v++) { const d = P.margem(x0 + u * Q / 10, z0 + v * Q / 10); if (Math.abs(d) < 8.9 || morro(x0 + u * Q / 10, z0 + v * Q / 10) > 0.01) beira = true; if (d > 0) terra = true; }
     if (!terra && !beira) continue; if (x0 > uL.value.x + TODO + 240 || z0 > cz + 760 || z0 < cz - 760) continue;
     const n = beira ? 44 : 2, g = new THREE.PlaneGeometry(Q, Q, n, n).rotateX(-Math.PI / 2).translate(x0 + Q / 2, 0, z0 + Q / 2); if (beira) { const p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, P.altura(p.getX(k), p.getZ(k))); g.computeVertexNormals(); }
     const k = Math.floor(i / 5) + ',' + Math.floor(j / 5); if (!blocos.has(k)) blocos.set(k, []); blocos.get(k).push(g);
   }
   for (const L of blocos.values()) { const c = new THREE.Mesh(mergeGeometries(L), m); c.receiveShadow = true; c.matrixAutoUpdate = false; grupo.add(c); } // quadras juntas de 300 m: bem menos desenhos
-  return { grupo, material: m, atualizar(x, z) { const o = uP.value; if (Math.hypot(x - o.x - LADO / 2, z - o.y - LADO / 2) < LADO * 0.2) return; o.x = Math.round(x - LADO / 2); o.y = Math.round(z - LADO / 2); pintarChao(P, N, o.x, o.y, LADO, perto); T[2].needsUpdate = T[3].needsUpdate = true; } };
+  return { grupo, material: m, mascara: { uP, tP: T[3], cP: T[2] }, atualizar(x, z) { const o = uP.value; if (Math.hypot(x - o.x - LADO / 2, z - o.y - LADO / 2) < LADO * 0.2) return; o.x = Math.round(x - LADO / 2); o.y = Math.round(z - LADO / 2); pintarChao(P, N, o.x, o.y, LADO, perto); T[2].needsUpdate = T[3].needsUpdate = true; } };
 }
 
 function normaisDeOnda(n = 256) { // ondinhas sem emenda: soma de senos com número inteiro de voltas

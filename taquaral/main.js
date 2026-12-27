@@ -6,10 +6,11 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { criarCeu } from '../src/ceu.js';
 import { ambienteDoCeu } from '../src/gfx2.js';
 import { criarSombraLonga, receberSombraLonga, forcaDaSombraLonga } from '../src/sombraLonga.js';
-import { lerParque, criarChao, criarAgua, criarArvores, criarTrilho, criarDeque, criarMobilia, criarChafariz, criarCasas, carregarFotos, vestir, CAM, noPoligono, NIVEL_AGUA } from './mundo.js';
+import { lerParque, criarChao, criarAgua, criarArvores, criarTrilho, criarDeque, criarMobilia, criarChafariz, criarCasas, carregarFotos, vestir, CAM, noPoligono, NIVEL_AGUA, CONCHA } from './mundo.js';
+import { criarGramado } from './grama.js';
 import { criarCaravela, pisoCaravela, cruzaGradil, CARAVELA_L, CARAVELA_B } from './caravela.js';
 import { criarConcha } from './concha.js';
-import { nadarGravado, carregarNado, mergulhar, pendurar, pedalar, dirigir, ESTILOS } from './nado.js';
+import { nadarGravado, carregarNado, mergulhar, pendurar, pedalar, dirigir, BANCO, ESTILOS } from './nado.js';
 import { criarParquinho } from './parquinho.js';
 import { criarTirolesa, velCabo, TORRE } from './tirolesa.js';
 import { criarPedalinhos, criarPier } from './barcos.js';
@@ -44,15 +45,16 @@ const parquinho = criarParquinho({ uTempo, nivel: NIVEL }), tirolesa = criarTiro
 const kart = criarKartodromo({ nivel: NIVEL }); cena.add(kart.g);
 let hora = 0;
 const poliDeque = P.deques.find((p) => noPoligono(680, -262, p)); cena.add(criarDeque(P, poliDeque, eixo));
-const CONCHA = { x: -28, z: -88, ang: Math.atan2(-6, -38) }; const concha = criarConcha(); concha.position.set(CONCHA.x, 0, CONCHA.z); concha.rotation.y = CONCHA.ang; cena.add(concha);
+const concha = criarConcha(); concha.position.set(CONCHA.x, 0, CONCHA.z); concha.rotation.y = CONCHA.ang; cena.add(concha);
 const chafariz = criarChafariz(uTempo, NIVEL ? 2600 : 5200); chafariz.position.set(541, NIVEL_AGUA, -270); chafariz.rotation.y = 0.15; cena.add(chafariz);
 cena.add(criarTrilho(P), criarCasas(P, cidade.casas));
 const PISOS = [...parquinho.pisos, pier.poli, tirolesa.poliDeque, ...predios.polis], OBST = [...parquinho.obst, ...tirolesa.obst];
 const semArvore = (x, z, r = 2) => !noPoligono(x, z, poliDeque) && P.margem(x, z) > 0.7 && !PISOS.some((p) => noPoligono(x, z, p) || p.some(([a, b]) => Math.hypot(a - x, b - z) < 1.3)) && !OBST.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + 0.6) && tirolesa.livra(x, z, r) && (x > -810 || z < 170 || kart.livra(x, z, Math.min(2.2, r * 0.5))) && Math.hypot(x - CONCHA.x, z - CONCHA.z) > 13;
 { const [c, s] = [Math.cos(CONCHA.ang), Math.sin(CONCHA.ang)]; P.D.arvores = P.D.arvores.filter(([x, z, r]) => { const [u, w] = noNavio(x, z); if (Math.abs(u) < CARAVELA_L / 2 + r + 1 && Math.abs(w) < CARAVELA_B / 2 + r + 1) return false; const dx = x - CONCHA.x, dz = z - CONCHA.z, f = dx * s + dz * c, l = dx * c - dz * s, R = Math.hypot(f, l); return semArvore(x, z, r) && !(f > 0 && R < 46 && Math.abs(Math.atan2(l, f)) < 0.68); }); }
 const arv = await criarArvores(P, uTempo, { nivel: NIVEL }); cena.add(arv.grupo); { const f = agua.onBeforeRender; agua.onBeforeRender = (...a) => { arv.espelho(true); f.apply(agua, a); arv.espelho(false); }; }
-const livreMovel = (x, z) => P.margem(x, z) > 1.2 && !P.D.arvores.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2) && !noPoligono(x, z, poliDeque) && !PISOS.some((p) => noPoligono(x, z, p) || p.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6)) && Math.hypot(x - 327.2, z + 299.5) > 15 && (x > -810 || z < 170 || kart.livra(x, z, 0.8)); cena.add(criarMobilia(P, livreMovel));
+const livreMovel = (x, z) => P.margem(x, z) > 1.2 && P.altura(x, z) < 0.03 && !P.D.arvores.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2) && !noPoligono(x, z, poliDeque) && !PISOS.some((p) => noPoligono(x, z, p) || p.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6)) && Math.hypot(x - 327.2, z + 299.5) > 15 && (x > -810 || z < 170 || kart.livra(x, z, 0.8)); cena.add(criarMobilia(P, livreMovel));
 const longa = criarSombraLonga({ predios: [], arvores: arv.copas, sol: SOL, nivel: NIVEL }); forcaDaSombraLonga(0.75); receberSombraLonga(chao.material);
+P.semGrama = { areas: [...P.deques, ...P.aguas.map((a) => a.p), ...PISOS, ...kart.semGrama.areas, Array.from({ length: 20 }, (_, i) => [CONCHA.x + 13 * Math.cos(i * 0.314), CONCHA.z + 13 * Math.sin(i * 0.314)]), [-1.15, -0.6, 0, 0.6, 1.15].flatMap((a) => [[CONCHA.x + 66 * Math.sin(CONCHA.ang + a), CONCHA.z + 66 * Math.cos(CONCHA.ang + a)]]).concat([[CONCHA.x, CONCHA.z]])], linhas: [...P.aguas.map(({ p }) => [[...p, p[0]], 7]), ...kart.semGrama.linhas] }; const gramado = criarGramado(chao, uTempo, { nivel: NIVEL }); receberSombraLonga(gramado.material); cena.add(gramado.grupo);
 
 // colisão: grade com os troncos
 const TR = new Map(); for (const [x, z, r] of [...P.D.arvores.map(([x, z]) => [x, z, 0.75]), ...OBST]) { const k = Math.floor(x / 6) + ',' + Math.floor(z / 6); if (!TR.has(k)) TR.set(k, []); TR.get(k).push([x, z, r]); }
@@ -70,7 +72,7 @@ const pessoa = async (arq, alt) => { const g = await loader.loadAsync('/modelos/
   const f = new THREE.Group(), g2 = new THREE.Group(); o.position.y = -box.min.y; g2.add(o); g2.scale.setScalar(alt / h); f.add(g2); cena.add(f); const mix = new THREE.AnimationMixer(o), ac = Object.fromEntries(g.animations.map((a) => [a.name, mix.clipAction(a)])); let atual = null;
   const ossos = {}; o.traverse((b) => { if (b.isBone) ossos[b.name] = b; });
   f.updateMatrixWorld(true); const cabeca0 = ossos.Head?.getWorldQuaternion(new THREE.Quaternion()); return { f, corpo: g2, mix, ossos, cabeca0, solta() { mix.stopAllAction(); atual = null; }, toca(n, vel = 1, tempo = 0.22) { const a = ac[n] || ac.Walking || Object.values(ac)[0]; a.timeScale = vel; if (a === atual) return; a.reset().play(); if (atual) atual.crossFadeTo(a, tempo, false); atual = a; } }; };
-await carregarNado('/taquaral/nado.json'); const eu = await pessoa(Q.get('quem') || 'corredor.glb', 1.78);
+loader.loadAsync('/modelos/kart.glb').then((m) => kart.receber(m)).catch((e) => console.warn('kart', e)); await carregarNado('/taquaral/nado.json'); const eu = await pessoa(Q.get('quem') || 'corredor.glb', 1.78);
 const J = { p: V(+(Q.get('x') ?? 655), 0, +(Q.get('z') ?? -299)), vy: 0, ang: 0, v: 0, noAr: false, nada: false, poli: 0, giro: +(Q.get('giro') ?? 2.45), incl: +(Q.get('incl') ?? 0.2), dist: +(Q.get('dist') ?? 5.6), aquece: 0, resta: 240 };
 J.p.y = alturaDoPiso(J.p.x, J.p.z); J.ang = J.giro;
 
@@ -99,7 +101,7 @@ A.addEventListener('pointerdown', (e) => { al.id = e.pointerId; A.setPointerCapt
 const C = renderer.domElement; C.addEventListener('pointerdown', (e) => { olho.id = e.pointerId; olho.x = e.clientX; olho.y = e.clientY; C.setPointerCapture(e.pointerId); }); C.addEventListener('pointermove', (e) => { if (e.pointerId !== olho.id) return; J.giro -= (e.clientX - olho.x) * -0.0062; J.incl = Math.max(-0.12, Math.min(1.25, J.incl + (e.clientY - olho.y) * 0.0045)); olho.x = e.clientX; olho.y = e.clientY; J.mexeu = 0; }); for (const f of ['pointerup', 'pointercancel']) C.addEventListener(f, () => { olho.id = null; }); C.addEventListener('wheel', (e) => { J.dist = Math.max(3, Math.min(16, J.dist * (1 + Math.sign(e.deltaY) * 0.08))); }, { passive: true });
 $('#bCorre').addEventListener('pointerdown', (e) => { corre = !corre; e.currentTarget.classList.toggle('ativo', corre); }); $('#bPula').addEventListener('pointerdown', () => pular()); $('#bPoli').addEventListener('pointerdown', () => { J.poli = 4; });
 const temAgua = (d) => { const x = J.p.x + Math.sin(J.ang) * d, z = J.p.z - Math.cos(J.ang) * d; return alturaDoPiso(x, z) < NIVEL_AGUA - 0.75; };
-function pular() { if (J.modo) { sair(true); return; } if (J.noAr) return; J.poli = 0; J.merg = !J.nada && J.v > 1.2 && [0.6, 0.85, 1.1].some((k) => temAgua(Math.max(J.v, 4) * k)); J.tAr = 0; J.vy = J.nada ? 5.2 : 6.6; J.noAr = true; if (J.nada) { J.nada = false; respingo(J.p.x, J.p.z, 0.6); } eu.toca(J.merg ? 'Parado' : 'Run_Jump_and_Roll', 1.5, 0.08); if (J.merg) J.vy = 6.9; }
+function pular() { if (J.modo === 'kart') return; if (J.modo) { sair(true); return; } if (J.noAr) return; J.poli = 0; J.merg = !J.nada && J.v > 1.2 && [0.6, 0.85, 1.1].some((k) => temAgua(Math.max(J.v, 4) * k)); J.tAr = 0; J.vy = J.nada ? 5.2 : 6.6; J.noAr = true; if (J.nada) { J.nada = false; respingo(J.p.x, J.p.z, 0.6); } eu.toca(J.merg ? 'Parado' : 'Run_Jump_and_Roll', 1.5, 0.08); if (J.merg) J.vy = 6.9; }
 
 // lugares com nome
 const LUGARES = [['Caravela Anunciação', NAVIO.x, NAVIO.z, 30], ['Chafariz da lagoa', 541, -270, 45], ['Concha Acústica', CONCHA.x, CONCHA.z, 34], ['Pedalinhos', 386, -281, 32], ['Tirolesa', TORRE.x, TORRE.z, 13], ['Taquaralzinho', 298, -280, 38], ['Volta da tirolesa', tirolesa.linhas[1].a.x, tirolesa.linhas[1].a.z, 26], ['Estação do Bondinho', 440, -347, 35], ['Planetário', -510, 17, 30], ['Ginásio de Esportes', -400, 120, 45], ['Relógio de Sol', -526, 145, 25], ['Esplanada das Nações', -622, 52, 45], ['Kartódromo', -889, 300, 70]]; let aqui = null, some = 0; const aviso = (t) => { $('#lugar').textContent = t; $('#lugar').style.opacity = 1; some = uTempo.value + 3; };
@@ -132,8 +134,8 @@ function acaoNaTela(dt) {
 const FOV0 = cam.fov; function entrarKart() { apaga(() => { zera(); J.modo = 'kart'; J.distAntes ??= J.dist; J.dist = 4.3; J.incl = 0.2; J.mexeu = 9; document.body.classList.add('noKart'); kart.iniciar(); J.ang = J.giro = kart.B.eu.ang; J.p.set(kart.B.eu.x, 0.05, kart.B.eu.z); }); }
 kart.aoSair(() => { if (J.modo === 'kart') apaga(() => { const v = kart.vaga; solta_(); zera(); J.p.set(v.x, 0, v.z); J.ang = J.giro = kart.B.eu.ang; J.incl = 0.2; }); });
 function noKart(dt, fx, fy) { // a bateria corre com o relógio da largada parado
-  kart.anda(dt, { vira: Math.abs(fx) > 0.08 ? fx : 0, freio: fy < -0.55 }); const k = kart.B.eu, c = Math.cos(Math.PI / 2 - k.ang), s = Math.sin(Math.PI / 2 - k.ang); J.ang = k.ang; J.v = k.v; if (olho.id === null) { J.mexeu = (J.mexeu ?? 9) + dt; if (J.mexeu > 0.7) { J.giro += (((k.ang - J.giro + Math.PI) % 6.28318 + 6.28318) % 6.28318 - Math.PI) * Math.min(1, dt * 6.5); J.incl += (0.2 - J.incl) * Math.min(1, dt * 2); } }
-  J.p.set(k.x, 0.05, k.z); eu.toca('Parado'); eu.corpo.position.set(0, 0, 0); eu.corpo.rotation.set(-0.3, 0, 0); eu.f.position.copy(J.p); eu.f.rotation.y = Math.PI - k.ang; eu.mix.update(dt); eu.f.updateMatrixWorld(true); pH.setFromMatrixPosition(eu.ossos.Hips.matrixWorld); eu.corpo.position.y = 0.33 - pH.y; const bx = k.x - c * 0.2, bz = k.z + s * 0.2; eu.f.position.x += bx - pH.x; eu.f.position.z += bz - pH.z; dirigir(eu, k.vira); porCapacete();
+  kart.anda(dt, { vira: Math.abs(fx) > 0.08 ? fx : 0, gas: fy > 0.3, freio: fy < -0.3 || T.Space }); const k = kart.B.eu, c = Math.cos(Math.PI / 2 - k.ang), s = Math.sin(Math.PI / 2 - k.ang); J.ang = k.ang; J.v = k.v; if (olho.id === null) { J.mexeu = (J.mexeu ?? 9) + dt; if (J.mexeu > 0.7) { J.giro += (((k.ang - J.giro + Math.PI) % 6.28318 + 6.28318) % 6.28318 - Math.PI) * Math.min(1, dt * 6.5); J.incl += (0.2 - J.incl) * Math.min(1, dt * 2); } }
+  const sobe = kart.mEu.elements[13] - 0.056; J.p.set(k.x, 0.05 + sobe * 0.5, k.z); eu.toca('Parado'); eu.corpo.position.set(0, 0, 0); eu.corpo.rotation.set(-BANCO.tomba, 0, 0); eu.f.position.copy(J.p); eu.f.rotation.y = Math.PI - k.ang; eu.mix.update(dt); eu.f.updateMatrixWorld(true); pH.setFromMatrixPosition(eu.ossos.Hips.matrixWorld); eu.corpo.position.y = 0.056 + sobe + BANCO.y - pH.y; const bx = k.x + c * BANCO.x, bz = k.z - s * BANCO.x; eu.f.position.x += bx - pH.x; eu.f.position.z += bz - pH.z; eu.f.updateMatrixWorld(true); eu.ossos.neck?.rotateX(BANCO.tomba * 0.9); dirigir(eu, kart.mEu); porCapacete(kart.capacete);
   const fov = FOV0 + k.v * 0.75; if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
 }
 function noCabo(dt) {
@@ -141,7 +143,7 @@ function noCabo(dt) {
   eu.toca('Parado'); eu.corpo.position.set(0, 0, 0); eu.corpo.rotation.set(-0.1 * Math.min(1, J.vel / 8), 0, bal); eu.f.position.copy(J.p); eu.f.rotation.y = Math.PI - J.ang; eu.mix.update(dt); if (J.espera < 0.9) pendurar(eu, uTempo.value); porCapacete(); J.aquece = Math.min(100, J.aquece + dt * 0.8);
   if (J.s >= l.C - 0.05 && !escuro) apaga(() => { const [x, z] = tirolesa.solo[J.volta ? 1 : 0]; solta_(); zera(); J.p.set(x, alturaDoPiso(x, z), z); });
 }
-function porCapacete() { const k = tirolesa.capacete, H = eu.ossos.Head; if (!H) return; k.visible = true; eu.f.updateMatrixWorld(true); const T = eu.ossos.head_end; pH.setFromMatrixPosition(H.matrixWorld); k.position.copy(pH); if (T) { pH.setFromMatrixPosition(T.matrixWorld); k.position.lerp(pH, 0.68); } else k.position.y += 0.12; k.quaternion.setFromEuler(eu.f.rotation); }
+function porCapacete(k = tirolesa.capacete) { const H = eu.ossos.Head; if (!H || !k) return; k.visible = true; eu.f.updateMatrixWorld(true); const T = eu.ossos.head_end; pH.setFromMatrixPosition(H.matrixWorld); k.position.copy(pH); if (T) { pH.setFromMatrixPosition(T.matrixWorld); k.position.lerp(pH, 0.68); } else k.position.y += 0.12; k.quaternion.setFromEuler(eu.f.rotation); }
 function noBarco(dt, fx, fy, forca, correndo) {
   const b = barco, alvoV = forca > 0.12 ? (correndo ? 4.2 : 2.8) * Math.max(0.5, forca) : 0; if (forca > 0.12) { const d = ((J.giro + Math.atan2(fx, fy) - b.ang + Math.PI) % 6.28318 + 6.28318) % 6.28318 - Math.PI; b.ang += Math.max(-1.05, Math.min(1.05, d * 1.8)) * dt; if (olho.id === null) J.giro += (((b.ang - J.giro + Math.PI) % 6.28318 + 6.28318) % 6.28318 - Math.PI) * Math.min(1, dt * 0.5) * (Math.abs(d) < 2 ? 1 : 0); }
   b.v += (alvoV - b.v) * Math.min(1, dt * 0.9); const ax = b.x, az = b.z, sx = Math.sin(b.ang), sz = -Math.cos(b.ang); b.x += sx * b.v * dt; b.z += sz * b.v * dt; for (const [x, z] of cisnes.agora) { const d = Math.hypot(b.x - x, b.z - z); if (d < 2.9 && d > 0.01) { b.x = x + (b.x - x) / d * 2.9; b.z = z + (b.z - z) / d * 2.9; } }
@@ -203,7 +205,7 @@ function comum(dt) {
   andaGente(dt); cisnes.andar(hora += dt, cam.position); andaRespingo(dt); parquinho.animar(hora); acaoNaTela(dt);
   if (J.modo !== 'kart') J.aquece = Math.min(100, J.aquece + dt * (J.poli > 0 ? 4 : J.nada && J.v > 0.5 ? 2.4 : J.v > 3.4 ? 1.7 : J.v > 0.5 ? 0.6 : 0)); if (conta++ % 12 === 0) { $('#pct').textContent = Math.floor(J.aquece) + '%'; $('#aquece b').style.width = J.aquece + '%'; const l = LUGARES.find(([, x, z, r]) => Math.hypot(J.p.x - x, J.p.z - z) < r)?.[0] || null; if (l && l !== aqui) { aviso(l); } aqui = l; if (uTempo.value > some) $('#lugar').style.opacity = 0; }
   if (!J.fim && J.modo !== 'kart') { J.resta = Math.max(0, J.resta - dt); if (conta % 12 === 1) $('#tempo').textContent = `${Math.floor(J.resta / 60)}:${String(Math.floor(J.resta % 60)).padStart(2, '0')}`; if (J.resta <= 0) largada(); }
-  camera(dt); minimapa();
+  camera(dt); minimapa(); kart.desenhar(cam); gramado.atualizar(cam);
 }
 function largada() { J.fim = true; $('#largada').style.display = 'grid'; }
 $('#bLargada').addEventListener('click', largada); $('#bFicar').addEventListener('click', () => { $('#largada').style.display = 'none'; });
@@ -215,5 +217,5 @@ function camera(dt) {
 }
 camera(9); for (const m of cena.children) m.updateMatrixWorld(true);
 const relogio = new THREE.Timer(); const quadro = (a) => { requestAnimationFrame(quadro); relogio.update(a); passo(Math.max(0, Math.min(0.05, relogio.getDelta()))); renderer.render(cena, cam); }; if (!FOTO) requestAnimationFrame(quadro);
-window.__taq = { kart, entrarKart, vaiPara, levar, abreMapa, LUGARES, barco, agir, subir, embarcar, pular, acao: () => acao && acao[0], cisnes, pier, tirolesa, parquinho, J, passo, cam, cena, renderer, P, GENTE, corre: (v) => { corre = v; }, tecla: T, camera, desenha: () => renderer.render(cena, cam), livre(px, py, pz, ax, ay, az) { cam.position.set(px, py, pz); cam.lookAt(ax, ay, az); arv.atualizar(px, pz); } };
+window.__taq = { kart, entrarKart, vaiPara, levar, abreMapa, LUGARES, barco, agir, subir, embarcar, pular, acao: () => acao && acao[0], cisnes, pier, tirolesa, parquinho, J, passo, cam, cena, renderer, P, GENTE, corre: (v) => { corre = v; }, tecla: T, camera, desenha: () => renderer.render(cena, cam), livre(px, py, pz, ax, ay, az) { cam.position.set(px, py, pz); cam.lookAt(ax, ay, az); cam.updateMatrixWorld(); arv.atualizar(px, pz); gramado.atualizar(cam); } };
 $('#carregando').style.opacity = 0; setTimeout(() => $('#carregando').remove(), 600);
