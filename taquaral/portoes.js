@@ -9,11 +9,12 @@ const PI = Math.PI, FERRO = 0x3d5a4a, BRANCO = 0xf1ece0, FAIXA = 0x8c3f2a;
 // n = número; x, z = meio do vão na divisa; vao = largura; R = quanto de alambrado para cada lado; cob = cobertura [x, z, rumo, comprimento, largura, tipo]; g = lado da guarita (0 = sem)
 export const PORTOES = [
   { n: 1, x: 465, z: -359.45, vao: 14.8, R: [150, 40], cob: [467.45, -357.55, -0.127, 10.4, 2.9, 'telha'], meio: [461.4, -359.7], g: 1 },
-  { n: 2, x: -97.11, z: -205.25, vao: 5, R: [14, 60], g: -1 }, { n: 3, x: -508.45, z: -303.24, vao: 7.4, R: [18, 18], g: 1 },
+  { n: 2, x: -95.9, z: -205.42, vao: 6, R: [14, 60], g: -1 }, { n: 3, x: -508.45, z: -303.24, vao: 7.4, R: [18, 18], g: 1 },
   { n: 5, x: -686.2, z: -37.2, vao: 6.4, R: [16, 14], cob: [-686.9, -37.9, 1.805, 14, 6.2, 'laje'], g: 0 }, { n: 5, x: -683.88, z: -47.16, vao: 6.2, R: [16, 14], g: 0 },
   { n: 6, x: -1008.5, z: 368.14, vao: 9.4, R: [18, 18], cob: [-1007.74, 366.71, 0.516, 11.4, 3.5, 'telha', 0xa06a4a], g: 1 },
   { n: 7, x: -525.9, z: 160.67, vao: 11, R: [22, 22], cob: [-525.5, 157.4, 0.1, 25.6, 6.4, 'pronta'], g: 0 }, { n: 7, x: -544.5, z: 158.82, vao: 7, R: [16, 14], g: 1, carro: true }, { n: 8, x: 455.35, z: -24.61, vao: 4.4, R: [18, 18], g: 1 }];
 // Guarda Municipal: pátio, prédio de telha (58 m), galpão de telha metálica (43 m) e a laje pintada do meio, que o mapa marca como monumento
+export const PASSAGEM = { x: 527.6, z: -359.13, vao: 3, R: [0, 0] }; // abertura no alambrado onde o caminho do mapa chega ao corredor da praça de alimentação
 export const PATIO = [[-542.77, -239.83], [-595.25, -260.01], [-623.38, -186.76], [-543.21, -156.4], [-515.09, -229.67]];
 const G8 = quadro(-592.43, -231.83, -1.194), G10 = quadro(-574.2, -184.2, 0.392 + PI), LAJE = quadro(-567.4, -217, 1.95), LE = quadro(-552.5, -213.8, -1.194), ENTRADA = quadro(-543.6, -240.4, 0.367);
 // o que está plantado dentro do pátio, um a um, pela vista de cima: [x, z, raio da copa, altura] (altura negativa = palmeira). As copas em volta vêm de copas.js
@@ -45,7 +46,7 @@ function guarita(l = 2.3, a = 2.3) {
 }
 
 export function criarPortoes(P) {
-  const ring = P.D.divisa || P.D.limite, C = trechosDaCerca(ring, PORTOES), partes = [], caixas = [], obst = [], gente = [], polis = [], tel = matTelha(), gu = guarita(), cerca = alambrado(C.trechos), Q = []; caixas.push(...cerca.caixas);
+  const ring = P.D.divisa || P.D.limite, C = trechosDaCerca(ring, [...PORTOES, PASSAGEM]), partes = [], caixas = [], obst = [], gente = [], polis = [], tel = matTelha(), gu = guarita(), cerca = alambrado(C.trechos), Q = []; caixas.push(...cerca.caixas);
   for (const o of PORTOES) {
     const g = new THREE.Group(), p = [], T = [], placas = []; let ang = C.rumo(o); if (!dentro(ring, o.x - Math.sin(ang) * 3, o.z + Math.cos(ang) * 3)) ang += PI; const q = quadro(o.x, o.z, ang), v = o.vao / 2, bota = (L, u, w, giro = 0) => p.push(...L.map((k) => k.applyMatrix4(q.matriz(u, w, giro)))); Q.push(q); // w > 0 = dentro do parque
     for (const s of [-1, 1]) { bota(pilar(), s * (v + 0.05), 0); caixas.push(caixaDe(q, s * (v + 0.05), 0, 0.5, 0.5)); const L = Math.min(3.4, v - 0.4); bota(folha(L), s * (v - 0.3), 0.3, PI / 2); caixas.push(caixaDe(q, s * (v - 0.3), 0.3 + L / 2, 0.12, L)); }

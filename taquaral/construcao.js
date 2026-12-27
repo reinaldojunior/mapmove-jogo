@@ -80,7 +80,7 @@ export function pecasDoCarro() {
 let CARRO = null, LATA = null;
 export function carros(lista, { faixa = null } = {}) {
   CARRO ||= pecasDoCarro(); LATA ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.12 }); const g = new THREE.Group(), esc = [...CARRO.esc]; if (faixa) { for (const s of [-1, 1]) esc.push(caixa(2.3, 0.15, 0.012, [0, 0.62, s * 0.884], faixa)); esc.push(caixa(0.24, 0.12, 1.0, [-0.1, 1.54, 0], 0x2457c5), caixa(0.245, 0.125, 0.4, [-0.1, 1.54, 0.31], 0xc9242c)); }
-  const M = lista.map(([x, z, r], i) => onde(x, 0, z, -r).multiply(new THREE.Matrix4().makeScale(0.94 + ((i * 7) % 5) * 0.022, 0.98 + ((i * 3) % 4) * 0.03, 1))); g.add(repete(CARRO.lata, LATA, M, lista.map((c) => c[3] ?? 0xffffff)), repete(esc, matPecas, M)); return { g, caixas: lista.map(([x, z, r]) => caixaDe(quadro(x, z, r), 0, 0, 4.2, 1.8)) };
+  const M = lista.map(([x, z, r], i) => onde(x, 0, z, -r).multiply(new THREE.Matrix4().makeScale(0.94 + ((i * 7) % 5) * 0.022, 0.98 + ((i * 3) % 4) * 0.03, 1))); g.add(repete(CARRO.lata, LATA, M, lista.map((c) => c[3] ?? 0xffffff)), repete(esc, matPecas, M)); g.children[1].castShadow = false; /* a lata já faz a sombra */ return { g, caixas: lista.map(([x, z, r]) => caixaDe(quadro(x, z, r), 0, 0, 4.2, 1.8)) };
 }
 
 // ─── gente parada: [x, z, rumo, clipe, criança, cor, pessoa]; entra na lista do povo, que cuida de mostrar só quem está perto e na tela ───
