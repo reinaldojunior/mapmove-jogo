@@ -8,6 +8,16 @@ const U = { uSomb: { value: null }, uSombInfo: { value: new THREE.Vector4(1e9, 1
 
 export const forcaDaSombraLonga = (k) => { U.uSombForca.value = k; }; // nublado: mais fraca
 
+// modo opcional (parque do Taquaral): o sol passa entre as folhas e faz manchas de luz, e a sombra vale também para o que está acima do chão.
+// Precisa ser ligado antes de receberSombraLonga; desligado, as corridas ficam com a conta de sempre.
+let furos = false;
+export function luzEntreFolhas() {
+  if (furos) return; furos = true; const n = 256, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.fillStyle = '#000'; g.fillRect(0, 0, n, n); let s = 9; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 330; i++) { const r = 2.5 + 13 * R() ** 2.6, x = R() * n, y = R() * n, a = 0.45 + R() * 0.55; for (const i of [-n, 0, n]) for (const j of [-n, 0, n]) { const X = x + i, Y = y + j; if (X < -r || Y < -r || X > n + r || Y > n + r) continue; const d = g.createRadialGradient(X, Y, r * 0.35, X, Y, r); d.addColorStop(0, `rgba(255,255,255,${a})`); d.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = d; g.fillRect(X - r, Y - r, 2 * r, 2 * r); } }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; U.uFuro = { value: t }; U.uSombRumo = { value: new THREE.Vector2() }; U.uSombT = { value: 0 };
+}
+export const ventoNaSombra = (t) => { if (U.uSombT) U.uSombT.value = t; };
+
 // contorno e deslocamento da sombra de um prédio: os lados "varridos" até a ponta. Separado para o teste
 export function sombraDoPredio(pts, h, [dx, dz], alcance) {
   const k = Math.min(h * alcance, MAIOR), vx = dx * k, vz = dz * k, out = [pts, pts.map(([x, z]) => [x + vx, z + vz])];
@@ -40,7 +50,7 @@ export function criarSombraLonga({ predios, arvores, sol, nivel }) {
     }
     U.uSombInfo.value.set(x0, z0, LADO, LADO); tex.needsUpdate = true;
   }
-  U.uSomb.value = tex;
+  U.uSomb.value = tex; U.uSombRumo?.value.set(rumo[0] * alcance, rumo[1] * alcance);
   return {
     // a imagem é redesenhada quando o corredor anda 45 m (120 m dela sempre sobram à frente e atrás)
     atualizar(x, z) { if (Math.hypot(x - xP, z - zP) < 45) return; xP = x; zP = z; pintar(x, z); },
@@ -52,7 +62,20 @@ export function criarSombraLonga({ predios, arvores, sol, nivel }) {
 export function receberSombraLonga(m) {
   if (!m?.isMeshStandardMaterial || m.onBeforeCompile?.sombraLonga) return;
   const antes = m.onBeforeCompile, chave = m.customProgramCacheKey;
-  const f = function (sh, r) {
+  const f = furos ? function (sh, r) {
+    antes?.call(this, sh, r); if (sh.fragmentShader.includes('uSombInfo')) return; Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'varying vec2 vSomb; uniform vec2 uSombRumo;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      { vec4 pS = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        pS = instanceMatrix * pS;
+      #endif
+      pS = modelMatrix * pS; vSomb = pS.xz + uSombRumo * pS.y; }`);
+    sh.fragmentShader = 'varying vec2 vSomb; uniform sampler2D uSomb, uFuro; uniform vec4 uSombInfo; uniform vec2 uSombRumo; uniform float uSombForca, uSombT;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      { vec2 uvS = (vSomb - uSombInfo.xy) / uSombInfo.zw, bS = min(uvS, 1.0 - uvS), eS = normalize(uSombRumo), qS = vec2(dot(vSomb, eS) * 0.55, dot(vSomb, vec2(-eS.y, eS.x)));
+      float ba = sin(uSombT * 0.9) * 0.05, f1 = texture2D(uFuro, qS / 5.3 + vec2(ba * 0.3, 0.0)).r, f2 = texture2D(uFuro, qS.yx / 8.7 + vec2(0.37, 0.11 - ba * 0.4)).r;
+      float cS = smoothstep(0.20, 0.62, texture2D(uSomb, uvS).r + (f2 - 0.35) * 0.35) * smoothstep(0.0, 0.12, min(bS.x, bS.y)) * uSombForca, f3 = texture2D(uFuro, qS / 17.0 + 0.61).r, lS = smoothstep(0.16, 0.74, f1 * 0.62 + f2 * 0.42 + (f3 - 0.4) * 0.5);
+      float sS = 1.0 - cS * (1.0 - mix(0.10, 0.95, lS)); reflectedLight.directDiffuse *= sS; reflectedLight.directSpecular *= sS; }`);
+  } : function (sh, r) {
     antes?.call(this, sh, r); if (sh.fragmentShader.includes('uSombInfo')) return; // já veio de dentro
     Object.assign(sh.uniforms, U);
     sh.vertexShader = 'varying vec2 vSomb;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
@@ -65,5 +88,5 @@ export function receberSombraLonga(m) {
       { vec2 uvS = (vSomb - uSombInfo.xy) / uSombInfo.zw, bS = min(uvS, 1.0 - uvS); float sS = 1.0 - 0.9 * uSombForca * smoothstep(0.25, 0.75, texture2D(uSomb, uvS).r) * smoothstep(0.0, 0.12, min(bS.x, bS.y));
         reflectedLight.directDiffuse *= sS; reflectedLight.directSpecular *= sS; }`);
   };
-  f.sombraLonga = true; m.onBeforeCompile = f; m.customProgramCacheKey = function () { return 'sombra-longa|' + chave.call(this) + '|' + String(antes); }; m.needsUpdate = true;
+  f.sombraLonga = true; m.onBeforeCompile = f; m.customProgramCacheKey = function () { return (furos ? 'sombra-furos|' : 'sombra-longa|') + chave.call(this) + '|' + String(antes); }; m.needsUpdate = true;
 }

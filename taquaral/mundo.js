@@ -4,8 +4,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Metros, no mesmo zero da Corrida de Campinas: x para leste, z para o sul.
 import * as THREE from 'three';
 import { Water } from 'three/addons/objects/Water.js';
-import { geoArvore } from '../meia-sp-50m/parque.js';
-import { folhagem, textura } from '../cenario-50m/materiais.js';
 import { pilha } from '../src/chaoFoto.js';
 import { V, caixa, barra, juntar, pinta } from './pecas.js';
 
@@ -141,34 +139,6 @@ export function criarAgua(P, sol, { espelho = 512 } = {}) {
 }
 
 // árvores nos lugares medidos: três níveis de detalhe por quadra de 70 m
-const NIVEIS = [{ perto: 62, meio: 170, longe: 1500 }, { perto: 45, meio: 120, longe: 900 }, { perto: 0, meio: 80, longe: 600 }];
-export async function criarArvores(P, uTempo, { nivel = 0 } = {}) {
-  const foto = await textura('/cenario-50m/verde.webp'), grupo = new THREE.Group(), LADO = 70, mapa = new Map(), blocos = [], copas = [], folhas = folhagem(foto, uTempo, 0.3), tronco = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }), longe = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, color: 0x8a8a8a }), CAM.casca, 1.3, { relevo: 1.3, folha: true }), prof = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: foto, alphaTest: 0.45, side: THREE.DoubleSide });
-  for (const [x, z, R] of P.D.arvores) { const k = Math.floor(x / LADO) + ',' + Math.floor(z / LADO), r = acaso(x, z), h = (1.75 + r * 1.0) * (0.78 + R / 15); if (!mapa.has(k)) mapa.set(k, []); mapa.get(k).push({ x, z, y: P.altura(x, z), e: R / 3.2, h, giro: r * 6.28, tom: acaso(z, x) }); copas.push({ x, z, r: R, h: 5.6 * h }); }
-  folhas.alphaToCoverage = true;
-  // tronco próprio: raiz que abre no chão, fuste e quatro galhos que entram na copa
-  const troncoDe = (sem, lados) => { const L = [], marrom = 0x4a3526, f = new THREE.CylinderGeometry(1, 1, 2.75, lados, lados > 6 ? 9 : 2, true).translate(0, 1.175, 0), q = f.attributes.position; for (let i = 0; i < q.count; i++) { const y = q.getY(i), a = Math.atan2(q.getZ(i), q.getX(i)), k = Math.max(0, 1 - (y + 0.2) / 0.9), r = 0.255 - 0.03 * y + 0.24 * k ** 2.4 * (1 + 0.45 * Math.sin(a * 4 + sem)); q.setX(i, Math.cos(a) * r + 0.05 * Math.sin(y * 1.3 + sem)); q.setZ(i, Math.sin(a) * r); } f.computeVertexNormals(); L.push(pinta(f, marrom));
-    for (let i = 0; i < 4; i++) { const a = i * 1.57 + sem * 1.3, c = 0.05 * Math.sin(2.4 * 1.3 + sem), m = V(c + Math.cos(a) * 0.75, 3.35 + (i % 2) * 0.25, Math.sin(a) * 0.75), b = V(Math.cos(a + 0.2) * 1.6, 4.9, Math.sin(a + 0.2) * 1.6); L.push(barra(V(c, 2.3, 0), m, 0.17, marrom, 0.12, lados > 6 ? 7 : 4), barra(m, b, 0.12, marrom, 0.05, lados > 6 ? 6 : 3)); } return L; };
-  const G = [geoArvore(1, nivel ? 260 : 520, nivel ? 0.75 : 0.56), geoArvore(4, nivel ? 110 : 230, nivel ? 1.05 : 0.8), geoArvore(5, 58, 1.32)], G2 = [geoArvore(11, nivel ? 260 : 520, nivel ? 0.75 : 0.56), geoArvore(14, nivel ? 110 : 230, nivel ? 1.05 : 0.8), geoArvore(15, 58, 1.32)];
-  // da árvore pronta fica só o miolo escuro, bem para dentro da folhagem; o tronco dela sai
-  const trocar = (T, sem, lados) => { const a = T.index ? T.toNonIndexed() : T, p = a.attributes.position, k = a.attributes.color, P3 = [], C3 = []; for (let i = 0; i < p.count; i += 3) if (k.getY(i) > k.getX(i)) for (let j = i; j < i + 3; j++) { P3.push(p.getX(j) * 0.72, 5.3 + (p.getY(j) - 5.25) * 0.72, p.getZ(j) * 0.72); C3.push(k.getX(j), k.getY(j), k.getZ(j)); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P3, 3)); g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(C3, 3)); return mergeGeometries([g, ...troncoDe(sem, lados)]); };
-  [G, G2].forEach((K, a) => K.forEach((par, k) => { par[1] = trocar(par[1], 1 + a * 2.2, k < 2 ? 10 - k * 2 : 5); }));
-  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = V(0, 1, 0), v = V(0, 0, 0), e = V(0, 0, 0), c = new THREE.Color();
-  { // mata fechada na divisa do parque e nos bosques: moitas baixas que tapam o vazio por trás dos troncos
-    const M = [], poe = (x, z, k) => { if (P.margem(x, z) > 3) M.push([x, z, k * (0.8 + acaso(x, z) * 0.5), acaso(z, x)]); }, lim = P.D.limite;
-    for (let i = 0; i < lim.length; i++) { const [ax, az] = lim[i], [bx, bz] = lim[(i + 1) % lim.length], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / (L || 1), nz = (bx - ax) / (L || 1), s = noPoligono((ax + bx) / 2 + nx * 3, (az + bz) / 2 + nz * 3, lim) ? -1 : 1; for (let d = 0; d < L; d += 3.4) { const o = s * (0.5 + acaso(ax + d, az) * 2.5); poe(ax + (bx - ax) * d / L + nx * o, az + (bz - az) * d / L + nz * o, 1); } }
-    const g = geoArvore(23, nivel ? 40 : 64, 1.25)[0].clone().translate(0, -2.9, 0), m = new THREE.InstancedMesh(g, folhas, M.length); M.forEach(([x, z, k, r], i) => { m.setMatrixAt(i, m4.compose(v.set(x, 0, z), q.setFromAxisAngle(UP, r * 6.3), e.set(0.62 * k, 0.66 * k, 0.62 * k))); m.setColorAt(i, c.setRGB(0.42 + r * 0.25, 0.52 + r * 0.22, 0.5 + r * 0.3)); }); m.frustumCulled = false; m.receiveShadow = true; grupo.add(m); }
-  for (const [chave, tudo] of mapa) for (const [g, geos] of [G, G2].entries()) {
-    const L = tudo.filter((_, i) => i % 2 === g); if (!L.length) continue; const [i, j] = chave.split(',').map(Number), b = { x: (i + 0.5) * LADO, z: (j + 0.5) * LADO, n: -1, nv: null };
-    b.ms = geos.map((par, k) => k === 2 && g && blocos.at(-1)?.chave === chave ? [] : par.map((geo, t) => { const Lk = k === 2 ? tudo : L, m = new THREE.InstancedMesh(geo, t ? (k < 2 ? tronco : longe) : folhas, Lk.length); m.castShadow = k < 2; m.receiveShadow = k < 2; if (!t) m.customDepthMaterial = prof; m.visible = false;
-      Lk.forEach((a, n) => { m.setMatrixAt(n, m4.compose(v.set(a.x, a.y - 0.1, a.z), q.setFromAxisAngle(UP, a.giro), e.set(a.e, a.h, a.e))); if (!t) m.setColorAt(n, c.setRGB(0.62 + a.tom * 0.36, 0.76 + (a.tom * 7 % 1) * 0.22, 0.75 + (a.tom * 13 % 1) * 0.55)); }); m.computeBoundingSphere(); m.matrixAutoUpdate = false; grupo.add(m); return m; }));
-    b.chave = chave; blocos.push(b);
-  }
-  // no espelho da lagoa todas as árvores usam a versão de longe: a onda esconde a diferença e o reflexo custa bem menos
-  return { grupo, copas, espelho(liga) { for (const b of blocos) if (b.n < 2) { b.ms[b.n].forEach((m) => { m.visible = !liga; }); b.ms[2].forEach((m) => { m.visible = liga; }); } }, atualizar(x, z) { const n = NIVEIS[Math.min(2, nivel)]; for (const b of blocos) { const d = Math.hypot(b.x - x, b.z - z), k = d < n.perto ? 0 : d < n.meio ? 1 : d < n.longe ? 2 : 3; if (k === b.n) continue; b.n = k; b.ms.forEach((par, j) => par.forEach((m) => { m.visible = j === k; })); } } };
-}
-
 // trilho do bondinho: dormentes, dois trilhos e postes com o fio
 export function criarTrilho(P) {
   const g = new THREE.Group(), pecas = [], dorm = [], m4 = new THREE.Matrix4(), q = new THREE.Quaternion();

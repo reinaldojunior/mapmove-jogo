@@ -83,3 +83,15 @@ O Wikimedia recusa download automático a partir do ambiente de desenvolvimento;
 - **Grama** (`taquaral/grama.js`, parque inteiro): lâminas instanciadas em volta da câmera, 2 desenhos (1 no nível mais leve). A pintura do chão diz
   onde nasce; toda peça nova de piso por cima do gramado precisa entrar em `P.semGrama` (`taquaral/main.js`), senão a grama fura o piso.
 - **Concha**: o chão sobe debaixo da arquibancada (`morro` em `taquaral/mundo.js`); antes os blocos do fundo flutuavam.
+
+## Árvores e sombra (27/12/2026)
+
+- `arvores.js`: cinco formatos de árvore feitos no código (tipuana, tipuana2, alta, mangueira, florida), mais jerivá e moita. As 3.395
+  árvores ficam onde o mapa aberto diz; a **espécie de cada uma é escolha nossa**, no estilo das fotos (o mapa não traz a espécie).
+  Cerca de 6% são floridas (rosa ou amarelo) e 5,5% jerivás. As floridas aparecem abertas o ano todo; na vida real é só no inverno.
+- Para mudar um formato, mexa em `FORMAS` (troncos, garfo, quantidade e tamanho dos tufos, tom). A folha é foto do Poly Haven (CC0); flor
+  e folha de palmeira são desenhadas em `prancha()`.
+- Cada formato tem três níveis de detalhe por distância e só entra no desenho o que a câmera vê. O reflexo da lagoa usa a versão de longe,
+  some longe da água e, no celular, é refeito quadro sim, quadro não.
+- Sombra: `luzEntreFolhas()` em `src/sombraLonga.js` abre manchas de sol na sombra das copas. É opcional e só o parque liga; as outras
+  provas seguem com a sombra de antes.

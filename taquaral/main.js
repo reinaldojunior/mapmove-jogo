@@ -5,9 +5,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { criarCeu } from '../src/ceu.js';
 import { ambienteDoCeu } from '../src/gfx2.js';
-import { criarSombraLonga, receberSombraLonga, forcaDaSombraLonga } from '../src/sombraLonga.js';
-import { lerParque, criarChao, criarAgua, criarArvores, criarTrilho, criarDeque, criarMobilia, criarChafariz, criarCasas, carregarFotos, vestir, CAM, noPoligono, NIVEL_AGUA, CONCHA } from './mundo.js';
+import { criarSombraLonga, receberSombraLonga, forcaDaSombraLonga, luzEntreFolhas, ventoNaSombra } from '../src/sombraLonga.js';
+import { lerParque, criarChao, criarAgua, criarTrilho, criarDeque, criarMobilia, criarChafariz, criarCasas, carregarFotos, vestir, CAM, noPoligono, NIVEL_AGUA, CONCHA } from './mundo.js';
 import { criarGramado } from './grama.js';
+import { criarArvores } from './arvores.js';
 import { criarCaravela, pisoCaravela, cruzaGradil, CARAVELA_L, CARAVELA_B } from './caravela.js';
 import { criarConcha } from './concha.js';
 import { nadarGravado, carregarNado, mergulhar, pendurar, pedalar, dirigir, BANCO, ESTILOS } from './nado.js';
@@ -28,8 +29,8 @@ const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, 0.15, 2
 const ajusta = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 66 : 54; cam.updateProjectionMatrix(); }; addEventListener('resize', ajusta); ajusta();
 
 const ceu = criarCeu({ oitavas: NIVEL ? 4 : 5, cobertura: 0.46 }); { const u = ceu.material.uniforms; u.uSol.value.copy(SOL); u.uZenite.value.set(0x2a6fd0); u.uMeio.value.set(0x86bdf0); u.uHorizonte.value.set(0xffe9cf); } cena.add(ceu);
-cena.environment = ambienteDoCeu(renderer, ceu, 0x5b6048); cena.environmentIntensity = 1.05; cena.fog = new THREE.Fog(0xcfe0e6, 220, 1500);
-const sol = new THREE.DirectionalLight(0xffe4bd, 3.9); sol.castShadow = true; sol.shadow.mapSize.setScalar([3072, 2048, 1024][NIVEL]); Object.assign(sol.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 10, far: 260 }); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.05; cena.add(sol, sol.target);
+cena.environment = ambienteDoCeu(renderer, ceu, 0x5b6048); cena.environmentIntensity = 1.4; cena.fog = new THREE.Fog(0xcfe0e6, 220, 1500);
+const sol = new THREE.DirectionalLight(0xffe4bd, 3.8); sol.castShadow = true; sol.shadow.intensity = 0.86; sol.shadow.mapSize.setScalar([3072, 2048, 1024][NIVEL]); Object.assign(sol.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 10, far: 260 }); sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.05; cena.add(sol, sol.target);
 
 // ─── o parque ───
 const PROVA = '/urbano/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/percurso.json';
@@ -51,10 +52,12 @@ cena.add(criarTrilho(P), criarCasas(P, cidade.casas));
 const PISOS = [...parquinho.pisos, pier.poli, tirolesa.poliDeque, ...predios.polis], OBST = [...parquinho.obst, ...tirolesa.obst];
 const semArvore = (x, z, r = 2) => !noPoligono(x, z, poliDeque) && P.margem(x, z) > 0.7 && !PISOS.some((p) => noPoligono(x, z, p) || p.some(([a, b]) => Math.hypot(a - x, b - z) < 1.3)) && !OBST.some(([a, b, q]) => Math.hypot(a - x, b - z) < q + 0.6) && tirolesa.livra(x, z, r) && (x > -810 || z < 170 || kart.livra(x, z, Math.min(2.2, r * 0.5))) && Math.hypot(x - CONCHA.x, z - CONCHA.z) > 13;
 { const [c, s] = [Math.cos(CONCHA.ang), Math.sin(CONCHA.ang)]; P.D.arvores = P.D.arvores.filter(([x, z, r]) => { const [u, w] = noNavio(x, z); if (Math.abs(u) < CARAVELA_L / 2 + r + 1 && Math.abs(w) < CARAVELA_B / 2 + r + 1) return false; const dx = x - CONCHA.x, dz = z - CONCHA.z, f = dx * s + dz * c, l = dx * c - dz * s, R = Math.hypot(f, l); return semArvore(x, z, r) && !(f > 0 && R < 46 && Math.abs(Math.atan2(l, f)) < 0.68); }); }
-const arv = await criarArvores(P, uTempo, { nivel: NIVEL }); cena.add(arv.grupo); { const f = agua.onBeforeRender; agua.onBeforeRender = (...a) => { arv.espelho(true); f.apply(agua, a); arv.espelho(false); }; }
+const arv = await criarArvores(P, uTempo, { nivel: NIVEL, casca: vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }) }); cena.add(arv.grupo); { const f = agua.onBeforeRender; let vez = 0; // o reflexo só é refeito perto da lagoa (é a cena inteira outra vez); no celular, quadro sim, quadro não
+  agua.onBeforeRender = (...a) => { const c = cam.position, d = P.aguas.reduce((m, { cx: k }) => Math.min(m, Math.hypot(Math.max(k[0] - c.x, 0, c.x - k[1]), Math.max(k[2] - c.z, 0, c.z - k[3]))), 1e9); if (d > 140 + c.y * 2 && vez > 0) return; if (NIVEL && vez++ % 2 && !FOTO) return; if (!NIVEL) vez = 1; const some = [kart.g, gramado.grupo].filter((o) => o.visible); arv.espelho(true); for (const o of some) o.visible = false; f.apply(agua, a); arv.espelho(false); for (const o of some) o.visible = true; }; }
 const livreMovel = (x, z) => P.margem(x, z) > 1.2 && P.altura(x, z) < 0.03 && !P.D.arvores.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2) && !noPoligono(x, z, poliDeque) && !PISOS.some((p) => noPoligono(x, z, p) || p.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6)) && Math.hypot(x - 327.2, z + 299.5) > 15 && (x > -810 || z < 170 || kart.livra(x, z, 0.8)); cena.add(criarMobilia(P, livreMovel));
-const longa = criarSombraLonga({ predios: [], arvores: arv.copas, sol: SOL, nivel: NIVEL }); forcaDaSombraLonga(0.75); receberSombraLonga(chao.material);
-P.semGrama = { areas: [...P.deques, ...P.aguas.map((a) => a.p), ...PISOS, ...kart.semGrama.areas, Array.from({ length: 20 }, (_, i) => [CONCHA.x + 13 * Math.cos(i * 0.314), CONCHA.z + 13 * Math.sin(i * 0.314)]), [-1.15, -0.6, 0, 0.6, 1.15].flatMap((a) => [[CONCHA.x + 66 * Math.sin(CONCHA.ang + a), CONCHA.z + 66 * Math.cos(CONCHA.ang + a)]]).concat([[CONCHA.x, CONCHA.z]])], linhas: [...P.aguas.map(({ p }) => [[...p, p[0]], 7]), ...kart.semGrama.linhas] }; const gramado = criarGramado(chao, uTempo, { nivel: NIVEL }); receberSombraLonga(gramado.material); cena.add(gramado.grupo);
+luzEntreFolhas(); const longa = criarSombraLonga({ predios: [], arvores: arv.copas, sol: SOL, nivel: NIVEL }); forcaDaSombraLonga(1);
+const sombrear = (o) => o.traverse((m) => { if (m.isMesh) for (const t of [].concat(m.material)) if (t !== arv.material) receberSombraLonga(t); }); // tudo embaixo das copas pega as manchas de luz, menos a própria folhagem
+P.semGrama = { areas: [...P.deques, ...P.aguas.map((a) => a.p), ...PISOS, ...kart.semGrama.areas, Array.from({ length: 20 }, (_, i) => [CONCHA.x + 13 * Math.cos(i * 0.314), CONCHA.z + 13 * Math.sin(i * 0.314)]), [-1.15, -0.6, 0, 0.6, 1.15].flatMap((a) => [[CONCHA.x + 66 * Math.sin(CONCHA.ang + a), CONCHA.z + 66 * Math.cos(CONCHA.ang + a)]]).concat([[CONCHA.x, CONCHA.z]])], linhas: [...P.aguas.map(({ p }) => [[...p, p[0]], 7]), ...kart.semGrama.linhas] }; const gramado = criarGramado(chao, uTempo, { nivel: NIVEL }); cena.add(gramado.grupo); sombrear(cena);
 
 // colisão: grade com os troncos
 const TR = new Map(); for (const [x, z, r] of [...P.D.arvores.map(([x, z]) => [x, z, 0.75]), ...OBST]) { const k = Math.floor(x / 6) + ',' + Math.floor(z / 6); if (!TR.has(k)) TR.set(k, []); TR.get(k).push([x, z, r]); }
@@ -69,10 +72,10 @@ function empurra(p) { // devolve a posição corrigida: troncos, casco da carave
 // ─── o corredor ───
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/'));
 const pessoa = async (arq, alt) => { const g = await loader.loadAsync('/modelos/' + arq), o = g.scene, box = new THREE.Box3().setFromObject(o, true), h = box.max.y - box.min.y; o.traverse((m) => { if (!m.isMesh) return; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; for (const t of [].concat(m.material)) { t.metalness = 0; t.metalnessMap = null; t.roughness = 0.9; t.envMapIntensity = 0.8; } });
-  const f = new THREE.Group(), g2 = new THREE.Group(); o.position.y = -box.min.y; g2.add(o); g2.scale.setScalar(alt / h); f.add(g2); cena.add(f); const mix = new THREE.AnimationMixer(o), ac = Object.fromEntries(g.animations.map((a) => [a.name, mix.clipAction(a)])); let atual = null;
+  const f = new THREE.Group(), g2 = new THREE.Group(); o.position.y = -box.min.y; g2.add(o); g2.scale.setScalar(alt / h); f.add(g2); cena.add(f); sombrear(f); const mix = new THREE.AnimationMixer(o), ac = Object.fromEntries(g.animations.map((a) => [a.name, mix.clipAction(a)])); let atual = null;
   const ossos = {}; o.traverse((b) => { if (b.isBone) ossos[b.name] = b; });
   f.updateMatrixWorld(true); const cabeca0 = ossos.Head?.getWorldQuaternion(new THREE.Quaternion()); return { f, corpo: g2, mix, ossos, cabeca0, solta() { mix.stopAllAction(); atual = null; }, toca(n, vel = 1, tempo = 0.22) { const a = ac[n] || ac.Walking || Object.values(ac)[0]; a.timeScale = vel; if (a === atual) return; a.reset().play(); if (atual) atual.crossFadeTo(a, tempo, false); atual = a; } }; };
-loader.loadAsync('/modelos/kart.glb').then((m) => kart.receber(m)).catch((e) => console.warn('kart', e)); await carregarNado('/taquaral/nado.json'); const eu = await pessoa(Q.get('quem') || 'corredor.glb', 1.78);
+loader.loadAsync('/modelos/kart.glb').then((m) => { kart.receber(m); sombrear(kart.g); }).catch((e) => console.warn('kart', e)); await carregarNado('/taquaral/nado.json'); const eu = await pessoa(Q.get('quem') || 'corredor.glb', 1.78);
 const J = { p: V(+(Q.get('x') ?? 655), 0, +(Q.get('z') ?? -299)), vy: 0, ang: 0, v: 0, noAr: false, nada: false, poli: 0, giro: +(Q.get('giro') ?? 2.45), incl: +(Q.get('incl') ?? 0.2), dist: +(Q.get('dist') ?? 5.6), aquece: 0, resta: 240 };
 J.p.y = alturaDoPiso(J.p.x, J.p.z); J.ang = J.giro;
 
@@ -213,9 +216,9 @@ function camera(dt) {
   alvo.copy(J.p); alvo.y += J.modo === 'kart' ? 0.85 : J.nada ? 1.35 : 1.45; const ci = Math.cos(J.incl), d = J.dist; des.set(alvo.x - Math.sin(J.giro) * ci * d, alvo.y + Math.sin(J.incl) * d + 0.25, alvo.z + Math.cos(J.giro) * ci * d);
   des.y = Math.max(des.y, Math.max(P.altura(des.x, des.z), NIVEL_AGUA) + 0.45); if (!FOTO && dt < 1) cam.position.lerp(des, Math.min(1, dt * (J.modo === 'kart' ? 16 : 9))); else cam.position.copy(des); cam.lookAt(alvo);
   sol.target.position.set(J.p.x + Math.sin(J.giro) * 16, 0, J.p.z - Math.cos(J.giro) * 16); sol.position.copy(sol.target.position).addScaledVector(SOL, 130); ceu.position.copy(cam.position);
-  chao.atualizar(J.p.x, J.p.z); arv.atualizar(cam.position.x, cam.position.z); longa.atualizar(J.p.x, J.p.z); const pt = chafariz.children[1].material.uniforms.uPx; pt.value = parquinho.agua.material.uniforms.uPx.value = renderer.domElement.height * 0.9;
+  chao.atualizar(J.p.x, J.p.z); arv.atualizar(cam); longa.atualizar(J.p.x, J.p.z); ventoNaSombra(uTempo.value); const pt = chafariz.children[1].material.uniforms.uPx; pt.value = parquinho.agua.material.uniforms.uPx.value = renderer.domElement.height * 0.9;
 }
 camera(9); for (const m of cena.children) m.updateMatrixWorld(true);
 const relogio = new THREE.Timer(); const quadro = (a) => { requestAnimationFrame(quadro); relogio.update(a); passo(Math.max(0, Math.min(0.05, relogio.getDelta()))); renderer.render(cena, cam); }; if (!FOTO) requestAnimationFrame(quadro);
-window.__taq = { kart, entrarKart, vaiPara, levar, abreMapa, LUGARES, barco, agir, subir, embarcar, pular, acao: () => acao && acao[0], cisnes, pier, tirolesa, parquinho, J, passo, cam, cena, renderer, P, GENTE, corre: (v) => { corre = v; }, tecla: T, camera, desenha: () => renderer.render(cena, cam), livre(px, py, pz, ax, ay, az) { cam.position.set(px, py, pz); cam.lookAt(ax, ay, az); cam.updateMatrixWorld(); arv.atualizar(px, pz); gramado.atualizar(cam); } };
+window.__taq = { arv, kart, entrarKart, vaiPara, levar, abreMapa, LUGARES, barco, agir, subir, embarcar, pular, acao: () => acao && acao[0], cisnes, pier, tirolesa, parquinho, J, passo, cam, cena, renderer, P, GENTE, corre: (v) => { corre = v; }, tecla: T, camera, desenha: () => renderer.render(cena, cam), livre(px, py, pz, ax, ay, az) { cam.position.set(px, py, pz); cam.lookAt(ax, ay, az); cam.updateMatrixWorld(); arv.atualizar(cam); gramado.atualizar(cam); } };
 $('#carregando').style.opacity = 0; setTimeout(() => $('#carregando').remove(), 600);
