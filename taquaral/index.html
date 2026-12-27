@@ -29,6 +29,7 @@
     #listaM button { border: 0; border-radius: 12px; padding: 9px 12px 9px 8px; background: #22406b; color: #fff; font: 700 13px system-ui, sans-serif; }
     #listaM i { display: inline-block; min-width: 18px; height: 18px; line-height: 18px; margin-right: 6px; border-radius: 9px; background: #d3223a; font-style: normal; font-size: 11px; text-align: center; }
     #fechaM { position: absolute; right: 12px; top: max(10px, env(safe-area-inset-top)); width: 42px; height: 42px; border: 0; border-radius: 50%; background: #fff; color: #10233f; font: 800 20px system-ui, sans-serif; }
+    body.noCeu #botoes, body.noCeu #aquece, body.noCeu #bLargada, body.noCeu #dica, body.noCeu #mapa, body.noCeu #alav { display: none; } #dicaCeu { position: fixed; left: 0; right: 0; bottom: calc(118px + env(safe-area-inset-bottom)); text-align: center; color: #cfe4ff; font: 600 17px system-ui, sans-serif; text-shadow: 0 1px 6px #000; pointer-events: none; padding: 0 24px; }
     body.noBonde #bPoli { display: none; } body.noBonde #bCorre { font-size: 13px; }
     body.noKart #botoes, body.noKart #aquece, body.noKart #bLargada, body.noKart #dica, body.noKart #lugar { display: none; } body.noKart #mapa { pointer-events: none; }
     #kart { display: none; color: #fff; font: 800 15px system-ui, sans-serif; text-shadow: 0 1px 5px rgba(0,0,0,.6); }
@@ -53,7 +54,7 @@
   <canvas id="mapa" width="264" height="264"></canvas>
   <div id="aquece">🔥 Aquecimento <span id="pct">0%</span><i><b></b></i></div>
   <button id="bLargada">🏁 Ir para a largada<small>Passeio livre · <span id="tempo">4:00</span></small></button>
-  <div id="lugar"></div>
+  <div id="lugar"></div><div id="dicaCeu"></div>
   <div id="largada"><div><h2>🏁 Hora da largada!</h2><p id="largadaTxt">A Corrida de Campinas dá a volta no parque.</p><button id="bIr">Ir para a largada</button><button id="bFicar">Continuar passeando</button></div></div>
   <div id="alav"><i></i></div>
   <div id="botoes"><button id="bPoli">Polichi-<br>nelo</button><button id="bPula">Pular</button><button id="bCorre">Correr</button></div>

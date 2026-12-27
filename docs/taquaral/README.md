@@ -150,3 +150,10 @@ Réplica da pista real, medida pelas fotos do dono (fotos só como referência, 
 - A bordo: alavanca acelera e freia, "Sino", "Câmera" (dentro/fora) e "Parar e descer" em qualquer ponto. O relógio do passeio fica parado durante a viagem.
 - **Aproximado**: só a Estação do Bondinho consta no mapa; as paradas Caravela, Piscinas, Planetário e Portão 2 são do jogo. Laterais do bonde e o desenho das
   estações são genéricos até chegarem fotos (034 a 037, 048 e 051 da lista do dono).
+
+## Planetário, Relógio de Sol e ParCão
+
+- `planetario.js`: prédio conforme a foto da fachada (testeira de concreto inclinada, letras em relevo, vidro escuro, saguão com telescópio e globos) no contorno do mapa; ao lado, o prédio de telhado em pirâmide. Botão "Entrar no planetário" na porta: sessão de 46 s dentro de uma cúpula própria (fica debaixo do chão, `CUPULA`; `J.modo = 'ceu'`).
+- `ceu.js`: posições reais das estrelas mais brilhantes, vistas da latitude de Campinas; o roteiro mostra Órion, Cruzeiro do Sul e Escorpião. O céu gira em torno do polo; a câmera acompanha sozinha e o dedo pode levá-la para outro lado.
+- Relógio de sol: as linhas das horas e a inclinação da haste (22,9°, para o sul) são as certas para Campinas. **O desenho da base é aproximado** (só há vista de cima, sem foto). A cobertura do Portão 7 também foi feita só pela vista de cima.
+- `parcao.js`: pneu pendurado, tubos, rampas em A, estacas, areia e alambrado conforme a foto; a posição de cada brinquedo dentro da área é aproximada. Um cão faz o circuito (`CIRCUITO`), dois brincam e um fica sentado; "Jogar a bolinha" faz um deles buscar e devolver. Os modelos dos cães são os do jogo e só baixam a menos de 190 m.

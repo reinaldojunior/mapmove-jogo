@@ -75,8 +75,8 @@ const campoDe = ({ p }) => { const x = p.reduce((s, q) => s + q[0], 0) / p.lengt
 function gasto(c, p, tipo) {
   const m = (i, j) => [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2]; let a = m(0, 1), b = m(2, 3), d = m(1, 2), e = m(3, 0); const D = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]); if (D(a, b) < D(d, e)) [a, b, d, e] = [d, e, a, b];
   const L = D(a, b), W = D(d, e), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, em = (u, v) => [cx + ux * u - uz * v, cz + uz * u + ux * v];
-  for (let i = 0; i < 420; i++) { const q = acaso(i, L), r = acaso(L, i), s = acaso(i, W * 3), ang = q * 6.283, k = Math.sqrt(r); let u, v; if (tipo === 'oval') { u = Math.cos(ang) * k * L * 0.44; v = Math.sin(ang) * k * W * 0.36; } else { u = (q - 0.5) * L * 0.9; v = (r - 0.5) * (r + s - 1) * W * 0.62; } const [x, z] = em(u, v), g = 0.35 + s * s * (tipo === 'oval' ? 2.6 : 1.9), op = 0.16 + s * 0.24;
-    c.fillStyle = `rgba(${tipo === 'oval' ? '196,138,96' : '214,170,118'},${op})`; c.beginPath(); c.ellipse(x, z, g * 1.5, g, ang, 0, 7); c.fill(); }
+  for (let i = 0; i < 420; i++) { const q = acaso(i, L), r = acaso(L, i), s = acaso(i, W * 3), ang = q * 6.283, k = Math.sqrt(r); let u, v; if (tipo !== 'fio') { const [e, f] = tipo === 'seco' ? [0.5, 0.48] : [0.44, 0.36]; u = Math.cos(ang) * k * L * e; v = Math.sin(ang) * k * W * f; } else { u = (q - 0.5) * L * 0.9; v = (r - 0.5) * (r + s - 1) * W * 0.62; } const [x, z] = em(u, v), g = 0.35 + s * s * (tipo === 'oval' ? 2.6 : 1.9), op = (0.16 + s * 0.24) * (tipo === 'seco' ? 0.62 : 1);
+    c.fillStyle = `rgba(${tipo === 'seco' ? (i % 4 ? '186,180,98' : '200,170,112') : tipo === 'oval' ? '196,138,96' : '214,170,118'},${op})`; c.beginPath(); c.ellipse(x, z, g * 1.5, g, ang, 0, 7); c.fill(); }
 }
 
 // pintura do chão vista de cima: cor na primeira imagem; na segunda, o tipo (R = piso de bloquete, G = asfalto, B = terra e folhas)
@@ -90,6 +90,7 @@ function pintarChao(P, N, x0, z0, lado, cv) {
   const CA = { asphalt: ['#6f6a68', '#0f0'] }, PISO = ['#c39a80', '#f00'];
   for (const [lg, p] of P.ruas || []) if (dentro(p)) { linha(p, lg + 3.6, '#b9b0a4', '#f0f'); } for (const [lg, p] of P.ruas || []) if (dentro(p)) linha(p, lg, ...CA.asphalt);
   for (const o of D.area) if (dentro(o.p)) { const q = o.t; const f = q.leisure === 'pitch' && campoDe(o); if (f === 'society') area(o.p, '#4c8f88', '#0f0'); else if (f) gasto(c, o.p, f); else if (q.leisure === 'pitch') area(o.p, q.sport?.includes('beach') || q.surface === 'sand' ? '#d9b98c' : q.surface === 'grass' ? '#7f9f4a' : '#b5604a', q.surface === 'grass' ? '#000' : '#00f'); else if (q.leisure === 'playground') area(o.p, '#d8b48c', '#00f'); else if (q.amenity === 'parking') area(o.p, ...CA.asphalt); else if (q.leisure === 'track') area(o.p, ...CA.asphalt); }
+  for (const p of P.secos || []) if (dentro(p)) gasto(c, p, 'seco'); // grama seca do ParCão
   const L = D.linha.filter((o) => larg(o.t) && dentro(o.p)); for (const o of L) linha(o.p, larg(o.t) + 0.36, '#a9a39a', '#f0f'); // guia
   for (const o of D.area) if (o.t.highway === 'pedestrian' && dentro(o.p)) area(o.p, ...PISO);
   for (const o of L) linha(o.p, larg(o.t), ...(['cycleway', 'service'].includes(o.t.highway) || o.t.surface === 'asphalt' ? CA.asphalt : PISO));
