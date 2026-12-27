@@ -66,3 +66,13 @@ test('clima difícil dá bônus de XP sobre os km e a prova', () => {
   const com = P.ganhoDaCorrida({ metros: 10000, prova: '10K', concluiu: true, penalidades: 1, tropecos: 5, agua: 10, clima: { nome: 'Chuva', emoji: '🌧️', bonus: 0.15 } });
   assert.equal(com.xp - sem.xp, Math.round((100 + 80) * 0.15));
 });
+
+test('todo XP tem um próximo pace mais rápido, também no último degrau do Elite', () => {
+  for (const i of P.XP_INICIO) for (const xp of [i, i + 1, i + 50]) {
+    const s = P.situacao(xp);
+    assert.ok(s.proximoPace < s.pace, `XP ${xp}`);
+  }
+  const ultimo = P.situacao(P.XP_INICIO.at(-1) + 100);
+  assert.equal(ultimo.proximo, null); assert.equal(ultimo.completo, false); assert.equal(ultimo.proximoPace, 180);
+  assert.equal(P.situacao(P.XP_TOTAL + 10).proximoPace, 180);
+});

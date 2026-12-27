@@ -59,7 +59,7 @@ export function criarControles({ area, onAcao }) {
     ' ': 'pular', ArrowUp: 'pular', w: 'pular', W: 'pular',
     ArrowDown: 'abaixar', s: 'abaixar', S: 'abaixar',
     g: 'gel', G: 'gel', e: 'agua', E: 'agua', c: 'camera', C: 'camera',
-    p: 'pausa', P: 'pausa', Escape: 'pausa'
+    p: 'pausa', P: 'pausa' // o Esc é o voltar do jogo (src/voltar.js), que na corrida pausa
   };
   window.addEventListener('keydown', (e) => {
     if (MAPA[e.key]) { teclas[MAPA[e.key]] = true; e.preventDefault(); return; }

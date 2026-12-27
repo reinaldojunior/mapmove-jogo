@@ -37,7 +37,8 @@ export function situacao(xp) {
     indice: i, nivel: d.nivel, nome: d.nome, sub: d.sub, rotulo: `${d.nome} ${d.sub}`,
     pace: completo ? PACE_MAXIMO : d.pace,
     xpNoDegrau: Math.min(noDegrau, custo), xpDoDegrau: custo, progresso: Math.min(1, noDegrau / custo),
-    proximo: DEGRAUS[i + 1] || null, completo
+    // no último degrau não há `proximo`: quem o completa chega ao pace máximo (sem isto a abertura parava para quem estava no Elite 10)
+    proximo: DEGRAUS[i + 1] || null, proximoPace: DEGRAUS[i + 1]?.pace ?? PACE_MAXIMO, completo
   };
 }
 

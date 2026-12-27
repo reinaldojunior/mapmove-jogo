@@ -7,6 +7,11 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 ## Publicado em 26/12/2026
 
+- **Quatro personagens da terceira leva** (com o ok do dono): Coelho, Triatleta, Bailarina e Executivo Atrasado, com todos os itens da loja (`src/itensLeva3.js`,
+  `docs/personagens/leva3-2026-12/README.md`). Livres na loja, depois da Vovó.
+- **Loja mais leve**: a vitrine guarda na memória só os cinco últimos personagens vistos (`src/vitrine.js`).
+- **Cinco tipos de corredor** (com o ok do dono): Tiozão do Churrasco, Blogueira Fitness, Marombeiro, Roqueiro e Vovó Maratonista, com todos os itens da loja
+  (`src/itensTipos.js`, `docs/personagens/tipos-2026-12/README.md`). Livres na loja, depois do Viking.
 - **Seis personagens exóticos** (com o ok do dono): Androide, Extraterrestre, Capivara, Onça-pintada, Corredora Neon e Viking, com todos os itens da loja
   (`src/itensExoticos.js`, `docs/personagens/exoticos-2026-12/README.md`). Livres na loja, depois dos quatro que já existiam.
 - **Maratona de Piracicaba, 21K, 30K e 42K** (com o ok do dono): percurso, relevo, mapa e ruas próprios (arquivos `-longas`, campo `longas` na ficha), até quatro mãos
@@ -32,6 +37,34 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Postos de combustível** novos, em três cores, sem marca, em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`): `docs/personagens/posto/README.md`.
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
+
+## Botão voltar e Correr de novo (26/12/2026)
+
+- Botão voltar do Android: fechava o jogo em qualquer tela. `src/voltar.js` recua um passo por vez (na corrida pausa; na tela inicial sai do jogo). Usa o CloseWatcher; no Android sem ele, o
+  histórico. Tela ou janela nova com botão de fechar entra na lista `BOTOES` (e em `JANELAS`, se abrir por cima da tela inicial) no fim do `src/main.js`.
+- Voltar da previsão: volta para a lista de provas ou para o resultado (antes ia para a tela inicial, perdia o resultado e deixava a música tocando).
+- Fim de corrida: "Correr de novo" e "Trocar percurso" ficam presos embaixo (`.fim-acoes`); numa prova concluída ficavam a uns 400 px do fim da tela.
+- Conferido por `scripts/inspecao/largada.mjs`. Falta confirmar o botão físico num celular de verdade.
+
+## Trocar percurso e Desafiar meu recorde sem resposta (achado em 26/12/2026)
+
+Depois de correr numa prova com a torcida nova (`mundoVivo`: Ribeirão 5K, Run for Girls 5K, Meia de São Paulo e todas as de Piracicaba), "Trocar percurso" e "Sair" quebravam no meio
+(`pista.pertoDe is not a function`): a torcida da prova continuava montada quando a pista já era a reta do início. A tela ficava no resultado, já sem prova carregada, e aí
+"Desafiar meu recorde" também não fazia nada.
+
+- `passosDoPercurso` descarta a torcida antes de trocar de pista. Peça nova de cenário que consulte a pista precisa sair ali também.
+- `mostrarInicio` abre a tela inicial mesmo se o cenário dela falhar (o erro sai no console como "abertura"), e `loop` pede o próximo quadro antes de desenhar.
+- "Trocar percurso" abre a lista de provas (antes ia para a tela inicial). O voltar do Android, no resultado, continua indo para a tela inicial.
+- Esc no computador: pausava e continuava no mesmo toque (dois ouvintes); agora só o `src/voltar.js` cuida dele.
+- `largada.mjs` tem o caso "sair de uma prova com a torcida nova" (o 5K de Ribeirão: o 10K, que vem marcado, usa a torcida antiga).
+
+## Tela de provas presa em "Carregando…" (achado em 26/12/2026)
+
+Quem estava no último degrau do Elite (Elite 10, de 53.203 a 60.750 XP) abria o jogo e as provas não carregavam: `mostrarTreinoDoDia` lia o pace do próximo nível, que não
+existe ali, e a abertura parava antes de `carregarProva()` e do `loop()`. Vinha de 15/12 (b7d3993), sem ligação com os personagens novos. Quem já tinha 3:00/km cai nesse degrau quando
+perde forma por ficar dias sem correr. A tela de resultado parava no mesmo ponto: o XP era salvo, mas o que vem depois (ranking e recorde da conta) não rodava.
+Corrigido com `proximoPace` em `src/perfil.js`. Também: a abertura segue mesmo se a tela inicial der erro, e o celular que não consegue abrir o segundo 3D fica só sem o boneco
+(`abrirVitrine`). `scripts/inspecao/largada.mjs` agora abre o jogo com perfis de cada faixa, sem o segundo 3D, larga e confere o resultado.
 
 ## Treino que não largava (corrigido em 26/12/2026)
 

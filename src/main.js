@@ -18,6 +18,7 @@ import * as Conta from './conta.js';
 import { rigarQuadrupede, animarQuadrupede } from './quadrupede.js';
 import { preencherBordas } from './textura.js';
 import { criarVitrine } from './vitrine.js';
+import { ligarVoltar } from './voltar.js';
 import { criarBandana } from './bandana.js';
 import { itensDoCorpo, ehTenis, carregarItemPadrao, prenderItem, calcar, OUTRA_COR, pintarItem } from './itensPadrao.js';
 import { criarCeu } from './ceu.js';
@@ -670,9 +671,34 @@ const PERSONAGENS = {
   neon: { nome: 'Corredora Neon', desc: 'Cabelo rosa e azul e roupa preta com linhas acesas em ciano e magenta: a cara das provas noturnas.', emoji: '⚡', ela: true,
     padrao: 'neon', arquivo: 'corredora-neon.glb', clipes: CLIPES_PADRAO },
   viking: { nome: 'Viking', desc: 'Barba trançada, coque ruivo e regata azul-petróleo: atravessou o mar para buscar a medalha.', emoji: '🪓',
-    padrao: 'viking', arquivo: 'viking.glb', clipes: CLIPES_PADRAO }
+    padrao: 'viking', arquivo: 'viking.glb', clipes: CLIPES_PADRAO },
+  // cinco tipos que todo mundo conhece da corrida de rua, escolhidos pelo dono (12/2026, docs/personagens/tipos-2026-12/)
+  tiozao: { nome: 'Tiozão do Churrasco', desc: 'Barriguinha, bigode e meia até a canela. Larga rápido demais e jura que treinou a semana inteira.', emoji: '🍖',
+    padrao: 'tiozao', arquivo: 'tiozao.glb', clipes: CLIPES_PADRAO },
+  blogueira: { nome: 'Blogueira Fitness', desc: 'Conjunto lilás combinando e rabo de cavalo alto que balança na corrida: cabelo impecável até no km 42.', emoji: '🤳', ela: true,
+    padrao: 'blogueira', arquivo: 'blogueira.glb', clipes: CLIPES_PADRAO },
+  marombeiro: { nome: 'Marombeiro', desc: 'Braço enorme, regata cavada e a perna que ele esqueceu de treinar. Hoje o cardio não escapa.', emoji: '💪',
+    padrao: 'marombeiro', arquivo: 'marombeiro.glb', clipes: CLIPES_PADRAO },
+  roqueiro: { nome: 'Roqueiro', desc: 'Cabelo comprido, barba, camiseta preta e bermuda jeans cortada: corre no ritmo do solo de guitarra.', emoji: '🎸',
+    padrao: 'roqueiro', arquivo: 'roqueiro.glb', clipes: CLIPES_PADRAO },
+  vovo: { nome: 'Vovó Maratonista', desc: 'Cabelo branco preso, sorriso largo e fôlego de dar inveja: passa todo mundo na subida.', emoji: '👵', ela: true,
+    padrao: 'vovo', arquivo: 'vovo.glb', clipes: CLIPES_PADRAO },
+  // terceira leva (docs/personagens/leva3-2026-12/). corpo = altura até o alto da cabeça ÷ altura total: a orelha em pé não encolhe o Coelho
+  coelho: { nome: 'Coelho', desc: 'Na corrida, "coelho" é quem marca o ritmo. Aqui é de verdade.', emoji: '🐇', corpo: 0.9021,
+    padrao: 'coelho', arquivo: 'coelho.glb', clipes: CLIPES_PADRAO },
+  triatleta: { nome: 'Triatleta', desc: 'Macaquinho justo e marca de sol. Conta que é triatleta antes do bom-dia.', emoji: '🚴',
+    padrao: 'triatleta', arquivo: 'triatleta.glb', clipes: CLIPES_PADRAO },
+  bailarina: { nome: 'Bailarina', desc: 'Saia de tule e legging: cruza a chegada na ponta do pé.', emoji: '🩰', ela: true,
+    padrao: 'bailarina', arquivo: 'bailarina.glb', clipes: CLIPES_PADRAO },
+  executivo: { nome: 'Executivo Atrasado', desc: 'Camisa social, gravata e short. Corre como se fosse perder a reunião.', emoji: '💼',
+    padrao: 'executivo', arquivo: 'executivo.glb', clipes: CLIPES_PADRAO }
 };
 let vitrine = null; // vitrine 3D dos personagens (loja), criada na primeira vez
+// celular sem memória para um segundo 3D: fica sem o boneco na abertura e na loja, e tenta de novo na próxima vez; o resto do jogo segue
+function abrirVitrine() {
+  if (!vitrine) try { vitrine = criarVitrine({ loader: gltfLoader, preparar: prepararMalhaAtleta, personagens: PERSONAGENS }); } catch (e) { console.warn('vitrine sem 3D', e); }
+  return vitrine;
+}
 const gltfLoader = new GLTFLoader();
 // modelos exportados do Meshy vêm com a malha comprimida (Draco)
 gltfLoader.setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/'));
@@ -853,7 +879,7 @@ async function carregarAtletaUnico(c, pers, id, vez) {
   c.atleta = { holder, partes: {}, atual: null, pedida, id };
   const model = gltf.scene;
   model.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(model, true), h = (box.max.y - box.min.y) || 1;
+  const box = new THREE.Box3().setFromObject(model, true), h = ((box.max.y - box.min.y) || 1) * (pers.corpo || 1);
   model.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
   prepararMalhaAtleta(model);
   BN.contornoDeLuz(model); // luz de contorno leve: o corredor se destaca do asfalto
@@ -6240,6 +6266,9 @@ function* passosDoPercurso(escolha) {
   barcoViking = null; // volta a ser montado com o mapa (só na Vikings Run)
   limparEntidades();
   limparPlacas();
+  // a torcida é da pista que está saindo: com ela montada, o cenário antigo era reposicionado na pista nova (em definirTravessas) e, voltando
+  // de Ribeirão ou Piracicaba para o início, quebrava no meio: a tela ficava presa no resultado
+  torcidaNova?.descartar(); torcidaNova = null;
   if (escolha.tipo === 'prova') {
     pista = new PistaReal(escolha.distancia.percurso, { exagero: PROVAS.find((p) => p.slug === PROVA_SLUG)?.relevo ?? 1.6,
       janela: escolha.distancia.ajustado ? JANELA_AJUSTADO : escolha.distancia.separadas ? JANELA_SEPARADAS : null }); // percurso ajustado (teste): projeção com janela curta
@@ -7190,7 +7219,11 @@ async function largar(escolha, clima) {
 }
 $('#btnClimaVoltar').addEventListener('click', () => {
   // voltou da previsão no meio da corrida (pausa): o céu volta a ser o da corrida em andamento
-  if (estado.modo === 'pausa') { aplicarClima(estado.clima); mostrar('telaPausa'); } else mostrarInicio();
+  if (estado.modo === 'pausa') { aplicarClima(estado.clima); mostrar('telaPausa'); return; }
+  if (estado.modo === 'fim') { aplicarClima(estado.clima); mostrar('telaFim'); return; } // veio do Correr de novo: volta ao resultado
+  const painel = $('#telaInicio').dataset.painel; // veio da lista de provas: volta para ela, com a mesma prova escolhida
+  mostrarInicio();
+  if (painel) abrirPainel(painel);
 });
 
 function iniciar(escolha, clima, { jaMontado = false } = {}) {
@@ -7500,7 +7533,6 @@ $('#btnCartaoSalvar').addEventListener('click', () => {
 const fecharCartao = () => { $('#cartaoTela').hidden = true; };
 $('#btnCartaoFechar').addEventListener('click', fecharCartao);
 $('#cartaoTela').addEventListener('click', (e) => { if (e.target === e.currentTarget) fecharCartao(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#cartaoTela').hidden) fecharCartao(); });
 
 // subida acumulada até onde a pessoa correu (a prova inteira usa a conta da própria pista)
 function subidaAte(p, ate) {
@@ -8284,6 +8316,7 @@ function atualizarMostradorFps(dtReal) {
 }
 
 function loop() {
+  requestAnimationFrame(loop); // primeiro: um erro num quadro não pode parar o jogo de vez
   const dtReal = relogio.getDelta(), inicio = mostradorFps ? performance.now() : 0;
   const dt = Math.min(0.05, dtReal);
   medirDesempenho(dtReal);
@@ -8295,7 +8328,6 @@ function loop() {
   atualizarGota(dt);
   desenhar(dt);
   if (mostradorFps) mostradorFps.js += performance.now() - inicio; // tempo do processador: se for quase o quadro inteiro, o gargalo não é a placa de vídeo
-  requestAnimationFrame(loop);
 }
 
 // ─── MENU E DADOS DA PROVA ────────────────────────────────────────────────────
@@ -8889,7 +8921,7 @@ function mostrarPerfil() {
     : `${st.xpNoDegrau} / ${st.xpDoDegrau} XP`;
   $('#perfilProximo').textContent = st.completo
     ? (mae.ritmo.estrelas < MA.NUM_ESTRELAS ? `próxima ★ Ritmo: ${(MA.LIMIAR[mae.ritmo.estrelas] - mae.ritmo.pontos).toLocaleString('pt-BR')} XP` : '★★★★★ Ritmo máximo!')
-    : `próximo nível ${R.formatarPace(R.mps(st.proximo?.pace || st.pace))}`;
+    : `próximo nível ${R.formatarPace(R.mps(st.proximoPace))}`;
   $('#perfilMoves').textContent = perfil.moves;
   const aviso = $('#perfilAviso');
   aviso.hidden = !(forma.dias > P.DIAS_SEM_PERDA - 1);
@@ -8949,7 +8981,7 @@ function mostrarEvolucao(metros, concluiu) {
     : r.subiuDegrau ? `⬆️ Subiu para ${r.depois.rotulo}: ${pace(r.depois)}` : '';
   el.innerHTML = `${sobe ? `<div class="sobe">${sobe}</div>` : ''}<ul>${linhas.join('')}</ul>
     <div class="total"><span>Total</span><span>+${r.ganho.xp} XP · +${r.ganho.moves} Move$</span></div>
-    <small>${r.depois.rotulo} · ${r.depois.completo ? 'nível máximo' : `${r.depois.xpNoDegrau}/${r.depois.xpDoDegrau} XP para ${pace({ pace: r.depois.proximo.pace })}`}</small>`;
+    <small>${r.depois.rotulo} · ${r.depois.completo ? 'nível máximo' : `${r.depois.xpNoDegrau}/${r.depois.xpDoDegrau} XP para ${pace({ pace: r.depois.proximoPace })}`}</small>`;
   el.hidden = false;
 }
 
@@ -8995,7 +9027,7 @@ function mostrarTreinoDoDia() {
   // deixa claro o que o treino faz: cada um aproxima o próximo degrau de pace
   const faltaXp = Math.max(0, st.xpDoDegrau - st.xpNoDegrau), nTreinos = Math.max(1, Math.ceil(faltaXp / xpT));
   $('#treinoPace').textContent = st.completo ? '📈 Você está no pace máximo: treinar mantém a forma.'
-    : `📈 Cada treino melhora seu pace: ${nTreinos === 1 ? 'mais 1 treino' : `mais ${nTreinos} treinos`} e você passa de ${fmtPace(st.pace)} para ${fmtPace(st.proximo.pace)}`;
+    : `📈 Cada treino melhora seu pace: ${nTreinos === 1 ? 'mais 1 treino' : `mais ${nTreinos} treinos`} e você passa de ${fmtPace(st.pace)} para ${fmtPace(st.proximoPace)}`;
   $('#btnTreinoDia').hidden = !gratis;
   $('#btnTreinoDia').textContent = 'Fazer treino grátis';
   // comprar fica sempre à vista: com o grátis ainda disponível, é um treino extra
@@ -9039,7 +9071,6 @@ function fecharPopupTreino() { $('#popupTreino').hidden = true; }
 $('#btnPopupTreino').addEventListener('click', () => { fecharPopupTreino(); fazerTreino(false); });
 $('#btnPopupAgoraNao').addEventListener('click', fecharPopupTreino);
 $('#popupTreino').addEventListener('click', (e) => { if (e.target === e.currentTarget) fecharPopupTreino(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#popupTreino').hidden) fecharPopupTreino(); });
 
 let timerTreino = 0, rafTreino = 0;
 function fazerTreino(comprado) {
@@ -9082,7 +9113,7 @@ function concluirTreino(r, premios, reduzido) {
     <div class="bloco"><small>Evolução</small>
       <span>${st.rotulo} (${fmtPace(st.pace)})</span>
       <span class="barra xp"><i style="width:${Math.round((reduzido ? ate : de) * 100)}%"></i></span>
-      <span>${st.completo ? 'Nível máximo!' : `${st.xpNoDegrau}/${st.xpDoDegrau} XP para ${fmtPace(st.proximo.pace)}`}</span>
+      <span>${st.completo ? 'Nível máximo!' : `${st.xpNoDegrau}/${st.xpDoDegrau} XP para ${fmtPace(st.proximoPace)}`}</span>
       ${premios.map((t) => `<span class="sobe">${t}</span>`).join('')}
     </div>
     <div class="bloco"><small>Pace executado</small><span class="grande">${fmtPace(r.paceExecutado)}</span></div>
@@ -9348,9 +9379,7 @@ function abrirLoja(cat = abaLoja) {
       <div id="vitrineBotao"></div>
     </div>`;
     mostrar('telaLoja');
-    vitrine ||= criarVitrine({ loader: gltfLoader, preparar: prepararMalhaAtleta, personagens: PERSONAGENS });
-    $('#vitrinePalco').prepend(vitrine.canvas);
-    vitrine.ligar();
+    if (abrirVitrine()) { $('#vitrinePalco').prepend(vitrine.canvas); vitrine.ligar(); }
     mostrarNaVitrine();
     return;
   }
@@ -9401,6 +9430,7 @@ function mostrarNaVitrine() {
   $('#vitrineBotao').innerHTML = idVitrine === atual
     ? `<button class="usando" disabled>Jogando com ${p.ela || /^corredora/.test(idVitrine) ? 'ela' : 'ele'} ✓</button>`
     : `<button data-acao="personagem" data-id="${idVitrine}">Escolher este</button>`;
+  if (!vitrine) return;
   vitrine.mostrar(idVitrine);
   // já busca os vizinhos para a troca ser rápida
   for (const d of [-1, 1]) vitrine.preCarregar(IDS_PERSONAGENS[(i + d + IDS_PERSONAGENS.length) % IDS_PERSONAGENS.length]);
@@ -9546,7 +9576,7 @@ function abrirPainel(nome) {
 // tela inicial: o personagem escolhido aparece em 3D, correndo no lugar (arrastar gira)
 function mostrarHeroi() {
   if ($('#telaInicio').hidden) return;
-  vitrine ||= criarVitrine({ loader: gltfLoader, preparar: prepararMalhaAtleta, personagens: PERSONAGENS });
+  if (!abrirVitrine()) return;
   if (vitrine.canvas.parentElement !== $('#homePalco')) $('#homePalco').append(vitrine.canvas);
   vitrine.mostrar(PERSONAGENS[perfil.personagem] ? perfil.personagem : 'portal', { anim: 'correr', angulo: 0.75 });
   vitrine.ligar();
@@ -9570,7 +9600,7 @@ function mostrarInicio() {
   mostrarTreinoDoDia();
   mostrarMissoes();
   estado.modo = 'inicio';
-  prepararPercurso({ tipo: 'treino' });
+  try { prepararPercurso({ tipo: 'treino' }); } catch (e) { console.error('abertura: cenário do início', e); } // a tela inicial aparece mesmo assim
   const p = emEst(0);
   Object.assign(estado, { x: p.x, z: p.z, ang: p.ang, camAng: p.ang, s: 0, sMax: 0, d: 0, y: 0 });
   const rec = lerRecorde('mapmove-recorde');
@@ -9584,7 +9614,7 @@ function mostrarInicio() {
 
 $('#btnTreino').addEventListener('click', () => abrirClima({ tipo: 'treino' }));
 $('#btnDeNovo').addEventListener('click', () => abrirClima());
-$('#btnTrocar').addEventListener('click', mostrarInicio);
+$('#btnTrocar').addEventListener('click', () => { mostrarInicio(); abrirPainel('provas'); });
 $('#btnSair').addEventListener('click', mostrarInicio);
 $('#btnPausa').addEventListener('click', pausar);
 iconeSom();
@@ -9600,8 +9630,26 @@ $('#btnLoja').addEventListener('click', () => abrirLoja());
 $('#btnLojaVoltar').addEventListener('click', mostrarInicio);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 
+// botão voltar do Android: aperta o "voltar" da tela que estiver aberta, a janela de cima primeiro (tela nova entra nesta lista).
+// Na corrida pausa, na pausa continua; no carregamento e na contagem não faz nada
+{
+  const JANELAS = ['#cartaoTela', '#bauTela', '#popupTreino', '#convite'], inicio = $('#telaInicio');
+  const BOTOES = ['#btnCartaoFechar', '#btnBauOk', '#btnPopupAgoraNao', '#btnConviteRecusar', '#btnContinuar', '#btnTrocar', '#btnTreinoOk', '#btnLojaVoltar',
+    '#btnClimaVoltar', '#btnRankingVoltar', '#btnProvasVoltar', '#btnPainelVoltar', '#btnPausa'];
+  const naRaiz = () => !inicio.hidden && !inicio.dataset.painel && JANELAS.every((j) => $(j).hidden);
+  const acertar = ligarVoltar({ naRaiz, voltar: () => {
+    if (largando) return;
+    const b = BOTOES.map((b) => $(b)).find((b) => b.getClientRects().length); b?.click();
+    if (b?.id === 'btnTrocar') abrirPainel(null); // do resultado o voltar vai para o início; o botão é que abre a lista de provas
+  } });
+  const olho = new MutationObserver(acertar);
+  olho.observe(inicio, { attributeFilter: ['hidden', 'data-painel'] });
+  for (const j of JANELAS) olho.observe($(j), { attributeFilter: ['hidden'] });
+}
+
 aplicarQualidade(nivel);
-mostrarInicio();
+// um erro ao montar a tela inicial não pode impedir as provas de carregar nem o jogo de andar
+try { mostrarInicio(); } catch (e) { console.error('abertura', e); }
 carregarAtleta(corredor, perfil.personagem).catch((e) => console.error('atleta 3D', e));
 for (const nome of Object.keys(PROPS)) if (!PROPS[nome].soQuando) carregarProp(nome).catch(() => { /* sem o arquivo, fica o desenho de blocos */ });
 carregarProva();
