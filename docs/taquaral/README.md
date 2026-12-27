@@ -95,3 +95,20 @@ O Wikimedia recusa download automático a partir do ambiente de desenvolvimento;
   some longe da água e, no celular, é refeito quadro sim, quadro não.
 - Sombra: `luzEntreFolhas()` em `src/sombraLonga.js` abre manchas de sol na sombra das copas. É opcional e só o parque liga; as outras
   provas seguem com a sombra de antes.
+
+## Entrada pelo jogo (27/12/2026)
+Na escolha da prova, só a Corrida de Campinas mostra dois botões: **Correr agora** e **Conhecer o parque** (`passeio` na lista `PROVAS`). Nada fala em
+obrigação de aquecer e o passeio não dá vantagem na corrida. No parque, "Ir para a largada" volta por `/?largada=<prova>` para a previsão do tempo, com a
+distância escolhida guardada. O parque fica fora do que o jogo baixa para usar sem internet (`globIgnores` no `vite.config.js`).
+
+## Vida do parque (27/12/2026)
+- **Gente** (`taquaral/povo.js`): famílias, casais, carrinho de bebê, corredores, ciclistas na ciclovia real, bancos ocupados, piqueniques, fotos na caravela,
+  crianças em roda, pipoca, coco, sorvete e balões. Pessoas do Microsoft Rocketbox (MIT, as mesmas da torcida, licença em `public/modelos/torcida/`).
+  Quem anda existe só em volta do corredor; `NIVEIS` diz quantos em cada qualidade. Desviam de árvores e do corredor, e parte acena quando ele passa.
+- **Movimentos** (`public/taquaral/movimentos.json`): andar, pedalar, sentar na grama, empurrar carrinho, fotografar e servir. Para refazer, com o servidor de
+  dev na porta 5191: `node scripts/taquaral/movimentos.mjs`.
+- **Caminhos** (`taquaral/trilhas.js`): emenda os trechos do mapa aberto e mede de metro em metro. A cerca viva da divisa desvia da ciclovia.
+- **Capacete de escalada** (`taquaral/capacete.js`): feito no código, usado pelos ciclistas e na tirolesa.
+- **Bichos** (`taquaral/bichos.js`): patos, gansos, garças e pombos feitos no código (garças e pombos voam quando o corredor chega perto) e capivaras com o
+  modelo do jogo, em cor parda.
+- Peso medido no computador, com e sem a vida: de 13 a 74 desenhos e de 13 a 220 mil triângulos a mais conforme o lugar. Não medido em celular de verdade.

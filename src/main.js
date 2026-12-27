@@ -139,6 +139,7 @@ const PROVAS = [
   { slug: 'circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18', cidade: 'Campinas', relevo: 0, nome: 'Corrida de Campinas',
     mundo: '/mundo/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/', urbano: '/urbano/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/percurso.json',
     curto: 'Corrida de Campinas', dificuldade: 'facil', // em volta da lagoa: o 10K sobe 84 m
+    passeio: '/taquaral/', // botão "Conhecer o parque": passeio livre antes da largada (página à parte)
     campinas: true }, // surpresas: caravela, bondinho, planetário, concha, chafariz e mais (src/campinas.js)
   // Av. Maurílio Biagi e Av. Dr. Francisco Junqueira, ida por uma pista e volta pela outra, com o córrego no canteiro: só 5K,
   // quase plano (9 m de subida); desenho plano, como Americana e Campinas
@@ -8370,8 +8371,9 @@ function selecionarDistancia(d) {
   desenharMapaProva(dadosProva.distancias, d);
   desenharAltiProva(d);
   $('#provaAltiRot').textContent = `Altimetria · ${d.rotulo} · ↗ ${d.subida_m ?? '?'} m`;
-  $('#correrTxt').textContent = `CORRER ${d.rotulo}`;
-  $('#btnCorrer').hidden = false;
+  const passeio = PROVAS.find((p) => p.slug === PROVA_SLUG)?.passeio;
+  $('#correrTxt').textContent = passeio ? 'CORRER AGORA' : `CORRER ${d.rotulo}`;
+  $('#btnCorrer').hidden = false; $('#btnParque').hidden = !passeio;
   mostrarRecordesProva(d);
 }
 // ─── MELHORES TEMPOS DA PROVA: top 5 de todos os tempos da distância escolhida (supabase/migrations/20261210_recordes_prova.sql)
@@ -8410,7 +8412,7 @@ function limparPreviaProva() {
   distSelecionada = null;
   for (const id of ['#provaMapa', '#provaAlti']) { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
   $('#provaAltiRot').textContent = '';
-  $('#btnCorrer').hidden = true;
+  $('#btnCorrer').hidden = $('#btnParque').hidden = true;
   pedidoRecordes++; $('#provaRecordes').hidden = true;
 }
 // mapa: projeção simples (lon encolhida pelo cosseno da latitude), todas as distâncias no mesmo enquadramento;
@@ -8459,6 +8461,21 @@ function desenharAltiProva(d) {
   g.strokeStyle = '#bfe4ff'; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke();
 }
 $('#btnCorrer').addEventListener('click', () => { if (distSelecionada) abrirClima({ tipo: 'prova', distancia: distSelecionada }); });
+// passeio antes da largada: abre a página do parque; de lá, "Ir para a largada" volta com ?largada=<prova> e cai direto na previsão do tempo,
+// com a mesma distância escolhida aqui. O passeio não dá nem tira nada da corrida
+$('#btnParque').addEventListener('click', () => { const p = PROVAS.find((q) => q.slug === PROVA_SLUG); if (p?.passeio && distSelecionada) location.href = p.passeio; });
+{
+  const volta = new URLSearchParams(location.search).get('largada'), p = PROVAS.find((q) => q.passeio && q.slug === volta);
+  if (volta) history.replaceState(null, '', location.pathname);
+  if (p) {
+    PROVA_SLUG = p.slug; try { localStorage.setItem('mapmove-prova', p.slug); } catch { /* sem storage */ }
+    let n = 0; const quandoPronto = () => {
+      if (estado.modo !== 'inicio' || PROVA_SLUG !== p.slug || n++ > 60) return; // já foi para outra tela, ou sem rede: fica na escolha da prova
+      if (n === 1) abrirPainel('provas');
+      if (distSelecionada) abrirClima({ tipo: 'prova', distancia: distSelecionada }); else setTimeout(quandoPronto, 250);
+    }; setTimeout(quandoPronto, 0);
+  }
+}
 $('#btnProvasVoltar').addEventListener('click', () => abrirPainel(null));
 
 // ─── PERFIL DO CORREDOR (salvo no aparelho; conta e ranking vêm depois) ────────

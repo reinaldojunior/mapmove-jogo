@@ -61,7 +61,7 @@ function assar(buf, p, clipes, nomes) {
   const perna = dist(pos[16], pos[17]) + dist(pos[17], pos[18]), inicio = {};
   let linha = 0;
   for (const nome of nomes) {
-    const c = clipes[nome], R = le(buf, Int16Array, c.r, c.n * N * 4), Q = le(buf, Float32Array, c.q, c.n * 3); inicio[nome] = [linha, c.n];
+    const c = clipes[nome], R = c.R || le(buf, Int16Array, c.r, c.n * N * 4), Q = c.Q || le(buf, Float32Array, c.q, c.n * 3); inicio[nome] = [linha, c.n];
     for (let f = 0; f < c.n; f++, linha++) {
       const M = [], T = [];
       for (let i = 0; i < N; i++) {
@@ -81,12 +81,13 @@ function assar(buf, p, clipes, nomes) {
   return { tex, W, H, inicio };
 }
 
-export async function carregarGente(base, { ids = null, max = 40, sombra = true, aniso = 4, fosco = false } = {}) {
+export async function carregarGente(base, { ids = null, max = 40, sombra = true, aniso = 4, fosco = false, extras = null, so = null, sombraLonge = false } = {}) { // extras = arquivo com mais movimentos; so = lista dos movimentos que serão usados (sem o f_/m_)
   const [j, buf] = await Promise.all([fetch(base + 'gente.json').then((r) => r.json()), fetch(base + 'gente.bin').then((r) => r.arrayBuffer())]);
+  if (extras) for (const [n, c] of Object.entries(await fetch(extras).then((r) => r.json()))) j.clipes[n] = { n: c.n, R: new Int16Array(Uint8Array.from(atob(c.r), (x) => x.charCodeAt(0)).buffer), Q: Float32Array.from(c.q) };
   const grupo = new THREE.Group(), pessoas = {}, carga = new THREE.TextureLoader();
   await Promise.all(j.pessoas.filter((p) => !ids || ids.includes(p.id)).map(async (p) => {
     const map = await carga.loadAsync(base + p.id + '.webp'); map.flipY = false; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = aniso;
-    const O = assar(buf, p, j.clipes, Object.keys(j.clipes).filter((c) => c[0] === p.g));
+    const O = assar(buf, p, j.clipes, Object.keys(j.clipes).filter((c) => c[0] === p.g && (!so || so.includes(c.slice(2)))));
     const u = { uOssos: { value: O.tex }, uTamOssos: { value: new THREE.Vector2(O.W, O.H) }, uTempo }, lods = p.lod.map((l, k) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute((() => { const a = le(buf, Int16Array, l.v, l.nv * 4), f = new Float32Array(l.nv * 3); for (let i = 0; i < l.nv; i++) for (let q = 0; q < 3; q++) f[i * 3 + q] = a[i * 4 + q] / 32767 * 2; return f; })(), 3));
@@ -100,7 +101,7 @@ export async function carregarGente(base, { ids = null, max = 40, sombra = true,
       for (const a of [an, an2, cor]) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAnim', an); g.setAttribute('aAnim2', an2); g.setAttribute('aCor', cor);
       const pesos = k ? 2 : 3, m = vestir(fosco ? new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ map, roughness: 0.82, metalness: 0, side: THREE.DoubleSide }), u, pesos);
       const me = new THREE.InstancedMesh(g, m, max); me.count = 0; me.frustumCulled = false; me.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      me.castShadow = sombra && !k; me.receiveShadow = true;
+      me.castShadow = sombra && (!k || sombraLonge); me.receiveShadow = true;
       if (me.castShadow) me.customDepthMaterial = vestir(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, side: THREE.DoubleSide }), u, 2);
       grupo.add(me); return me;
     });

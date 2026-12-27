@@ -44,15 +44,16 @@
     #kFim { display: none; position: fixed; inset: 0; place-items: center; background: rgba(8,18,34,.62); z-index: 6; } #kFim > div { background: #10233f; border-radius: 20px; padding: 18px 22px; width: min(340px, 86vw); max-height: 92vh; overflow-y: auto; text-align: center; box-sizing: border-box; } #kFim h2 { margin: 0 0 8px; font-size: 20px; } #kFim ol { margin: 0 0 12px; padding: 0; counter-reset: p; font: 700 13px system-ui, sans-serif; } #kFim li { display: grid; grid-template-columns: 24px 1fr 62px 56px; list-style: none; text-align: left; padding: 3px 8px; border-radius: 7px; } #kFim li::before { counter-increment: p; content: counter(p); } #kFim li.eu { background: #ff7a2f; } #kFim em { font-style: normal; text-align: right; } #kFim button { border: 0; border-radius: 13px; padding: 12px 14px; margin: 3px; background: #ff7a2f; color: #fff; font: 800 14px system-ui, sans-serif; } #kFim #kPasseio { background: #2b4d80; }
     #pisca { position: fixed; inset: 0; background: #06101f; opacity: 0; pointer-events: none; z-index: 4; }
     #cred { position: fixed; left: 0; right: 0; bottom: 4px; text-align: center; color: rgba(255,255,255,.65); font-size: 10px; pointer-events: none; }
+    #bLargada small { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; opacity: .85; } #largada #bFicar { background: transparent; border: 2px solid rgba(255,255,255,.5); color: #fff; margin-top: 10px; } #largada button { display: block; width: 100%; }
   </style>
 </head>
 <body>
   <div id="carregando">Abrindo os portões do parque…</div>
   <canvas id="mapa" width="264" height="264"></canvas>
   <div id="aquece">🔥 Aquecimento <span id="pct">0%</span><i><b></b></i></div>
-  <button id="bLargada">🏁 Largada em <span id="tempo">4:00</span></button>
+  <button id="bLargada">🏁 Ir para a largada<small>Passeio livre · <span id="tempo">4:00</span></small></button>
   <div id="lugar"></div>
-  <div id="largada"><div><h2>🏁 Hora da largada!</h2><p>No jogo, daqui você vai para a largada da Corrida de Campinas.</p><button id="bFicar">Continuar explorando</button></div></div>
+  <div id="largada"><div><h2>🏁 Hora da largada!</h2><p id="largadaTxt">A Corrida de Campinas dá a volta no parque.</p><button id="bIr">Ir para a largada</button><button id="bFicar">Continuar passeando</button></div></div>
   <div id="alav"><i></i></div>
   <div id="botoes"><button id="bPoli">Polichi-<br>nelo</button><button id="bPula">Pular</button><button id="bCorre">Correr</button></div>
   <div id="dica">📍 Ir para…</div>

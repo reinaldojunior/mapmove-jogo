@@ -163,11 +163,11 @@ export function criarDeque(P, poli, lado) {
 
 // bancos, bebedouros, lixeiras e postes de luz ao longo do caminho principal
 export function criarMobilia(P, livre) {
-  const pecas = []; for (const o of P.D.linha) { if (o.t.highway !== 'footway' || o.t.width !== '10') continue; let sobra = 9, n = 0;
+  const pecas = []; P.bancos = []; for (const o of P.D.linha) { if (o.t.highway !== 'footway' || o.t.width !== '10') continue; let sobra = 9, n = 0;
     for (let i = 0; i + 1 < o.p.length; i++) { const [a, b] = [o.p[i], o.p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; while (sobra < L) { const l = n % 2 ? 1 : -1, d = 4.3, x = a[0] + u[0] * sobra - u[1] * d * l, z = a[1] + u[1] * sobra + u[0] * d * l, ang = Math.atan2(-u[1] * l, u[0] * l); sobra += 13; n++; if (!livre(x, z)) continue;
       const R = (g) => g.rotateY(ang).translate(x, 0, z);
       if (n % 3 === 0) { pecas.push(R(barra(V(0, 0, 0), V(0, 5.2, 0), 0.07, 0x2b3d38, 0.05, 8)), R(barra(V(0, 5.1, 0), V(0, 5.35, -1.1), 0.035, 0x2b3d38)), R(caixa(0.26, 0.09, 0.6, [0, 5.35, -1.25], 0x37443f)), R(caixa(0.2, 0.03, 0.5, [0, 5.3, -1.25], 0xfff4d2))); }
-      else { for (const y of [0, 1, 2]) pecas.push(R(caixa(1.7, 0.05, 0.13, [0, 0.46, -0.17 + y * 0.17], 0x8c5a36)), y < 2 ? R(caixa(1.7, 0.13, 0.04, [0, 0.66 + y * 0.2, 0.27 + y * 0.03], 0x8c5a36)) : caixa(0.01, 0.01, 0.01, [x, -3, z], 0)); for (const s of [-0.65, 0.65]) pecas.push(R(caixa(0.07, 0.46, 0.46, [s, 0.23, 0.02], 0x3d4244)), R(caixa(0.06, 0.55, 0.06, [s, 0.68, 0.31], 0x3d4244))); if (n % 5 === 1) pecas.push(R(barra(V(1.6, 0, 0), V(1.6, 0.8, 0), 0.2, 0x3d7a4e, 0.24, 10)), R(barra(V(1.6, 0.8, 0), V(1.6, 0.86, 0), 0.26, 0x2c5a3a, 0.2, 10))); } } sobra -= L; } }
+      else { P.bancos.push([x, z, ang]); for (const y of [0, 1, 2]) pecas.push(R(caixa(1.7, 0.05, 0.13, [0, 0.46, -0.17 + y * 0.17], 0x8c5a36)), y < 2 ? R(caixa(1.7, 0.13, 0.04, [0, 0.66 + y * 0.2, 0.27 + y * 0.03], 0x8c5a36)) : caixa(0.01, 0.01, 0.01, [x, -3, z], 0)); for (const s of [-0.65, 0.65]) pecas.push(R(caixa(0.07, 0.46, 0.46, [s, 0.23, 0.02], 0x3d4244)), R(caixa(0.06, 0.55, 0.06, [s, 0.68, 0.31], 0x3d4244))); if (n % 5 === 1) pecas.push(R(barra(V(1.6, 0, 0), V(1.6, 0.8, 0), 0.2, 0x3d7a4e, 0.24, 10)), R(barra(V(1.6, 0.8, 0), V(1.6, 0.86, 0), 0.26, 0x2c5a3a, 0.2, 10))); } } sobra -= L; } }
   return juntar(pecas);
 }
 

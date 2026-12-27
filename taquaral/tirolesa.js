@@ -1,5 +1,6 @@
 // Tirolesa do Taquaral: duas torres de eucalipto com cobertura de palha e dois cabos por cima da lagoa (ida e volta), nos lugares do
 // OpenStreetMap. A descida é só conta: posição ao longo do cabo com barriga, velocidade que cresce e freia no fim.
+import { capaceteEscalada } from './capacete.js';
 import * as THREE from 'three';
 import { V, caixa, barra, juntar, pinta } from './pecas.js';
 import { vestir, CAM } from './mundo.js';
@@ -39,7 +40,7 @@ export function criarTirolesa(P) {
   for (const [t, gi, e] of [[TORRE, g1, 1], [{ x: OUTRA.x + 5, z: OUTRA.z + 3.4 }, g2, 1], [baixo, g1 + Math.PI, 1]]) for (const [u, w] of [[-2.1, -2.1], [2.1, -2.1], [2.1, 2.1], [-2.1, 2.1], ...(e ? [[-1.4, -3], [0, -3], [1.4, -3]] : [])]) obst.push([t.x + Math.cos(gi) * u + Math.sin(gi) * w, t.z - Math.sin(gi) * u + Math.cos(gi) * w, 0.5]);
   // roldana e alças que acompanham quem desce, e o capacete
   const carro = juntar([caixa(0.1, 0.16, 0.34, [-0.55, 0.02, 0], 0xb9382c), caixa(0.1, 0.16, 0.34, [0.55, 0.02, 0], 0xb9382c), barra(V(-0.55, 0, 0), V(-0.34, -0.42, 0.02), 0.014, 0x202326), barra(V(0.55, 0, 0), V(0.34, -0.42, 0.02), 0.014, 0x202326), barra(V(-0.55, 0, 0), V(-0.1, -1.35, 0.0), 0.018, 0x202326), barra(V(0.55, 0, 0), V(0.1, -1.35, 0.0), 0.018, 0x202326)]); carro.visible = false; carro.frustumCulled = false; g.add(carro);
-  const capacete = juntar([pinta(new THREE.SphereGeometry(0.155, 18, 9, 0, 6.3, 0, 1.65).scale(0.96, 1, 1.14), 0xf5b915), pinta(new THREE.TorusGeometry(0.152, 0.012, 6, 22).rotateX(Math.PI / 2).scale(0.98, 1, 1.18), 0x23262a)], new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 })); capacete.visible = false; capacete.frustumCulled = false; g.add(capacete);
+  const capacete = juntar(capaceteEscalada({ cor: 0xf5a915 }).map((q) => q.scale(1.14, 1.14, 1.14)), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, side: THREE.DoubleSide })); capacete.visible = false; capacete.frustumCulled = false; g.add(capacete);
   // copas no caminho dos cabos saem (o cabo real passa por uma clareira)
   const livra = (x, z, r) => { for (const l of linhas) { const dx = l.b.x - l.a.x, dz = l.b.z - l.a.z, k = ((x - l.a.x) * dx + (z - l.a.z) * dz) / (dx * dx + dz * dz); if (k < -0.03 || k > 1.03) continue; if (Math.hypot(x - l.a.x - dx * k, z - l.a.z - dz * k) < r + 1.4) return false; } return [TORRE, OUTRA, { x: OUTRA.x + 5, z: OUTRA.z + 3.4 }, CHEGADA].every((t) => Math.hypot(x - t.x, z - t.z) > r + 4.5); };
   const poliDeque = [[-7.9, -3.9], [7.9, -3.9], [7.9, 3.9], [-7.9, 3.9]].map(([u, w]) => { const gi = -Math.atan2(-14.9, 10.5); return [CHEGADA.x + Math.cos(gi) * u + Math.sin(gi) * w, CHEGADA.z - Math.sin(gi) * u + Math.cos(gi) * w]; });
