@@ -234,3 +234,9 @@ Testes: `test/esplanada.test.js`.
 Triângulos por quadro no celular (nível 1), antes e depois: Pedalinhos 2.963 mil para 1.060 mil, Caravela 2.808 mil para 1.114 mil, Piscinas 2.812 mil para 616 mil, Ginásio 2.675 mil para 819 mil, Kartódromo 969 mil para 537 mil. Foi medido em navegador de computador imitando celular; falta medir num celular de verdade.
 
 `taquaral/desempenho.js` mede os quadros por segundo a cada 3 s. Abaixo de 40 desce um passo (nitidez, reflexo, sombra, alcance, grama); com folga acima de 57 volta a subir, se não tiver descido na mesma visita. Aparelho preso em 30 pela economia de bateria não perde qualidade. O passo fica guardado no aparelho (`taquaral-qualidade`) e, se a pessoa chegou ao último, a visita seguinte abre no nível leve por uma semana. `?fps=1` mostra os números; `?q=0|1|2` fixa o nível e desliga o ajuste.
+
+## Em pé ou deitado
+
+O botão "Deitar / Em pé" ao lado do som deixa a pessoa escolher a posição da tela; a escolha fica guardada no aparelho (`taquaral-tela`). `taquaral/tela.js` gira a própria página, porque o iPhone não deixa o site travar a posição e o aplicativo instalado é preso na vertical. Enquanto está girada, `innerWidth`, `innerHeight`, `clientX/Y` e `getBoundingClientRect` já respondem na posição escolhida.
+
+No CSS do parque, **não usar** `@media (orientation)`, `vw`, `vh` nem `env(safe-area-inset-*)`: use as classes `html.empe`, `html.deitada`, `html.baixa` (deitado e com até 480 px de altura) e `html.larga`, e as variáveis `--w`, `--h`, `--st`, `--sr`, `--sb`, `--sl`.
