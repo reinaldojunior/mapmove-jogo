@@ -221,3 +221,16 @@ Testes: `test/esplanada.test.js`.
   humano precisa da mesma marca.
 - O lugar do capacete em cada cabeça sai do encaixe dos óculos da loja (`src/itensPadrao.js`), que já é medido para cada corpo.
 - `?quem=vovo` no endereço troca o personagem para testar. Testes: `test/personagemTaquaral.test.js`.
+
+## Parque leve e qualidade automática
+
+`taquaral/leve.js` tira do desenho o que não aparece na tela, sem mudar a imagem de perto:
+
+- Peças grandes (trilho, dormentes, casas, bancos, tampas) são partidas em quadras (`fatiar`) e cada lugar tem um alcance (`criarRecorte().junta(metros, ...)`). **Peça nova grande ou espalhada entra nesse recorte** em `main.js`; peça que liga e desliga o próprio `visible` não pode entrar.
+- O reflexo da lagoa é a cena inteira outra vez. Só é refeito com água na tela, menos vezes quando ela está longe, e só com o que está em `reflete` (no `main.js`). Peça nova na beira da lagoa entra em `reflete`; longe da água, em `longeDaAgua`.
+- O chão tem uma versão simples para longe, as árvores de longe perdem os galhos, e a torcida do ginásio só é desenhada de perto.
+- `noPoligono` guarda os lados de contorno grande por faixa: a conta caiu de cerca de 2 ms para 0,04 ms por quadro no Taquaralzinho.
+
+Triângulos por quadro no celular (nível 1), antes e depois: Pedalinhos 2.963 mil para 1.060 mil, Caravela 2.808 mil para 1.114 mil, Piscinas 2.812 mil para 616 mil, Ginásio 2.675 mil para 819 mil, Kartódromo 969 mil para 537 mil. Foi medido em navegador de computador imitando celular; falta medir num celular de verdade.
+
+`taquaral/desempenho.js` mede os quadros por segundo a cada 3 s. Abaixo de 40 desce um passo (nitidez, reflexo, sombra, alcance, grama); com folga acima de 57 volta a subir, se não tiver descido na mesma visita. Aparelho preso em 30 pela economia de bateria não perde qualidade. O passo fica guardado no aparelho (`taquaral-qualidade`) e, se a pessoa chegou ao último, a visita seguinte abre no nível leve por uma semana. `?fps=1` mostra os números; `?q=0|1|2` fixa o nível e desliga o ajuste.

@@ -5,7 +5,7 @@ import { vestir, CAM, NIVEL_AGUA } from './mundo.js';
 import { placa } from './parquinho.js';
 
 // versão leve (barcos longe da câmera e no espelho da água): a mesma forma com um terço das divisões
-let DET = 1; const nd = (n) => Math.max(1, n < 4 ? n : Math.max(4, Math.round(n * DET))), malhaDe = (p, a, b) => malhaCheia(p, nd(a), nd(b)); const leve = (f) => { DET = 0.36; const g = f(); DET = 1; return g; };
+let DET = 1; const nd = (n) => Math.max(1, n < 4 ? n : Math.max(4, Math.round(n * DET))), malhaDe = (p, a, b) => malhaCheia(p, nd(a), nd(b)); const leve = (f, d = 0.36) => { DET = d; const g = f(); DET = 1; return g; };
 const B = 0xf7f6f2, bola = (r, cor, x, y, z, n0 = 12, n = nd(n0)) => pinta(new THREE.SphereGeometry(r, n, Math.ceil(n * 0.75)), cor).translate(x, y, z);
 const gente = (x, z, y, pele, cab, camisa) => [pinta(new THREE.CapsuleGeometry(0.17, 0.34, nd(4), nd(10)), camisa).translate(x, y + 0.32, z), pinta(new THREE.CapsuleGeometry(0.2, 0.2, nd(4), nd(10)).scale(1.02, 1, 1.05), 0xf2701d).translate(x, y + 0.42, z), bola(0.125, pele, x + 0.03, y + 0.86, z), pinta(new THREE.SphereGeometry(0.14, nd(12), nd(8), 0, 6.3, 0, 1.7).rotateZ(0.25), cab).translate(x, y + 0.885, z), barra(V(x + 0.05, y + 0.06, z + 0.09), V(x + 0.55, y + 0.12, z + 0.09), 0.08, 0x33415c, 0.07, 8), barra(V(x + 0.05, y + 0.06, z - 0.09), V(x + 0.55, y + 0.12, z - 0.09), 0.08, 0x33415c, 0.07, 8), barra(V(x + 0.02, y + 0.52, z + 0.2), V(x + 0.45, y + 0.4, z + 0.12), 0.05, camisa, 0.04, 7), barra(V(x + 0.02, y + 0.52, z - 0.2), V(x + 0.45, y + 0.4, z - 0.12), 0.05, camisa, 0.04, 7)];
 // tubo de raio variável ao longo de uma curva no plano x-y: raio(v) devolve [no plano, para os lados]
@@ -45,14 +45,15 @@ export function geoPirata() { // madeira escura, castelo na popa e mastro
 }
 
 // rotas: [x, z, raio, velocidade, fase]; piratas usa a mesma forma
-export function criarPedalinhos(rotas, piratas, parados) {
+export function criarPedalinhos(rotas, piratas, parados, { nivel = 0 } = {}) {
   const g = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, side: THREE.DoubleSide }), mad = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide }), M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = V(0, 0, 0), um = V(1, 1, 1);
   // cada tipo tem a malha caprichada (perto) e a leve (longe); a cada quadro os barcos se repartem entre as duas pela distância
-  const tipo = (f, n, m) => { const [a, b] = [f(), leve(f)].map((geo) => { const i = new THREE.InstancedMesh(geo, m, n); i.castShadow = i.receiveShadow = true; i.frustumCulled = false; i.count = 0; g.add(i); return i; }); b.castShadow = false; return { a, b, na: 0, nb: 0 }; };
-  const cis = tipo(() => geoCisne(true), rotas.length, mat), pir = tipo(geoPirata, piratas.length, mad), par = tipo(() => geoCisne(false), parados.length, mat), TP = [cis, pir, par], PERTO2 = 17 * 17;
+  const tipo = (f, n, m) => { const [a, b] = [nivel ? leve(f, 0.6) : f(), leve(f)].map((geo) => { const i = new THREE.InstancedMesh(geo, m, n); i.castShadow = i.receiveShadow = true; i.frustumCulled = false; i.count = 0; g.add(i); return i; }); b.castShadow = false; return { a, b, na: 0, nb: 0 }; };
+  const cis = tipo(() => geoCisne(true), rotas.length, mat), pir = tipo(geoPirata, piratas.length, mad), par = tipo(() => geoCisne(false), parados.length, mat), TP = [cis, pir, par], PERTO2 = [17, 13, 9][nivel] ** 2, fr = new THREE.Frustum(), mv = new THREE.Matrix4(), bola3 = new THREE.Sphere(V(0, 0, 0), 2.6);
   const meu = new THREE.Mesh(par.a.geometry, mat); meu.castShadow = true; meu.frustumCulled = false; meu.visible = false; g.add(meu); const agora = rotas.concat(piratas).map(() => [0, 0]);
-  return { g, meu, agora, andar(s, olho) {
-    for (const t of TP) t.na = t.nb = 0; const bota = (t) => { const d = (p.x - olho.x) ** 2 + (p.z - olho.z) ** 2; if (d < PERTO2) t.a.setMatrixAt(t.na++, M); else t.b.setMatrixAt(t.nb++, M); };
+  return { g, meu, agora, andar(s, olho, cam) {
+    g.visible = !!meu.visible || Math.hypot(olho.x - 480, olho.z + 230) < 560; if (!g.visible) return; if (cam) fr.setFromProjectionMatrix(mv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    for (const t of TP) t.na = t.nb = 0; const bota = (t) => { const d = (p.x - olho.x) ** 2 + (p.z - olho.z) ** 2; if (cam && d > 200 && !fr.intersectsSphere((bola3.center.set(p.x, p.y + 1, p.z), bola3))) return; if (d < PERTO2) t.a.setMatrixAt(t.na++, M); else t.b.setMatrixAt(t.nb++, M); };
     const anda = (I, L, k0) => L.forEach(([x, z, r, v, f], i) => { const a = f + s * v / r, k = Math.sign(v); agora[k0 + i][0] = p.x = x + Math.cos(a) * r; agora[k0 + i][1] = p.z = z + Math.sin(a) * r * 0.7; p.y = NIVEL_AGUA + 0.03 + Math.sin(s * 1.7 + f) * 0.03; M.compose(p, q.setFromEuler(e.set(Math.sin(s * 1.3 + f) * 0.025, -Math.atan2(Math.cos(a) * 0.7 * k, -Math.sin(a) * k), 0)), um); bota(I); }); anda(cis, rotas, 0); anda(pir, piratas, rotas.length);
     parados.forEach(([x, z, a], i) => { M.compose(p.set(x, NIVEL_AGUA + 0.03 + Math.sin(s * 1.5 + i * 1.3) * 0.02, z), q.setFromEuler(e.set(Math.sin(s * 1.2 + i) * 0.015, a, 0)), um); bota(par); });
     for (const t of TP) { t.a.count = t.na; t.b.count = t.nb; t.a.instanceMatrix.needsUpdate = t.b.instanceMatrix.needsUpdate = true; } } };

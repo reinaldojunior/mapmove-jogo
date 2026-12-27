@@ -12,7 +12,14 @@ import { barrancoDoGinasio, FURO as FURO_GIN } from './ginasio.js';
 import { onda, perfil, mapaDaBeira, GLSL as GLSL_BEIRA } from './beira.js';
 
 export const NIVEL_AGUA = -0.75;
-export const noPoligono = (x, z, P) => { let k = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = P[i], [c, d] = P[j]; if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) k = !k; } return k; };
+// ponto dentro do contorno. Contorno grande (lagoa, divisa) guarda a caixa e os lados separados por faixa de z: a conta olha só os lados daquela faixa
+const FAIXAS = new WeakMap(), FX = 6;
+function faixasDe(p) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [a, b] of p) { x0 = Math.min(x0, a); x1 = Math.max(x1, a); z0 = Math.min(z0, b); z1 = Math.max(z1, b); } const F = Array.from({ length: Math.floor((z1 - z0) / FX) + 1 }, () => []); for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i][1], b = p[j][1]; for (let k = Math.floor((Math.min(a, b) - z0) / FX), n = Math.floor((Math.max(a, b) - z0) / FX); k <= n; k++) F[k].push(p[i][0], a, p[j][0], b); } const o = { n: p.length, x0, x1, z0, z1, F }; FAIXAS.set(p, o); return o; }
+export function noPoligono(x, z, p) {
+  if (p.length < 12) { let d = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[i], b = p[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; }
+  let o = FAIXAS.get(p); if (!o || o.n !== p.length) o = faixasDe(p); if (!(x >= o.x0 && x <= o.x1 && z >= o.z0 && z <= o.z1)) return false;
+  const L = o.F[Math.floor((z - o.z0) / FX)]; let d = false; for (let i = 0; i < L.length; i += 4) if ((L[i + 1] > z) !== (L[i + 3] > z) && x < (L[i + 2] - L[i]) * (z - L[i + 1]) / (L[i + 3] - L[i + 1]) + L[i]) d = !d; return d;
+}
 const distSeg = (x, z, [a, b], [c, d]) => { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); return Math.hypot(x - a - u * t, z - b - v * t); };
 const acaso = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 
@@ -153,16 +160,16 @@ export function criarChao(P, { nivel = 0 } = {}) {
       .replace('#include <normal_fragment_maps>', '{ vec2 q = (gRel.xy * 2.0 - 1.0) * 0.8; normal = normalize(normal + (viewMatrix * vec4(q.x, 0.0, -q.y, 0.0)).xyz); }');
   };
   // quadras de 60 m; perto da margem, quadros de 3 m partidos em pedaços de 60 cm para o barranco aparecer
-  const Q = 60, a0 = uL.value.x - 240, b0 = uL.value.y - 240, nx = Math.ceil((TODO + 480) / Q), blocos = new Map(), FINO = [5, 4, 3][nivel] ?? 4;
+  const Q = 60, a0 = uL.value.x - 240, b0 = uL.value.y - 240, nx = Math.ceil((TODO + 480) / Q), blocos = new Map(), FINO = [5, 4, 3][nivel] ?? 4, LONGE_CHAO = [220, 70, 50][nivel] ?? 70;
   for (let i = 0; i < nx; i++) for (let j = 0; j < nx; j++) {
     const x0 = a0 + i * Q, z0 = b0 + j * Q; let beira = false, terra = false; for (let u = 0; u <= 10; u++) for (let v = 0; v <= 10; v++) { const d = P.margem(x0 + u * Q / 10, z0 + v * Q / 10); if (Math.abs(d) < 8.9 || morro(x0 + u * Q / 10, z0 + v * Q / 10) > 0.01) beira = true; if (d > 0) terra = true; }
     if (!terra && !beira) continue; if (x0 > uL.value.x + TODO + 240 || z0 > cz + 760 || z0 < cz - 760) continue;
-    const k = Math.floor(i / 5) + ',' + Math.floor(j / 5); if (!blocos.has(k)) blocos.set(k, { id: new Map(), pos: [], ix: [] }); const B = blocos.get(k), pt = (x, z) => { const c = Math.round(x * 20) + '|' + Math.round(z * 20); let n = B.id.get(c); if (n === undefined) { n = B.id.size; B.id.set(c, n); B.pos.push(x, beira ? P.altura(x, z) : 0, z); } return n; };
+    const k = Math.floor(i / 5) + ',' + Math.floor(j / 5); if (!blocos.has(k)) blocos.set(k, [0, 1].map(() => ({ id: new Map(), pos: [], ix: [] }))); let B = null; const pt = (x, z) => { const c = Math.round(x * 20) + '|' + Math.round(z * 20); let n = B.id.get(c); if (n === undefined) { n = B.id.size; B.id.set(c, n); B.pos.push(x, beira ? P.altura(x, z) : 0, z); } return n; };
     const malha = (x, z, l, n) => { for (let u = 0; u < n; u++) for (let v = 0; v < n; v++) { const p = l / n, a = pt(x + u * p, z + v * p), b = pt(x + (u + 1) * p, z + v * p), c = pt(x + (u + 1) * p, z + (v + 1) * p), d = pt(x + u * p, z + (v + 1) * p); B.ix.push(a, d, b, b, d, c); } };
-    if (!beira) malha(x0, z0, Q, 2); else for (let u = 0; u < 20; u++) for (let v = 0; v < 20; v++) { const x = x0 + u * 3, z = z0 + v * 3, d = P.margem(x + 1.5, z + 1.5); malha(x, z, 3, Math.abs(d) < 5.6 ? FINO : [[1.5, 1.5], [-1, -1], [4, -1], [-1, 4], [4, 4]].some(([e, f]) => morro(x + e, z + f) > 0.001) ? 2 : 1); }
+    for (const [k2, fi] of [[0, FINO], [1, 1]]) { B = blocos.get(k)[k2]; /* a segunda versão, mais simples, é a de longe */ if (!beira) malha(x0, z0, Q, 2); else for (let u = 0; u < 20; u++) for (let v = 0; v < 20; v++) { const x = x0 + u * 3, z = z0 + v * 3, d = P.margem(x + 1.5, z + 1.5); malha(x, z, 3, Math.abs(d) < 5.6 ? (k2 ? 2 : fi) : !k2 && [[1.5, 1.5], [-1, -1], [4, -1], [-1, 4], [4, 4]].some(([e, f]) => morro(x + e, z + f) > 0.001) ? 2 : 1); } }
   }
-  for (const B of blocos.values()) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setIndex(B.ix); g.computeVertexNormals(); const c = new THREE.Mesh(g, m); c.receiveShadow = true; c.matrixAutoUpdate = false; grupo.add(c); } // quadras juntas de 300 m: bem menos desenhos
-  return { grupo, material: m, mascara: { uP, tP: T[3], cP: T[2], beira: P.mapa.uniforms }, atualizar(x, z) { const o = uP.value; if (Math.hypot(x - o.x - LADO / 2, z - o.y - LADO / 2) < LADO * 0.2) return; o.x = Math.round(x - LADO / 2); o.y = Math.round(z - LADO / 2); pintarChao(P, N, o.x, o.y, LADO, perto); T[2].needsUpdate = T[3].needsUpdate = true; } };
+  const pares = []; for (const par of blocos.values()) pares.push(par.map((B, k2) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.pos, 3)); g.setIndex(B.ix); g.computeVertexNormals(); const c = new THREE.Mesh(g, m); c.receiveShadow = true; c.matrixAutoUpdate = false; c.visible = !k2; g.computeBoundingSphere(); grupo.add(c); return c; })); // quadras juntas de 300 m: bem menos desenhos
+  return { grupo, material: m, mascara: { uP, tP: T[3], cP: T[2], beira: P.mapa.uniforms }, detalhe(x, y, z, soPerto = false) { for (const [a, b] of pares) { const s = a.geometry.boundingSphere, d = Math.hypot(s.center.x - x, y, s.center.z - z) - s.radius; a.visible = d < LONGE_CHAO; b.visible = !a.visible && !soPerto; } }, atualizar(x, z) { const o = uP.value; if (Math.hypot(x - o.x - LADO / 2, z - o.y - LADO / 2) < LADO * 0.2) return; o.x = Math.round(x - LADO / 2); o.y = Math.round(z - LADO / 2); pintarChao(P, N, o.x, o.y, LADO, perto); T[2].needsUpdate = T[3].needsUpdate = true; } };
 }
 
 function normaisDeOnda(n = 256) { // ondinhas sem emenda: soma de senos com número inteiro de voltas
@@ -179,7 +186,7 @@ export function criarAgua(P, sol, { espelho = 512 } = {}) {
   Object.assign(a.material.uniforms, B.uniforms); a.material.transparent = true; a.material.depthWrite = true; const F = a.material.fragmentShader, troca = (s, x, y) => { if (!s.includes(x)) throw new Error('água: ' + x); return s.replace(x, y); };
   a.material.fragmentShader = troca(troca(troca(F, 'varying vec4 worldPosition;', 'varying vec4 worldPosition;\n' + GLSL_BEIRA), 'dot( surfaceNormal, eyeDirection ) ) * waterColor;', 'dot( surfaceNormal, eyeDirection ) ) * mix( vec3( 0.20, 0.105, 0.05 ), waterColor, smoothstep( 0.05, 1.0, fundoB ) );'), 'vec4 noise = getNoise( worldPosition.xz * size );', 'float bd = beira( worldPosition.xz ); if ( bd > 1.2 ) discard; float fundoB = ' + NIVEL_AGUA.toFixed(2) + ' - perfil( bd ); vec4 noise = getNoise( worldPosition.xz * size );');
   a.material.fragmentShader = troca(a.material.fragmentShader, 'sunColor * diffuseLight * 0.3', 'sunColor * diffuseLight * mix( vec3( 0.26, 0.17, 0.10 ), vec3( 0.10, 0.17, 0.085 ), smoothstep( 0.05, 1.0, fundoB ) )');
-  a.material.fragmentShader = troca(a.material.fragmentShader, 'gl_FragColor = vec4( outgoingLight, alpha );', 'gl_FragColor = vec4( outgoingLight, clamp( max( smoothstep( -0.02, 0.85, fundoB ), reflectance * 1.4 + 0.10 ), 0.0, 1.0 ) );'); return a;
+  a.userData.quadro = q * B.passo; a.material.fragmentShader = troca(a.material.fragmentShader, 'gl_FragColor = vec4( outgoingLight, alpha );', 'gl_FragColor = vec4( outgoingLight, clamp( max( smoothstep( -0.02, 0.85, fundoB ), reflectance * 1.4 + 0.10 ), 0.0, 1.0 ) );'); return a;
 }
 
 // árvores nos lugares medidos: três níveis de detalhe por quadra de 70 m
