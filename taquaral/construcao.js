@@ -23,9 +23,16 @@ export const malha = (L, mat = matPecas, uv = false) => { const m = new THREE.Me
 export function repete(L, mat, matrizes, cores, uv = false) { const m = new THREE.InstancedMesh(mergeGeometries(L.map((g) => limpa(g, uv))), mat, matrizes.length); matrizes.forEach((k, i) => m.setMatrixAt(i, k)); if (cores) cores.forEach((c, i) => m.setColorAt(i, new THREE.Color(c))); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); return m; }
 
 // ─── materiais ───
-export const matTelha = () => vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.telha, 2.0, { forca: 0.85, giro: true });
+export const BARRO = 0xad6a42; // cor da telha de barro (a do quiosque, da guarita e do prédio da Guarda)
+// telha de barro capa e canal em relevo, na conta: as colunas descem no rumo do caimento de cada água, então serve para qualquer telhado e para peça repetida
+export function matTelha() { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vN2 = normal;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vN2; float hb(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }').replace('#include <color_fragment>', `#include <color_fragment>
+  float altoTelha = 0.0; { vec3 n = normalize(vN2); float h = length(n.xz); if (n.y > 0.2 && h > 0.03) { vec2 d = n.xz / h, q = vec2(dot(vP.xz, vec2(-d.y, d.x)) / 0.25, dot(vP.xz, d) / n.y / 0.42), f = fract(q), px = fwidth(q), id = floor(q); float lx = 1.0 - smoothstep(0.3, 0.9, px.x), ly = 1.0 - smoothstep(0.25, 0.8, px.y), onda = 0.5 - 0.5 * cos(f.x * 6.28318);
+    float tom = (0.80 + 0.34 * hb(id)) * (0.90 + 0.20 * hb(vec2(id.x, 7.0))), faixa = 0.86 + 0.24 * hb(vec2(floor(q.x / 4.0), 3.0)); diffuseColor.rgb *= mix(faixa, tom, lx * ly) * mix(0.82, 0.48 + 0.66 * onda, lx) * mix(0.96, 1.0 - 0.5 * smoothstep(0.84, 0.97, f.y), ly); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.66, 0.62), 0.5 * smoothstep(0.62, 0.95, hb(id + 9.0)) * lx * ly); altoTelha = (0.055 * onda + 0.02 * f.y) * lx * ly; } }`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), a = cross(sy, normal), b = cross(normal, sx); float det = dot(sx, a) * faceDirection; normal = normalize(abs(det) * normal - sign(det) * (dFdx(altoTelha) * a + dFdy(altoTelha) * b)); }`); }; m.customProgramCacheKey = () => 'telhaDeBarro'; return m; }
 export const matReboco = () => vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.concreto, 3, { forca: 0.3 });
 export const matPiso = () => { const m = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), CAM.concreto, 2.4, { forca: 0.8 }); m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; return m; };
+export const matBloquete = () => { const m = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), CAM.bloquete, 2.6, { forca: 0.8 }); m.polygonOffset = true; m.polygonOffsetFactor = m.polygonOffsetUnits = -2; return m; };
 // tijolinho à vista: fiadas de 7 cm com junta clara, na conta (serve para peça repetida); só nas faces em pé
 export function matTijolo() { const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vN2;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position; vN2 = normal;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vP, vN2; float hb(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }').replace('#include <color_fragment>', `#include <color_fragment>
@@ -42,6 +49,9 @@ const tri = (P, uv) => { const g = new THREE.BufferGeometry(); g.setAttribute('p
 export function quatroAguas(l, a, y, H, cor) { l /= 2; a /= 2; const c = Math.max(0, l - a), A = [[-l, y, -a], [l, y, -a], [l, y, a], [-l, y, a], [-c, y + H, 0], [c, y + H, 0]]; return pinta(tri([[0, 4, 5], [0, 5, 1], [2, 5, 4], [2, 4, 3], [1, 5, 2], [3, 4, 0]].flat().map((i) => A[i])), cor); }
 // uma água reta entre quatro cantos (a, b no beiral; c, d na cumeeira), com uv em metros para a telha metálica
 export function agua(a, b, c, d, cor) { const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), H = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]), g = tri([a, c, b, a, d, c], [[0, 0], [L, H], [L, 0], [0, 0], [0, H], [L, H]]), k = pinta(g.clone(), cor); k.setAttribute('uv', g.attributes.uv); return k; }
+
+// piso de contorno livre [x, z], já em coordenadas do mapa
+export const pisoDe = (p, y, cor) => { const f = new THREE.Shape(); p.forEach(([x, z], i) => (i ? f.lineTo(x, -z) : f.moveTo(x, -z))); return pinta(new THREE.ShapeGeometry(f).rotateX(-Math.PI / 2).translate(0, y, 0), cor); };
 
 // ─── letreiros: todas as placas de um lugar numa imagem só. lista: { t, w, h, fundo, cor, m: Matrix4 } (a placa olha para +z) ───
 export function letreiros(lista) {
