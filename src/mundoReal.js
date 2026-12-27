@@ -1141,7 +1141,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
     // (Piracicaba 21K, 30K e 42K: a cabeceira da ponte ao lado, a 28–35 m da prova, era puxada 6 m para cima pela rua que sobe o morro)
     alturaBase, alturaRelevo, alturaDasRuas, presoDasRuas: rioNoPercurso ? 42 : 0,
     // ajuste(x, z, h) → nova altura do chão (o chão acompanha as ruas da reconstrução urbana); refaz o chão já montado
-    calcar, abrir,
+    calcar, abrir, materialDoChao: matPerto, // (a beira da pista do autódromo usa o mesmo chão)
     // f(x, z, h) → altura nivelada, antes das ruas da reconstrução urbana (chamar antes de criá-la)
     nivelar(f) {
       plano = f; mundo.alturaVista.limpar(); mundo.refazer();

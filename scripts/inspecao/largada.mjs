@@ -78,14 +78,16 @@ const voltarDoAndroid = async (erros) => {
   for (const quer of ['provas', 'início']) { await p.keyboard.press('Escape'); await p.waitForTimeout(400); const foi = await onde(); if (foi !== quer) erros.push(`voltar do Android foi para ${foi}, e não ${quer}`); }
   await p.context().close(); return true;
 };
-const ultimo = P.XP_INICIO.at(-1), r = await Promise.all([
-  caso('treino larga e mostra o resultado', treino),
-  caso('sair de uma prova com a torcida nova', sairDaProva),
-  caso('voltar do Android', voltarDoAndroid),
-  caso('abre: jogador novo', provasCarregam({})),
-  caso('abre: último degrau do Elite', provasCarregam({ perfil: { xp: ultimo + 100, personagem: 'coelho' } })),
-  caso('abre: nível máximo', provasCarregam({ perfil: { xp: P.XP_TOTAL + 500 } })),
-  caso('abre: celular sem o segundo 3D', provasCarregam({ umSo3D: true }))
-]);
+// JUNTOS=2: poucos navegadores de cada vez, para máquina ocupada (com os sete juntos a abertura passava dos 30 s e o teste falhava sem defeito no jogo)
+const ultimo = P.XP_INICIO.at(-1), r = [], CASOS = [
+  () => caso('treino larga e mostra o resultado', treino),
+  () => caso('sair de uma prova com a torcida nova', sairDaProva),
+  () => caso('voltar do Android', voltarDoAndroid),
+  () => caso('abre: jogador novo', provasCarregam({})),
+  () => caso('abre: último degrau do Elite', provasCarregam({ perfil: { xp: ultimo + 100, personagem: 'coelho' } })),
+  () => caso('abre: nível máximo', provasCarregam({ perfil: { xp: P.XP_TOTAL + 500 } })),
+  () => caso('abre: celular sem o segundo 3D', provasCarregam({ umSo3D: true }))
+];
+const fila = CASOS.map((c, i) => [c, i]); await Promise.all(Array.from({ length: +process.env.JUNTOS || CASOS.length }, async () => { for (let v; (v = fila.shift());) r[v[1]] = await v[0](); }));
 await b.close();
 process.exit(r.every(Boolean) ? 0 : 1);

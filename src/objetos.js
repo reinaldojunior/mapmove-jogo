@@ -172,6 +172,21 @@ export function porticoTrelica(tex) {
   for (const [geo, mat] of geoExtrasPortico) { const m = new THREE.Mesh(geo, mat); m.castShadow = mat !== matLente; g.add(m); }
   return g;
 }
+// pórtico das duas mãos (Vikings Run): duas treliças lado a lado com a torre do meio entre as pistas e uma lona para cada mão; as bandeiras só nas pontas de fora.
+// `vao` = distância entre os eixos das duas mãos (negativo: a outra mão fica à esquerda)
+export function porticoDuplo(texA, texB, vao) {
+  const g = new THREE.Group(), a = porticoTrelica(texA), b = porticoTrelica(texB), fora = Math.sign(vao); b.position.x = vao; g.add(a, b);
+  semBandeira(a, fora); semBandeira(b, -fora); return g;
+}
+// tira as bandeiras altas de um lado do pórtico (1 = direita): do outro lado da torre já é a pista da outra mão
+export function semBandeira(portico, lado) {
+  for (const m of portico.children) {
+    if (m.material !== matPanoBandeira && m.material !== matMastro) continue;
+    const P = m.geometry.attributes.position, fica = []; for (let i = 0; i < P.count; i += 3) if (P.getX(i) * lado < 0) fica.push(i, i + 1, i + 2);
+    const n = new THREE.BufferGeometry(); for (const k of Object.keys(m.geometry.attributes)) { const at = m.geometry.attributes[k], c = new Float32Array(fica.length * at.itemSize); fica.forEach((i, j) => { for (let e = 0; e < at.itemSize; e++) c[j * at.itemSize + e] = at.array[i * at.itemSize + e]; }); n.setAttribute(k, new THREE.BufferAttribute(c, at.itemSize)); }
+    m.geometry = n;
+  }
+}
 // refletores (caixa escura com lente acesa dos dois lados) e bandeiras de evento (mastro curvo e pano azul alto)
 let geoExtrasPortico = null;
 const matLente = new THREE.MeshStandardMaterial({ color: 0xfff6dc, emissive: 0xfff1c0, emissiveIntensity: 1.4, roughness: 0.3 });

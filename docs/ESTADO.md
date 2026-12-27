@@ -37,6 +37,23 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 
+## Vikings Run refeita em cima da pista de verdade (27/12/2026, só na branch, falta o ok do dono)
+
+- **Defeito**: os pontos do Portal cortavam as curvas do autódromo. O jogo fazia 4.923 m, com curva de 2,7 m de raio, 38 m de pista com raio menor que 6 m e, na primeira curva automática
+  (448 m), um ziguezague de 156°.
+- **Percurso novo**: `scripts/percurso/vikings.mjs` monta o caminho pelo desenho da pista no OpenStreetMap, na ordem do Portal, e grava `public/locais/vikings-run-2027-2027-01-23.json` e o
+  mesmo caminho no Mundo Real. 5.000 m, 96 m de subida (Portal 94), menor raio 7,1 m, nenhum trecho abaixo de 6 m. O Portal não foi alterado; a cópia dele está em `dados/percursos/`.
+- **Ida e volta em mãos separadas** (`maosSeparadas`), cada uma na sua metade da pista, 8,8 m entre os eixos: nunca se cruzam.
+- **Mundo Vivo** no autódromo (`src/autodromoVivo.js`): asfalto com textura, grama do próprio terreno na beira, discos baixos entre as mãos (sem batida), pneus só por fora das curvas fechadas,
+  as outras pistas do autódromo pintadas no chão, torcida nova. Saíram os pneus e eucaliptos antigos e a faixa branca entre as mãos.
+- **Pórtico das duas mãos** (`OBJ.porticoDuplo`): LARGADA e CHEGADA ficam no mesmo lugar da pista, uma lona para cada mão; km 1 e km 4 também quando caem juntos.
+- **Grito dos vikings** gravado no Higgsfield (`public/som/vikings-*.mp3`, `som.huh`): baixa só nesta prova; sem o arquivo toca o som sintetizado de antes.
+- **Lago do barco viking** (`lagoNoRelevo`): no modo realista o terreno passava por cima do lago e o barco ficava enterrado (só a vela aparecia). Agora o lago é cavado no contorno do mapa, com
+  água, e o grito só dispara onde o barco fica de frente (2,78 km).
+- Robô: prova inteira sem penalidade a 3:00/km e a 3:45/km. Inspetor: só copos do posto do km 4 no chão da outra mão (cosmético).
+- **Tempos antigos**: foram feitos num percurso 77 m mais curto e mais travado. Continuam no ranking como estão.
+- Teste: `test/vikings.test.js` (distância, subida, raio das curvas, mãos lado a lado, sons).
+
 ## Botão voltar e Correr de novo (26/12/2026)
 
 - Botão voltar do Android: fechava o jogo em qualquer tela. `src/voltar.js` recua um passo por vez (na corrida pausa; na tela inicial sai do jogo). Usa o CloseWatcher; no Android sem ele, o

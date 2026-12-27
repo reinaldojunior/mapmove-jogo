@@ -10,3 +10,6 @@ carro-drift.mp3: efeito de pneu cantando enviado pelo usuário (convertido para 
 
 baterista.mp3: "Bateria em Fúria", feita no Suno e enviada pelo dono do site (16/12/2026) para a capivara baterista do
 elevado da Meia de Indaiatuba. Trecho de 1:10 a 3:06 da faixa (o ápice, 2:36, fica em 1:26 do arquivo), 128 kbps.
+
+vikings-huh-1, vikings-huh-2 (tambor, palma e coro) e vikings-vitoria (corneta e torcida): gerados no Higgsfield (Mirelo SFX 2.0,
+27/12/2026) para o barco viking da Vikings Run; recortados e equalizados para alto-falante de celular.

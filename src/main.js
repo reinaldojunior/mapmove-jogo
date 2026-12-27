@@ -94,6 +94,7 @@ import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predi
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { criarConstrucoesUrbanas, carregarUrbano, urbanoPronto } from './construcoesUrbanas.js';
+import { criarAutodromo, lagoNoRelevo } from './autodromoVivo.js';
 import { posicaoEstendida, amostrasDoPercurso, planoFita, limitarLateral, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
 import { prepararInstalarApp } from './instalarApp.js';
 import { prepararOSM, zonasDoPercurso, zonaEm, areaEm, pontoNoPoligono, placasDoPercurso, abreviarRua } from './osm.js';
@@ -120,7 +121,9 @@ const PROVAS = [
   // dentro do autódromo de Piracicaba (Esporte Clube Piracicabano de Automobilismo): volta na pista grande, trecho no
   // kartódromo e outra volta na pista grande; as voltas passam pelo mesmo asfalto (relevo plano, como no parque)
   { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, vikings: true, nome: 'Vikings Run', curto: 'Vikings Run',
+    local: '/locais/vikings-run-2027-2027-01-23.json', // a ordem de passagem do Portal em cima da pista de verdade (gerado por vikings.mjs)
     mundo: '/mundo/vikings-run-2027-2027-01-23/', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, calcadaCede: true, // kartódromo em ladeira; a beira de um grampo entrava na pista do outro
+    maosSeparadas: true, mundoVivo: { em: ['5K'], calcada: 'placa' },
     dificuldade: 'dificil' }, // curvas fechadas e meias-voltas do autódromo e do kartódromo
   // na Fazenda Espírito Santo, perto da Rodovia João Ceccon: estradas de terra da fazenda e a Rota dos Cavaleiros (o antigo
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
@@ -216,6 +219,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe9ff, 80, 230);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 700);
 let mundo = null; // relevo real da prova (montarMundo)
+let autodromo = null; // pista do mapa, discos do meio e barreiras de pneus da Vikings Run (src/autodromoVivo.js)
 let torcidaNova = null; // torcida das provas com `mundoVivo` (src/torcida.js)
 // reconstrução urbana (ruas, casas e malha da cidade ao lado da prova; só nas provas com `urbano`, hoje a Meia de
 // Indaiatuba): ligada por padrão desde 15/12. ?urbano=0 no endereço desliga (o jogo de antes, para comparar)
@@ -1629,7 +1633,7 @@ function ruaReal(ligar) {
 let tirarChaoDeFoto = null;
 function chaoDeFoto(ligar) {
   tirarChaoDeFoto?.(); tirarChaoDeFoto = null; if (!ligar) return;
-  const simples = nivel >= 2, volta = [[matRua, 'rua'], [matRuaFaixas, 'faixas'], [matRuaOutra, 'outra'], [matRuaOSM, 'nenhuma'], [matRuaOSMToco, 'nenhuma'], [matAcostamentoOSM, 'nenhuma']].map(([m, p]) => CF.vestirAsfalto(m, p, simples));
+  const simples = nivel >= 2, volta = [[matRua, 'rua'], [matRuaFaixas, 'faixas'], [matRuaOutra, 'outra'], [matRuaOSM, 'nenhuma'], [matRuaOSMToco, 'nenhuma'], [matAcostamentoOSM, 'nenhuma'], [matPistaTrackday, 'nenhuma']].map(([m, p]) => CF.vestirAsfalto(m, p, simples));
   // calçada da prova: u = largura (3,6 m), v = 4 m; a das ruas do mapa: 4 m por unidade
   for (const [m, uM] of [[matCalcada, R.LIMITE_CALCADA - R.MEIA_RUA], [matCalcadaOSM, 4], [matCalcadaOSMToco, 4]]) {
     const antes = { map: m.map, normalMap: m.normalMap, escala: m.normalScale.clone(), roughness: m.roughness, cor: m.color.clone() }, [cor, normal] = CF.texCalcadaFoto(uM, 4);
@@ -1657,8 +1661,14 @@ const pistaDeCorrida = () => !!(prova?.interlagos || prova?.vikings);
 // linha branca de 25 cm na beira do asfalto, entre a pista e a faixa verde
 const matLinhaF1 = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
 function linhasBrancasF1(amostras, grupo) {
-  const M = R.MEIA_RUA;
-  grupo.add(fita(amostras, M - 0.25, M, matLinhaF1, { dy: 0.02 }), fita(amostras, -M, -M + 0.25, matLinhaF1, { dy: 0.02 }));
+  const M = R.MEIA_RUA, pula = autodromo ? (lado) => ({ pula: semLinhaNaBeira(amostras, lado) }) : () => ({});
+  grupo.add(fita(amostras, M - 0.25, M, matLinhaF1, { dy: 0.02, ...pula(1) }), fita(amostras, -M, -M + 0.25, matLinhaF1, { dy: 0.02, ...pula(-1) }));
+}
+// Vikings Run no Mundo Vivo: a beira (linha branca, zebra) some entre as duas mãos da pista e na boca das pistas do mapa que chegam na prova
+function semLinhaNaBeira(amostras, lado) {
+  const outra = naRuaDeOutra(amostras, lado * (R.MEIA_RUA + 0.35), R.MEIA_RUA + 0.25);
+  for (const a of amostras) { if (autodromo.outraMao(a.s) === lado) { outra.add(a.s); continue; } const [rx, rz] = direita(a.ang), d = lado * (R.MEIA_RUA + 1.6); if (autodromo.noAsfalto(a.x + rx * d, a.z + rz * d)) outra.add(a.s); }
+  return (a) => outra.has(a);
 }
 // zebras (7 m de corda a cada listra de 1,5 m) do lado de dentro das curvas: curva = giro de mais de ~7° em 40 m
 function zebrasDoAutodromo(amostras, grupo) {
@@ -1672,7 +1682,7 @@ function zebrasDoAutodromo(amostras, grupo) {
   }
   const dentro = (i) => giro[i] > 0.2; // > ~11° em 40 m (raio < ~200 m)
   for (const s of [1, -1]) {
-    const pula = (a, b) => { const i = amostras.findIndex((q) => q.s >= a); return !(i >= 0 && dentro(i) && lado[i] === s); };
+    const some = autodromo ? semLinhaNaBeira(amostras, s) : null, pula = (a, b) => { const i = amostras.findIndex((q) => q.s >= a); return some?.(a) || !(i >= 0 && dentro(i) && lado[i] === s); };
     grupo.add(fita(amostras, s > 0 ? M : -M - 1.2, s > 0 ? M + 1.2 : -M, prova?.vikings ? matZebraTrackday : matZebraF1, { vCada: prova?.vikings ? 2.4 : 3.6, dy: 0.09, pula, semLimite: true }));
   }
 }
@@ -1790,7 +1800,7 @@ function construirVisual() {
   // amostras a cada 4 m (sem o pedaço extra depois da chegada num circuito, que caía em cima da largada)
   // (malha urbana unificada: a prova termina na linha final; depois dela vem a esquina da malha)
   const amostras = amostrasDoPercurso(pista, { ateFim: !!urbano?.comMalha && !prova?.ruasOSM, inicio: prova?.interlagos ? 0 : -60 });
-  const MATS = { rua: matRua, calcada: prova?.interlagos ? matBeiraF1 : prova?.parque || prova?.vikings ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
+  const MATS = { rua: matRua, calcada: prova?.interlagos ? matBeiraF1 : autodromo ? mundo.materialDoChao : prova?.parque || prova?.vikings ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
   matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;
   // Interlagos: a faixa verde não abre para rua interna (src/construcoesUrbanas.js: elas param a 18 m da pista)
@@ -1812,8 +1822,10 @@ function construirVisual() {
       const pulaBoca = bo?.length ? (a, b) => bo.some(([s0, s1], k) => (cidadeNova && k >= bo.length - cidadeNova.trechos.length ? a >= s0 && b <= s1 : b > s0 && a < s1)) : null;
       // a prova volta para uma avenida por onde já passou (Maratona de Piracicaba 10K, 4,49 km): a calçada de uma passagem atravessava o asfalto da outra
       const cede = tipo === 'calcada' && typeof d0 === 'number' && prova?.calcadaCede ? new Set((prova.separadas || prova.vikings ? [0.04, 0.35, 0.65, 0.96] : [0.15, 0.5, 0.85]).flatMap((k) => [...naRuaDeOutra(amo, d0 + (d1 - d0) * k, R.MEIA_RUA)])) : null;
+      if (autodromo && cede) for (const a of amo) if (autodromo.outraMao(a.s) === Math.sign(d0 + d1)) cede.add(a.s); // entre as duas mãos é asfalto (src/autodromoVivo.js)
       const pula = cede?.size ? (a, b) => cede.has(a) || !!pulaBoca?.(a, b) : pulaBoca;
       const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts); if (tipo === 'calcada') f.name = 'calcadaDaProva'; // (nome para o inspetor)
+      if (autodromo && tipo === 'calcada') { const P = f.geometry.attributes.position.array, U = f.geometry.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, P[i * 3] / 3, P[i * 3 + 2] / 3); } // a mesma grama do chão em volta, sem emenda
       // cidade nova: na boca aberta, asfalto da beira da pista até o fim da calçada (a rua do mapa termina cortada de viés e sobrava um vão de
       // grama ou piso); 2 cm abaixo da pista, a rua do mapa passa por cima
       // (Ribeirão também: a abertura era mais larga que a rua e, perto do córrego, sobrava um buraco de meio metro ao lado da pista)
@@ -2182,8 +2194,9 @@ const MOLDES = [
   { passo: 6, d: 8.4, criar: () => cercaDeArame(6), folga: 8, vao: 6, terra: true, foraDaRua: true, densidade: { parque: 0.9, livre: 0.9, cidade: 0.9 }, naTerra: 0.92 },
   { passo: 11, d: () => aleat(18, 40), criar: eucaliptoDaFazenda, folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
   // autódromo: pneus empilhados na beira da pista (fora do asfalto, nunca no caminho) e eucaliptos mais longe
-  { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, semInterlagos: true, densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
-  { passo: 9, d: () => aleat(16, 34), criar: () => eucalipto(), folga: 14, vao: 6, autodromo: true, semInterlagos: true, // Interlagos não tem árvore na pista
+  { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, semInterlagos: true, semVivo: true, // (Mundo Vivo: barreira só nas curvas, src/autodromoVivo.js)
+    densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
+  { passo: 9, d: () => aleat(16, 34), criar: () => eucalipto(), folga: 14, vao: 6, autodromo: true, semInterlagos: true, semVivo: true, // Interlagos não tem árvore na pista
     densidade: { parque: 1, livre: 1, cidade: 1 } }
 ];
 // cerca de arame da fazenda: mourões de eucalipto a cada 3 m e três fios ao longo da estrada (eixo z)
@@ -2294,7 +2307,7 @@ function posicionarCenario(item, s) {
   const naRuaMalha = !!urbano && !fora && (!!item.molde.foraDaRua ? urbano.noLeitoDaMalha(x, z)
     : torcidaNaTerra && [-3, 0, 3].some((a) => urbano.noLeitoDaMalha(x + rx * sd * 1.2 + fx * a, z + rz * sd * 1.2 + fz * a)));
   item.obj.visible = !fora && !invade && !noLotePosto && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !naSurpresaRg && !(prova?.interlagos && IE.ocupado(interlagos?.plano, s, item.d)) && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
-    && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo) && !(prova?.interlagos && item.molde.semInterlagos)
+    && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo) && !(prova?.interlagos && item.molde.semInterlagos) && !(autodromo && item.molde.semVivo)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
   if (mundo && (item.molde.criar === arvoreDaBeira || item.molde.criar === eucaliptoDaFazenda)) item.obj.visible = false;
@@ -2909,7 +2922,14 @@ function portico(s, texto, { cor = '#ffd21f', corTexto = '#0b1d3a' } = {}) {
   const obj = OBJ.porticoTrelica(tex);
   // embaixo do pórtico a luz do poste fica atrás da lona, e ela apagava: de noite a lona tem um pouco de luz própria
   if (cidadeNova && prova?.noite) obj.traverse((o) => { if (o.material?.map === tex) { o.material.emissive.set(0xffffff); o.material.emissiveMap = tex; o.material.emissiveIntensity = 0.3; } });
-  return addEntidade({ tipo: 'decor', fixo: true, obj, s: cidadeNova || prova?.separadas ? lugarDoPortico(s) : s, d: 0 });
+  const outra = autodromo?.outraMao(s) || 0;
+  if (autodromo) { const p = pista.em(s), [rx, rz] = direita(p.ang); for (const l of [-1, 1]) if (pista.pertoDe(p.x + rx * 6 * l, p.z + rz * 6 * l, 20).dist < 4.8) OBJ.semBandeira(obj, l); } // (km 1: há pista encostada dos dois lados)
+  return addEntidade({ tipo: 'decor', fixo: true, obj, s: cidadeNova || prova?.separadas ? lugarDoPortico(s) : s, d: -0.2 * outra }); // (a sapata da torre do meio entrava 10 cm na outra mão)
+}
+// Vikings Run: um pórtico só por cima das duas mãos, uma lona para cada (LARGADA e CHEGADA, km 1 e km 4 ficam no mesmo lugar da pista)
+function porticoDuplo(s, ida, volta) {
+  const par = autodromo?.parDe(s); if (!par) return null;
+  const e = addEntidade({ tipo: 'decor', fixo: true, obj: OBJ.porticoDuplo(texLonaPortico(...ida), texLonaPortico(...volta), par.lado * par.dist), s, d: 0 }); e.sAlt = [par.sVolta]; return e;
 }
 // cidade nova: na curva uma perna do pórtico caía dentro da pista (km 10 e km 11); prova com várias mãos separadas: a perna caía na mão que cruza (Piracicaba 21K, km 15 e 17). Só o desenho anda, até onde as duas pernas e as bandeiras
 // ficam fora do asfalto; o quilômetro continua contado no mesmo ponto
@@ -5255,7 +5275,7 @@ function posMirante(ll) {
 // ─── VIKINGS RUN: BARCO VIKING NO LAGO DO AUTÓDROMO ─────────────────────────
 // drakkar com escudos, vela listrada e uma torcida viking a bordo; quando o corredor passa, eles puxam o grito
 // "HUH!" (palmas e batidas cada vez mais rápidas, som sintetizado em src/som.js). Só enfeite: nada muda na pista
-let barcoViking = null;
+let barcoViking = null, matLagoViking = null;
 function montarBarcoViking() {
   const lago = osm?.areas.filter((a) => a.tipo === 'agua').map((a) => {
     let cx = 0, cz = 0; for (const [x, z] of a.pts) { cx += x; cz += z; }
@@ -5281,6 +5301,16 @@ function montarBarcoViking() {
   }
   const q = pista.em(pista.pertoDe(x, z, 400).s);
   const ux = (q.x - x) / (Math.hypot(q.x - x, q.z - z) || 1), uz = (q.z - z) / (Math.hypot(q.x - x, q.z - z) || 1);
+  // relevo real: cava o lago (a água 1,4 m abaixo da pista de onde se vê o barco) e põe a água; no mapa plano ele já é desenhado com as outras áreas
+  let agua = 0;
+  if (mundo) {
+    agua = q.y - 1.4; mundo.nivelar(lagoNoRelevo({ pts: lago.a.pts, pista, nivel: agua }).plano);
+    const forma = new THREE.ShapeGeometry(new THREE.Shape(lago.a.pts.map(([px, pz]) => new THREE.Vector2(px, -pz)))).rotateX(-Math.PI / 2), uv = forma.attributes.uv, P = forma.attributes.position;
+    for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / 9, P.getZ(i) / 9);
+    if (!matLagoViking) { matLagoViking = Object.assign(matsArea.agua.clone(), { depthWrite: true, roughness: 1, metalness: 0, envMapIntensity: 0.4, normalScale: new THREE.Vector2(0.5, 0.5) }); matLagoViking.color.set(0x2f7d9c); } // (fosca: com o brilho da água do mapa plano, vista de longe contra o sol parecia gelo)
+    for (let ax = x0; ax <= x1; ax += 7) for (let az = z0; az <= z1; az += 7) if (dentro(ax, az)) areasSemArvore.push([ax, az, 7]); // nenhuma árvore dentro da água
+    const espelho = new THREE.Mesh(forma, matLagoViking); espelho.position.y = agua; espelho.name = 'lago-viking'; espelho.receiveShadow = true; grupoOSM.add(espelho);
+  }
   const g = new THREE.Group();
   const madeira = mat(0x7a4a26), escura = mat(0x4e2e17), pele = [mat(0xf1c9a5), mat(0xd9a67e), mat(0xb7825a)];
   const casco = malha(G.esfera, madeira, 0, 0.35, 0); casco.scale.set(4.6, 1.0, 1.3); g.add(casco);
@@ -5324,25 +5354,28 @@ function montarBarcoViking() {
     v.position.set(-2.6 + i * 1.25, 0.55, 0);
     g.add(v); tripulacao.push({ v, bracos, fase: Math.random() });
   }
-  const barco = new THREE.Group(); barco.add(fixo, ...tripulacao.map((t) => t.v));
-  barco.position.set(x, -0.25, z); barco.scale.setScalar(1.4); // maior que o real: aparece de longe
+  const barco = new THREE.Group(); barco.name = 'barco-viking'; barco.add(fixo, ...tripulacao.map((t) => t.v));
+  barco.position.set(x, agua - 0.25, z); barco.scale.setScalar(1.4); // maior que o real: aparece de longe
   // de lado para a pista (os escudos e a tripulação de frente para quem passa)
   barco.rotation.y = -Math.atan2(uz, ux) + Math.PI / 2;
   for (const t of tripulacao) t.v.rotation.y = -Math.PI / 2; // olhando para a pista
   grupoOSM.add(barco);
   // sem árvore no barco nem entre ele e a pista
   for (let d = 0; d <= 1; d += 0.1) areasSemArvore.push([x + (q.x - x) * d, z + (q.z - z) * d, d === 0 ? 14 : 11]);
-  return { barco, tripulacao, x, z, batidas: null, inicio: 0, proximo: 0 };
+  return { barco, agua, tripulacao, x, z, batidas: null, inicio: 0, proximo: 0 };
 }
 function animarBarcoViking() {
   const b = barcoViking;
   if (!b) return;
   const agora = performance.now() / 1000, s = estado;
-  b.barco.position.y = -0.25 + Math.sin(agora * 0.9) * 0.06; b.barco.rotation.z = Math.sin(agora * 0.7) * 0.02; // balanço na água
+  b.barco.position.y = b.agua - 0.25 + Math.sin(agora * 0.9) * 0.06; b.barco.rotation.z = Math.sin(agora * 0.7) * 0.02; // balanço na água
   // o corredor chegando perto do lago: começa o grito (de novo só depois de 1 min: o percurso passa várias vezes ali)
   // (com o barco à frente, dentro da vista)
+  if (s.modo === 'jogando' && !b.som) b.som = som.prepararHuh() || null; // baixa o grito antes de chegar perto
   const dx = b.x - s.x, dz = b.z - s.z, dd = Math.hypot(dx, dz), [fx, fz] = frente(s.ang), aFrente = (dx * fx + dz * fz) / (dd || 1);
-  if (s.modo === 'jogando' && agora > b.proximo && dd < 100 && aFrente > 0.96) {
+  // (e continua de frente 20 m adiante: na curva dos 2,44 km ele passava de relance, o grito tocava sem barco na tela e não repetia nos 2,78 km, onde ele aparece)
+  const deFrente = () => { const q = pista.em(Math.min(pista.total, s.s + 20)), [ax, az] = frente(q.ang), ex = b.x - q.x, ez = b.z - q.z; return (ex * ax + ez * az) / (Math.hypot(ex, ez) || 1) > 0.94; };
+  if (s.modo === 'jogando' && agora > b.proximo && dd < 100 && aFrente > 0.96 && deFrente()) {
     b.batidas = som.huh(); b.inicio = agora + 0.05; b.proximo = agora + 60; b.vistas = 0;
     aviso('⚔️ Os vikings do lago puxaram o grito!', 'km', 2400);
   }
@@ -6324,10 +6357,12 @@ function* passosDoPercurso(escolha) {
     // (Interlagos: o pórtico aparece em toda passagem pela linha, não só na largada e na chegada)
     const passagens = [pista.total]; if (prova.interlagos) { const V = IE.comprimentoDaVolta(pista.total); for (let s = V; s < pista.total - 60; s += V) passagens.push(s); }
     if (prova.voltaM) passagens.push(prova.voltaM + 6); // Ribeirão 10K: o pórtico também na virada da volta
-    if (mesmoLugar) arco(6, 'LARGADA · CHEGADA', { cor: '#1fae5b', corTexto: '#ffffff' }).sAlt = passagens;
+    const kmDuplo = new Set(), duplo = !mesmoLugar && !!porticoDuplo(4, ['LARGADA', '#1fae5b', '#ffffff'], ['CHEGADA', '#e63946', '#ffffff']);
+    if (autodromo) for (let km = 1; km * 2000 < pista.total; km++) { const v = (autodromo.parDe(km * 1000)?.sVolta ?? 1) / 1000, k2 = Math.round(v); if (Math.abs(v - k2) < 0.008 && k2 > km && porticoDuplo(km * 1000, [`${km} KM`, '#ffd21f', '#0b1d3a'], [`${k2} KM`, '#ffd21f', '#0b1d3a'])) kmDuplo.add(km).add(k2); }
+    if (duplo); else if (mesmoLugar) arco(6, 'LARGADA · CHEGADA', { cor: '#1fae5b', corTexto: '#ffffff' }).sAlt = passagens;
     else arco(6, 'LARGADA', { cor: '#1fae5b', corTexto: '#ffffff' });
-    for (let km = 1; km * 1000 < pista.total - 150; km++) (prova.terra ? estacaKm : portico)(km * 1000, `${km} KM`);
-    if (!mesmoLugar) arco(pista.total, 'CHEGADA', { cor: '#e63946', corTexto: '#ffffff' });
+    for (let km = 1; km * 1000 < pista.total - 150; km++) if (!kmDuplo.has(km)) (prova.terra ? estacaKm : portico)(km * 1000, `${km} KM`);
+    if (!mesmoLugar && !duplo) arco(pista.total, 'CHEGADA', { cor: '#e63946', corTexto: '#ffffff' });
     const tapete = tapeteChip(6); if (!mesmoLugar) tapeteChip(pista.total); else if (tapete) tapete.sAlt = passagens;
     for (let km = 1; km * 1000 < pista.total - 300; km += 2) { // (mãos separadas: à esquerda é a pista da volta)
       const q = prova.separadas ? lugarNaBeira(km * 1000 + 18, 1, [[0, R.LIMITE_CALCADA - 0.4]], 5) : { s: km * 1000 + 18, lado: !prova.maosSeparadas && Math.random() < 0.5 ? -1 : 1 };
@@ -6355,7 +6390,7 @@ const chegadaAoLado = (cfg) => { if (!cfg?.maosSeparadas || !Number.isFinite(pis
 function montarMundo(escolha, semCidade = false) {
   let naCidade = false;
   vistasRio = []; pontes = escolha ? PT.pontesDaProva(pista, fichaDa(escolha.distancia.rotulo)?.pontesDoRio) : [];
-  mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; meiaSP?.descartar(); meiaSP = null; sombraSP?.descartar(); sombraSP = null; segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
+  autodromo?.descartar(); autodromo = null; mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; meiaSP?.descartar(); meiaSP = null; sombraSP?.descartar(); sombraSP = null; segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
   const base = escolha && fichaDa(escolha.distancia.rotulo)?.mundo, dados = base && dadosProntos(base);
   if (dados) {
     try {
@@ -6390,11 +6425,12 @@ function montarMundo(escolha, semCidade = false) {
       cidadeNova?.montar();
       if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); if (cfg.ribeirao) segredos.montar(); }
       if (cfg?.piracicaba) pira.montar();
+      if (cfg?.vikings && cfg.mundoVivo) autodromo = criarAutodromo({ scene, mundo, pista, pistas: dados.D.pistas, nivel, matAsfalto: matPistaTrackday });
     } catch (e) {
       if (naCidade) { // só a cidade falhou: remonta sem ela e o Mundo Real continua
         console.warn('cidade nova (fica o cenário original):', e); try { cidadeNova?.descartar(); } catch { /* montada pela metade */ } cidadeNova = null; return montarMundo(escolha, true);
       }
-      console.warn('mundo real:', e); segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null); cidadeNova?.descartar(); cidadeNova = null; urbano?.descartar(); urbano = null; mundo?.descartar?.(); mundo = null;
+      console.warn('mundo real:', e); autodromo?.descartar(); autodromo = null; segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null); cidadeNova?.descartar(); cidadeNova = null; urbano?.descartar(); urbano = null; mundo?.descartar?.(); mundo = null;
     }
   }
   if (!mundo && escolha && pista?.paraLocal) lugaresPosto = lugaresDosPostos(pista, POSTOS[PROVA_SLUG]); // sem o Mundo Real (Sorocaba, ou sem rede): mesmo lote, no chão plano

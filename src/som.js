@@ -478,9 +478,26 @@ export function criarSom() {
   // grito viking (Vikings Run): batida grave + palma + "HUH!" de um coro, cada vez mais rápido. Sintetizado aqui,
   // sem gravação. Devolve os instantes das batidas (em segundos a partir de agora) para a animação acompanhar
   const BATIDAS_HUH = [0, 1.7, 3.3, 4.7, 5.9, 6.9, 7.7, 8.35, 8.85, 9.25, 9.6, 9.9, 10.17, 10.42, 10.65, 10.87];
+  // (gravação feita no Higgsfield: tambor, palma e coro numa batida, duas variações, e a corneta com a torcida no fim; sem os arquivos fica o som sintetizado)
+  const VIKINGS = { huh1: 'vikings-huh-1', huh2: 'vikings-huh-2', vitoria: 'vikings-vitoria' };
+  let vikings = null;
+  function prepararHuh() {
+    if (!S.ctx) return null;
+    return (vikings ??= Promise.all(Object.entries(VIKINGS).map(async ([k, f]) => {
+      const r = await fetch(`/som/${f}.mp3`), b = await S.ctx.decodeAudioData(await r.arrayBuffer()), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < 0.05) i++;
+      S.buf[k] = b; b.comeco = Math.max(0, i / b.sampleRate - 0.004); // o MP3 começa com uns 30 ms de silêncio: a batida atrasava em relação aos braços
+    })).catch(() => { vikings = null; }));
+  }
   function huh() {
     if (!S.ctx) return BATIDAS_HUH;
     const c = S.ctx, t0 = c.currentTime + 0.05;
+    if (S.buf.huh1 && S.buf.huh2) {
+      const toca = (k, t, vol, tom = 1, ate = 0) => { const src = c.createBufferSource(), g = c.createGain(); src.buffer = S.buf[k]; src.playbackRate.value = tom; g.gain.setValueAtTime(vol, t); src.connect(g).connect(S.master); src.start(t, S.buf[k].comeco); if (ate) { g.gain.setValueAtTime(vol, ate); g.gain.linearRampToValueAtTime(0, ate + 0.06); src.stop(ate + 0.08); } }; // (ate: a batida seguinte corta a cauda desta; somadas no fim, quando aceleram, estouravam o volume)
+      BATIDAS_HUH.forEach((bt, k) => toca(k % 2 ? 'huh2' : 'huh1', t0 + bt, 0.5 + 0.35 * (k / (BATIDAS_HUH.length - 1)), 0.97 + 0.03 * (k % 3), k < BATIDAS_HUH.length - 1 ? t0 + BATIDAS_HUH[k + 1] : 0));
+      if (S.buf.vitoria) toca('vitoria', t0 + BATIDAS_HUH.at(-1) + 0.4, 0.8);
+      return BATIDAS_HUH;
+    }
+    prepararHuh();
     const n = Math.floor(c.sampleRate * 0.3), ruido = c.createBuffer(1, n, c.sampleRate), d = ruido.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     BATIDAS_HUH.forEach((bt, k) => {
@@ -560,7 +577,7 @@ export function criarSom() {
     if (S.master) S.master.gain.setTargetAtTime(sim ? 1 : 0, S.ctx.currentTime, 0.05);
   }
 
-  return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, pausar, ligar, conectarElemento, jatoCO2, carro, sirene,
+  return { iniciar, tocar, passo, atualizar, pararLoops, largada, chegada, huh, prepararHuh, pausar, ligar, conectarElemento, jatoCO2, carro, sirene,
     cascos, trator, helicoptero, buzinaTrator, mugido, queroQuero, toFraco, alarmeAngola, lama, corrego, cururu,
     apitoTrem, apitoFabrica, tremVapor, quack,
     sinoBonde, banda, ganso, aeromodelo, gol, efeito,
