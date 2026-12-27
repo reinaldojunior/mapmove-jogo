@@ -18,6 +18,18 @@
     #alav { position: fixed; left: 26px; bottom: max(34px, env(safe-area-inset-bottom)); width: 124px; height: 124px; border-radius: 50%; background: rgba(11,29,58,.35); border: 2px solid rgba(255,255,255,.45); touch-action: none; } #alav i { position: absolute; left: 36px; top: 36px; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.75); }
     #bLargada { position: fixed; right: 14px; top: calc(max(14px, env(safe-area-inset-top)) + 62px); width: 178px; border: 0; border-radius: 14px; padding: 11px 8px; background: rgba(211,34,58,.9); color: #fff; font: 800 13px system-ui, sans-serif; }
     #largada { display: none; position: fixed; inset: 0; place-items: center; background: rgba(11,29,58,.6); z-index: 5; color: #fff; text-align: center; } #largada > div { background: #10233f; border-radius: 20px; padding: 22px 26px; margin: 20px; } #largada button { border: 0; border-radius: 14px; padding: 12px 18px; background: #ff7a2f; color: #fff; font: 800 15px system-ui, sans-serif; }
+    #bAcao { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(max(26px, env(safe-area-inset-bottom)) + 168px); border: 0; border-radius: 18px; padding: 15px 22px; background: #ff7a2f; color: #fff; font: 800 17px system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,.4); touch-action: none; white-space: nowrap; }
+    @media (orientation: landscape) { #bAcao { bottom: max(26px, env(safe-area-inset-bottom)); } }
+    #mapa { cursor: pointer; }
+    #dica { position: fixed; left: 14px; top: calc(max(14px, env(safe-area-inset-top)) + 142px); width: 138px; text-align: center; color: #fff; font: 700 12px system-ui, sans-serif; text-shadow: 0 1px 4px rgba(0,0,0,.8); pointer-events: none; }
+    #mapao { display: none; position: fixed; inset: 0; z-index: 5; background: rgba(8,18,34,.9); flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; box-sizing: border-box; color: #fff; font: 700 15px system-ui, sans-serif; }
+    #mapao h2 { margin: 0; font-size: 18px; }
+    #telaM { border-radius: 14px; cursor: pointer; }
+    #listaM { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; max-width: 1100px; overflow-y: auto; }
+    #listaM button { border: 0; border-radius: 12px; padding: 9px 12px 9px 8px; background: #22406b; color: #fff; font: 700 13px system-ui, sans-serif; }
+    #listaM i { display: inline-block; min-width: 18px; height: 18px; line-height: 18px; margin-right: 6px; border-radius: 9px; background: #d3223a; font-style: normal; font-size: 11px; text-align: center; }
+    #fechaM { position: absolute; right: 12px; top: max(10px, env(safe-area-inset-top)); width: 42px; height: 42px; border: 0; border-radius: 50%; background: #fff; color: #10233f; font: 800 20px system-ui, sans-serif; }
+    #pisca { position: fixed; inset: 0; background: #06101f; opacity: 0; pointer-events: none; z-index: 4; }
     #cred { position: fixed; left: 0; right: 0; bottom: 4px; text-align: center; color: rgba(255,255,255,.65); font-size: 10px; pointer-events: none; }
   </style>
 </head>
@@ -30,7 +42,11 @@
   <div id="largada"><div><h2>🏁 Hora da largada!</h2><p>No jogo, daqui você vai para a largada da Corrida de Campinas.</p><button id="bFicar">Continuar explorando</button></div></div>
   <div id="alav"><i></i></div>
   <div id="botoes"><button id="bPoli">Polichi-<br>nelo</button><button id="bPula">Pular</button><button id="bCorre">Correr</button></div>
-  <div id="cred">Mapa © colaboradores do OpenStreetMap</div>
+  <div id="dica">📍 Ir para…</div>
+  <button id="bAcao"></button>
+  <div id="mapao"><h2>Para onde você quer ir?</h2><canvas id="telaM"></canvas><div id="listaM"></div><small>🚧 lugar ainda em obras</small><button id="fechaM">✕</button></div>
+  <div id="pisca"></div>
+  <div id="cred">Mapa © colaboradores do OpenStreetMap · Movimentos de nado: mocap.cs.cmu.edu (NSF EIA-0196217)</div>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

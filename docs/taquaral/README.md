@@ -48,3 +48,14 @@ Fonte: museuvirtualcampinas.com.br/lagoa-do-taquaral (46 fotos vistas, só como 
 
 Wikimedia Commons, categoria Parque Portugal: estações do bondinho 034 a 037, 048 e 051; bonde 038 a 046; Concha pintada em 2020, 055 a 057. Só referência.
 O Wikimedia recusa download automático a partir do ambiente de desenvolvimento; as fotos das estações precisam vir anexadas.
+
+## Taquaralzinho, tirolesa e pedalinhos (27/12/2026)
+
+- `taquaral/parquinho.js`: pisos, brinquedos, portal e água, com contornos medidos na planta (metros da prova). A cama elástica faz o corredor quicar alto.
+- `taquaral/tirolesa.js`: duas torres e dois cabos (ida e volta) nos lugares do OpenStreetMap. Descida até o outro lado da lagoa; no meio dá para soltar a alça e cair de mergulho.
+- `taquaral/barcos.js`: cisne de dois lugares e barco pirata conforme as fotos, píer de coberturas azuis. Dá para embarcar, dirigir, pular na água, voltar ao barco nadando e descer no píer.
+- `taquaral/predios.js`: administração, sanitários, sorveteria, bilheteria e academia pública (contornos do mapa).
+- Mapa grande: tocar no mapa redondo (ou tecla M) e escolher um lugar, ou qualquer ponto do parque, leva até lá na hora. Serve nadando, no barco ou na tirolesa. Lugares ainda não construídos aparecem com 🚧.
+- Margem da lagoa entre o deque da tirolesa e o píer corrigida em `lerParque` (no mapa aberto ela fica alguns metros fora).
+- Desempenho: barcos longe da câmera usam malha leve e o reflexo da lagoa usa as árvores de longe.
+- Fotos reais só como referência; nenhuma entrou no jogo.

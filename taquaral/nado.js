@@ -59,3 +59,17 @@ export function mergulhar(o, k) { // flecha: braços juntos acima da cabeça, pe
   }
   o.ossos.neck?.rotateX(0.25 * k);
 }
+
+export function pendurar(o, t) { // tirolesa: mãos nas alças, corpo solto, pernas balançando
+  for (const [n, l, de] of LADOS) {
+    apontar(o, n + 'Arm', n + 'ForeArm', l * 0.42, 1, 0.16); apontar(o, n + 'ForeArm', n + 'Hand', l * 0.02, 1, 0.02);
+    const p = Math.sin(t * 2.2 + de * 0.4) * 0.16; apontar(o, n + 'UpLeg', n + 'Leg', l * 0.12, -1, 0.5 + p); apontar(o, n + 'Leg', n + 'Foot', l * 0.05, -1, -0.35 + p); apontar(o, n + 'Foot', n + 'ToeBase', l * 0.1, -0.7, 0.8);
+  }
+}
+export function pedalar(o, t) { // pedalinho: sentado, mãos no volante, pés girando os pedais
+  for (const [n, l, de] of LADOS) {
+    const c = Math.cos(t + de), s = Math.sin(t + de);
+    apontar(o, n + 'UpLeg', n + 'Leg', l * 0.14, 0.05 + 0.2 * s, 1); apontar(o, n + 'Leg', n + 'Foot', 0, -0.75 + 0.1 * s, 0.75 + 0.3 * c); apontar(o, n + 'Foot', n + 'ToeBase', 0, 0.35, 1);
+    apontar(o, n + 'Arm', n + 'ForeArm', l * 0.32, -0.85, 0.62); apontar(o, n + 'ForeArm', n + 'Hand', -l * 0.24, 0.12, 1);
+  }
+}

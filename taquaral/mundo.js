@@ -13,7 +13,10 @@ export const noPoligono = (x, z, P) => { let k = false; for (let i = 0, j = P.le
 const distSeg = (x, z, [a, b], [c, d]) => { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); return Math.hypot(x - a - u * t, z - b - v * t); };
 const acaso = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 
+// margem medida na planta entre o deque da tirolesa e o píer (no mapa aberto ela fica ~6 m para dentro da lagoa)
+const MARGEM = [[285.4, -209.5], [297, -228.8], [304.6, -241.3], [313.3, -248.2], [320.3, -253.9], [327.3, -261], [339, -267.5], [355.2, -273.6], [359.8, -275.6], [413.2, -284.8]];
 export function lerParque(D) {
+  { const L = D.area.find((o) => o.t.natural === 'water' && o.p.length > 60), i = L.p.findIndex(([x, z]) => x === 301.04 && z === -223.94); if (i > 0) { const q = L.p, n = q.length, fim = q.findIndex(([x, z]) => x === 419.52 && z === -282.12); L.p = [...MARGEM, ...Array.from({ length: (i - fim + n) % n }, (_, k) => q[(fim + k) % n])]; } }
   const aguas = D.area.filter((o) => o.t.natural === 'water').map((o) => { const xs = o.p.map((p) => p[0]), zs = o.p.map((p) => p[1]); return { p: o.p, cx: [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9] }; });
   // distância até a margem: positiva na terra, negativa dentro d'água (só vale até ~8 m da margem)
   const margem = (x, z) => { let m = 9; for (const { p, cx } of aguas) { if (x < cx[0] || x > cx[1] || z < cx[2] || z > cx[3]) continue; let d = 1e9; for (let i = 0; i < p.length; i++) d = Math.min(d, distSeg(x, z, p[i], p[(i + 1) % p.length])); m = noPoligono(x, z, p) ? -d : Math.min(m, d); if (m < 0) break; } return m; };
@@ -107,13 +110,14 @@ export function criarChao(P, { nivel = 0 } = {}) {
       .replace('#include <normal_fragment_maps>', '{ vec2 q = (gRel.xy * 2.0 - 1.0) * 0.8; normal = normalize(normal + (viewMatrix * vec4(q.x, 0.0, -q.y, 0.0)).xyz); }');
   };
   // quadras de 60 m: miúdas perto da margem, grandes no resto
-  const Q = 60, a0 = uL.value.x - 240, b0 = uL.value.y - 240, nx = Math.ceil((TODO + 480) / Q);
+  const Q = 60, a0 = uL.value.x - 240, b0 = uL.value.y - 240, nx = Math.ceil((TODO + 480) / Q); const blocos = new Map();
   for (let i = 0; i < nx; i++) for (let j = 0; j < nx; j++) {
     const x0 = a0 + i * Q, z0 = b0 + j * Q; let beira = false, terra = false; for (let u = 0; u <= 10; u++) for (let v = 0; v <= 10; v++) { const d = P.margem(x0 + u * Q / 10, z0 + v * Q / 10); if (Math.abs(d) < 8.9) beira = true; if (d > 0) terra = true; }
     if (!terra && !beira) continue; if (x0 > uL.value.x + TODO + 240 || z0 > cz + 760 || z0 < cz - 760) continue;
     const n = beira ? 44 : 2, g = new THREE.PlaneGeometry(Q, Q, n, n).rotateX(-Math.PI / 2).translate(x0 + Q / 2, 0, z0 + Q / 2); if (beira) { const p = g.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, P.altura(p.getX(k), p.getZ(k))); g.computeVertexNormals(); }
-    const c = new THREE.Mesh(g, m); c.receiveShadow = true; c.matrixAutoUpdate = false; grupo.add(c);
+    const k = Math.floor(i / 5) + ',' + Math.floor(j / 5); if (!blocos.has(k)) blocos.set(k, []); blocos.get(k).push(g);
   }
+  for (const L of blocos.values()) { const c = new THREE.Mesh(mergeGeometries(L), m); c.receiveShadow = true; c.matrixAutoUpdate = false; grupo.add(c); } // quadras juntas de 300 m: bem menos desenhos
   return { grupo, material: m, atualizar(x, z) { const o = uP.value; if (Math.hypot(x - o.x - LADO / 2, z - o.y - LADO / 2) < LADO * 0.2) return; o.x = Math.round(x - LADO / 2); o.y = Math.round(z - LADO / 2); pintarChao(P, N, o.x, o.y, LADO, perto); T[2].needsUpdate = T[3].needsUpdate = true; } };
 }
 
@@ -147,12 +151,13 @@ export async function criarArvores(P, uTempo, { nivel = 0 } = {}) {
     for (let i = 0; i < lim.length; i++) { const [ax, az] = lim[i], [bx, bz] = lim[(i + 1) % lim.length], L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / (L || 1), nz = (bx - ax) / (L || 1), s = noPoligono((ax + bx) / 2 + nx * 3, (az + bz) / 2 + nz * 3, lim) ? -1 : 1; for (let d = 0; d < L; d += 3.4) { const o = s * (0.5 + acaso(ax + d, az) * 2.5); poe(ax + (bx - ax) * d / L + nx * o, az + (bz - az) * d / L + nz * o, 1); } }
     const g = geoArvore(23, nivel ? 40 : 64, 1.25)[0].clone().translate(0, -2.9, 0), m = new THREE.InstancedMesh(g, folhas, M.length); M.forEach(([x, z, k, r], i) => { m.setMatrixAt(i, m4.compose(v.set(x, 0, z), q.setFromAxisAngle(UP, r * 6.3), e.set(0.62 * k, 0.66 * k, 0.62 * k))); m.setColorAt(i, c.setRGB(0.42 + r * 0.25, 0.52 + r * 0.22, 0.5 + r * 0.3)); }); m.frustumCulled = false; m.receiveShadow = true; grupo.add(m); }
   for (const [chave, tudo] of mapa) for (const [g, geos] of [G, G2].entries()) {
-    const L = tudo.filter((_, i) => i % 2 === g); if (!L.length) continue; const [i, j] = chave.split(',').map(Number), b = { x: (i + 0.5) * LADO, z: (j + 0.5) * LADO, n: -1 };
-    b.ms = geos.map((par, k) => par.map((geo, t) => { const m = new THREE.InstancedMesh(geo, t ? (k < 2 ? tronco : longe) : folhas, L.length); m.castShadow = k < 2; m.receiveShadow = k < 2; if (!t) m.customDepthMaterial = prof; m.visible = false;
-      L.forEach((a, n) => { m.setMatrixAt(n, m4.compose(v.set(a.x, a.y - 0.1, a.z), q.setFromAxisAngle(UP, a.giro), e.set(a.e, a.h, a.e))); if (!t) m.setColorAt(n, c.setRGB(0.62 + a.tom * 0.36, 0.76 + (a.tom * 7 % 1) * 0.22, 0.75 + (a.tom * 13 % 1) * 0.55)); }); m.computeBoundingSphere(); m.matrixAutoUpdate = false; grupo.add(m); return m; }));
-    blocos.push(b);
+    const L = tudo.filter((_, i) => i % 2 === g); if (!L.length) continue; const [i, j] = chave.split(',').map(Number), b = { x: (i + 0.5) * LADO, z: (j + 0.5) * LADO, n: -1, nv: null };
+    b.ms = geos.map((par, k) => k === 2 && g && blocos.at(-1)?.chave === chave ? [] : par.map((geo, t) => { const Lk = k === 2 ? tudo : L, m = new THREE.InstancedMesh(geo, t ? (k < 2 ? tronco : longe) : folhas, Lk.length); m.castShadow = k < 2; m.receiveShadow = k < 2; if (!t) m.customDepthMaterial = prof; m.visible = false;
+      Lk.forEach((a, n) => { m.setMatrixAt(n, m4.compose(v.set(a.x, a.y - 0.1, a.z), q.setFromAxisAngle(UP, a.giro), e.set(a.e, a.h, a.e))); if (!t) m.setColorAt(n, c.setRGB(0.62 + a.tom * 0.36, 0.76 + (a.tom * 7 % 1) * 0.22, 0.75 + (a.tom * 13 % 1) * 0.55)); }); m.computeBoundingSphere(); m.matrixAutoUpdate = false; grupo.add(m); return m; }));
+    b.chave = chave; blocos.push(b);
   }
-  return { grupo, copas, atualizar(x, z) { const n = NIVEIS[Math.min(2, nivel)]; for (const b of blocos) { const d = Math.hypot(b.x - x, b.z - z), k = d < n.perto ? 0 : d < n.meio ? 1 : d < n.longe ? 2 : 3; if (k === b.n) continue; b.n = k; b.ms.forEach((par, j) => par.forEach((m) => { m.visible = j === k; })); } } };
+  // no espelho da lagoa todas as árvores usam a versão de longe: a onda esconde a diferença e o reflexo custa bem menos
+  return { grupo, copas, espelho(liga) { for (const b of blocos) if (b.n < 2) { b.ms[b.n].forEach((m) => { m.visible = !liga; }); b.ms[2].forEach((m) => { m.visible = liga; }); } }, atualizar(x, z) { const n = NIVEIS[Math.min(2, nivel)]; for (const b of blocos) { const d = Math.hypot(b.x - x, b.z - z), k = d < n.perto ? 0 : d < n.meio ? 1 : d < n.longe ? 2 : 3; if (k === b.n) continue; b.n = k; b.ms.forEach((par, j) => par.forEach((m) => { m.visible = j === k; })); } } };
 }
 
 // trilho do bondinho: dormentes, dois trilhos e postes com o fio
@@ -206,14 +211,4 @@ export function criarCasas(P, casas, perto = 330) {
     if (abs(vKN.y) < 0.5) { float u = abs(vKN.x) > 0.5 ? vK.z : vK.x; vec2 k = vec2(u / 2.9, vK.y / 3.0), d = abs(fract(k) - vec2(0.5, 0.52)); float some = 1.0 - smoothstep(0.25, 0.8, max(fwidth(k.x), fwidth(k.y))), jan = step(d.x, 0.2) * step(d.y, 0.2) * some, cx = step(d.x, 0.235) * step(d.y, 0.235) * some; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9), (cx - jan) * 0.6); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.045, 0.06, 0.075), jan); diffuseColor.rgb *= mix(0.72, 1.0, smoothstep(0.0, 0.7, vK.y)); } else diffuseColor.rgb *= vec3(0.62, 0.61, 0.6);`); };
   L.forEach((o, i) => { const [cl, x, z, a, w, d, n] = o, h = Math.max(1, n || 1) * 3 + (cl === 4 ? 2 : 0.2), r = acaso(x, z); q.setFromAxisAngle(V(0, 1, 0), -a); corpo.setMatrixAt(i, m4.compose(V(x, 0, z), q, V(w, h, d))); corpo.setColorAt(i, c.set(PAR[Math.floor(r * PAR.length)])); if (cl === 0 || cl === 2) { const lx = w >= d; cob.setMatrixAt(t, m4.compose(V(x, h, z), lx ? q : q.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI / 2)), V((lx ? w : d) + 0.9, Math.min(w, d) * 0.26, (lx ? d : w) + 0.9))); cob.setColorAt(t++, c.setHSL(0.045 + r * 0.02, 0.5, 0.3 + r * 0.12)); } });
   corpo.castShadow = cob.castShadow = false; g.add(corpo, cob); return g;
-}
-
-// pedalinhos de cisne: dois cascos brancos, pescoço em S, bico laranja e o banco com gente de colete laranja
-export function criarPedalinhos(P, rotas) {
-  const B = 0xf6f5f0, pecas = []; for (const l of [-0.62, 0.62]) { const g = new THREE.SphereGeometry(1, 16, 10); { const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i); q.setXYZ(i, x * 1.55, Math.min(0.42, y * 0.62 + (x < -0.4 ? (-x - 0.4) * 0.75 : 0)), q.getZ(i) * 0.52); } g.computeVertexNormals(); } pecas.push(pinta(g, B).translate(0, 0.18, l));
-    const cx = [[1.15, 0.35], [1.55, 0.85], [1.5, 1.45], [1.12, 1.95], [1.05, 2.4], [1.35, 2.68], [1.68, 2.58]].map(([x, y]) => V(x, y, l * 0.92)); for (let i = 0; i < 6; i++) pecas.push(barra(cx[i], cx[i + 1], 0.23 - i * 0.022, B, 0.21 - i * 0.022, 9), pinta(new THREE.SphereGeometry(0.215 - i * 0.022, 9, 7), B).translate(cx[i + 1].x, cx[i + 1].y, cx[i + 1].z)); pecas.push(pinta(new THREE.SphereGeometry(0.2, 10, 8), B).translate(1.66, 2.6, l * 0.92), barra(V(1.8, 2.57, l * 0.92), V(2.2, 2.45, l * 0.92), 0.1, 0xf08a1c, 0.02, 7)); for (const d of [-1, 1]) pecas.push(pinta(new THREE.SphereGeometry(0.035, 6, 5), 0x111111).translate(1.76, 2.67, l * 0.92 + d * 0.155)); }
-  pecas.push(caixa(1.9, 0.12, 1.3, [-0.1, 0.3, 0], 0xdfe3e4), caixa(0.5, 0.35, 1.5, [-0.55, 0.52, 0], 0x2d6fb0), caixa(0.12, 0.7, 1.5, [-0.82, 0.85, 0], 0x2d6fb0));
-  for (const [z, pele, cab] of [[-0.38, 0xb98361, 0x2a1c14], [0.38, 0xd6a582, 0x4a2f1c]]) pecas.push(pinta(new THREE.CapsuleGeometry(0.19, 0.38, 4, 9), 0xf26a1b).translate(-0.5, 1.0, z), pinta(new THREE.SphereGeometry(0.135, 10, 8), pele).translate(-0.46, 1.49, z), pinta(new THREE.SphereGeometry(0.15, 10, 8, 0, 6.3, 0, 1.6), cab).translate(-0.49, 1.52, z), barra(V(-0.45, 0.72, z), V(0.1, 0.72, z), 0.09, 0x33415c), barra(V(0.1, 0.72, z), V(0.32, 0.38, z), 0.07, pele), barra(V(-0.45, 1.15, z + 0.17), V(-0.02, 0.95, z + 0.12), 0.055, pele));
-  const base = juntar(pecas, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38 })), g = new THREE.Group(), L = rotas.map(([x, z, r, v, f]) => { const m = base.clone(); m.frustumCulled = true; g.add(m); return { m, x, z, r, v, f }; });
-  return { g, L, andar(s) { for (const o of L) { const a = o.f + s * o.v / o.r, k = Math.sign(o.v); o.m.position.set(o.x + Math.cos(a) * o.r, NIVEL_AGUA - 0.02 + Math.sin(s * 1.7 + o.f) * 0.03, o.z + Math.sin(a) * o.r * 0.7); o.m.rotation.set(Math.sin(s * 1.3 + o.f) * 0.02, -Math.atan2(Math.cos(a) * 0.7 * k, -Math.sin(a) * k), 0); } } };
 }
