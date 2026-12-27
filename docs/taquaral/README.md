@@ -307,5 +307,7 @@ Código em `taquaral/espaco-crianca.js`, ligado pelo `servicos.js`.
 - **Medido na vista de cima**: contorno e giro da laje, divisão dos pisos, lugar do brinquedo, do labirinto e das fileiras da amarelinha, árvores em volta e caminho do sul.
 - **Das fotos da inauguração (agosto de 2022)**: brinquedo (golfinhos, casinha sextavada, cúpula roxa, ponte), cores do chão, areia ao norte e o traçado das linhas coloridas,
   recuperado achando a posição da câmera da foto. Cada linha sai de um número na borda oeste e uma criança a segue até o fim.
-- **Aproximado (sem foto)**: ponta leste do brinquedo, parte sul das linhas, desenho do labirinto, bancos, pegadas brancas e postes.
+- **De uma foto enviada depois (sem data; o título fala do parque fechado)**: labirinto azul de quatro voltas com centro vermelho, canto cinza, quadrado verde no fim da linha verde, banco e árvore fina na
+  grama, lixeira azul. A câmera dela também foi recuperada; a metade leste do labirinto e os quadrados das outras cores repetem o que a foto mostra.
+- **Aproximado (sem foto)**: ponta leste do brinquedo, parte sul das linhas, bancos do lado leste, pegadas brancas e o poste. As moitas do sul aparecem na vista de cima, mas não nessa foto.
 - O contorno do mapa aberto (parquinho) estava uns 5 m a oeste; foi trocado pelo medido. As árvores espalhadas em volta deram lugar às sete medidas.
