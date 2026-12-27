@@ -14,6 +14,7 @@ import * as ESP from './esplanada.js';
 import { criarFolhas, criarTotens, criarTampas } from './detalhes.js';
 import { criarArvores } from './arvores.js';
 import { fatiar, criarRecorte, criarVistaDaAgua } from './leve.js';
+import { ligarTela } from './tela.js';
 import { PASSOS, criarMedidor, comecar } from './desempenho.js';
 import { criarCaravela, pisoCaravela, cruzaGradil, CARAVELA_L, CARAVELA_B } from './caravela.js';
 import { criarConcha } from './concha.js';
@@ -45,6 +46,7 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffe
 const NITIDEZ = Math.min(devicePixelRatio, [2, 1.6, 1.2][NIVEL]); renderer.setPixelRatio(NITIDEZ); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.2; document.body.prepend(renderer.domElement);
 const Q_ = { ...PASSOS[0] }; // ajustes de qualidade em uso
 const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(58, 1, 0.15, 2200);
+const tela = ligarTela(document.querySelector('#bTela'), (t) => aviso(t)); // antes de tudo que mede a janela: em pé ou deitado, à escolha
 const ajusta = () => { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 66 : 54; cam.updateProjectionMatrix(); }; addEventListener('resize', ajusta); ajusta();
 
 const ceu = criarCeu({ oitavas: NIVEL ? 4 : 5, cobertura: 0.46 }); { const u = ceu.material.uniforms; u.uSol.value.copy(SOL); u.uZenite.value.set(0x2a6fd0); u.uMeio.value.set(0x86bdf0); u.uHorizonte.value.set(0xffe9cf); } cena.add(ceu);
