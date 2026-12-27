@@ -127,3 +127,17 @@ Réplica da pista real, medida pelas fotos do dono (fotos só como referência, 
 - Movimento gravado: CMU, sujeito 134 (skatista real): remada, curvas, agachar e pulo, em `public/taquaral/skate.json` (14 KB), gerado por
   `node scripts/taquaral/skate.mjs <pasta com os clipes> public/taquaral/skate.json`. Mesmo crédito do nado (mocap.cs.cmu.edu, NSF EIA-0196217).
   Flip, grab, corrimão e tombo são feitos em código.
+
+## Quadras (27/12/2026)
+
+`taquaral/quadras.js`: as 19 quadras e campos do parque, na posição, giro e medida do mapa aberto; cores e desgaste conferidos na vista de cima (só referência).
+
+- Futsal (2), basquete (3) e vôlei (2) pintados, tênis de saibro com alambrado (3), vôlei de areia (3), campos de grama gasta (5) e o society de mureta.
+  Os campos constam no mapa como areia, mas são grama com o miolo batido: a lista `CAMPOS` de `mundo.js` corrige.
+- **Bola de futsal**: encostar chuta para onde se corre; passar da linha entre as traves é gol e a bola volta ao meio.
+- **Bola de basquete** (quadra do meio): perto da cesta aparece "🏀 Arremessar"; quanto mais perto e mais parado, mais acerta. Só diversão, nada conta para a corrida.
+- Postes, redes, tabelas e linhas de tênis são aproximados (o mapa não traz). Testes em `test/quadrasTaquaral.test.js`.
+
+## Beira da lagoa (27/12/2026)
+
+`taquaral/beira.js`: contorno irregular, barranco de terra vermelha, praia rasa de barro, pedras e arbustos. Uma imagem com a distância até a água serve ao chão, à grama e à água.

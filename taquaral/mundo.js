@@ -69,6 +69,16 @@ export function vestir(m, cam, metros, { forca = 0.75, relevo = 1, giro = false,
 const LARGURA = { cycleway: 3, path: 1.8, service: 6, steps: 2.4, pedestrian: 5, footway: 3.4 };
 const larg = (t) => (t.highway === 'footway' && t.width === '10' ? 6.4 : LARGURA[t.highway] || 0);
 
+// campos de futebol: no mapa aberto constam como areia, mas são grama com o miolo gasto (vista de cima); fio = desgaste em faixa, oval = terrão redondo
+const CAMPOS = [[-781, 98, 'fio'], [-815, 164, 'fio'], [-790, 250, 'fio'], [-653, 206, 'fio'], [-729, 224, 'oval'], [-771, 157, 'society']];
+const campoDe = ({ p }) => { const x = p.reduce((s, q) => s + q[0], 0) / p.length, z = p.reduce((s, q) => s + q[1], 0) / p.length; return CAMPOS.find(([a, b]) => Math.hypot(a - x, b - z) < 4)?.[2]; };
+function gasto(c, p, tipo) {
+  const m = (i, j) => [(p[i][0] + p[j][0]) / 2, (p[i][1] + p[j][1]) / 2]; let a = m(0, 1), b = m(2, 3), d = m(1, 2), e = m(3, 0); const D = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1]); if (D(a, b) < D(d, e)) [a, b, d, e] = [d, e, a, b];
+  const L = D(a, b), W = D(d, e), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, cx = (a[0] + b[0]) / 2, cz = (a[1] + b[1]) / 2, em = (u, v) => [cx + ux * u - uz * v, cz + uz * u + ux * v];
+  for (let i = 0; i < 420; i++) { const q = acaso(i, L), r = acaso(L, i), s = acaso(i, W * 3), ang = q * 6.283, k = Math.sqrt(r); let u, v; if (tipo === 'oval') { u = Math.cos(ang) * k * L * 0.44; v = Math.sin(ang) * k * W * 0.36; } else { u = (q - 0.5) * L * 0.9; v = (r - 0.5) * (r + s - 1) * W * 0.62; } const [x, z] = em(u, v), g = 0.35 + s * s * (tipo === 'oval' ? 2.6 : 1.9), op = 0.16 + s * 0.24;
+    c.fillStyle = `rgba(${tipo === 'oval' ? '196,138,96' : '214,170,118'},${op})`; c.beginPath(); c.ellipse(x, z, g * 1.5, g, ang, 0, 7); c.fill(); }
+}
+
 // pintura do chão vista de cima: cor na primeira imagem; na segunda, o tipo (R = piso de bloquete, G = asfalto, B = terra e folhas)
 function pintarChao(P, N, x0, z0, lado, cv) {
   const k = N / lado, [c, t] = cv.map((o) => o.getContext('2d', { willReadFrequently: false })), D = P.D, dentro = (p) => p.some(([x, z]) => x > x0 - 60 && x < x0 + lado + 60 && z > z0 - 60 && z < z0 + lado + 60) || noPoligono(x0 + lado / 2, z0 + lado / 2, p);
@@ -79,7 +89,7 @@ function pintarChao(P, N, x0, z0, lado, cv) {
   t.globalCompositeOperation = 'lighter'; for (const [x, z, r] of D.arvores) { if (x < x0 - 8 || x > x0 + lado + 8 || z < z0 - 8 || z > z0 + lado + 8) continue; const g = t.createRadialGradient(x, z, 0.4, x, z, r * 1.05); g.addColorStop(0, 'rgba(0,0,150,1)'); g.addColorStop(0.55, 'rgba(0,0,90,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); t.fillStyle = g; t.beginPath(); t.arc(x, z, r * 1.05, 0, 7); t.fill(); } t.globalCompositeOperation = 'source-over';
   const CA = { asphalt: ['#6f6a68', '#0f0'] }, PISO = ['#c39a80', '#f00'];
   for (const [lg, p] of P.ruas || []) if (dentro(p)) { linha(p, lg + 3.6, '#b9b0a4', '#f0f'); } for (const [lg, p] of P.ruas || []) if (dentro(p)) linha(p, lg, ...CA.asphalt);
-  for (const o of D.area) if (dentro(o.p)) { const q = o.t; if (q.leisure === 'pitch') area(o.p, q.sport?.includes('beach') || q.surface === 'sand' ? '#d9b98c' : q.surface === 'grass' ? '#7f9f4a' : '#b5604a', q.surface === 'grass' ? '#000' : '#00f'); else if (q.leisure === 'playground') area(o.p, '#d8b48c', '#00f'); else if (q.amenity === 'parking') area(o.p, ...CA.asphalt); else if (q.leisure === 'track') area(o.p, ...CA.asphalt); }
+  for (const o of D.area) if (dentro(o.p)) { const q = o.t; const f = q.leisure === 'pitch' && campoDe(o); if (f === 'society') area(o.p, '#4c8f88', '#0f0'); else if (f) gasto(c, o.p, f); else if (q.leisure === 'pitch') area(o.p, q.sport?.includes('beach') || q.surface === 'sand' ? '#d9b98c' : q.surface === 'grass' ? '#7f9f4a' : '#b5604a', q.surface === 'grass' ? '#000' : '#00f'); else if (q.leisure === 'playground') area(o.p, '#d8b48c', '#00f'); else if (q.amenity === 'parking') area(o.p, ...CA.asphalt); else if (q.leisure === 'track') area(o.p, ...CA.asphalt); }
   const L = D.linha.filter((o) => larg(o.t) && dentro(o.p)); for (const o of L) linha(o.p, larg(o.t) + 0.36, '#a9a39a', '#f0f'); // guia
   for (const o of D.area) if (o.t.highway === 'pedestrian' && dentro(o.p)) area(o.p, ...PISO);
   for (const o of L) linha(o.p, larg(o.t), ...(['cycleway', 'service'].includes(o.t.highway) || o.t.surface === 'asphalt' ? CA.asphalt : PISO));
@@ -114,6 +124,7 @@ export function criarChao(P, { nivel = 0 } = {}) {
         vec3 grama = mix(fg, fg2, 0.4) * base / vec3(0.205, 0.323, 0.065) * mix(vec3(0.72, 0.86, 0.66), vec3(1.30, 1.12, 0.86), n1) * 0.92;
         vec2 f1 = w / 2.3; vec3 folhas = texture(uCor, vec3(f1, 1.0)).rgb * 1.55, rf = texture(uRel, vec3(f1, 1.0)).rgb; vec3 mato = texture(uCor, vec3(w.yx / 3.1, 2.0)).rgb * 0.95;
         float mm = smoothstep(0.42, 0.62, n2 * 0.55 + n1 * 0.5); folhas = mix(folhas, mato, mm);
+        /* chão batido dos campos: onde a cor pintada é avermelhada e não é folha nem piso */ float bat = smoothstep(0.015, 0.16, base.r - base.g + (n2 - 0.5) * 0.09) * (1.0 - duro); vec3 fc = texture(uCor, vec3(w / 2.9, 7.0)).rgb / 0.2414; grama = mix(grama, base * vec3(0.94, 0.86, 0.78) * mix(vec3(1.0), fc, 0.55) * (0.82 + 0.3 * n1), bat);
         vec3 cor = mix(grama, folhas, terra); gRel = mix(rg, rf, terra);
         // piso: bloquete em espinha (peças de 20 cm), clareado para o tom rosado do parque; asfalto gasto na ciclovia
         vec2 b1 = w * mat2(0.94, -0.34, 0.34, 0.94) / 1.9; vec3 fb = texture(uCor, vec3(b1, 3.0)).rgb, rb = texture(uRel, vec3(b1, 3.0)).rgb; float man = texture(uCor, vec3(w / 13.0, 7.0)).g / 0.2414;
