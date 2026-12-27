@@ -9,7 +9,7 @@ const f0 = [Math.sin(RUMO), -Math.cos(RUMO)], d0 = [Math.cos(RUMO) * LADO, Math.
 export const naFaixa = (s, l = 0) => [PISTA.x + d0[0] * (AFAST + l) + f0[0] * (s - MEIA), PISTA.z + d0[1] * (AFAST + l) + f0[1] * (s - MEIA)];
 // o pouso vem do lado de dentro do parque, no sentido contrário, e termina onde a decolagem começa
 const chega = (s, l = 0) => naFaixa(FAIXA - s, l), CHEGA = RUMO + PI;
-export const FAIXA = 2 * MEIA, INICIO = 1.4, PILOTO = naFaixa(3, 8.4);
+export const FAIXA = 2 * MEIA, INICIO = 1.4, PILOTO = naFaixa(3, -6.2);
 export const V = { cruza: 13.5, sai: 8.2, teto: 58, giro: 1.15, sobe: 5.2, desce: 6 };
 const DESCIDA = 0.3, LONGE = 92; // rampa do pouso (m de altura por m) e onde ela começa
 const alturaNaRampa = (s) => prende((3 - s) * DESCIDA, 0, LONGE * DESCIDA);
