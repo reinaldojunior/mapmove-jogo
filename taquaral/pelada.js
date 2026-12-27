@@ -1,4 +1,4 @@
-// Pelada do campo de futebol: conta pura, sem Three.js (testada em test/camposTaquaral.test.js).
+// Pelada do campo de futebol: conta pura, sem Three.js (testada em test/peladaTaquaral.test.js).
 // u ao longo do campo, v na largura, metros a partir do centro. Time 0 ataca para +u, time 1 para −u. Quem passeia no parque pode chutar a bola.
 const prende = (v, a, b) => Math.max(a, Math.min(b, v)), RAIO = 0.13;
 // lugares de cada um no time que ataca para +u, em fração do meio campo (o goleiro é o primeiro)

@@ -213,6 +213,25 @@ guia de viagem (https://viajantesemfim.com.br/lagoa-do-taquaral-muito-esporte-e-
 
 Testes: `test/esplanada.test.js`.
 
+## Museu, convivência, aeromodelismo e campos
+
+`taquaral/museu.js`, `convivencia.js`, `aeromodelo.js` + `voo.js` e `campos.js` + `pelada.js`. Prédios, pista e campos ficam no lugar do mapa aberto; proporções, copas, terra e cores vêm da vista
+de cima (só referência, não está no repositório). Árvore escolhida à mão leva um 4º número com a forma: `[x, z, raio, forma]`.
+
+- **Museu**: anel de telha com pátio de terra, dois pavilhões, laje de entrada e rua com um carro. *Aproximado*: portas, janelas, altura, aparelhos de ciência, mesa, banco e o carro.
+- **Convivência**: a grade baixa (`CERCA`) substitui a cerca viva onde `SEM_SEBE` cobre a divisa; `TERRA` são as trilhas batidas. *Aproximado*: porta, marquise, letreiro, mesas de dama, horta, pergolado por baixo.
+- **Aeromodelismo**: disco de grama e anel pavimentado. *Aproximado*: casinha por dentro, bancadas, biruta, modelos e faixa de decolagem. Os modelos não têm marca.
+- **Campos**: a terra de cada um foi medida na vista de cima (`MASCARA` em `mundo.js`, 30 × 20 casas por campo). O society é menor que o contorno do mapa (`ajustaSociety`: 85% × 68%). O canto (-653, 206)
+  consta como campo no mapa, mas é gramado cercado: não tem traves nem riscos. *Aproximado*: traves, trave em H, números, bancos, postes e a cerca de madeira.
+- **Pelada** (`pelada.js`): conta pura, até 6 contra 6 (5 no celular). Quem corre pode chutar a bola. Os jogadores só existem perto do campo.
+
+**Aviãozinho** (`voo.js`, conta pura): ◀ ▶ viram, ▲ ▼ sobem e descem; no teclado, setas ou WASD, Espaço/Enter para decolar, pousar e recomeçar, Esc para sair. Bater em copa, telhado ou água, ou tocar o
+chão com a asa inclinada, derruba; "Recomeçar" volta à cabeceira. Ajudas: subida automática nos 3 primeiros segundos, aviso de árvore à frente, meia-volta na divisa e "Pousar" sozinho (a chegada passa por
+cima da avenida). **Mudou árvore perto da pista?** Confira `RUMO` e `LADO`, escolhidos onde a subida fica livre. A copa conta como um cilindro, então raspar na beirada pode bater um pouco antes.
+
+Peso a mais por quadro no celular (nível 1), contra o parque sem estes módulos: museu 32 mil triângulos, convivência 64 mil, aeromodelismo 116 mil, campo da pelada 50 mil, demais campos 17 a 24 mil.
+Medido em navegador de computador; falta medir num celular de verdade. Testes: `test/museuCamposTaquaral.test.js`, `test/vooTaquaral.test.js` e `test/peladaTaquaral.test.js`.
+
 ## Personagem do parque
 
 `taquaral/personagem.js`. Quem passeia é o personagem escolhido no jogo, com os itens da loja que ele está usando (só lê o perfil do aparelho, não grava nada). A lista de personagens
