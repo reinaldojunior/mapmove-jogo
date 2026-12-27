@@ -23,7 +23,7 @@ está em `docs/taquaral/README.md`.
 |---|---|---|
 | Lagoa e margens | Pular, mergulhar e nadar em quatro estilos | `mundo.js`, `beira.js`, `nado.js` |
 | Caravela Anunciação | Subir a bordo | `caravela.js` |
-| Concha Acústica | Visitar | `concha.js` |
+| Concha Acústica | Subir no palco e nas fileiras da arquibancada (refeita em 27/12/2026) | `concha.js` |
 | Pedalinhos e píer | Dirigir o cisne ou o barco pirata | `barcos.js` |
 | Tirolesa | Atravessar a lagoa ou soltar no meio | `tirolesa.js`, `capacete.js` |
 | Taquaralzinho | Brincar, pular na cama elástica | `parquinho.js` |
@@ -36,28 +36,17 @@ está em `docs/taquaral/README.md`.
 | Planetário e Relógio de Sol | Sessão com o céu real de Campinas | `planetario.js`, `ceu.js` |
 | ParCão | Jogar a bolinha para o cachorro | `parcao.js`, `passada.js` |
 | Esplanada das Nações | Subir a rampa e hastear as bandeiras | `esplanada.js` |
+| Praças de alimentação, portões, Guarda, Oficina de Bondes e piquenique | Visitar | `servicos.js` (chama `alimentacao.js`, `portoes.js`, `oficina.js`, `piquenique.js`) |
+| Museu Dinâmico de Ciências e Centro de Convivência | Visitar, entrar no pátio do museu | `museu.js`, `convivencia.js` |
+| Aeromodelismo | Pilotar o aviãozinho | `aeromodelo.js`, `voo.js` |
+| Campos de futebol e futebol americano | Jogar a pelada | `campos.js`, `pelada.js` |
 
 No parque todo: gente, bichos e sons (`povo.js`, `bichos.js`, `sons.js`), árvores, grama e folhas (`arvores.js`, `grama.js`, `detalhes.js`), o personagem
 escolhido no jogo com os itens da loja (`personagem.js`) e o mapa que leva direto a qualquer lugar.
 
-## Em construção (primeira conta)
+> **Regra do dono (27/12/2026): perguntar antes de mexer em qualquer lugar**, mostrando a referência ao lado do jogo e o ano da foto. Na caravela não se mexe.
 
-Dois agentes trabalham ao mesmo tempo, cada um na sua pasta. **Esse trabalho só chega ao ramo de teste depois de conferido e juntado**; até lá, não está no GitHub.
-
-| Agente 1 | Agente 2 |
-|---|---|
-| Duas praças de alimentação | Pista de aeromodelismo, com aviãozinho para pilotar |
-| Portões e Guarda Municipal | Museu Dinâmico de Ciências |
-| Área de piquenique | Centro de Convivência da 3ª Idade |
-| Oficina de Bondes e monumento | Campos de futebol e futebol americano, com pelada |
-
-Ajustes pedidos na primeira comparação com a referência (27/12/2026):
-
-- **Praças**: copas fechando por cima do corredor, telha menos vermelha, carros mais redondos, em menor número e espalhados.
-- **Museu**: telhado do anel mais largo e claro, árvore verde no pátio, laje da entrada cinza-escura, gramado aberto ao sul.
-- **Futebol americano**: terra em uma mancha só no meio, linhas de cal gastas.
-
-## Próximos itens (depois dos agentes)
+## Próximos itens
 
 > 27/12/2026: o dono decidiu **não** dividir com outra conta. Estes itens ficam na primeira conta, para depois que os dois agentes terminarem.
 > As orientações para duas contas abaixo só valem se ele mudar de ideia.
@@ -142,7 +131,7 @@ npx vite build
 
 ## O que falta
 
-1. Juntar o trabalho dos dois agentes, medir o peso de novo (também deitado) e mandar para o ramo de teste.
+1. ~~Juntar o trabalho dos dois agentes~~ Feito em 27/12/2026: 1% a 8% a mais de triângulos nos lugares que já existiam, medido deitado no nível celular; o lugar mais pesado continua sendo o Chafariz (1,49 milhão).
 2. **Teste em celular de verdade**, principalmente no iPhone e dentro do aplicativo: `?fps=1` e um print.
 3. Depois da aprovação do dono, publicar.
 4. Ideias ainda sem aprovação: missões de exploração.
