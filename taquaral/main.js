@@ -32,7 +32,7 @@ import { criarSons } from './sons.js';
 import { criarParcao, DONOS, SECO, CENTRO as CAO } from './parcao.js';
 import { criarBonde } from './bonde.js';
 import { criarCarro } from './bonde.js';
-import { abrirServicos, criarServicos } from './servicos.js';
+import { ajustaAvenida, semCasaNaRua, abrirServicos, criarServicos } from './servicos.js';
 import { criarQuadras } from './quadras.js';
 import { criarBeira, arbustosDaBeira } from './beira.js';
 import { criarPovo } from './povo.js';
@@ -64,7 +64,7 @@ const PROVA = '/urbano/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-20
 const [dados, cidade] = await Promise.all([fetch('/taquaral/parque.json').then((r) => r.json()), fetch(PROVA).then((r) => r.json()), carregarFotos(NIVEL)]);
 dados.area = dados.area.filter((o) => !(o.t.sport === 'skateboard' && Math.hypot(o.p[0][0] + 604, o.p[0][1] + 51) < 3)); for (const o of dados.linha) if (o.t.surface === 'paving_stones' && o.p.some(([x, z]) => x < -540 && x > -632 && z > -30 && z < 73)) o.t.claro = 1; // esplanada: calçadão claro (não é asfalto) e galpão coberto no lugar da pista de skate do mapa
 abrirServicos(dados); // praças de alimentação, Guarda e oficina: divisa e chão, antes de ler o parque
-ajustaSociety(dados); const P = lerParque(dados); P.ruas = cidade.ruas.filter(([, p]) => p.some(([x, z]) => !noPoligono(x, z, dados.limite)));
+ajustaSociety(dados); const P = lerParque(dados); P.ruas = ajustaAvenida(cidade.ruas).filter(([, p]) => p.some(([x, z]) => !noPoligono(x, z, dados.limite)));
 const chao = criarChao(P, { nivel: NIVEL }); cena.add(chao.grupo);
 const agua = criarAgua(P, SOL, { espelho: [768, 512, 256][NIVEL] }); cena.add(agua);
 const NAVIO = { x: 679.5, z: -262.5, ang: Math.atan2(24.5, 14.5) }; // proa a noroeste, popa a sudeste (medido no Mini World)
@@ -82,7 +82,7 @@ const concha = criarConcha({ nivel: NIVEL }), plateiaConcha = criarArquibancada(
 const chafariz = criarChafariz(uTempo, NIVEL ? 2600 : 5200); chafariz.position.set(541, NIVEL_AGUA, -270); chafariz.rotation.y = 0.15; cena.add(chafariz);
 const planet = criarPlanetario(P, { nivel: NIVEL }), parcao = criarParcao({ nivel: NIVEL, loader: { loadAsync: (a) => loader.loadAsync(a) } }); cena.add(planet.g, planet.sessao.g, parcao.g);
 const pisc = PISC.criarPiscinas({ nivel: NIVEL, uTempo, sol: SOL }), gin = GIN.criarGinasio({ nivel: NIVEL, uTempo }); const espl = ESP.criarEsplanada(P, { nivel: NIVEL, uTempo, solo: P.deques.find((p) => noPoligono(-624, -10, p)) }); cena.add(pisc.g, gin.g, espl.g); // balneário e ginásio
-const trilho = criarTrilho(P), bonde = criarBonde(P, { nivel: NIVEL }); const casas = criarCasas(P, cidade.casas); cena.add(trilho, bonde.g, casas);
+const trilho = criarTrilho(P), bonde = criarBonde(P, { nivel: NIVEL }); const casas = criarCasas(P, semCasaNaRua(cidade.casas)); cena.add(trilho, bonde.g, casas);
 // ─── lado oeste: museu de ciências, campos, centro de convivência e aeromodelismo ───
 const museu = criarMuseu({ nivel: NIVEL, uTempo }), campos = criarCampos(P, { nivel: NIVEL }); cena.add(museu.g, campos.g); quadras.gente.push(...museu.gente);
 const conv = criarConvivencia({ nivel: NIVEL }), aero = criarAeromodelo({ nivel: NIVEL, uTempo }); cena.add(conv.g, aero.g); quadras.gente.push(...conv.gente, ...aero.gente);
@@ -98,7 +98,7 @@ P.D.arvores = P.D.arvores.filter(([x, z]) => !noPoligono(x, z, AREA_NO) && !noPo
 P.D.arvores.push(...ESP.ARVORES); // canteiros da esplanada
 P.D.arvores.push(...serv.arvores); // canteiros das praças e do pátio da Guarda
 P.D.arvores.push(ARV_MUSEU[0], ...ARV_MUSEU.slice(1).concat(ARV_NO.filter(([x, z, r]) => aero.livra(x, z, r) && noPoligono(x, z, AREA_NO)), ARV_CAMPOS).filter(([x, z, r]) => semArvore(x, z, r * 0.6) && noPoligono(x, z, P.D.limite)));
-P.semSebe = [SEM_SEBE]; P.semFlor = [[-840, 70, -610, 300]]; P.batidos = TERRA;
+P.semSebe = [SEM_SEBE, ...serv.semSebe]; P.semFlor = [[-840, 70, -610, 300]]; P.batidos = TERRA;
 const livreMovel = (x, z) => P.margem(x, z) > 1.2 && P.beira(x, z) > 1.6 && P.altura(x, z) < 0.03 && !P.D.arvores.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2) && !noPoligono(x, z, poliDeque) && !PISOS.some((p) => noPoligono(x, z, p) || p.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6)) && Math.hypot(x - 327.2, z + 299.5) > 15 && bonde.livre(x, z, 2.6) && !parcao.perto(x, z, 17) && (x > -810 || z < 170 || kart.livra(x, z, 0.8)); const mobilia = new THREE.Group(); mobilia.add(criarMobilia(P, livreMovel)); cena.add(mobilia);
 const naVia = (() => { const L = P.D.linha.filter((o) => o.t.highway || o.t.railway).map(({ p, t }) => [p, (t.width === '10' ? 6.4 : +t.width || 3) / 2, Math.min(...p.map((q) => q[0])) - 8, Math.max(...p.map((q) => q[0])) + 8, Math.min(...p.map((q) => q[1])) - 8, Math.max(...p.map((q) => q[1])) + 8]); return (x, z, f = 0) => L.some(([p, r, a, b, c, d]) => x > a && x < b && z > c && z < d && p.some((q, i) => { const n = p[i + 1]; if (!n) return false; const u = n[0] - q[0], v = n[1] - q[1], t = Math.max(0, Math.min(1, ((x - q[0]) * u + (z - q[1]) * v) / (u * u + v * v || 1))); return Math.hypot(x - q[0] - u * t, z - q[1] - v * t) < r + f; })); })();
 // ─── totens com o nome dos lugares e tampas de ferro nos caminhos ───
@@ -123,7 +123,7 @@ P.secos = [SECO]; P.semGrama = { areas: [...aero.semGrama, ...P.deques, ...PISOS
 
 // colisão: grade com os troncos
 const TR = new Map(); for (const [x, z, r] of [...P.D.arvores.map(([x, z]) => [x, z, 0.75]), ...OBST]) { const k = Math.floor(x / 6) + ',' + Math.floor(z / 6); if (!TR.has(k)) TR.set(k, []); TR.get(k).push([x, z, r]); }
-const pulaPula = (x, z) => parquinho.pulas.find(([a, b, r]) => Math.hypot(a - x, b - z) < r), alturaDoPiso = (x, z, y = 0.2) => { if (naPista(x, z)) { const h = alturaPista(x, z); if (h !== null) return h; } { const h = bonde.piso(x, z) ?? PISC.piso(x, z) ?? GIN.piso(x, z) ?? ESP.piso(x, z); if (h !== null) return h; } if (x < -660 && x > -760 && quadras.naQuadra(x, z)) return 0.08; if (x > 250 && x < 436 && z < -200) { const c = pulaPula(x, z); if (c) return c[3]; if (noPoligono(x, z, pier.poli)) return pier.piso; if (noPoligono(x, z, tirolesa.poliDeque)) return 0.1; if (parquinho.pisos.some((p) => noPoligono(x, z, p))) return 0.045; } if (noPoligono(x, z, poliDeque)) { const h = pisoCaravela(...noNavio(x, z), y); return h === null ? 0.05 : Math.max(0.05, h); } const dx = x - CONCHA.x, dz = z - CONCHA.z, f = dx * Math.sin(CONCHA.ang) + dz * Math.cos(CONCHA.ang), l = dx * Math.cos(CONCHA.ang) - dz * Math.sin(CONCHA.ang); if (Math.hypot(f, l) < 19) { const h = pisoConcha(l, f); if (h !== null) return h; } { const h = pisoPlateia(x, z); if (h !== null) return h; } return P.altura(x, z); };
+const pulaPula = (x, z) => parquinho.pulas.find(([a, b, r]) => Math.hypot(a - x, b - z) < r), alturaDoPiso = (x, z, y = 0.2) => { if (naPista(x, z)) { const h = alturaPista(x, z); if (h !== null) return h; } { const h = bonde.piso(x, z) ?? PISC.piso(x, z) ?? GIN.piso(x, z) ?? ESP.piso(x, z) ?? serv.piso(x, z); if (h !== null) return h; } if (x < -660 && x > -760 && quadras.naQuadra(x, z)) return 0.08; if (x > 250 && x < 436 && z < -200) { const c = pulaPula(x, z); if (c) return c[3]; if (noPoligono(x, z, pier.poli)) return pier.piso; if (noPoligono(x, z, tirolesa.poliDeque)) return 0.1; if (parquinho.pisos.some((p) => noPoligono(x, z, p))) return 0.045; } if (noPoligono(x, z, poliDeque)) { const h = pisoCaravela(...noNavio(x, z), y); return h === null ? 0.05 : Math.max(0.05, h); } const dx = x - CONCHA.x, dz = z - CONCHA.z, f = dx * Math.sin(CONCHA.ang) + dz * Math.cos(CONCHA.ang), l = dx * Math.cos(CONCHA.ang) - dz * Math.sin(CONCHA.ang); if (Math.hypot(f, l) < 19) { const h = pisoConcha(l, f); if (h !== null) return h; } { const h = pisoPlateia(x, z); if (h !== null) return h; } return P.altura(x, z); };
 const LIM = P.D.limite, PREDIOS = [...predios.polis, PISC.VEST, PAREDE];
 PREDIOS.push(...museu.predios);
 PREDIOS.push(...conv.predios, ...aero.predios);

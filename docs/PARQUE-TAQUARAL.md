@@ -24,6 +24,7 @@ está em `docs/taquaral/README.md`.
 | Lagoa e margens | Pular, mergulhar e nadar em quatro estilos | `mundo.js`, `beira.js`, `nado.js` |
 | Caravela Anunciação | Subir a bordo | `caravela.js` |
 | Concha Acústica | Subir no palco e nas fileiras da arquibancada (refeita em 27/12/2026) | `concha.js` |
+| Estacionamento do Portão 5 | Sair pelo portal e andar entre os canteiros, a lanchonete e o trailer | `estacionamento.js`, `portoes.js` |
 | Pedalinhos e píer | Dirigir o cisne ou o barco pirata | `barcos.js` |
 | Tirolesa | Atravessar a lagoa ou soltar no meio | `tirolesa.js`, `capacete.js` |
 | Taquaralzinho | Brincar, pular na cama elástica | `parquinho.js` |
@@ -56,9 +57,9 @@ Posições em metros da prova, `x, z`.
 
 | Ordem | Item | Onde | O que a referência mostra | Hoje no jogo |
 |---|---|---|---|---|
-| 1 | **Estacionamento grande** do Portão 5 | −731, −135 | Faixas de carros separadas por canteiros compridos com palmeiras e árvores, poucos carros | Só um asfalto liso |
+| 1 | **Estacionamento grande** do Portão 5 | −731, −135 | Faixas de carros separadas por canteiros compridos com palmeiras e árvores, poucos carros | **Feito** em 27/12/2026, com o portal e o trecho da avenida ao lado (`estacionamento.js`) |
 | 2 | **Pátio murado** ao lado do kartódromo | −848, 168 | Construção quadrada, com piso claro, área de brinquedos e muro baixo (o mapa aberto marca como parquinho) | Só a mancha do piso |
-| 3 | **Avenida em volta do parque** | contorno todo | Ciclovia vermelha, canteiro central com palmeiras, faixas de pedestre, carros e casas de frente | Asfalto e casas simples |
+| 3 | **Avenida em volta do parque** | contorno todo | Ciclovia vermelha, canteiro central com palmeiras, faixas de pedestre, carros e casas de frente | Feito só ao lado do estacionamento do Portão 5; no resto, asfalto e casas simples |
 | 4 | **Estacionamentos menores** | −46, −227 · −531, 182 · −1008, 408 | Vagas pintadas, árvores e carros | Asfalto liso |
 | 5 | **Peças pequenas** | ver `ponto` no `parque.json` | Nove bebedouros, mesa de xadrez (438, −35), sanitário do bosque (−48, −176), mirante (142, −236) | Não existem |
 

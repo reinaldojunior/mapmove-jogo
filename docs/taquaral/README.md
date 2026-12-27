@@ -289,3 +289,12 @@ No CSS do parque, **não usar** `@media (orientation)`, `vw`, `vh` nem `env(safe
 - **Aproximado**: a grade acompanha a margem do mapa aberto (na foto é quase reta), comprimento da grade, corda dos cisnes e o tom do piso. Saiu a placa "PEDALINHOS", que não aparece na foto. A casinha clara ao lado (367, -293) ainda não foi feita: falta foto.
 - São 3 cisnes por vão (na foto, cerca de 4), porque o nosso cisne é um pouco mais largo. `pier.subida` dá o botão "Sair da água" na beira.
 - Peso no nível celular, deitado: 1,47 para 1,55 milhão de triângulos nos Pedalinhos.
+
+## Estacionamento do Portão 5 e avenida ao lado (27/12/2026)
+
+- `estacionamento.js` (peças e ajuste do mapa) e `estacionamento-medidas.js` (pontos medidos na vista de cima). O portal fica em `portoes.js`. Referências, só de consulta e fora do repositório: vista de cima e fotos de rua de **março de 2020**. Falta o dono dizer se o portal ainda é assim.
+- **Medido**: canteiros, guias, ciclovia, faixas de pedestre, árvores, carros parados e pistas da avenida. **Pelas fotos**: lanchonete, trailer, barraca, portal, cerca e caçamba. A faixa preta da lanchonete fica sem letreiro (sem marcas).
+- **Mapa fora do lugar**: no canto norte o mapa aberto está até 17 m fora; `encaixa()` leva a medida até ele aos poucos. Ao sul, `encosta()` puxa a avenida e a ciclovia 7,5 a 8,4 m e volta ao mapa em uns 100 m. O Centro de Convivência continua uns 15 m fora do lugar real: só mexer se o dono pedir.
+- `abrirEstacionamento` muda a divisa: o corredor anda no estacionamento, mas não na avenida. O traçado da corrida não muda, porque `ajustaAvenida` só vale nesta página.
+- **Aproximado**: terra nos canteiros do norte (na vista de cima há mais), piso perto do trailer todo de bloquete, fila de carros do canteiro oeste.
+- Peso no nível celular, deitado: 1,02 milhão de triângulos no pior ângulo, dentro da faixa dos outros lugares. Medido no computador, não em celular de verdade. Testes em `test/estacionamentoTaquaral.test.js`.
