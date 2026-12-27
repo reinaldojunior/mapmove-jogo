@@ -64,7 +64,7 @@ test('itens dos atletas de elite: os mesmos do corredor na cabeça, relógio e p
 
 for (const [grupo, corpos, pasta, nomes] of [['seis personagens exóticos', EXOTICOS, 'exoticos-2026-12', ['androide', 'et', 'capivara', 'onca', 'neon', 'viking']], ['cinco tipos de corredor', TIPOS, 'tipos-2026-12', ['tiozao', 'blogueira', 'marombeiro', 'roqueiro', 'vovo']], ['terceira leva', LEVA3, 'leva3-2026-12', ['coelho', 'triatleta', 'bailarina', 'executivo']]]) test(`${grupo}: ligados no jogo, com arquivo leve e todos os itens da loja no corpo de cada um`, () => {
   const enc = JSON.parse(fs.readFileSync(new URL(`../docs/personagens/${pasta}/encaixe.json`, import.meta.url)));
-  const jogo = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8').split('const PERSONAGENS = {')[1].split('\n};')[0];
+  const jogo = fs.readFileSync(new URL('../src/personagens.js', import.meta.url), 'utf8').split('const PERSONAGENS = {')[1].split('\n};')[0];
   assert.deepEqual(Object.keys(corpos), nomes);
   for (const corpo of nomes) {
     const arquivo = jogo.match(new RegExp(`padrao: '${corpo}', arquivo: '([^']+)'`))?.[1];

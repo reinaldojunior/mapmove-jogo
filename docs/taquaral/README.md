@@ -210,3 +210,14 @@ guia de viagem (https://viajantesemfim.com.br/lagoa-do-taquaral-muito-esporte-e-
   (o nome vem do mapa oficial, que não tem escala; pode não ser esse o prédio).
 
 Testes: `test/esplanada.test.js`.
+
+## Personagem do parque
+
+`taquaral/personagem.js`. Quem passeia é o personagem escolhido no jogo, com os itens da loja que ele está usando (só lê o perfil do aparelho, não grava nada). A lista de personagens
+é a mesma da corrida, em `src/personagens.js`. Se o arquivo dele não baixar, entra o Corredor Mapmove.
+
+- No kart e na tirolesa os humanos usam capacete: boné, viseira e bandana saem enquanto isso (no kart, os óculos também) e voltam depois.
+- **Quem não é humano não usa capacete** (pedido do dono): Androide, Extraterrestre, Capivara, Onça-pintada e Coelho têm `humano: false` na lista. Personagem novo que não for
+  humano precisa da mesma marca.
+- O lugar do capacete em cada cabeça sai do encaixe dos óculos da loja (`src/itensPadrao.js`), que já é medido para cada corpo.
+- `?quem=vovo` no endereço troca o personagem para testar. Testes: `test/personagemTaquaral.test.js`.
