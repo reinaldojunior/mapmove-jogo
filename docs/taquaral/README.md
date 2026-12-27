@@ -1,5 +1,7 @@
 # Parque Taquaral de mundo aberto (só para a Corrida de Campinas) — amostra
 
+> Visão geral, regras e o que falta: `docs/PARQUE-TAQUARAL.md`. Aqui ficam os detalhes técnicos de cada lugar.
+
 Página de teste separada do jogo: `/taquaral/`. Não mexe na corrida, no ranking, no GPS nem na distância.
 
 **Pedido**: antes da largada o corredor explora o parque livre (andar, correr, pular, polichinelo, mergulhar e nadar) por um tempo; depois
