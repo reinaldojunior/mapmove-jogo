@@ -31,6 +31,8 @@ import { criarPlanetario, PORTA, FRENTE, SAIDA, CUPULA } from './planetario.js';
 import { criarSons } from './sons.js';
 import { criarParcao, DONOS, SECO, CENTRO as CAO } from './parcao.js';
 import { criarBonde } from './bonde.js';
+import { criarCarro } from './bonde.js';
+import { abrirServicos, criarServicos } from './servicos.js';
 import { criarQuadras } from './quadras.js';
 import { criarBeira, arbustosDaBeira } from './beira.js';
 import { criarPovo } from './povo.js';
@@ -61,6 +63,7 @@ const sol = new THREE.DirectionalLight(0xffe4bd, 3.8); sol.castShadow = true; so
 const PROVA = '/urbano/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/percurso.json';
 const [dados, cidade] = await Promise.all([fetch('/taquaral/parque.json').then((r) => r.json()), fetch(PROVA).then((r) => r.json()), carregarFotos(NIVEL)]);
 dados.area = dados.area.filter((o) => !(o.t.sport === 'skateboard' && Math.hypot(o.p[0][0] + 604, o.p[0][1] + 51) < 3)); for (const o of dados.linha) if (o.t.surface === 'paving_stones' && o.p.some(([x, z]) => x < -540 && x > -632 && z > -30 && z < 73)) o.t.claro = 1; // esplanada: calçadão claro (não é asfalto) e galpão coberto no lugar da pista de skate do mapa
+abrirServicos(dados); // praças de alimentação, Guarda e oficina: divisa e chão, antes de ler o parque
 ajustaSociety(dados); const P = lerParque(dados); P.ruas = cidade.ruas.filter(([, p]) => p.some(([x, z]) => !noPoligono(x, z, dados.limite)));
 const chao = criarChao(P, { nivel: NIVEL }); cena.add(chao.grupo);
 const agua = criarAgua(P, SOL, { espelho: [768, 512, 256][NIVEL] }); cena.add(agua);
@@ -84,6 +87,7 @@ const trilho = criarTrilho(P), bonde = criarBonde(P, { nivel: NIVEL }); const ca
 const museu = criarMuseu({ nivel: NIVEL, uTempo }), campos = criarCampos(P, { nivel: NIVEL }); cena.add(museu.g, campos.g); quadras.gente.push(...museu.gente);
 const conv = criarConvivencia({ nivel: NIVEL }), aero = criarAeromodelo({ nivel: NIVEL, uTempo }); cena.add(conv.g, aero.g); quadras.gente.push(...conv.gente, ...aero.gente);
 const PISOS = [...parquinho.pisos, pier.poli, tirolesa.poliDeque, ...predios.polis, SK_POLI, ...quadras.polis, ...bonde.pisos, ...planet.piso, ...pisc.polis, PISC.VEST, gin.poli, GIN.PATIO, ...ESP.POLIS], OBST = [...parquinho.obst, ...tirolesa.obst, ...quadras.obst, ...bonde.obst, ...trilho.postes, ...planet.obst, ...parcao.obst, ...pisc.obst, ...ESP.OBST];
+const serv = criarServicos(P, { nivel: NIVEL, criarCarro }); cena.add(...serv.grupos, serv.cerca); PISOS.push(...serv.polis); OBST.push(...serv.obst);
 PISOS.push(...museu.pisos); OBST.push(...museu.obst, ...campos.obst);
 PISOS.push(...conv.pisos); OBST.push(...conv.obst, ...aero.obst);
 // a casca, as aletas, o palco e as fileiras de blocos (com folga de um tronco)
@@ -92,6 +96,7 @@ const semArvore = (x, z, r = 2) => !noPoligono(x, z, poliDeque) && P.beira(x, z)
 { P.D.arvores = P.D.arvores.filter(([x, z, r]) => { const [u, w] = noNavio(x, z); if (Math.abs(u) < CARAVELA_L / 2 + r + 1 && Math.abs(w) < CARAVELA_B / 2 + r + 1) return false; return semArvore(x, z, r); }); }
 P.D.arvores = P.D.arvores.filter(([x, z]) => !noPoligono(x, z, AREA_NO) && !noPoligono(x, z, AREA_MUSEU));
 P.D.arvores.push(...ESP.ARVORES); // canteiros da esplanada
+P.D.arvores.push(...serv.arvores); // canteiros das praças e do pátio da Guarda
 P.D.arvores.push(ARV_MUSEU[0], ...ARV_MUSEU.slice(1).concat(ARV_NO.filter(([x, z, r]) => aero.livra(x, z, r) && noPoligono(x, z, AREA_NO)), ARV_CAMPOS).filter(([x, z, r]) => semArvore(x, z, r * 0.6) && noPoligono(x, z, P.D.limite)));
 P.semSebe = [SEM_SEBE]; P.semFlor = [[-840, 70, -610, 300]]; P.batidos = TERRA;
 const livreMovel = (x, z) => P.margem(x, z) > 1.2 && P.beira(x, z) > 1.6 && P.altura(x, z) < 0.03 && !P.D.arvores.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2) && !noPoligono(x, z, poliDeque) && !PISOS.some((p) => noPoligono(x, z, p) || p.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6)) && Math.hypot(x - 327.2, z + 299.5) > 15 && bonde.livre(x, z, 2.6) && !parcao.perto(x, z, 17) && (x > -810 || z < 170 || kart.livra(x, z, 0.8)); const mobilia = new THREE.Group(); mobilia.add(criarMobilia(P, livreMovel)); cena.add(mobilia);
@@ -122,9 +127,11 @@ const pulaPula = (x, z) => parquinho.pulas.find(([a, b, r]) => Math.hypot(a - x,
 const LIM = P.D.limite, PREDIOS = [...predios.polis, PISC.VEST, PAREDE];
 PREDIOS.push(...museu.predios);
 PREDIOS.push(...conv.predios, ...aero.predios);
+PREDIOS.push(...serv.predios);
 function empurra(p) { // devolve a posição corrigida: troncos, bonde, casco da caravela e o limite do parque
   bonde.empurra(p); PISC.empurra(p); GIN.empurra(p); gin.empurra(p);
   campos.empurra(p);
+  serv.empurra(p);
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [x, z, r] of TR.get((Math.floor(p.x / 6) + i) + ',' + (Math.floor(p.z / 6) + j)) || []) { const d = Math.hypot(p.x - x, p.z - z); if (d < r && d > 1e-4) { p.x = x + (p.x - x) / d * r; p.z = z + (p.z - z) / d * r; } }
   const [u, w] = noNavio(p.x, p.z); if (p.y < 3 && Math.abs(u) < 9.5 && Math.abs(w) < 1.6) { const n = Math.sign(w || 1) * 1.6; p.x += -eixo[1] * (n - w); p.z += eixo[0] * (n - w); } // debaixo do casco dá para passar; a quilha não
   return p;
@@ -148,6 +155,7 @@ const livreGrama = (x, z) => livreMovel(x, z) && !pertoDeTronco(x, z, 0.5) && !C
 const CAMINHO = (x, z) => naVia(x, z, 1.6);
 const VENDAS = [['pipoca', 338, -304, 2.6], ['balao', 332, -308, 2.6], ['sorvete', 372, -292, 2.9], ['coco', 652, -304, 0.6], ['pipoca', CONCHA.x + Math.sin(CONCHA.ang + 0.95) * 27, CONCHA.z + Math.cos(CONCHA.ang + 0.95) * 27, CONCHA.ang - 2.2]];
 ajustarPassagem(P.D.linha); const povo = await criarPovo(P, { nivel: NIVEL, uTempo, chao: alturaDoPiso, livre: livreGrama, livrePiso, desvia: empurra, vendas: VENDAS, cenas: [[668, -300, 676, -268], [388, -291, 386, -270], [CONCHA.x + Math.sin(CONCHA.ang) * 21, CONCHA.z + Math.cos(CONCHA.ang) * 21, CONCHA.x, CONCHA.z]], plateia: Array.from({ length: 22 }, (_, i) => { const q = (k) => { const v = Math.sin(i * 91.7 + k * 37.1) * 4375.5; return v - Math.floor(v); }, deque = i > 16, u = deque ? 2 + (i - 17) * 3.6 : -5.2 - q(1) * 3.6, v = deque ? 0.62 : 4 + i * 1.95 + q(2) * 0.8; return [...paraMundo(u, v), ...paraMundo(deque ? u : 8 + q(3) * 6, deque ? 9 : v + (q(4) - 0.5) * 6), deque ? ['idle_neutral_01', 'cheer_02', 'claphands_01', 'cell_phone_textmessage', 'idle_neutral_01'][i - 17] : q(5) < 0.72 ? 'chao' : ['idle_neutral_01', 'claphands_01'][i % 2]]; }).concat(quadras.gente, DONOS).filter(([x, z]) => !pertoDeTronco(x, z, 0.5) && !naPista(x, z, -3)), criancas: [[318, -296], [306, -262], [345, -288], [-560, 90]] }); cena.add(povo.g); sombrear(povo.g); for (const { x, z, giro } of povo.toalhas) P.semGrama.areas.push([[1.1, 1.1], [1.1, -1.1], [-1.1, -1.1], [-1.1, 1.1]].map(([u, w]) => [x + Math.cos(giro) * u + Math.sin(giro) * w, z - Math.sin(giro) * u + Math.cos(giro) * w]));
+serv.povoar(povo);
 bonde.passageiros(povo); gin.escala(povo); { const b = povo.parados[0]; if (b) pisc.gente.slice(0, [99, 12, 7][NIVEL]).forEach(([x, z, ang, y, clipe, crianca, cor], i) => { const s = clipe === 'chao', f = i % 2 ? 'f' : 'm', id = crianca ? ['cf001', 'cm012'][i % 2] : y < -1 ? (f === 'f' ? 'f013' : 'm026') : (f === 'f' ? ['f001', 'f006', 'f022', 'f013'] : ['m002', 'm019', 'm012', 'm026'])[i % 4], g = crianca ? (i % 2 ? 'm' : 'f') : f; povo.parados.push({ ...b, id, x, z, y, ang, clipe: `${g}_${clipe}`, clipe2: `${g}_wave_01`, senta: s, fixo: false, correndo: false, encosta: 0, mistura: 0, fase: (i * 0.29) % 1, esc: crianca ? 0.86 : 1, m: new THREE.Matrix4(), cor: new THREE.Color(cor ?? [0xd93434, 0x2a78cf, 0xf0b428, 0x20a6a6, 0xe0588f, 0xf4f1ea][i % 6]) }); }); } for (const [x, z, r] of povo.obst) { const k = Math.floor(x / 6) + ',' + Math.floor(z / 6); if (!TR.has(k)) TR.set(k, []); TR.get(k).push([x, z, r]); }
 for (const f of [campos, aero]) f.escala(povo);
 { const b = povo.parados[0]; if (b) [...conv.sentados, ...campos.gente].slice(0, [99, 9, 5][NIVEL]).forEach(([x, z, ax, az, clipe], i) => { const f = i % 2; povo.parados.push({ ...b, id: (f ? ['f001', 'f022', 'f013'] : ['m019', 'm012', 'm002'])[(i >> 1) % 3], x, z, y: alturaDoPiso(x, z), ang: Math.atan2(ax - x, az - z), clipe: (f ? 'f_' : 'm_') + clipe, clipe2: (f ? 'f_' : 'm_') + 'wave_01', senta: true, fixo: false, correndo: false, encosta: 0, mistura: 0, fase: (i * 0.29) % 1, esc: 1, m: new THREE.Matrix4(), cor: new THREE.Color([0x8a5fb0, 0x2f7f6a, 0xd0584a, 0x3f6fb0, 0xe0a83a][i % 5]) }); }); }
@@ -181,6 +189,7 @@ function pular() { if (J.modo === 'bonde') { bonde.sino(); return; } if (J.modo 
 const LUGARES = [['Caravela Anunciação', NAVIO.x, NAVIO.z, 30], ['Chafariz da lagoa', 541, -270, 45], ['Concha Acústica', CONCHA.x, CONCHA.z, 34], ['Pedalinhos', 386, -281, 32], ['Tirolesa', TORRE.x, TORRE.z, 13], ['Taquaralzinho', 298, -280, 38], ['Volta da tirolesa', tirolesa.linhas[1].a.x, tirolesa.linhas[1].a.z, 26], ['Estação do Bondinho', 440, -347, 35], ['Planetário', -510, 17, 30], ['Piscinas', -340, 62, 38], ['Ginásio de Esportes', ...GIN.C, 42], ['Relógio de Sol', -526, 145, 25], ['Pista de Patinação', ...ESP.emG(0, 0), 20], ['Esplanada das Nações', ...ESP.C, 45], ['ParCão', ...CAO, 20], ['Kartódromo', -889, 300, 70], ['Pista de Skate', ...SK_MEIO, 24], ['Quadras', -711, 50, 48], ['Quadras de tênis', -257, 83, 34]]; let aqui = null, some = 0; const aviso = (t) => { $('#lugar').textContent = t; $('#lugar').style.opacity = 1; some = uTempo.value + 3; };
 LUGARES.push(['Museu Dinâmico de Ciências', ...C_MUSEU, 34], ['Campos de Futebol', ...PELADA, 46], ['Futebol Americano', ...AMERICANO, 34]);
 LUGARES.push(['Aeromodelismo', ...C_AERO, 30], ['Centro de Convivência', ...C_CONV, 27]);
+LUGARES.push(...serv.lugares);
 
 // minimapa redondo, virado para onde a câmera olha
 const M = $('#mapa'), g = M.getContext('2d'), base = document.createElement('canvas'); { const k = 1, xs = LIM.map((p) => p[0]), zs = LIM.map((p) => p[1]); base.x0 = Math.min(...xs) - 60; base.z0 = Math.min(...zs) - 60; base.width = (Math.max(...xs) - base.x0 + 60) * k; base.height = (Math.max(...zs) - base.z0 + 60) * k; const b = base.getContext('2d'); b.fillStyle = '#c9c2b4'; b.fillRect(0, 0, base.width, base.height); b.translate(-base.x0, -base.z0); const f = (p, c, s) => { b.beginPath(); p.forEach((q, i) => (i ? b.lineTo(...q) : b.moveTo(...q))); if (s) { b.strokeStyle = c; b.lineWidth = s; b.lineJoin = 'round'; b.stroke(); } else { b.fillStyle = c; b.fill(); } }; f(LIM, '#8dbb62'); for (const [x, z, r] of P.D.arvores) { b.fillStyle = '#6fa34c'; b.beginPath(); b.arc(x, z, r, 0, 7); b.fill(); } for (const o of P.D.linha) if (o.t.highway) f(o.p, '#f3e6cf', o.t.width === '10' ? 6 : 3.5); for (const o of P.D.area) { const t = o.t; f(o.p, t.natural === 'water' ? '#3b8fc2' : t.building ? '#b0685a' : t.highway || t.amenity === 'parking' ? '#eadcc2' : t.leisure === 'pitch' ? '#d99a6c' : 'rgba(0,0,0,0)'); } for (const q of parquinho.pisos) f(q, '#e9b9a2'); f(pier.poli, '#8f6a45'); f(tirolesa.poliDeque, '#8f6a45'); f(SK_POLI, '#8d939b'); kart.desenhaMapa(f); for (const o of P.D.linha) if (o.t.railway) f(o.p, '#5b4a44', 1.6); for (const l of tirolesa.linhas) f([[l.a.x, l.a.z], [l.b.x, l.b.z]], '#ffffff', 1.1); }
@@ -282,6 +291,7 @@ function abreMapa() {
 const OBRAS = [], VISTA = { 'Planetário': FRENTE, 'Relógio de Sol': [-525.5, 149.2], 'ParCão': [CAO[0] - 4, CAO[1] + 11], 'Quadras': [-722, 40], 'Piscinas': PISC.em(-3.5, 21), 'Esplanada das Nações': ESP.VISTA, 'Pista de Patinação': ESP.emG(1, 11.5), 'Ginásio de Esportes': GIN.DENTRO, 'Pista de Skate': paraMundo(12.5, -11), 'Kartódromo': [kart.vaga.x, kart.vaga.z], 'Caravela Anunciação': [NAVIO.x + 24, NAVIO.z + 14], 'Estação do Bondinho': bonde.paradas[0].em(-4, 2.75), 'Concha Acústica': [CONCHA.x + Math.sin(CONCHA.ang) * 15, CONCHA.z + Math.cos(CONCHA.ang) * 15], 'Taquaralzinho': [345, -303], 'Pedalinhos': [384, -291], 'Tirolesa': [TORRE.x + 8, TORRE.z + 4], 'Chafariz da lagoa': [541, -312] };
 VISTA['Museu Dinâmico de Ciências'] = [-611, -309]; VISTA['Campos de Futebol'] = [-757, 262]; VISTA['Futebol Americano'] = [-764, 214];
 VISTA['Aeromodelismo'] = FRENTE_AERO; VISTA['Centro de Convivência'] = FRENTE_CONV;
+Object.assign(VISTA, serv.vista);
 const vaiPara = (n, x, z) => { const c = VISTA[n]; if (c) { levar2(c, x, z, n); } else levar(x, z, n); };
 listaM.append(...pinos().map(({ n, x, z }, i) => { const b = document.createElement('button'); b.innerHTML = `<i>${i + 1}</i>`; b.append(OBRAS.includes(n) ? n + ' 🚧' : n); b.addEventListener('click', () => vaiPara(n, x, z)); return b; }));
 function levar2([cx, cz], x, z, nome) { const c = chaoLivre(cx, cz); if (!c) return levar(x, z, nome); levar(c[0], c[1], nome); const f = escuro?.faz; if (f) escuro.faz = () => { f(); J.ang = J.giro = Math.atan2(x - c[0], -(z - c[1])); }; }
@@ -344,10 +354,12 @@ function camera(dt) {
 }
 // ─── parque leve (leve.js): peças grandes em pedaços e peças pequenas só até onde dá para ver ───
 const longeDaAgua = [quadras.g, skate.g, gin.g, pisc.g, espl.g, planet.g, parcao.g], recorte = criarRecorte();
+longeDaAgua.push(...serv.grupos, serv.cerca);
 longeDaAgua.push(museu.g, campos.g);
 longeDaAgua.push(conv.g, aero.g);
 { const [dorm, trilhos] = trilho.children.filter((o) => o.isMesh), [corpos, telhas] = casas.children; fatiar(corpos, 260); fatiar(telhas, 260);
   recorte.junta(95, fatiar(dorm, 90)).junta(240, fatiar(trilhos, 110)).junta(150, fatiar(mobilia.children[0], 110)).junta(40, fatiar(tampas.m, 130)).junta(200, totens.g).junta(300, parquinho.g, deque, predios.g).junta(360, pier.g).junta(260, pisc.g, quadras.g).junta(330, gin.g, espl.g, skate.g, planet.g).junta(620, concha, tirolesa.g).junta(330, plateiaConcha).junta(850, caravela);
+  recorte.junta(260, ...serv.grupos).junta(170, serv.cerca);
   for (const q of quadras.g.children.filter((o) => o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.geometry.attributes.position.count > 9000)) fatiar(q, 100); }
 recorte.junta(330, museu.g).junta(240, campos.g);
 recorte.junta(330, conv.g);

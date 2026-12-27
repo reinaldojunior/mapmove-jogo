@@ -232,6 +232,15 @@ cima da avenida). **Mudou árvore perto da pista?** Confira `RUMO` e `LADO`, esc
 Peso a mais por quadro no celular (nível 1), contra o parque sem estes módulos: museu 32 mil triângulos, convivência 64 mil, aeromodelismo 116 mil, campo da pelada 50 mil, demais campos 17 a 24 mil.
 Medido em navegador de computador; falta medir num celular de verdade. Testes: `test/museuCamposTaquaral.test.js`, `test/vooTaquaral.test.js` e `test/peladaTaquaral.test.js`.
 
+## Lugares de serviço: praças, portões, Guarda, oficina e piquenique
+
+- `servicos.js` junta tudo e é o único que o `main.js` chama. `alimentacao.js` (duas praças, Portão 1 e estacionamento em frente), `portoes.js` (portões e Guarda Municipal), `oficina.js`, `piquenique.js`, `construcao.js` (telha de barro em relevo, paredes, carros, alambrado) e `copas.js` (copas medidas na vista de cima).
+- **Medido** (mapa aberto e vista de cima): contorno e lugar dos prédios, laje verde-água, vagas e carros da Guarda, faixa de pedestre e fila de carros do Portão 1, cobertura do Portão 5, lugar e raio das copas.
+- **Aproximado**: fachadas, interior da oficina e dos quiosques, quantidade de quiosques e de mesas (as copas tapam), altura das paredes, espécie e altura das árvores, lugar exato de cada tronco, o que é vendido e o texto das placas.
+- Em `copas.js` e em `DO_PATIO` cada árvore é `[x, z, raio, altura]`: altura positiva nunca vira ipê, negativa é palmeira jerivá baixa. Dentro de cada contorno, elas trocam as árvores espalhadas pelo mapa.
+- Peso a mais no nível celular (`?q=1`), contra o parque sem esses lugares, no pior ângulo: Guarda 116 mil triângulos, Praça de Alimentação 113, Portão 1 86, Oficina 60, Piquenique 59, Portão 5 54, Praça do Portão 2 37. Medido no computador, não em celular de verdade.
+- `test/servicosTaquaral.test.js` confere se nada fica fora do parque, no trilho, no eixo dos caminhos ou dentro de parede, e se dá para andar de fora até dentro de cada lugar. Mudou posição de qualquer peça, rode.
+
 ## Personagem do parque
 
 `taquaral/personagem.js`. Quem passeia é o personagem escolhido no jogo, com os itens da loja que ele está usando (só lê o perfil do aparelho, não grava nada). A lista de personagens
