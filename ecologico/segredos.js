@@ -35,7 +35,7 @@ export function criarSegredos({ solo, nivel, uTempo, mudo = () => false }) {
     atualizar(dt, J, diz) {
       avisa = diz || avisa; const t = uTempo.value, { x, z } = J.p, ds = Math.hypot(x - RUINA.x, z - RUINA.z);
       gar.visible = Math.hypot(x - bx, z - bz) < 70; if (gar.visible) { gar.position.y = NIVEL_LAGO + 0.02 + Math.sin(t * 1.7) * 0.03; gar.rotation.set(0.6 + Math.sin(t * 1.2) * 0.14, t * 0.1, 0.35 + Math.sin(t * 1.5) * 0.12); }
-      sk.visible = ds < 160; raio.visible = sk.visible; const pi = Math.max(0, Math.sin(t * 1.4)) ** 12; raio.scale.setScalar(0.15 + pi * 1.5); raio.material.opacity = 0.25 + pi * 0.75; raio.material.rotation = t;
+      sk.visible = ds < 160; raio.visible = ds < 14; const longe = Math.min(1, (14 - ds) / 7), pi = Math.max(0, Math.sin(t * 1.4)) ** 12; raio.scale.setScalar(0.12 + pi * 0.6); raio.material.opacity = (0.2 + pi * 0.6) * longe; /* o brilho só aparece para quem chega perto */ raio.material.rotation = t;
       con.visible = festa > 0; if (festa > 0) { festa -= dt; const u = 1.6 - festa; for (let i = 0; i < F; i++) { const a = r(i, 8) * TAU, v = 0.5 + r(i, 9) * 0.9; fp[i * 3] = Math.cos(a) * v * u; fp[i * 3 + 1] = 0.3 + (1.2 + r(i, 10) * 1.5) * u - 1.1 * u * u; fp[i * 3 + 2] = Math.sin(a) * v * u; } fg.attributes.position.needsUpdate = true; con.material.opacity = Math.max(0, festa / 1.6); }
     } };
   return api;
