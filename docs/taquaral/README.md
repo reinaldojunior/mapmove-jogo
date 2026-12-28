@@ -4,7 +4,7 @@
 
 Página de teste separada do jogo: `/taquaral/`. Não mexe na corrida, no ranking, no GPS nem na distância.
 
-**Pedido**: antes da largada o corredor explora o parque livre (andar, correr, pular, polichinelo, mergulhar e nadar) por um tempo; depois
+**Pedido**: antes da largada o corredor explora o parque livre (andar, correr, pular, mergulhar e nadar) por um tempo; depois
 vem a largada de sempre. Começar por um pedaço pequeno: o canto da Caravela Anunciação. Hoje o parque inteiro já dá para percorrer (chão, lagoa,
 caminhos, trilho, 3.395 árvores no lugar), mas só a caravela está no detalhe final (a Concha Acústica foi refeita em 27/12/2026, ver abaixo).
 

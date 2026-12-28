@@ -36,7 +36,7 @@
     #listaM i { display: inline-block; min-width: 18px; height: 18px; line-height: 18px; margin-right: 6px; border-radius: 9px; background: #d3223a; font-style: normal; font-size: 11px; text-align: center; }
     #fechaM { position: absolute; right: 12px; top: max(10px, var(--st)); width: 42px; height: 42px; border: 0; border-radius: 50%; background: #fff; color: #10233f; font: 800 20px system-ui, sans-serif; }
     body.noCeu #botoes, body.noCeu #aquece, body.noCeu #bLargada, body.noCeu #dica, body.noCeu #mapa, body.noCeu #alav { display: none; } #dicaCeu { position: fixed; left: 0; right: 0; bottom: calc(118px + var(--sb)); text-align: center; color: #cfe4ff; font: 600 17px system-ui, sans-serif; text-shadow: 0 1px 6px #000; pointer-events: none; padding: 0 24px; }
-    body.noBonde #bPoli { display: none; } body.noBonde #bCorre { font-size: 13px; }
+    body.noBonde #bCorre { font-size: 13px; }
     /* corrida no antigo kartódromo: imagem com cor de filme antigo (só a cena; placar e botões ficam nítidos) */
     body.noKart > canvas:not(#mapa) { filter: sepia(.3) saturate(1.12) contrast(1.02) brightness(1.03); }
     #retro { display: none; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,205,130,.06) 45%, rgba(74,40,14,.34) 100%); } body.noKart #retro { display: block; }
@@ -69,7 +69,7 @@
   <div id="lugar"></div><div id="dicaCeu"></div>
   <div id="largada"><div><h2>🏁 Ir para a largada?</h2><p id="largadaTxt">A Corrida de Campinas dá a volta no parque.</p><button id="bIr">Ir para a largada</button><button id="bFicar">Continuar passeando</button></div></div>
   <div id="alav"><i></i></div>
-  <div id="botoes"><button id="bPoli">Polichi-<br>nelo</button><button id="bPula">Pular</button><button id="bCorre">Correr</button></div>
+  <div id="botoes"><button id="bPula">Pular</button><button id="bCorre">Correr</button></div>
   <button id="bSom" aria-label="Desligar o som">🔊</button>
   <button id="bTela"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="9" height="15" rx="2"/><path d="M15 21h4a2 2 0 0 0 2-2v-5M16 4a6 6 0 0 1 5 6M18.6 8.2 21 10l2-2.2"/></svg><span></span></button>
   <div id="dica">📍 Ir para…</div>
