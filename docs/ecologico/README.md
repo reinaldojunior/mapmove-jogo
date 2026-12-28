@@ -153,4 +153,4 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 
 **Aproximado:** o fim da segunda rua, dos dois lados (fora da imagem); espécie e altura das árvores; os volumes escuros do jardim, que do alto parecem moitas; cercas vivas, postes, motorhomes e barracas. Uma peça em forma de A perto da avenida, em (574, 131), ficou de fora por não dar para reconhecer.
 
-**Estação de hidratação** (`hidratacao.js`): foto de uns 4 meses antes (agosto de 2026). Totem de seis lados branco e azul, base de concreto, potinho para cachorro. Bafora água sozinha de tempos em tempos e no botão "Se refrescar". Sem a marca do fabricante, a do serviço de água e os textos da campanha.
+**Estação de hidratação** (`hidratacao.js`): foto de uns 4 meses antes (agosto de 2026). Totem de seis lados branco e azul, base de concreto e, encostado na quina, o potinho para cachorro beber (uns 27 cm de largura por 13 de altura, medido na foto pela altura do totem). Bafora água sozinha de tempos em tempos e no botão "Se refrescar". Sem a marca do fabricante, a do serviço de água e os textos da campanha.
