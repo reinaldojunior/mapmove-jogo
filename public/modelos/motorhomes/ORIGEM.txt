@@ -1,0 +1,3 @@
+menor.glb, media.glb e maior.glb: imagens de referência criadas no Higgsfield e modelos 3D gerados no Meshy (dez/2026), na conta do dono do jogo.
+Sem marca, sem texto e sem placa. A traseira do maior foi limpa (relevos que lembravam letras) por scripts/ecologico/motorhomes.py.
+O interior do maior é desenho nosso, feito em código (ecologico/motorhome.js).

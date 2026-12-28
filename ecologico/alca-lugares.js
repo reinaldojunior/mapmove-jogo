@@ -33,7 +33,8 @@ const FOLHA = [[[543.6, -172.6], [541.3, -166], [540.2, -157], [540.4, -147], [5
 export const FOLHAS = [...FOLHA, ...FOLHA.map((Q) => Q.map(([x, z]) => [x + 40 + (z + 172) * 0.13, z + 5])), ...FOLHA_S];
 export const CANTEIROS = [[566.2, -149.6, 3.2, 1], [552.6, -123.6, 3.2, 1], [587.4, -127, 2.9, 0], [605.4, 86.4, 3, 0]]; // redondos: [x, z, raio, pedra branca no meio]
 export const BARRACAS = [[509.5, 105.8, 4.2, 3.2, 0.3], [503.6, 119.2, 2.4, 2, 0.1], [499.4, 133, 2, 2.6, 0.1]], AGUA_GRATIS = [507.6, 82.6];
-export const MOTORHOMES = [[446.2, -132, 1.5], [452, -130.4, 1.2]], CARROS_ALCA = [[428.2, -127.4, 4, 0.1], [480, -139, 0, 1.45], [421, -124.6, 3, 0.35], [470.4, -139, 2, 1.5], [436, -131.6, 1, 1.55]];
+// [x, z, giro, modelo, comprimento (m)]: o médio e o grande onde o satélite mostra dois; o pequeno foi pedido do dono do jogo
+export const MOTORHOMES = [[446.2, -132, 1.5, 'media', 6], [453.4, -133, 1.32, 'maior', 9], [460.6, -134.6, 1.42, 'menor', 5.4]], CARROS_ALCA = [[428.2, -127.4, 4, 0.1], [480, -139, 0, 1.45], [421, -124.6, 3, 0.35], [470.4, -139, 2, 1.5], [436, -131.6, 1, 1.55]];
 export const POSTES_ALCA = [8, 24, 40, 56, 72, 88, 104, 120, 136, 152].map((i) => paralela(RUA1, MEIA + 0.75)[Math.min(RUA1.length - 2, i + 4)]);
 const PALMAS = [[503, -155.4, 9], [519.6, -171, 9.6], [538.6, -173.6, 11], [561, -171.4, 12], [530.6, -146, 8], [514, -131.6, 9.4], [531.6, -122.6, 10], [564.6, -104, 10.6], [515.6, -151, 6], [546.6, 118, 9.6], [537, 136.6, 9], [573, 141.8, 8.6], [580.6, 100.4, 9.6], [594, 86.6, 9], [612, 85, 8.6], [628, 98.6, 10], [586, -8, 6.6], [588.4, 18, 6.4], [592.6, 40.6, 7.6], [579.4, -60, 6.8], [580.6, -36.4, 6.6]];
 const verde = (i) => [0.5 + (i % 4) * 0.05, 0.62 + (i % 3) * 0.04, 0.42], ESCURO = [0.34, 0.44, 0.4];
@@ -46,5 +47,5 @@ export const ARVORES_ALCA = [
 ].map(([x, z, r, h, n], i) => [x, z, r, h, i % 3, verde(i), ...(n ? [n] : [])]).concat(PALMAS.map(([x, z, h]) => [x, z, 2.7, h, 4, undefined, 'palmeira']),
   // moitas redondas e fileiras de arbusto escuro do jardim
   [[590.2, 118.6, 3.6, 2.6], [594.2, 93.6, 3.2, 2.4], [605.6, 122.6, 1.6, 1.5], [606, 125.8, 1.7, 1.5], ...[-148.6, -146, -143.4, -140.8].map((z) => [553, z, 1.5, 1.9]), ...[-123.6, -120.8, -118].map((z) => [543.4 + (z + 120) * 0.1, z, 1.4, 1.8]), [538.6, -123.4, 1.2, 1.6], [538.8, -119.6, 1.1, 1.5], ...[597.6, 600, 602.6, 605.4].map((x) => [x, 137, 1, 1])].map(([x, z, r, h]) => [x, z, r, h, 0, ESCURO, 'arbusto']));
-export const TOCOS_ALCA = [...POSTES_ALCA.map(([x, z]) => [x, z, 0.25]), ...BARRACAS.map(([x, z, w]) => [x, z, w > 4 ? 1.5 : 1.3]), [...AGUA_GRATIS, 0.45], [AGUA_GRATIS[0] + 0.5, AGUA_GRATIS[1] + 0.26, 0.1], ...CANTEIROS.map(([x, z, r]) => [x, z, r]), ...MOTORHOMES.flatMap(([x, z, a]) => [-2.2, 0, 2.2].map((d) => [x + d * Math.cos(a), z - d * Math.sin(a), 1.3]))];
+export const TOCOS_ALCA = [...POSTES_ALCA.map(([x, z]) => [x, z, 0.25]), ...BARRACAS.map(([x, z, w]) => [x, z, w > 4 ? 1.5 : 1.3]), [...AGUA_GRATIS, 0.45], [AGUA_GRATIS[0] + 0.5, AGUA_GRATIS[1] + 0.26, 0.1], ...CANTEIROS.map(([x, z, r]) => [x, z, r]), ...MOTORHOMES.flatMap(([x, z, a, , c]) => [-1, -0.33, 0.33, 1].map((k) => k * (c / 2 - 0.95)).map((d) => [x + d * Math.cos(a), z - d * Math.sin(a), 1.25]))];
 export const MUROS_ALCA = FOLHAS.flatMap((Q) => Q.map((a, i) => [a, Q[(i + 1) % Q.length], '']));

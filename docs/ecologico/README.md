@@ -145,7 +145,7 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 
 **Pedido do dono:** fechar o quarteirão até a rua. Três imagens do satélite de 2026, encaixadas na que já servia de base (468, 3.239 e 945 pontos em comum, erro de 1 a 2 m).
 
-**Como é:** `alca-lugares.js` (dados) e `alca.js` (peças): as duas ruas da alça com calçada, zebrado, PARE, dê a preferência e faixas de pedestres; ponta do lago com a mureta branca; jardim com os canteiros em forma de folha, canteiros redondos e palmeiras; estacionamento da margem de lá, com motorhomes; barracas ao lado do estacionamento da Figueira. Dá para dar a volta inteira no lago pela calçada; o parque acaba na guia da segunda rua.
+**Como é:** `alca-lugares.js` (dados) e `alca.js` (peças): as duas ruas da alça com calçada, zebrado, PARE, dê a preferência e faixas de pedestres; ponta do lago com a mureta branca; jardim com os canteiros em forma de folha, canteiros redondos e palmeiras; estacionamento da margem de lá, com três motorhomes (`motorhome.js`; no grande dá para entrar, andar, sentar e acender a luz); barracas ao lado do estacionamento da Figueira. Dá para dar a volta inteira no lago pela calçada; o parque acaba na guia da segunda rua.
 
 **Altura:** as duas ruas entraram em `relevo-do-parque.py`, com o mesmo processo das provas; no jardim o chão liga as alturas de tudo que está em volta.
 
