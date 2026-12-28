@@ -138,7 +138,7 @@ Réplica da pista real, medida pelas fotos do dono (fotos só como referência, 
 - Peças: duas rampas curvas (quarter pipes, ~1,9 m), plataforma com 2 degraus + rampa e corrimãos, muretas, pirâmide com caixas, corrimão solto,
   hidrante, e a **placa inclinada de topo redondo** na rampa do sul (`M.placa`): pedaço mais reto para o transfer. Sair da curva e cair na placa, ou o contrário, vale "Transfer".
 - A plataforma da escada vai direto até a rampa do norte (fotos): atrás dela a curva nasce no nível da plataforma (`fundo`). Até 28/12/2026 havia ali uma vala de 1,3 m
-  que não existe na pista real e engolia o skatista (achado pelo dono no celular).
+  que não existe na pista real e engolia o skatista (achado pelo dono no celular). O piso de cima da plataforma é claro, como o chão; só a descida e a curva são cinza.
 - Grafites genéricos, sem copiar assinatura de artista e sem patrocinadores. O corredor anda **sem capacete** (pedido do dono).
 - Botões: Pular, Flip, Segura, Desliza (teclas espaço, J, K, L) + alavanca. Volta de 2 minutos ou treino livre; o recorde fica só no aparelho (`mapmove-taquaral-skate`).
 - Movimento gravado: CMU, sujeito 134 (skatista real): remada, curvas, agachar e pulo, em `public/taquaral/skate.json` (14 KB), gerado por
