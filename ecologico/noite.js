@@ -12,10 +12,12 @@ import { POSTES_LOTE, PALCO } from './estacionamento.js';
 import { LUZ } from './bicicross.js';
 import { paraMundo } from './leste-lugares.js';
 import { DIA } from './dia.js';
+import { acabarCena, assarOclusao } from './acabamento.js';
 
 export const DURACAO = 48; // segundos do dia claro à noite fechada
+// fim de tarde dourado (pedido do dono: luz mais quente no fim de tarde) e luar um pouco mais claro na beira do lago
 // quadros da passagem: [n, zênite, meio, horizonte, cor da luz, força da luz, luz do ambiente, névoa, exposição, noite no céu, altura do sol no céu]
-const QUADROS = [[0, 0x2a6fd0, 0x86bdf0, 0xf2ede0, 0xfff4e4, 3.8, 1.4, 0xcfe0e6, 1.2, 0, 1], [0.28, 0x3a72c4, 0xa9bfe0, 0xffd9a0, 0xffd6a0, 3.2, 1.2, 0xe6d6bd, 1.2, 0, 0.42], [0.48, 0x35539a, 0xd59a86, 0xff9a4e, 0xff9c58, 1.9, 0.85, 0xd9a684, 1.22, 0.12, 0.1], [0.68, 0x16234f, 0x54426f, 0xc4604e, 0xb98a9a, 0.6, 0.5, 0x5d4d66, 1.28, 0.7, -0.08], [0.85, 0x0a1330, 0x1c2448, 0x4a3c58, 0x8fa8dc, 0.7, 0.38, 0x232844, 1.34, 1, -0.2], [1, 0x050b1e, 0x0d1938, 0x1d2c4c, 0x9db8ea, 1.05, 0.34, 0x101a30, 1.4, 1, -0.25]];
+const QUADROS = [[0, 0x2a6fd0, 0x86bdf0, 0xf2ede0, 0xfff4e4, 3.8, 1.4, 0xcfe0e6, 1.2, 0, 1], [0.28, 0x3a72c4, 0xb4c4dc, 0xffdca0, 0xffcf92, 3.5, 1.2, 0xe8d8ba, 1.2, 0, 0.42], [0.48, 0x466aa8, 0xe6b586, 0xffa94c, 0xffa050, 2.7, 0.92, 0xe2b27e, 1.24, 0.06, 0.1], [0.68, 0x16234f, 0x54426f, 0xc4604e, 0xb98a9a, 0.6, 0.5, 0x5d4d66, 1.28, 0.7, -0.08], [0.85, 0x0a1330, 0x1c2448, 0x4a3c58, 0x8fa8dc, 0.7, 0.38, 0x232844, 1.34, 1, -0.2], [1, 0x050b1e, 0x0d1938, 0x1d2c4c, 0x9db8ea, 1.25, 0.41, 0x101a30, 1.4, 1, -0.25]];
 export function mistura(n) { let i = 1; while (i < QUADROS.length - 1 && QUADROS[i][0] < n) i++; const a = QUADROS[i - 1], b = QUADROS[i], k = Math.max(0, Math.min(1, (n - a[0]) / (b[0] - a[0]))); return { a, b, k, v: (c) => a[c] + (b[c] - a[c]) * k }; }
 const passa = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
@@ -30,6 +32,7 @@ export function lampadas(solo) {
 const brilho = (miolo) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); if (miolo) { q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.09, 'rgba(255,255,255,.95)'); q.addColorStop(0.2, 'rgba(255,255,255,.28)'); q.addColorStop(0.5, 'rgba(255,255,255,.07)'); } else { q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.35, 'rgba(255,255,255,.62)'); q.addColorStop(0.7, 'rgba(255,255,255,.16)'); } q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
 
 export function criarNoite({ cena, ceu, sol, renderer, solo, nivel = 0, SOL, casas = [], uTempo, orquestra }) {
+  acabarCena(cena, nivel); cena.userData.oclusao = assarOclusao(renderer, cena, solo, nivel); // a luz do ambiente ganha a sombra de contato (acabamento.js)
   const g = new THREE.Group(), L = lampadas(solo), QUENTE = 0xffd79a, V = (x, y, z) => new THREE.Vector3(x, y, z); let n = 0, alvo = 0, feito = -1, ja = false; g.name = 'noite';
   // lâmpadas e clarões
   const halo = brilho(true), pontos = (P, cor, tam, map) => { const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); const m = new THREE.Points(o, new THREE.PointsMaterial({ map, color: cor, size: tam, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.frustumCulled = false; m.visible = false; g.add(m); return m; };
