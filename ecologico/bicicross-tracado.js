@@ -12,7 +12,7 @@ export const perfil = (P) => { const n = P.length, D = [], M = []; for (let i = 
 const costelas = (L, larg) => (s) => { let h = 0; for (const [c, a] of L) { const d = Math.abs(s - c) / larg; if (d < 1) h = Math.max(h, a * (0.5 + 0.5 * Math.cos(Math.PI * d))); } return h; };
 
 export const TOPO = 5, GATE = 56.6; // altura da largada e linha dos portões
-export const ALTO1 = perfil([[-26, 0.25], [-18, 1.9], [-14.2, 1.9], [-11, 1.15], [-7.5, 1.5], [-2, 0], [6, 0], [12.2, 1.7], [17.7, 1.7], [23, 0], [39.5, 0], [43, 0.4], [48, 2.05], [53.5, 4.25], [57, TOPO], [66, TOPO], [78.5, 0]]);
+export const ALTO1 = perfil([[-26, 0.25], [-18.4, 1.75], [-14.8, 1.75], [-11.4, 0.95], [-7.4, 2.4], [-0.4, 0], [6, 0] /* salto da cinza: a preta é mais alta e desce comprida, para a aterrissagem (pedido do dono) */, [12.2, 1.7], [17.7, 1.7], [23, 0], [39.5, 0], [43, 0.4], [48, 2.05], [53.5, 4.25], [57, TOPO], [66, TOPO], [78.5, 0]]);
 const ALTO2 = perfil([[-17.5, 0.1], [-13.4, 1.25], [-8, 1.25], [-2.8, 0], [3, 1.35], [8, 1.35], [13.6, 0], [19.8, 1.15], [24, 1.15], [29.5, 0.1]]), PRO = perfil([[8.6, 0.5], [11.4, 1.6], [13, 1.6], [16.6, 0], [19.8, 1.6], [21.4, 1.6], [25.6, 0], [28.6, 0.1]]);
 const RITMO1 = costelas([14.5, 9.7, 4.9, 0.1, -4.7, -9.5, -14.3, -19.1, -23.9].map((c) => [c, 0.8]), 2.4), RITMO2 = costelas([[14, 0.85], [9, 0.85], [4, 0.85], [-1, 0.85], [-6, 0.85], [-11, 0.85], [-18.4, 1.35], [-25.4, 1.2]], 2.9);
 const FINAL = perfil([[-28, 0.1], [-24.4, 1.1], [-21.3, 0.1], [-18, 1.1], [-14.9, 0.15], [-12, 1.45], [-6.6, 1.45], [-1, 0]]);
@@ -54,7 +54,7 @@ export const alturas = () => (mapa ||= gera());
 export function alturaPista(s, t) { const H = alturas(), u = (s - AREA.s0) / PASSO, v = (t - AREA.t0) / PASSO; if (u < 0 || v < 0 || u >= NS - 1 || v >= NT - 1) return 0; const i = u | 0, j = v | 0, a = u - i, b = v - j, n = j * NS + i; return (H[n] * (1 - a) + H[n + 1] * a) * (1 - b) + (H[n + NS] * (1 - a) + H[n + NS + 1] * a) * b; }
 
 // ── arquibancada: sete degraus de concreto do gramado até a calçada da avenida
-export const DEGRAUS = 7, ALTO_ARQ = 2.12, PASSO_ARQ = 0.42; // o alto dela é a altura da avenida, do satélite
+export const DEGRAUS = 7, ALTO_ARQ = 2.9, PASSO_ARQ = 0.48; // a mureta vermelha do alto termina na altura da avenida, do satélite
 export const ESCADAS = [[5.4, 8.6], [-9, -7], [21, 23]]; // escadas vermelhas: s de, s até
 export const noDegrau = (s, t) => { const p = (ARQ.t1 - ARQ.t0) / DEGRAUS, i = Math.min(DEGRAUS - 1, Math.floor((ARQ.t1 - t) / p)), topo = ALTO_ARQ - (DEGRAUS - 1 - i) * PASSO_ARQ; return ESCADAS.some(([a, b]) => s > a && s < b) && ((ARQ.t1 - t) / p) % 1 < 0.5 ? topo - PASSO_ARQ / 2 : topo; };
 // chão para quem anda: null fora da pista

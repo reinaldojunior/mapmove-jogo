@@ -1,6 +1,7 @@
 // O que fica em volta do Skate Park. Mesmo quadro da pista (skatepark.js): metros, x ao longo da avenida, z para a avenida.
 // MEDIDO nas fotos: cerca, caminho, bancos, postes, painéis solares, arquibancada comprida, ciclovia (foto de cima mais aberta); quadra, academia, salas de material, banheiros e arquibancada pequena (foto aérea recente + Street View de abril de 2025; ver pecasEntorno.js).
 // APROXIMADO: altura da avenida (2,5 m, pela altura da câmera do Street View), árvores, carros, vagas.
+import { ARVORES_SUL, CAMINHO_BOSQUE, CAMINHO_ESTACIONA, VOLTA_LAGO } from './caminhos.js';
 import * as THREE from 'three';
 import { solar, placasSolares } from './solar.js';
 import { arcoAzul, oeste, letrasDaRua, soloOeste, CARROS_OESTE } from './oeste.js';
@@ -29,18 +30,22 @@ export const ALTO_AV = 2.5;
 // a ciclovia e a avenida fazem uma curva leve: z da borda em função de x
 const sv = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 // na frente da quadra a ciclovia passa uns 4 m mais perto (Street View de abril de 2025 e foto aérea dão z entre 59,2 e 61,5); gramadoNoBarranco (vivo.js) repete esta conta
-const AV_LESTE = [[230, 89.43], [264, 99.6], [300, 110], [340, 120.5], [372, 127.5], [402, 133], [443, 139], [494, 143.5], [640, 150]];
-export const curvaAv = (x) => { if (x > 230) { let i = 1; while (i < AV_LESTE.length - 1 && x > AV_LESTE[i][0]) i++; const [a, b] = [AV_LESTE[i - 1], AV_LESTE[i]]; return a[1] + (b[1] - a[1]) * Math.min(1, (x - a[0]) / (b[0] - a[0])); } return 62.65 + 0.00068 * (x - 31.5) ** 2 - 4.1 * sv((8 - x) / 22); };
+// a leste de x = 100 a curva se abre: ciclovia do OpenStreetMap conferida no satélite de 2026, menos os 1,95 m até a borda
+export const curvaPerto = (x) => 62.65 + 0.00068 * (x - 31.5) ** 2 - 4.1 * sv((8 - x) / 22); // a mesma conta que a grama em lâminas faz no vídeo
+const AV_LESTE = [[100, 70.4], [151.8, 77.75], [188.4, 86.6], [208.5, 92.4], [264, 108.2], [287.6, 114.5], [311.2, 119.9], [342.6, 125.4], [372.8, 130.7], [402, 134.7], [443.1, 140.2], [473.2, 143], [501.9, 144], [540, 144.6], [640, 146]];
+const avLeste = (x) => { let i = 1; while (i < AV_LESTE.length - 1 && x > AV_LESTE[i][0]) i++; const [a, b] = [AV_LESTE[i - 1], AV_LESTE[i]]; return a[1] + (b[1] - a[1]) * Math.min(1, (x - a[0]) / (b[0] - a[0])); };
+export const curvaAv = (x) => { if (x <= 100) return curvaPerto(x); let m = 0; for (const d of [-9, -4.5, 0, 4.5, 9]) m += avLeste(Math.max(100, x + d)) / 5; const k = sv((x - 100) / 60); return k < 1 ? curvaPerto(x) * (1 - k) + m * k : m; };
 // altura do terreno: plano na pista, sobe do caminho até a avenida
 // atrás da arquibancada pequena a terra encosta na mureta a 1,6 m (medido no Street View de abril de 2025); gramadoNoBarranco (vivo.js) repete esta conta
-const soloSul = (x, z) => { const a = 55.2, b = curvaAv(x) - 0.4, h = ALTO_AV * sv((z - a) / (b - a)), k = sv((x + 28.2) / 3.4) * sv((-12 - x) / 3); return k ? h + Math.max(0, 1.6 * sv((z - 53.7) / 1.8) + 0.9 * sv((z - 55.5) / (b - 55.5)) - h) * k : h; };
+const soloSulCom = (curva) => (x, z) => { const a = 55.2, b = curva(x) - 0.4, h = ALTO_AV * sv((z - a) / (b - a)), k = sv((x + 28.2) / 3.4) * sv((-12 - x) / 3); return k ? h + Math.max(0, 1.6 * sv((z - 53.7) / 1.8) + 0.9 * sv((z - 55.5) / (b - 55.5)) - h) * k : h; };
+const soloSul = soloSulCom(curvaAv), soloSulPerto = soloSulCom(curvaPerto), basePerto = (x, z) => Math.max(soloSulPerto(x, z), soloOeste(x, z)); export { basePerto };
 export const soloBase = (x, z) => Math.max(soloSul(x, z), soloOeste(x, z)); // o desenho plano; a altura de verdade é `solo`, em relevo.js
 
 const fita = (pts, larg, y, cor) => { const P = [], n = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / d * larg / 2, (b[0] - a[0]) / d * larg / 2]; }); for (let i = 1; i < pts.length; i++) { const q = (k, s) => [pts[k][0] + s * n[k][0], y, pts[k][1] + s * n[k][1]]; P.push(q(i - 1, 1), q(i, 1), q(i, -1), q(i - 1, 1), q(i, -1), q(i - 1, -1)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.computeVertexNormals(); return marca(pinta(g, cor), cor); };
-const faixaAv = (d, larg, y, cor, x0 = -250, x1 = 520) => { const p = []; for (let x = x0; x <= x1 + 0.01; x += Math.min(4, x1 - x0)) p.push([x, curvaAv(x) + d]); const f = fita(p, larg, y, cor); f.userData.piso = true; return f; };
+const faixaAv = (d, larg, y, cor, x0 = -250, x1 = 640) => { const p = []; for (let x = x0; x <= x1 + 0.01; x += Math.min(4, x1 - x0)) p.push([x, curvaAv(x) + d]); const f = fita(p, larg, y, cor); f.userData.piso = true; return f; };
 const suave = (pts, n = 40) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => V(x, 0, z))).getPoints(n).map((p) => [p.x, p.z]);
-export const CAMINHO = suave([[-58.2, 51.2], [-45, 49.8], [-32.3, 48.9], [-10, 50.6], [17.3, 52.6], [55, 53.0], [93.7, 53.8], [150, 56]]), CORREGO = suave([[-57.6, -12.6], [-40, -12.9], [5, -9.4], [31, -6.1], [49, -3.7], [63.5, -1.8], [77, -0.5], [91, 1.8], [104, 4.5], [150, 14], [185, 21], [230, 32]], 70);
-const densa = (pts) => pts.flatMap((p, i) => (i ? [0.25, 0.5, 0.75, 1].map((k) => [pts[i - 1][0] + (p[0] - pts[i - 1][0]) * k, pts[i - 1][1] + (p[1] - pts[i - 1][1]) * k]) : [p])), noChao = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + soloOeste(p.getX(i), p.getZ(i))); g.computeVertexNormals(); return g; };
+export const CAMINHO = suave([[-58.2, 51.2], [-45, 49.8], [-32.3, 48.9], [-10, 50.6], [17.3, 52.6], [55, 53.0], [93.7, 53.8], ...CAMINHO_BOSQUE], 97), CORREGO = suave([[-57.6, -12.6], [-40, -12.9], [5, -9.4], [31, -6.1], [49, -3.7], [63.5, -1.8], [77, -0.5], [91, 1.8], [104, 4.5], [150, 14], [185, 21], ...VOLTA_LAGO], 184);
+const densa = (pts) => pts.flatMap((p, i) => (i ? [0.25, 0.5, 0.75, 1].map((k) => [pts[i - 1][0] + (p[0] - pts[i - 1][0]) * k, pts[i - 1][1] + (p[1] - pts[i - 1][1]) * k]) : [p])), noChao = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + soloBase(p.getX(i), p.getZ(i))); g.computeVertexNormals(); return g; };
 const linha = (pts, y, r, cor, L) => { for (let i = 1; i < pts.length; i++) L.push(barra(V(pts[i - 1][0], y, pts[i - 1][1]), V(pts[i][0], y, pts[i][1]), r, cor)); };
 const alambrado = (pts, h, passo, cor, L, malha, cm, y0 = 0) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(d / passo); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; L.push(barra(V(x, y0, z), V(x, y0 + h, z), 0.035, cor)); } linha([a, b], y0 + h, 0.025, cor, L); const g = new THREE.PlaneGeometry(d, h); g.rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0])); g.translate((a[0] + b[0]) / 2, y0 + h / 2, (a[1] + b[1]) / 2); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * d / 1, uv.getY(k) * h / 1); malha.push([g, cm]); } };
 function telaDe(cor, fechada) { const c = document.createElement('canvas'), N = fechada ? 128 : 256; c.width = c.height = N; const k = c.getContext('2d'), r = (...p) => { k.beginPath(); k.moveTo(p[0], p[1]); k.lineTo(p[2], p[3]); k.stroke(); }; k.strokeStyle = cor;
@@ -57,11 +62,11 @@ for (const [m, L] of Object.entries({ grama: [CORES.grama], asfalto: [CORES.asfa
 
 // `mats` = superfícies de foto; `sai.pecas` recebe tudo que não é grama, para a imagem de onde a grama nasce
 export function criarEntorno(mats, sai = {}) {
-  const g = new THREE.Group(), L = [], telas = [];
+  const g = new THREE.Group(), L = [], telas = [], noCaminho = (x, z) => (x > 120 && [CAMINHO, CORREGO, CAMINHO_ESTACIONA].some((P) => P.some(([a, b], i) => i && Math.abs(a - x) < 14 && perto(P[i - 1], [a, b], x, z) < 3.3)) ? 0.07 : 0), perto = ([a, b], [c, d], x, z) => { const u = c - a, v = d - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); return Math.hypot(a + u * t - x, b + v * t - z); }; // por baixo do piso a terra desce um pouco
   // ── terreno: gramado plano que sobe até a avenida
-  { const P = [], cor = [], c = new THREE.Color(), nx = 214, nz = 44, X = (i) => (i <= 26 ? -250 + i * 7 : i <= 47 ? -68 + (i - 26) * 35 / 21 : i <= 99 ? -33 + (i - 47) * 0.5 : i <= 113 ? -7 + (i - 99) * 7 : i <= 171 ? 91 + (i - 113) * 2 /* a encosta do bosque */ : 207 + (i - 171) * 7), Z = (i, j) => (j < 16 ? 47.3 + j * 0.5 : 55.3 + (curvaAv(X(i)) - 55.3) * (j - 16) / 28); const p = (i, j) => [X(i), solo(X(i), Z(i, j)) - (Z(i, j) > curvaAv(X(i)) - 1.2 ? 0.05 : 0.02), Z(i, j)]; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) P.push(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i + 1, j)); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); t.computeVertexNormals(); t.userData.fixo = true; L.push(marca(pinta(t, CORES.grama), CORES.grama)); }
+  { const P = [], cor = [], c = new THREE.Color(), nx = 278, nz = 60, X = (i) => (i <= 26 ? -250 + i * 7 : i <= 47 ? -68 + (i - 26) * 35 / 21 : i <= 99 ? -33 + (i - 47) * 0.5 : i <= 113 ? -7 + (i - 99) * 7 : i <= 171 ? 91 + (i - 113) * 2 /* a encosta do bosque */ : i < 277 ? 207 + (i - 171) * 3.5 : i === 277 ? 620 : 760), Z = (i, j) => (j < 16 ? 47.3 + j * 0.5 : 55.3 + (curvaAv(X(i)) - 55.3) * (j - 16) / 44); const p = (i, j) => [X(i), solo(X(i), Z(i, j)) - (Z(i, j) > curvaAv(X(i)) - 1.2 ? 0.05 : 0.02) - noCaminho(X(i), Z(i, j)), Z(i, j)]; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) P.push(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i + 1, j)); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); t.computeVertexNormals(); t.userData.fixo = true; L.push(marca(pinta(t, CORES.grama), CORES.grama)); }
   // ── caminho de asfalto ao longo da cerca, ciclovia (beiras vermelhas, tracejado amarelo), canteiro e avenida
-  L.push(noChao(fita(densa(CAMINHO), 3.4, 0.03, CORES.trilha)));
+  L.push(noChao(fita(densa(CAMINHO), 3.4, 0.03, CORES.trilha)), noChao(marca(fita(densa(CAMINHO_ESTACIONA), 2.8, 0.06, 0x86706a), CORES.trilha)));
   const y = ALTO_AV; L.push(faixaAv(1.95, 5.0, y - 0.01, CORES.concreto, -42), faixaAv(1.95, 3.9, y + 0.02, CORES.ciclo, -42), faixaAv(0.12, 0.25, y + 0.03, CORES.vermelho, -42), faixaAv(3.78, 0.25, y + 0.03, CORES.vermelho, -42)); for (let x = -40; x < 200; x += 3.2) L.push(faixaAv(1.95, 0.12, y + 0.035, 0xe6b63a, x, x + 1.5));
   L.push(faixaAv(5.1, 1.4, y + 0.05, CORES.grama, -46), faixaAv(11, 10.4, y, CORES.asfalto), faixaAv(6.2, 0.15, y + 0.015, 0xe9e9e6)); for (let x = -88; x < 148; x += 7) L.push(faixaAv(9.4, 0.12, y + 0.015, 0xe9e9e6, x, x + 3)); L.push(faixaAv(18, 3.6, y + 0.05, CORES.grama), faixaAv(26, 12.4, y, CORES.asfalto), faixaAv(60, 56, y - 0.02, CORES.concreto));
   // ── arquibancada comprida: encostada no barranco, degraus azuis que sobem para a avenida; mureta azul e corrimão branco do lado da pista; escada no meio
@@ -107,10 +112,11 @@ export function criarEntorno(mats, sai = {}) {
 }
 
 // árvores: [x, z, raio da copa, altura] em metros, lidos nas fotos (tamanhos aproximados)
+const longeDe = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], u = P[i][0] - a, v = P[i][1] - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); m = Math.min(m, Math.hypot(a + u * t - x, b + v * t - z)); } return m; };
 export const ARVORES = [
   [31.3, 12.6, 3.0, 6.5], [37.9, 10.6, 1.9, 5], [43.5, 11.2, 1.4, 4.2], [51.5, 10, 2.0, 5, 3, [0.85, 0.98, 0.5]], [55, 12.2, 2.2, 5], [63.5, 11.4, 2.0, 4.8], [70.2, 13.5, 2.2, 4.5], [70.3, 37, 3.2, 5, 3, [1.05, 0.92, 0.36]], [72, 43.5, 2.8, 4.7, 3, [1, 0.9, 0.38]] /* as duas amareladas ao lado dos painéis */, [-37.4, 2.2, 3.4, 5.6, 4, [1.08, 0.46, 0.8]] /* ipê-rosa da entrada do estacionamento */,
   [-30.5, 15.6, 5, 9], [-24.5, 10.6, 5.4, 9.5], [-17, 11.6, 5.4, 9.5], [-28.8, 20.6, 4.4, 8], [-53.2, 32, 5.4, 8.5], [-52.8, 40.6, 5.4, 9], [-42, 57.6, 6.4, 9.5], [-51.4, 50.6, 2.4, 9], [-9.1, 32.8, 5.2, 10.5], [-7.5, 14, 4.2, 8], [-9, 22, 4.4, 8], [-27, 28.4, 3.6, 6], [-33.5, 38, 3.4, 6], [-8.4, 56.2, 5.2, 11.5], [-4.7, 56.6, 4.1, 11], [-13.0, 52.9, 2.0, 9], [-11.4, 54.4, 1.2, 5], [-23.4, 56.4, 2.1, 6.6], [-34, 57, 4.5, 7.5], [25.5, 61.7, 1.9, 6.6], [8.3, 48.2, 0.6, 2.8], [34.5, 48.2, 0.8, 2.4], [44, 61.7, 1.5, 4.4], [59, 60.4, 1.6, 4.4],
-  ...ARVORES_LAGO, ...BOSQUE, ...ARVORES_AVENIDA,
+  ...ARVORES_LAGO, ...BOSQUE.filter(([x, z]) => longeDe(CAMINHO, x, z) > 2.7 && longeDe(CORREGO, x, z) > 2.3), ...ARVORES_SUL, ...ARVORES_AVENIDA,
 ];
 
 // horizonte (aproximado, não medido): faixa de copas e alguns prédios ao longe, para o parque não acabar numa linha reta de grama

@@ -20,6 +20,7 @@ export const ARVORES_LESTE = [
   // a grande de copa fechada na curva do oeste e as que ficam em volta da largada
   [262.4, -103.4, 8.2, 11, 0, [0.42, 0.5, 0.34]], [388.6, -145.6, 5.2, 8.4], [399, -128, 5.6, 9], [404, -113, 5, 8.4], [386, -102.6, 4.2, 7.4], [391.6, -96.6, 4.4, 7.6],
   [...paraMundo(60, 3.4), 6, 19, 2, [0.62, 0.72, 0.5]], // o eucalipto alto ao lado da cabine de largada
+  ...[[76, -36.6, 4.4, 7.6], [83.5, -38.4, 4.8, 8.2]].map(([s, t, r, h]) => [...paraMundo(s, t), r, h, 3, [0.98, 1.08, 0.5]]), // os dois chorões verde-claros ao lado da escada (foto da rua)
   // do outro lado da avenida
   ...[[228, -138, 3.4], [238, -145.6, 4.2], [262, -146.6, 3.4], [276, -151.4, 3], [286, -153.6, 3.4], [304, -160.2, 4.2]].map(([x, z, r]) => [x, z, r, 5.4 + r * 0.5]),
 ];

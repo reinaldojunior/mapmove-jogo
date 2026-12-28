@@ -3,20 +3,26 @@
 import * as THREE from 'three';
 import { V, pinta, caixa, barra } from '../taquaral/pecas.js';
 import { conjunto } from './alturas.js';
-import { CAMINHO_N, zCiclo } from './norte.js';
-import { CAMPO, paraMundo } from './leste-lugares.js';
+import { CAMINHO_N, CAMINHO_N2, ENTRADA_L, zCiclo } from './norte.js';
+import { ARQ, CAMPO, paraMundo } from './leste-lugares.js';
 
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [SO, NO, NE, SE] = CAMPO;
-export const POSTES_LESTE = [[148, 3.1], [184, 3.1], [219, 3.1], [252, 3.1], [297, -2.9], [344, 3.1], [379, 3.1], [412, 3.1]].map(([x, d]) => [x, zCiclo(x) + d]), PLACA = [207, zCiclo(207) + 2.7];
+export const POSTES_LESTE = [[148, 3.1], [184, 3.1], [219, 3.1], [252, 3.1], [297, -2.9], [344, 3.1], [379, 3.1], [412, 3.1]].map(([x, d]) => [x, zCiclo(x) + d]), PLACA = [207, zCiclo(207) + 2.7], PAINEL = [462, -166.2];
 export const CERCA_BMX = [[-22.5, -36.4], [-41, -33.4], [-54.6, -20.6], [-56.4, 2], [-55.4, 16], [-50, 25]].map((p) => paraMundo(...p));
 export const GOLS = [[mix(SO, NO, 0.47), mix(SE, NE, 0.47)], [mix(SE, NE, 0.47), mix(SO, NO, 0.47)]].map(([a, b]) => { const p = mix(a, b, 0.05), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { p, d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; });
 // muros para quem anda: as telas do fundo e do lado do lago; o lado da ciclovia é aberto
-export const MUROS_LESTE = [[mix(SO, NO, 0.93), SO, 'a tela do campo'], [SO, SE, 'a tela do campo'], [SE, mix(SE, NE, 0.93), 'a tela do campo'], ...CERCA_BMX.slice(1).map((b, i) => [CERCA_BMX[i], b, 'a cerca'])], TOCOS_LESTE = [...POSTES_LESTE.map(([x, z]) => [x, z, 0.3]), [...PLACA, 0.2], ...GOLS.flatMap(({ p, d }) => [-1, 1].map((k) => [p[0] - d[1] * 2.6 * k, p[1] + d[0] * 2.6 * k, 0.2]))];
+export const MUROS_LESTE = [[mix(SO, NO, 0.93), SO, 'a tela do campo'], [SO, SE, 'a tela do campo'], [SE, mix(SE, NE, 0.93), 'a tela do campo'], ...CERCA_BMX.slice(1).map((b, i) => [CERCA_BMX[i], b, 'a cerca'])], TOCOS_LESTE = [...POSTES_LESTE.map(([x, z]) => [x, z, 0.3]), [...PLACA, 0.2], [...PAINEL, 1], ...GOLS.flatMap(({ p, d }) => [-1, 1].map((k) => [p[0] - d[1] * 2.6 * k, p[1] + d[0] * 2.6 * k, 0.2]))];
 
 export function leste(L, telas, { CORES, marca, fita, arcoAzul, solo }) {
   const verde = 0x2d5f45, fixa = (g) => { g.userData.fixo = true; L.push(g); return g; }, b = (p, q, r, cor) => fixa(barra(V(...p), V(...q), r, cor, r, 5));
   // caminho de asfalto escuro dos pedestres (2,4 m), que se junta à ciclovia ao lado da arquibancada
   const curva = new THREE.CatmullRomCurve3(CAMINHO_N.map(([x, z]) => V(x, 0, z))).getPoints(110).map((p) => [p.x, p.z]); { const f = fita(curva, 2.4, 0.07, CORES.ciclo); f.userData.piso = true; L.push(f); }
+  { const D = new THREE.CatmullRomCurve3(CAMINHO_N2.map(([x, z]) => V(x, 0, z))).getPoints(120).map((p) => [p.x, p.z]), lado = (d) => D.map((p, i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(D.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; }); for (const f of [fita(D, 2.8, 0.07, CORES.ciclo), fita(lado(1.3).slice(10, -14), 0.12, 0.085, 0xdcdcd4), fita(lado(-1.3).slice(16, -14), 0.12, 0.085, 0xdcdcd4)]) { f.userData.piso = true; L.push(f); } }
+  // calçada estreita entre a ciclovia e a mureta da arquibancada da pista
+  { const P = [], q = (s) => { const [x, z] = paraMundo(s, ARQ.t0 - 0.1), b = zCiclo(x) + 1.95; return [[x, solo(x, b) + 0.05, Math.min(z, b)], [x, solo(x, b) + 0.05, Math.max(z, b)]]; }; for (let s = ARQ.s0; s < ARQ.s1 - 0.1; s += 1.5) { const [a, b] = q(s), [c, d] = q(s + 1.5); P.push(...a, ...b, ...d, ...a, ...d, ...c); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); g.userData.fixo = true; L.push(marca(pinta(g, CORES.concreto), CORES.concreto)); }
+  // entrada pela alça: o asfalto em que o caminho e a ciclovia se juntam, a placa com o desenho do parque e a lixeira verde
+  { const s = new THREE.Shape(ENTRADA_L.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); g.translate(0, 0.06, 0); g.userData.chapa = true; L.push(marca(pinta(g, CORES.asfalto), CORES.asfalto)); }
+  { const [x, z] = PAINEL, n = L.length, gira = (g) => { g.rotateY(1.94); g.translate(x, 0, z); return g; }, q = (w, h, u, v, cor, d = 0.06) => L.push(gira(caixa(w, h, 0.02, [u, v, d], cor))); L.push(gira(caixa(0.09, 1.9, 0.09, [-0.7, 0.7, 0], 0x8a6a4c)), gira(caixa(0.09, 1.9, 0.09, [0.7, 0.7, 0], 0x8a6a4c)), gira(caixa(2.5, 1.35, 0.08, [0, 1.55, 0], 0xf0ece0))); q(2.36, 1.22, 0, 1.55, 0xe9c874, 0.045); q(1.7, 0.2, 0, 1.98, 0x3a7a4e); for (const [u, v, w, h, c] of [[-0.6, 1.62, 0.7, 0.22, 0x5b98c6], [0.1, 1.5, 0.8, 0.24, 0x5b98c6], [0.75, 1.66, 0.4, 0.3, 0x7fae5a], [-0.7, 1.24, 0.5, 0.24, 0x7fae5a], [0.5, 1.2, 0.6, 0.2, 0xd8794a]]) q(w, h, u, v, c); L.push(gira(barra(V(-1.7, -0.2, 0), V(-1.7, 1.15, 0), 0.035, 0x1d6b3a)), gira(caixa(0.5, 0.6, 0.34, [-1.7, 0.95, 0.12], 0x1c7a40))); conjunto(L, n, x, z); }
   // tela do campo: alta nos fundos e no lado do lago (satélite e drone); aberta para a ciclovia
   const tela = (a, c, h, passo = 2.8) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / passo)); for (let i = 0; i <= n; i++) { const p = mix(a, c, i / n), y = solo(...p); b([p[0], y - 0.2, p[1]], [p[0], y + h, p[1]], h > 3 ? 0.05 : 0.035, verde); if (i) { const q = mix(a, c, (i - 1) / n), w = solo(...q); for (const e of h > 3 ? [h, h / 2] : [h]) b([q[0], w + e, q[1]], [p[0], y + e, p[1]], 0.025, verde); const g = new THREE.BufferGeometry(), l = d / n; g.setAttribute('position', new THREE.Float32BufferAttribute([q[0], w, q[1], p[0], y, p[1], p[0], y + h, p[1], q[0], w, q[1], p[0], y + h, p[1], q[0], w + h, q[1]], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, l, 0, l, h, 0, 0, l, h, 0, h], 2)); g.computeVertexNormals(); telas.push([g, 'v']); } } };
   for (const [a, c] of [[SO, NO], [SE, NE]]) { tela(a, mix(a, c, 0.93), 4); } tela(SO, SE, 4);
@@ -29,6 +35,4 @@ export function leste(L, telas, { CORES, marca, fita, arcoAzul, solo }) {
   // postes com o arco azul no gramado e a placa que proíbe carros e motos
   POSTES_LESTE.forEach(([x, z], i) => { const n = L.length; arcoAzul(L, x, z, 0.05, 0.3 + (i % 2) * 0.06); conjunto(L, n, x, z); });
   { const [x, z] = PLACA, n = L.length; L.push(barra(V(x, 0, z), V(x, 2.9, z), 0.04, 0xb9bfc4), caixa(0.62, 0.9, 0.03, [x, 2.55, z], 0xf1f1ee), caixa(0.62, 0.24, 0.035, [x, 2.88, z], 0xc23a40), caixa(0.62, 0.18, 0.035, [x, 2.19, z], 0xc23a40)); const a = new THREE.TorusGeometry(0.16, 0.028, 6, 20).translate(x, 2.52, z - 0.03); L.push(pinta(a, 0xc23a40)); conjunto(L, n, x, z); }
-  // a trilha da margem de cá segue em volta do lago (só para ver de longe)
-  { const t = [[186, 21.4], [230, 32], [262, 39.5], [300, 47], [340, 55], [372.8, 62], [393.7, 54], [414.7, 42.5], [446, 12], [464, -1], [500, -14], [528, -25]]; const f = fita(new THREE.CatmullRomCurve3(t.map(([x, z]) => V(x, 0, z))).getPoints(90).map((p) => [p.x, p.z]), 2.6, 0.06, CORES.trilha); f.userData.piso = true; L.push(f); }
 }

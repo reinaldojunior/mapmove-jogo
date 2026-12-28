@@ -13,6 +13,12 @@ const LESTE = (d) => CICLO_N.filter(([x]) => x >= 110).map(([x, z]) => [x, z + d
 const GUIA_A = [[-36, -85.3], [-20, -84.8], [0, -83.6], [25, -80.8], [52, -77.6], [90, -76.4], ...LESTE(-4.5)], GUIA_B = [[-36, -92], [-20, -90.8], [0, -88.4], [25, -85], [52, -81.8], [90, -80], [103, -79.6]], GUIA_C = [[-36, -94.4], [-20, -92.4], [0, -89.8], [25, -86.4], [52, -83], [90, -81], [103, -80.4]], GUIA_D = [[-36, -103], [-20, -101], [0, -98], [25, -95.6], [52, -92.4], [90, -90], ...LESTE(-18.6)];
 // caminho de asfalto dos pedestres, entre a ciclovia e o gramado (Street View de abril de 2025)
 export const CAMINHO_N = [[96, -73.6], [104, -72.6], [125, -74], [150, -77.4], [174, -82], [200, -90], [224, -99], [245, -106], [258, -111.4], [268, -116.6], [277, -122]];
+// o caminho volta a se separar da ciclovia depois da arquibancada do bicicross e vai até a entrada da alça (OpenStreetMap; foto da entrada, sem data)
+export const CAMINHO_N2 = [[340, -145.6], [350, -146], [364, -147.8], [376.4, -150.8], [393.7, -155.2], [416.6, -160.4], [445, -167], [464, -171.6], [476, -176.4], [483, -181.6]];
+// asfalto da entrada pela alça
+export const ENTRADA_L = [[472, -180.4], [474, -174], [480, -171.4], [489, -170], [492, -178], [490, -188], [478, -184.6]];
+// quanto o caminho fica abaixo da ciclovia: há uma rampa de grama entre os dois, que acaba onde eles se juntam (altura estimada nas fotos)
+export const abaixo = (x) => { const s = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }; return 0.1 + 0.4 * s((x - 104) / 14) * (1 - s((x - 238) / 28)) + 0.95 * s((x - 346) / 16) * (1 - s((x - 458) / 18)); };
 export const guiaSul = (x) => liga(GUIA_A, x), guiaNorte = (x) => liga(GUIA_D, x);
 export const naRuaNorte = (x, z) => x > -44 && z < liga(GUIA_A, x);
 const passos = (a, b, p = 6) => Array.from({ length: Math.round((b - a) / p) + 1 }, (_, i) => a + i * (b - a) / Math.round((b - a) / p));

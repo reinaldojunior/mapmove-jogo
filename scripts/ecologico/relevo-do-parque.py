@@ -37,8 +37,13 @@ def denso(p, passo=5):
     p = np.array(p, float); l = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]; q = np.linspace(0, l[-1], round(l[-1] / passo) + 1); return np.c_[np.interp(q, l, p[:, 0]), np.interp(q, l, p[:, 1])]
 Q, B = {k: denso(v) for k, v in t['linhas'].items()}, {}
 PL = {k: denso(v) for k, v in t['platos'].items()}
+# asfalto largo é chão à vista: no eixo da avenida de lá, e no lado de cá a leste de x = 380, vale o satélite sem a limpeza de telhados e copas,
+# que cortava o alto da subida (2 m a menos em x = 125; notado pelo dono numa foto da esquina)
+def rua(k, x, z):
+    w = 1 if k == 'norte' else float(np.clip((x - 380) / 40, 0, 1)) if k in ('ciclovia', 'mao1', 'mao2') else 0
+    return bil(alt, x, z) * (1 - w) + bil(cru, x, z) * w - zero
 for k, q in Q.items():
-    h = np.array([bil(alt, *v) - zero for v in q]); bom = [i for i, v in enumerate(q) if dAgua[celula(*v)] > 12]
+    h = np.array([rua(k, *v) for v in q]); bom = [i for i, v in enumerate(q) if dAgua[celula(*v)] > 12]
     if len(bom) > 1: h = np.interp(range(len(h)), bom, h[bom])
     w = np.exp(-np.arange(-10, 11) ** 2 / 32); B[k] = np.convolve(np.pad(h, 10, mode='edge'), w / w.sum(), 'valid')
 R = {}; Q2 = {**Q, **PL}; B.update({k: np.zeros(len(v)) for k, v in PL.items()})

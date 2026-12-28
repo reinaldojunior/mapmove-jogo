@@ -85,7 +85,7 @@ Refeitos em `ecologico/solar.js`. Medidos na foto de cima mais aberta, que é an
 ## Relevo do quarteirão, 28/12/2026
 - **Método**: o mesmo das provas, sem foto nem número digitado à mão. O trajeto (lá, o GPX; aqui, o desenho das ruas) só diz onde a rua passa; a altura vem do satélite. `scripts/ecologico/relevo-do-parque.py`: Copernicus DEM GLO-30 sem telhado e sem copa, água fora da conta (a ponte liga as margens), alisado 20 m ao longo da rua, ruas vizinhas niveladas, beira do lago 0,6 m acima da água, ladeira até 8 %. Encaixe no mapa: x = 2168,5 + cos(a)·x − sen(a)·z, z = −2648,6 + sen(a)·x + cos(a)·z, com a = 1,964 rad e escala 1; conferido pela trilha (0,5 m), pela ciclovia do oeste (0,7 m) e pela cerca da pista (3 m).
 - **Zero** = piso da pista = 580,3 m, como a largada numa prova. Pista, quadra, painéis e arquibancadas são platôs planos (pedido do dono).
-- **Alturas** (m): esquina de cima 4,4; ciclovia na frente da pista 3,0; outra esquina 2,2 e ainda descendo; outra pista da avenida até 0,9 a mais; rua do oeste de 4,4 para −1,1 na ponte (até 7,5 % de descida); margem de lá até 2,1; trilha de −0,7 a −2,2; água −3,5.
+- **Alturas** (m): esquina de cima 4,4; ciclovia na frente da pista 3,0; outra esquina 2,2 e ainda descendo; outra pista da avenida até 0,9 a mais; rua do oeste de 4,4 para −1,1 na ponte (até 7,5 % de descida); margem de lá até 5,1 (ver a correção abaixo); trilha de −0,7 a −2,2; água −3,5.
 - **Aproximado**: erro de 1 a 2 m na altura; forma dos barrancos (um ponto a cada 30 m não mostra). Só na trilha, a beira dos platôs conta como rua vizinha, porque ali o ponto do satélite mistura trilha com água. As alturas por foto da primeira versão saíram.
 - **Código**: `alturasSatelite.js` (gerado, não editar), `alturas.js` (lê a tabela), `relevo.js` (o chão único: `solo`, malha, textura da grama e `assenta`, que põe cada peça no chão).
 - **Erros achados**: chão plano com o lago só 1,15 m abaixo; trilha e ciclovia tratadas como peça alta (sumiam no chão); a trava do topo do half valia no parque inteiro e prendia o jogador em qualquer chão acima de 4 m (agora só na pista).
@@ -106,3 +106,15 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 **Altura:** o terreno vem do satélite, com o mesmo processo das provas. A pista e o campo são planos inclinados tirados desse relevo (2,9 % e 6,8 %); as lombadas somam por cima. Um só mapa de alturas (`bicicross-tracado.js`) serve ao desenho e a quem anda, e a pintura não tem relevo.
 
 **Arquivos:** `leste-lugares.js` (lugares e árvores), `bicicross-tracado.js` (alturas), `bicicross.js` (pintura e construções), `leste.js` (campo, caminho, postes, cercas), `norte.js` (avenida e muro).
+
+## Caminhos de pedestres e correções de altura, 28/12/2026
+
+**Caminhos (pedido do dono, riscados por ele no satélite de 2026):** três, em `caminhos.js`: por dentro do Bosque dos Ipês e junto da avenida até a esquina da alça; volta do lago pelo deck e pela Figueira; ligação do deck ao estacionamento. O traçado é o do OpenStreetMap conferido sobre o risco dele (erro de 1 a 3 m). As árvores soltas ficam onde a imagem mostra copa; nas três matas fechadas só o contorno é medido e as árvores são distribuídas dentro dele. Nenhum tronco a menos de 1,3 m da beira. A curva da avenida a leste de x = 100 passou a seguir a ciclovia do OpenStreetMap.
+
+**Avenida da margem de lá:** o dono notou que perto da esquina a subida é maior (Street View de abril de 2025). O filtro que tira telhados e copas do satélite também cortava o alto da rua. Agora a altura é lida no meio do asfalto, sem esse filtro: 0,5 m na ponte, 5,1 m em x = 143, 3 a 4 m daí em diante. O mesmo vale para o lado de cá a leste de x = 380. O SRTM foi olhado como segunda fonte e é ruidoso demais neste lugar para confirmar.
+
+**Rampa de grama:** o caminho dos pedestres fica mais baixo que a ciclovia e há um talude de grama entre os dois (foto da entrada pela alça, sem data). O desnível, até 1 m, é estimado na foto.
+
+**Pista de bicicross:** no salto da primeira reta a parte preta depois da cinza é a mais alta (2,4 m contra 1,75 m), com descida comprida para a aterrissagem (pedido do dono). As costas do prédio, para a avenida, têm o letreiro, o piloto e o sol da foto da rua, com pintura refeita; o prédio passou a dois andares para aparecer na altura da foto. Escada caracol, abrigo e chorões: lugar tirado da mesma foto, medida aproximada.
+
+**Falta:** deck com bancos, estacionamento da alça e a cobertura de madeira (sem fotos ainda).
