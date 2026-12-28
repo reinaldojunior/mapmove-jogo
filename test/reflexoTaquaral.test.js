@@ -9,3 +9,6 @@ test('reflexo da lagoa: margem de longe entra, cabo da tirolesa não, e tudo vol
   const m = ler('main.js'), i = m.indexOf('agua.onBeforeRender = '), t = m.slice(i, m.indexOf('luzEntreFolhas();', i)), f = t.indexOf('f.apply(agua, a)'); assert.ok(f > 0);
   assert.match(t.slice(0, f), /chao\.detalhe\([^)]*, 420\)/); assert.match(t.slice(0, f), /tirolesa\.cabos\.visible = false/); assert.match(t.slice(f), /tirolesa\.cabos\.visible = true/); assert.match(t.slice(f), /cisnes\.espelho\(false\)/); assert.match(ler('tirolesa.js'), /cabos: mF/);
 });
+test('reflexo da lagoa: paisagem fraca, só o barco nítido', () => {
+  const m = ler('mundo.js'), k = m.match(/max\( reflectance \* ([\d.]+), barco \* ([\d.]+) \)/); assert.ok(k && +k[1] <= 0.55 && +k[2] >= 0.45, String(k)); assert.match(m, /mix\( turvo, perto\.rgb, barco \)/);
+});
