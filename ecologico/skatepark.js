@@ -20,16 +20,18 @@ export const HALF = { x0: m(118), x1: m(330), z0: m(112), z1: m(368), alto: 4, f
 // t: caixa | rampa (sobe para o lado `d`) | quarter (curva, sobe para `d`) | pir | escada | trap (rampa em trapézio: base `r`, topo `topo`=[x0,x1] na borda `d`) | parede (painel fino)
 export const PECAS = [
   // ── lado oeste: rampa longa inclinada (sobe para oeste), painel azul-roxo no alto e caixa de topo azul
-  { n: 'rampa oeste (plano inclinado longo, sem o logotipo)', t: 'quarter', r: R(78, 444, 154, 752), h: 1.5, d: 'w', raio: 3.2, cor: COR.cinza },
-  { n: 'painel azul-roxo no alto da rampa oeste', t: 'parede', r: R(40, 442, 46, 752), y0: 1.3, h: 2.5, cor: COR.roxo },
-  { n: 'caixa de topo azul (oeste)', t: 'caixa', r: R(148, 533, 281, 581), h: 0.55, cor: COR.cinza, topo: COR.cinza, faixa: [R(148, 533, 227, 581), COR.azul] },
+  { n: 'rampa oeste, trecho de cima (com logotipo na foto)', t: 'quarter', r: R(79, 447, 156, 575), h: 1.5, d: 'w', raio: 3.2, cor: COR.cinza },
+  { n: 'rampa oeste, trecho de baixo (mais estreito)', t: 'quarter', r: R(79, 575, 109, 752), h: 1.5, d: 'w', raio: 3.2, cor: COR.cinza },
+  { n: 'painel azul-roxo no alto da rampa oeste', t: 'parede', r: R(44, 441, 68, 752), y0: 1.3, h: 2.6, cor: COR.roxo },
+  { n: 'rampa azul (oeste): pintada de azul, sobe para o norte', t: 'rampa', r: R(148, 510, 227, 581), h: 0.9, d: 'n', cor: COR.azul },
+  { n: 'rampa cinza ao lado da azul (oeste), sobe para o norte', t: 'rampa', r: R(227, 510, 281, 581), h: 0.9, d: 'n', cor: COR.cinza },
   // ── degraus baixos e rampa com faixa azul (embaixo, no meio)
   { n: 'degraus baixos (base)', t: 'caixa', r: R(300, 714, 536, 748), h: 0.35, cor: COR.preto, topo: COR.cinza },
   { n: 'degrau azul 1', t: 'caixa', r: R(349, 714, 364, 745), h: 0.36, cor: COR.azul, topo: COR.azul },
   { n: 'degrau azul 2', t: 'caixa', r: R(364, 714, 428, 745), h: 0.36, cor: COR.azul, topo: COR.azul },
   { n: 'degrau azul 3', t: 'caixa', r: R(472, 714, 493, 745), h: 0.36, cor: COR.azul, topo: COR.azul },
   { n: 'bloco alto central dos degraus', t: 'caixa', r: R(372, 700, 478, 714), h: 0.6, cor: COR.preto, topo: COR.azul },
-  { n: 'borda azul da frente', t: 'caixa', r: R(298, 748, 540, 758), h: 0.18, cor: COR.azul, topo: COR.azul },
+  { n: 'borda azul da frente', t: 'caixa', r: R(298, 748, 540, 758), h: 0.03, cor: COR.azul, topo: COR.azul },
   { n: 'rampa em trapézio (sobe para o sul)', t: 'trap', r: R(380, 553, 483, 591), h: 0.45, d: 's', topo: [m(410), m(445)], cor: COR.cinzaEsc },
   { n: 'passarela azul 1', t: 'caixa', r: R(410, 591, 446, 626), h: 0.45, cor: COR.azul, topo: COR.azul },
   { n: 'passarela azul 2', t: 'caixa', r: R(410, 627, 446, 656), h: 0.3, cor: COR.azul, topo: COR.azul },
@@ -39,7 +41,7 @@ export const PECAS = [
   { n: 'plataforma alta ao lado do quarter', t: 'caixa', r: R(371, 228, 433, 290), h: 1.1, cor: COR.cinzaEsc, topo: COR.cinza },
   { n: 'rampa da plataforma (sobe para o norte)', t: 'rampa', r: R(371, 290, 433, 369), h: 1.1, d: 'n', cor: COR.cinza },
   { n: 'degrau baixo ao pé da plataforma', t: 'caixa', r: R(368, 369, 431, 405), h: 0.2, cor: COR.cinza, topo: COR.cinza },
-  { n: 'caixa azul ao pé do quarter', t: 'caixa', r: R(371, 409, 433, 444), h: 0.3, cor: COR.azul, topo: COR.azul },
+  { n: 'caixa azul ao pé do quarter', t: 'caixa', r: R(371, 409, 433, 444), h: 0.02, cor: COR.azul, topo: COR.azul },
   { n: 'quarter grande do meio (faixa azul)', t: 'quarter', r: R(433, 232, 580, 410), h: 2.0, d: 'n', raio: 2.6, cor: COR.cinza, faixa: [R(472, 240, 546, 408), COR.azul] },
   { n: 'deck do quarter (lado direito)', t: 'caixa', r: R(580, 232, 616, 410), h: 2.0, cor: COR.cinza, topo: COR.cinza },
   { n: 'funbox: deck alto', t: 'caixa', r: R(618, 234, 706, 267), h: 1.1, cor: COR.cinzaEsc, topo: COR.cinza },
