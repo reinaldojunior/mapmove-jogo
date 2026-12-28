@@ -111,7 +111,7 @@ function cidade(g, w, h, r, qual) {
   else { const L = larguraLivre(w, qual), x0 = w - L; indaia(g, x0 + L * 0.06, h * 0.97, h * 0.7); ipezinho(g, r, x0 + L * 0.94, h * 0.97, h * 0.72, IPE_A); letreiro(g, 'INDAIATUBA', meio(w, qual), h * 0.6, Math.min(h * 0.36, L * 0.083), { tinta: ['#f0694f', '#f6a13a'], contorno: '#ffffff', sombra: '#4f9e95', brilho: '#ffe9cf', vao: 0.34, grosso: 0.25 }); }
   if (alto) for (let i = 0; i < 40; i++) flor(g, r() * w, h * (0.68 + r() * 0.32), 0.07 + r() * 0.1, r() * 7, i % 3 ? IPE_A : IPE_R); // pétalas no lago
 }
-// ── quinta proposta: grafite profissional. As paredes são imagens nossas geradas no Higgsfield em dez/2026 (pedidos em docs/ecologico/grafite.md), sem marca nem pessoa real; o piso é desenhado aqui
+// ── pintura oficial da pista (decisão do dono em 28/12/2026; a quadra continua azul): grafite profissional. As paredes são imagens nossas geradas no Higgsfield em dez/2026 (pedidos em docs/ecologico/grafite.md), sem marca nem pessoa real; o piso é desenhado aqui
 const ARTE = {}, PAREDES = ['halfO', 'halfL', 'leste', 'fundo', 'fachada', 'oeste'];
 export const carregarGrafite = () => Promise.all(PAREDES.map((q) => new Promise((ok) => { const i = new Image(); i.onload = () => { ARTE[q] = i; ok(); }; i.onerror = () => { console.warn('grafite', q); ok(); }; i.src = `/ecologico/grafite/${q}.webp`; })));
 function grafite(g, w, h, r, qual) {

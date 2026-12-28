@@ -1,6 +1,6 @@
 # Grafite Indaiatuba (pintura nova do Skate Park)
 
-Ideia nossa, não é a pintura real. Aprovada pelo dono a partir da primeira imagem (capivara, Casarão e locomotiva) em 28/12/2026.
+**Pintura oficial da pista no jogo** (decisão do dono em 28/12/2026). A quadra de basquete continua azul, como na foto; as arquibancadas também ficaram azuis. Ideia nossa, não é a pintura real. Aprovada pelo dono a partir da primeira imagem (capivara, Casarão e locomotiva) em 28/12/2026.
 
 - Imagens geradas no Higgsfield (modelo padrão, Nano Banana 3), 7 imagens, 6,5 créditos, com autorização do dono.
 - Regras de todos os pedidos: arte frontal chapada, estilo grafite/neomuralismo, sem texto (menos INDAIATUBA), sem marca, sem bandeira, sem assinatura, skatista sem rosto visível e sem ser pessoa real.
