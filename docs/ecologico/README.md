@@ -165,3 +165,14 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 - **Cachorros** (`passeio.js`): 6 duplas no computador, 5 e 3 nos níveis mais leves. Cães que já eram do jogo; o modelo só é baixado quando alguém chega a 130 m. Chegando perto aparece "Fazer carinho".
 - **Segredos** (`segredos.js`): cinco surpresas, invenção nossa: capivara de óculos na boia e garrafa com bilhete (deck), portinha com coquinho de indaiá (Figueira), skate dourado (ruína) e vaga-lumes (gramado da Figueira, só de noite). O que foi achado fica só no aparelho.
 - **Noite** (`noite.js`, `dia.js`): `DURACAO` = 48 s entre o dia claro e a noite fechada, passando pelo pôr do sol; dá para voltar no meio. `?noite=0` a `1` abre já no ponto. Lâmpadas nos postes que já existiam (nenhum poste novo). APROXIMADO: cor e força das lâmpadas, janelas acesas. A sombra não muda de rumo, porque a sombra das árvores de longe é desenhada para um rumo só; de noite ela é a do luar.
+
+## Relevo: conferência de 28/12/2026 ("dá impressão que o terreno está todo plano")
+
+- **Comparado** com o satélite (Copernicus GLO-30) ponto a ponto: ruas, trilha, campo, pista de bicicross e margens batem, com diferença típica de 1 a 2 m. A pista, a quadra e os painéis continuam planos, como o dono pediu.
+- **Erro achado**: atrás da segunda pista da avenida o chão ficava plano por 30 a 50 m, de 3 a 5 m mais baixo que o satélite. Agora sobe logo depois da frente das lojas (`ruas` e `soloLonge`, em `relevo.js`); do outro lado, o morro também começa mais perto.
+- **Leitura do gramado**: a cor varia com a altura (alto mais seco, baixada mais escura) e em manchas de 7 a 30 m. Só a cor é nossa; nenhuma altura foi inventada.
+- **Escala vertical 1 para 1**, igual à Meia de Indaiatuba e às outras provas com Mundo Real. O exagero de 1,6 do jogo só vale nas provas desenhadas sem Mundo Real.
+
+## Academia ao ar livre (dezembro de 2026)
+
+`academia.js` (uso, ritmo e corpo) e `painel.js` (tela comum dos jogos curtos). Oito aparelhos com partes que se mexem de verdade (`SOLTAS`, em `pecasEntorno.js`). Um toque é uma repetição; tocar com o anel verde mantém o ritmo; 12 fecham a série. O progresso fica só no aparelho da pessoa.

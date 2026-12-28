@@ -109,3 +109,8 @@ test('academia: uso em cada aparelho, ritmo e série', async () => {
   const S = criarSerie(1); let fim = 0; for (let k = 0; k < 60 * 14 && !fim; k++) { if (!S.indo || (S.fase >= VERDE + 0.1 && S.pedido === null)) S.toque(); if (S.anda(1 / 60)) fim = k; } assert.ok(fim && S.perfeita, 'no ritmo a série sai perfeita'); assert.ok(Math.abs(fim / 60 - SERIE) < 0.3);
   const R = criarSerie(1); for (let k = 0; k < 60 * 5; k++) { R.toque(); R.anda(1 / 60); } assert.ok(R.feitas <= 5, 'apertar sem parar não adianta a contagem');
 });
+test('relevo: atrás da avenida a cidade sobe o morro como no satélite', async () => {
+  const { curvaAv } = await import('../ecologico/entorno.js'), { soloLonge } = await import('../ecologico/relevo.js'), { altoLonge } = await import('../ecologico/alturas.js');
+  for (let x = -40; x <= 600; x += 20) for (const d of [56, 70, 100]) { const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z) - altoLonge(x, z)) < 0.3, `x ${x}, ${d} m depois da ciclovia`); }
+  for (let x = -40; x <= 600; x += 10) for (let d = 33; d < 90; d += 1) { const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z + 1) - soloLonge(x, z)) < 0.55, `degrau em ${x}, ${d}`); }
+});
