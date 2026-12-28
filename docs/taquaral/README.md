@@ -302,7 +302,7 @@ No CSS do parque, **não usar** `@media (orientation)`, `vw`, `vh` nem `env(safe
 - `criarPier` em `taquaral/barcos.js`. Vale a foto publicada em nov/2025 (só referência, não está no repositório): bloquete até a água, uma fila de dez mastros na beira, nove lonas azuis arqueadas, cisnes encostados de popa e grade preta na ponta leste.
 - **Medido**: lugar, vão de 6 m e largura das lonas (vista de cima); alturas da travessa (2,45 m) e da ponta do mastro (3,45 m) pela foto.
 - **Aproximado**: a grade acompanha a margem do mapa aberto (na foto é quase reta), comprimento da grade, corda dos cisnes e o tom do piso. Saiu a placa "PEDALINHOS", que não aparece na foto. A casinha clara ao lado (367, -293) ainda não foi feita: falta foto.
-- Cisne: o costado da frente e os cantos de trás eram abertos e deixavam ver a água por dentro do casco (print do dono, 28/12/2026); fechados, com o friso preto inteiro (`test/pedalinhoTaquaral.test.js`).
+- Cisne: o costado da frente e os cantos de trás eram abertos e deixavam ver a água por dentro do casco (print do dono, 28/12/2026); fechados, com o fundo indo até a proa e o friso preto inteiro (`test/pedalinhoTaquaral.test.js`).
 - São 3 cisnes por vão (na foto, cerca de 4), porque o nosso cisne é um pouco mais largo. `pier.subida` dá o botão "Sair da água" na beira.
 - Peso no nível celular, deitado: 1,47 para 1,55 milhão de triângulos nos Pedalinhos.
 

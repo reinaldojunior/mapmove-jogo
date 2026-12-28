@@ -29,6 +29,7 @@ export function geoCisne(ocupado) { // +x é a frente; ~3,1 m. Corpo largo molda
   // costado da frente, do fim da asa até a proa, e o canto de trás entre a asa e a traseira: sem eles dava para ver a água por dentro do casco
   const beira = (x) => { const v = Math.min(1, (x - 0.42) / 1.178); return 0.19 + 0.234 * (1 - v) ** 0.8 * Math.min(1, W(x) * 3); };
   for (const s of [-1, 1]) L.push(pinta(malhaDe((u, v) => { const x = 0.42 + v * 1.178; return V(x, 0.17 + (beira(x) - 0.17) * u, s * W(x)); }, 2, 18), B), pinta(malhaDe((u, v) => { const z = W(TRAS); return V(TRAS, 0.19 + (alto(TRAS) - 0.19) * u, s * (z - 0.03 + (foraDaAsa(TRAS, u) - z + 0.03) * v)); }, 26, 1), B));
+  L.push(pinta(malhaDe((u, v) => { const x = TRAS + v * 3.09; return V(x, 0.13, -(u * 2 - 1) * W(x) * 0.985); }, 2, 26), 0xd9d8d2)); // fundo inteiro, por baixo do piso da cabine até a proa
   // cabine: piso, banco e volantes
   L.push(caixa(1.75, 0.04, 1.3, [-0.45, 0.14, 0], 0x8a8f90), caixa(0.05, 0.5, 1.28, [0.44, 0.36, 0], 0x74797a), caixa(0.5, 0.18, 1.26, [-0.52, 0.3, 0], 0xdedcd4), caixa(0.14, 0.5, 1.26, [-0.82, 0.55, 0], 0xdedcd4), caixa(0.5, 0.4, 1.26, [-1.12, 0.38, 0], 0xe3e2dc));
   for (const z of [-0.32, 0.32]) L.push(pinta(new THREE.TorusGeometry(0.15, 0.02, nd(7), nd(20)).rotateY(Math.PI / 2).rotateZ(0.55), 0x17181a).translate(0.12, 0.76, z), barra(V(0.42, 0.56, z), V(0.13, 0.75, z), 0.024, 0x17181a), barra(V(0.12, 0.76, z - 0.14), V(0.12, 0.76, z + 0.14), 0.014, 0x17181a));
