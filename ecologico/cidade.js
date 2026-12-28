@@ -3,6 +3,7 @@
 // APROXIMADO: cada casa (lugar, tamanho e cor são sorteio nosso); a altura dos morros vem do satélite (alturas.js).
 import * as THREE from 'three';
 import { curvaAv, HORIZ } from './entorno.js';
+import { copaPintada, TONS_COPA } from './horizonte.js';
 import { eixoOeste } from './oeste.js';
 import { fimNorte, soloLonge, solo } from './relevo.js';
 
@@ -27,7 +28,11 @@ export function criarCidade(nivel = 0) {
   for (let f = 0; f < 12; f++) for (let x = -250; x < 560; x += 12.5, n++) { const z = curvaAv(x) + 74 + f * 13.5 + (f >> 1) * 8 + rnd(n, 1) * 2, a = rnd(n, 2), campo = x > 110 && f > 3 && f < 8; if (!perto(x, z) || a < 0.1 || campo || Math.round((x + 250) / 12.5) % 9 === 8) continue; const com = f < 2; casa(x + rnd(n, 3) * 2, z, (com ? 10.5 : 9) + rnd(n, 4) * 2, 9.5 + rnd(n, 5) * 2, com ? 5 + rnd(n, 6) * 3 : 3.4 + (rnd(n, 6) > 0.5 ? 2.8 : 0), CL[n * 5 % 6], com || rnd(n, 7) > 0.5 ? 0 : TE[n % 4], 0); }
   const cor = () => new THREE.MeshStandardMaterial({ roughness: 0.95 }), caixa = new THREE.BoxGeometry(1, 1, 1); inst(caixa, cor(), casas); inst(new THREE.ConeGeometry(0.7071, 1, 4, 1).rotateY(Math.PI / 4), cor(), telhas); inst(caixa, cor(), lajes);
   g.userData.casas = casas; // as janelas que acendem de noite
-  // copas de rua entre as casas: bolas baratas, só para o morro não ficar pelado
-  { const L = []; for (let i = 0; i < 380; i++) { const x = -250 + rnd(i, 31) * 800, s = i % 2, z = s ? curvaAv(x) + 70 + rnd(i, 32) * 170 : fimNorte(x) - 36 - rnd(i, 32) * 170, r = 2.4 + rnd(i, 33) * 2.4; if (perto(x, z)) L.push({ x, y: soloLonge(x, z) + r * 0.9, z, w: r, h: r * 0.9, d: r, c: [0x4c6632, 0x5b7038, 0x3f5a2e][i % 3] }); } const m = cor(); m.flatShading = true; inst(new THREE.IcosahedronGeometry(1, 1), m, L); }
+  // copas de rua entre as casas: cartões virados para a câmera, com copa pintada (horizonte.js); 2 triângulos cada uma
+  { const px = nivel ? 64 : 128, c = document.createElement('canvas'); c.width = px * 4; c.height = px * 2; const k = c.getContext('2d'); for (let i = 0; i < 8; i++) k.drawImage(copaPintada(px, TONS_COPA[i], i + 40), (i % 4) * px, (i >> 2) * px); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const L = []; for (let i = 0; i < 620; i++) { const x = -250 + rnd(i, 31) * 800, s = i % 2, z = s ? curvaAv(x) + 70 + rnd(i, 32) * 170 : fimNorte(x) - 36 - rnd(i, 32) * 190, r = 2.6 + rnd(i, 33) * 2.6; if (perto(x, z) && !(x > 314 && x < 446 && z < 0 && i % 4)) L.push([x, soloLonge(x, z) - 0.3, z, r * 2.5, r * 2.3 + 1, i % 23 === 0 ? 7 : i % 7]); }
+    const p = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), q = new THREE.InstancedBufferGeometry(); q.index = p.index; for (const n of ['position', 'normal', 'uv']) q.setAttribute(n, p.attributes[n]); q.setAttribute('aPos', new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap((o) => o.slice(0, 3))), 3)); q.setAttribute('aTam', new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap((o) => o.slice(3))), 3)); q.instanceCount = L.length;
+    const m = new THREE.MeshStandardMaterial({ map, color: new THREE.Color(1.5, 1.6, 1.3), roughness: 1, alphaTest: 0.4 }); m.alphaToCoverage = true; m.customProgramCacheKey = () => 'copas-da-cidade'; m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aPos, aTam;').replace('#include <beginnormal_vertex>', 'vec3 pra = normalize(vec3(cameraPosition.x - aPos.x, 0.0, cameraPosition.z - aPos.z)); vec3 objectNormal = normalize(pra * 0.5 + vec3(0.0, 0.9, 0.0));').replace('#include <begin_vertex>', 'vec3 transformed = aPos + vec3(pra.z, 0.0, -pra.x) * position.x * aTam.x + vec3(0.0, position.y * aTam.y, 0.0); vMapUv = vec2(mod(aTam.z, 4.0) + 0.01 + uv.x * 0.98, 1.0 - floor(aTam.z / 4.0) + 0.01 + uv.y * 0.98) / vec2(4.0, 2.0);'); };
+    const o = new THREE.Mesh(q, m); o.frustumCulled = false; o.name = 'copas da cidade'; g.add(o); }
   return g;
 }

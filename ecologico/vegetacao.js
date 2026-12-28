@@ -34,13 +34,14 @@ function tubo(M, pts, r0, r1, lados, cor, raiz = 1) { const n = pts.length - 1, 
 const galho = (a, b, desce, n, R, torto = 0.1) => { const m = a.clone().lerp(b, 0.5).add(V(0, desce, 0)), L = []; for (let i = 0; i <= n; i++) { const t = i / n; L.push(a.clone().multiplyScalar((1 - t) ** 2).addScaledVector(m, 2 * t * (1 - t)).addScaledVector(b, t * t).add(V(R() - 0.5, 0, R() - 0.5).multiplyScalar(i && i < n ? torto : 0))); } return L; };
 
 // árvore de raízes aéreas: troncos juntos feitos de raízes soldadas, cortinas de fios até o chão e raízes que correm pela terra; devolve o alto de cada tronco
-function raizes(T, E, R, perto) {
+function raizes(T, E, R, perto, lobos) {
   const topos = [], cor = (k) => E.casca.map((c, i) => c * k * (i ? 1 : 1.06)), n = E.troncos; 
   for (let i = 0; i < n; i++) { const a = i * 2.39996 + 0.4, d = i ? 1.3 + 2.5 * Math.sqrt(i / n) : 0, x = Math.cos(a) * d * 1.25, z = Math.sin(a) * d, h = E.fuste * (0.95 + R() * 0.3), topo = V(x * 1.12, h, z * 1.12); topos.push(topo); tubo(T, galho(V(x, -0.5, z), topo, 0, perto ? 7 : 2, R, 0.3), 0.62 + R() * 0.34, 0.5 + R() * 0.15, perto ? 8 : 4, cor(0.9), 1.55);
     if (!perto) continue; for (let k = 0; k < 13; k++) { const b = k / 13 * 6.283 + R() * 0.4, r = 0.62 + R() * 0.45, pe = V(x + Math.cos(b) * (r + 0.35 + R() * 0.5), -0.3, z + Math.sin(b) * (r + 0.35 + R() * 0.5)), al = V(topo.x + Math.cos(b) * r * 0.6, h * (0.82 + R() * 0.3), topo.z + Math.sin(b) * r * 0.6), g = 0.07 + R() * 0.13; tubo(T, galho(pe, al, 0, 6, R, 0.16), g * 1.25, g, 5, cor(0.95 + R() * 1.05), 1.7); } }
   if (!perto) return topos;
   for (let i = 0; i < 120; i++) { const a = R() * 6.283, d = 2.6 + R() * 3.2, x = Math.cos(a) * d * 1.2, z = Math.sin(a) * d, g = 0.018 + R() * 0.045, ate = i % 5 ? -0.2 : 1.2 + R() * 1.6; tubo(T, galho(V(x + (R() - 0.5) * 0.7, ate, z + (R() - 0.5) * 0.7), V(x, E.fuste * (1.05 + R() * 0.45), z), 0, 5, R, 0.13), g, g * 0.8, 3, cor(1.1 + R() * 1.2)); } // fios que tocaram o chão e viraram cortina
-  for (let i = 0; i < 90; i++) { const a = R() * 6.283, d = 6.2 + R() * 6, x = Math.cos(a) * d, z = Math.sin(a) * d, y = 6.4 + R() * 1.8; tubo(T, galho(V(x + R() * 0.3, y - 1.4 - R() * 2.2, z + R() * 0.3), V(x, y, z), 0, 3, R, 0.08), 0.012, 0.03, 3, cor(1 + R())); } // fios soltos, acima de 2,8 m
+  // fios soltos: cada um nasce dentro de um grupo de folhas, desce até sair por baixo dele e afina na ponta, acima de 2,8 m
+  const baixos = lobos.filter((l) => l.o.y - l.r < 9.5); for (let i = 0; i < 90; i++) { const l = baixos[i % baixos.length], a = R() * 6.283, d = Math.sqrt(R()) * l.r * 0.55, x = l.o.x + Math.cos(a) * d, z = l.o.z + Math.sin(a) * d, sai = l.o.y - Math.sqrt(l.r * l.r - d * d) * 0.8, y = Math.max(3, sai - 0.6 - R() * 2.2); if (y < sai) tubo(T, galho(V(x + (R() - 0.5) * 0.4, y, z + (R() - 0.5) * 0.4), V(x, l.o.y, z), 0, 4, R, 0.08), 0.005, 0.028, 3, cor(0.55 + R() * 0.4)); }
   for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + R() * 0.3, L = 3 + R() * 4.6, P = []; let q = a, x = Math.cos(a) * 3.6, z = Math.sin(a) * 3; for (let k = 0; k <= 7; k++) { P.push(V(x, 0.34 - 0.2 * (k / 7) ** 1.4 - 0.62 * li((Math.hypot(x, z) - 1.5) / 11) ** 1.5, z)); q += (R() - 0.5) * 0.7; x += Math.cos(q) * L / 7; z += Math.sin(q) * L / 7; } tubo(T, P, 0.34 + R() * 0.12, 0.07, 6, cor(1.5 + R() * 0.5), 1.4); }
   return topos;
 }
@@ -49,7 +50,7 @@ function arvore(E, semente, qtd, perto) {
   const R = sorteio(semente), C = malha(), T = malha(), [b0, b1] = E.copa, yc = mix(b0, b1, E.chata ? 0.3 : 0.44), hy = b1 - yc, hb = yc - b0, nt = E.troncos || 1, lobos = [];
   for (let i = 0; i < E.lobos; i++) { const k = (i + 0.5) / E.lobos, y = E.chata ? 1 - k * 1.12 : 1 - k * 1.72, a = i * 2.39996 + R() * 0.7, s = Math.sqrt(Math.max(0.05, 1 - y * y)), f = 0.6 + R() * 0.16, r = E.R * (E.lobo || (E.rala ? 0.34 : 0.45)) * (0.78 + R() * 0.42); lobos.push({ o: V(Math.cos(a) * s * E.R * f, yc + y * (y > 0 ? hy : hb) * f, Math.sin(a) * s * E.R * f), r, luz: 0.93 + R() * 0.13 }); }
   const centro = V(0, yc - hy * 0.35, 0), pontas = [], folha = E.cel[semente % 17 % E.cel.length];
-  if (E.raizes) pontas.push(...raizes(T, E, R, perto));
+  if (E.raizes) pontas.push(...raizes(T, E, R, perto, lobos));
   if (E.gross) { for (let i = 0; i < (E.raizes ? 0 : nt); i++) { const a = i / nt * 6.283 + R(), topo = V(nt > 1 ? Math.cos(a) * E.R * 0.14 : (R() - 0.5) * 0.3, E.fuste * (0.95 + R() * 0.15), nt > 1 ? Math.sin(a) * E.R * 0.14 : (R() - 0.5) * 0.3), pe = V(nt > 1 ? Math.cos(a) * E.gross * 0.7 : 0, -0.5, nt > 1 ? Math.sin(a) * E.gross * 0.7 : 0); tubo(T, galho(pe, topo, 0, perto ? 6 : 2, R, E.H * 0.012), E.gross * (nt > 1 ? 0.85 : 1.1), E.gross * 0.68, perto ? 8 : 4, E.casca, 1.8); pontas.push(topo); }
     const eixo = V((R() - 0.5) * 0.4, mix(yc, b1, 0.45), (R() - 0.5) * 0.4); if (nt === 1 && !E.chata) tubo(T, galho(pontas[0], eixo, 0, perto ? 5 : 2, R, 0.16), E.gross * 0.68, E.gross * 0.16, perto ? 6 : 3, E.casca);
     const NB = E.chata || nt > 1 ? Math.max(4, nt + (E.raizes ? 7 : 2)) : 5, setor = Array.from({ length: NB }, () => []); for (const l of lobos) setor[Math.floor((Math.atan2(l.o.z, l.o.x) / 6.28318 + 1) * NB) % NB].push(l);

@@ -14,7 +14,7 @@ import { MATA_LONGE, PALMEIRAS_LONGE } from './predios.js';
 import { alca } from './alca.js';
 import { ARVORES_ALCA, EIXO_ALCA, EIXO_ALCA2, RAMO, naRua } from './alca-lugares.js';
 import { ARVORES_AVENIDA } from './cidade.js';
-import { altoLonge } from './alturas.js';
+import { horizonte } from './horizonte.js';
 import { ruina, guapuruvus } from './ruina.js';
 import { anotaPisos, assenta, cede, sobe, solo, tomDoRelevo } from './relevo.js';
 export { solo };
@@ -127,14 +127,6 @@ export const ARVORES = [
 ].filter(([x, z]) => x < 480 || (naRua(EIXO_ALCA, x, z)[0] > 5.4 && naRua(EIXO_ALCA2, x, z)[0] > 5.4 && naRua(RAMO, x, z)[0] > 4.6 && !(naRua(EIXO_ALCA, x, z)[0] < 8.6 && naRua(EIXO_ALCA, x, z)[3] > 0))).filter(([x, z]) => Math.hypot(x - CENTENARIA[0], z - CENTENARIA[1]) > 18 && !(x > 365 && x < 415 && z < 60 && (naRampa(x, z) || PASSARELAS.some((P) => longeDe(P, x, z) < 2.4))));
 ARVORES.push([...CENTENARIA, 0, undefined, 'centenaria']); // uma copa só no lugar das várias que faziam as vezes dela
 
-// horizonte (aproximado, não medido): faixa de copas e alguns prédios ao longe, para o parque não acabar numa linha reta de grama
+// morros, bairros e mata no fim do mapa, para o parque não acabar numa linha reta de grama (horizonte.js)
 export const HORIZ = [165, -10];
-export function criarHorizonte() { const g = new THREE.Group(); g.name = 'horizonte'; g.add(faixaDoHorizonte(true), faixaDoHorizonte(false)); return g; }
-function faixaDoHorizonte(sul) { // ao norte os prédios são os das fotos (predios.js); na faixa de lá ficam só as copas
-  const W = 4096, H = 512, AL = 90, m = H / AL, c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d'), R = (i, n) => rnd(i, n);
-  // torres residenciais claras em grupos, como no Street View de abril de 2025 (lugar e desenho aproximados)
-  for (let i = 0; i < (sul ? 27 : 0); i++) { const x = ((i / 3 | 0) + 0.2 + (i % 3) * 0.2 + R(i, 1) * 0.12) / 9 * W, w = 58 + R(i, 2) * 62, h = (30 + R(i, 3) * 24) * m, t = 205 + R(i, 4) * 24; k.fillStyle = `rgb(${t},${t - 3},${t - 12})`; k.fillRect(x, H - h, w, h); k.fillRect(x + w * 0.35, H - h - 14, w * 0.3, 14); k.fillStyle = `rgb(${t - 26},${t - 24},${t - 26})`; k.fillRect(x + w * 0.72, H - h, w * 0.28, h); k.fillStyle = 'rgba(96,112,134,.5)'; for (let y = H - h + 9; y < H - 60; y += 16) for (let u = 6; u < w - 9; u += 14) k.fillRect(x + u, y, 8, 8); }
-  k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgba(206,220,232,.34)'; k.fillRect(0, 0, W, H); k.globalCompositeOperation = 'source-over'; // névoa da distância
-  for (const [n, base, alto, cor] of [[230, 96, 22, [134, 152, 124]], [320, 58, 22, [104, 128, 86]], [420, 26, 20, [82, 108, 62]]]) for (let i = 0; i < n; i++) { const x = (i + R(i, n)) / n * W, r = 14 + R(i, n + 1) * alto, y = H - base - R(i, n + 2) * 16, t = 0.9 + R(i, n + 3) * 0.2; k.fillStyle = `rgb(${cor.map((v) => v * t | 0)})`; for (const d of [0, -W, W]) { k.beginPath(); k.ellipse(x + d, y, r * 1.1, r, 0, 0, 7); k.fill(); k.fillRect(x + d - r * 1.05, y, r * 2.1, H - y); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; const de = sul ? -Math.PI / 2 : 0.96, ate = sul ? 0.96 : Math.PI * 1.5; t.repeat.x = 3 * (ate - de) / (2 * Math.PI); t.offset.x = 3 * de / (2 * Math.PI); t.anisotropy = 4; const q = new THREE.Mesh(new THREE.CylinderGeometry(430, 430, AL * 1.35, 60, 1, true, de, ate - de).translate(HORIZ[0], AL * 0.675 - 2, HORIZ[1]), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, alphaTest: 0.5, fog: false, toneMapped: false })); { const p = q.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getX(i) - HORIZ[0]) / 430, v = (p.getZ(i) - HORIZ[1]) / 430, a = 585, b = v > 0 ? 440 : 585, k = 1 / Math.hypot(u / a, v / b) / 430; p.setXYZ(i, HORIZ[0] + 10 + u * k * 430, (p.getY(i) + 2) * k - 2, HORIZ[1] + v * k * 430); p.setY(i, p.getY(i) + Math.max(0, altoLonge(p.getX(i), p.getZ(i)) - 3)); } } q.name = 'horizonte'; return q; // a faixa acompanha os morros
-}
+export const criarHorizonte = (nivel) => horizonte(HORIZ, nivel);

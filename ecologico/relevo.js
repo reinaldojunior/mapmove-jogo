@@ -96,7 +96,7 @@ export const soloLonge = (x, z) => { const k = z < 0 ? sv((fimNorte(x) - z) / 26
 // malha do gramado, com o fundo do lago; perto da água a terra aparece. Duas partes: a oeste de x = 200 e a leste, onde ficam o campo e a pista de bicicross
 const furo = (x, z) => { if (x < 250) return 0; const [s, t] = paraPista(x, z); return s > AREA.s0 + 2.9 && s < AREA.s1 - 2.9 && t > AREA.t0 + 2.9 && t < AREA.t1 - 2.9 ? 0.5 : 0; }; // por baixo da malha da pista
 // a arquibancada encosta na ciclovia: por baixo dos degraus a terra sai do caminho
-const sobArquibancada = (x, z) => { if (x < 280 || x > 345 || z > -90) return 0; const [s, t] = paraPista(x, z); return s > ARQ.s0 + 0.2 && s < ARQ.s1 - 0.2 && t > ARQ.t0 && t < ARQ.t1 - 0.4 ? Math.max(0, solo(x, z) - noDegrau(s, t) + 1.2) : 0; };
+const sobArquibancada = (x, z) => { if (x < 280 || x > 345 || z > -90) return 0; const [s, t] = paraPista(x, z); return s > ARQ.s0 - 2.9 && s < ARQ.s1 + 2.9 && t > ARQ.t0 - 2.9 && t < ARQ.t1 - 0.4 ? Math.max(0, solo(x, z) - noDegrau(Math.max(ARQ.s0 + 0.1, Math.min(ARQ.s1 - 0.1, s)), Math.max(ARQ.t0 + 0.1, t)) + 1.2) : 0; }; // a malha tem quadros de 2 m: baixa também a volta, senão a grama fura o concreto; a beira volta em bicicross.js
 const seq = (a, b, p) => { const L = []; for (let x = a; x < b; x += p) L.push(x); return L; };
 export function criarTerreno(material) {
   const longe = [-852, -640, -460, -410, -360, -310, -260, -210, -185, -160, -140, -125], oeste = [...longe.slice(0, 8), -190, ...seq(-176, -112, 4)] /* a avenida do oeste sobe o morro */, perto = [...seq(-112, 47, 2), 47.5], g = new THREE.Group(); g.name = 'terreno';
