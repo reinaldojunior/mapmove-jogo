@@ -44,8 +44,8 @@ document.body.prepend(renderer.domElement);
 const cena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, 0.1, 2200), SOL = V(-33, 72, 83).normalize();
 const ceu = criarCeu({ oitavas: NIVEL ? 4 : 5, cobertura: 0.42 }); { const u = ceu.material.uniforms; u.uSol.value.copy(SOL); u.uZenite.value.set(0x2a6fd0); u.uMeio.value.set(0x86bdf0); u.uHorizonte.value.set(0xf2ede0); } cena.add(ceu);
 cena.environment = ambienteDoCeu(renderer, ceu, 0x5b6048); cena.environmentIntensity = 1.4; cena.fog = new THREE.Fog(0xcfe0e6, 200, 1100);
-const sol = new THREE.DirectionalLight(0xfff4e4, 3.8); cena.add(sol, sol.target); sol.castShadow = true; sol.shadow.mapSize.setScalar([4096, 2048, 1024][NIVEL]); sol.shadow.bias = -0.0009; sol.shadow.normalBias = 0.05;
-const RAIO = FOTO ? 78 : [46, 34, 26][NIVEL]; Object.assign(sol.shadow.camera, { left: -RAIO, right: RAIO, top: RAIO, bottom: -RAIO, near: 10, far: 260 });
+const sol = new THREE.DirectionalLight(0xfff4e4, 3.8); cena.add(sol, sol.target); sol.castShadow = true; sol.shadow.mapSize.setScalar([4096, 2048, 1024][NIVEL]); sol.shadow.bias = -0.0009; sol.shadow.normalBias = 0.05; sol.shadow.intensity = 0.9;
+const RAIO = FOTO && FOTO !== 'livre' ? 78 : [58, 42, 30][NIVEL]; Object.assign(sol.shadow.camera, { left: -RAIO, right: RAIO, top: RAIO, bottom: -RAIO, near: 10, far: 260 });
 const mirarSol = (x, z) => { const p = RAIO / 32; sol.target.position.set(Math.round(x / p) * p, 0, Math.round(z / p) * p); sol.position.copy(sol.target.position).addScaledVector(SOL, 130); };
 
 if (FOTO) document.body.classList.add('foto'); const tela = ligarTela($('#bTela'), (t) => aviso(t)); // em pé ou deitado, à escolha
@@ -60,7 +60,7 @@ const bmx = criarBicicross({ nivel: NIVEL, mats }); cena.add(bmx);
 const lago = criarLago(uTempo, cena.environment); extras.push(lago); cena.add(lago, criarTerreno(mats.grama), criarHorizonte()); cena.add(terrenoSul(gramaLonge), criarCidade(NIVEL));
 const deCa = (x, z) => z > -12 - Math.max(0, x - 400) * 0.3; // de que lado do lago se está
 const pisos = [...a.pecas, ...b.pecas, ...extras.flatMap((e) => e.userData.terras ?? [])], M1 = criarMascara(pisos), M2 = criarMascara(pisos, { X0: 122, Z0: -205, LADO: 290, extra: bmx.userData.semGrama }), M3 = criarMascara(pisos, { X0: 140, Z0: -62, LADO: 434 }), { mascara } = M1, naGrama = (x, z) => (x > 142 ? deCa(x, z) ? M3 : M2 : M1).naGrama(x, z), P1 = mascara.uP.value.clone(), gramado = gramadoNoBarranco(mascara, uTempo, NIVEL); cena.add(gramado.grupo);
-const [arv, povo, skatistas, carros] = await Promise.all([plantar(uTempo, NIVEL), povoar(uTempo, NIVEL, naGrama), criarSkatistas({ nivel: NIVEL }), estacionar(loader, VAGAS)]); cena.add(arv.grupo, povo.g, skatistas.grupo, carros);
+const [arv, povo, skatistas, carros] = await Promise.all([plantar(uTempo, NIVEL, renderer, { dir: SOL, alvo: sol.target.position, raio: RAIO }), povoar(uTempo, NIVEL, naGrama), criarSkatistas({ nivel: NIVEL }), estacionar(loader, VAGAS)]); cena.add(arv.grupo, povo.g, skatistas.grupo, carros);
 
 const PRE = { // câmeras iguais às das fotos de referência, calculadas pelos pontos medidos: f (px), eixos R (direita, baixo, frente), c (posição, m), w × h
   cima: { f: 1329.7, c: [33.0, 52.712, 30.0], R: [[0.9999, -0.00221, -0.01423], [0.01415, -0.03337, 0.99934], [-0.00269, -0.99944, -0.03334]], w: 2000, h: 1125 },
@@ -186,7 +186,7 @@ function passo(dt) {
 const medidor = criarMedidor(QUAL.p), AUTO = !FOTO && !Q.has('q'); let vez = 0;
 function aperta(p, avisa) { const o = Object.assign(Q_, PASSOS[p]); renderer.setPixelRatio(Math.max(0.75, NITIDEZ * o.pr)); ajusta(); const l = [4096, 2048, 1024][NIVEL] * o.sombra; if (sol.shadow.mapSize.x !== l) { sol.shadow.mapSize.setScalar(l); sol.shadow.map?.dispose(); sol.shadow.map = null; } renderer.shadowMap.autoUpdate = !o.alterna; renderer.shadowMap.needsUpdate = true; arv.aperto = o.longe; arv.refaz(); try { localStorage.setItem('ecologico-qualidade', JSON.stringify({ ...QUAL, p })); } catch { /* sem armazenamento */ } if (avisa) aviso('Gráficos ajustados'); }
 if (AUTO) aperta(QUAL.p);
-const eco = window.__eco = { arv, cam, cena, renderer, povo, skatistas, arv, J, T, eu, skate, entrarSkate, levar, vaiPara, passo, piso, pular, agir, bola: bola_, camera, tela, medidor, acao: () => acao?.[0], desenha: () => renderer.render(cena, cam), pronto: false };
+const eco = window.__eco = { arv, mirarSol, cam, cena, renderer, povo, skatistas, arv, J, T, eu, skate, entrarSkate, levar, vaiPara, passo, piso, pular, agir, bola: bola_, camera, tela, medidor, acao: () => acao?.[0], desenha: () => renderer.render(cena, cam), pronto: false };
 if (PRE[FOTO]) { // foto de conferência: câmera parada no ponto medido
   const p = PRE[FOTO], [r, d, f] = p.R.map((v) => new THREE.Vector3(...v)); cam.position.set(...p.c); cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, d.negate(), f.negate())); cam.updateMatrixWorld(); eu.f.visible = false; uTempo.value = 4; J.p.copy(cam.position).setY(20); mirarSol(33, 28); for (let i = 0; i < 3; i++) { vivo(0.016); renderer.render(cena, cam); } eco.pronto = true;
 } else {

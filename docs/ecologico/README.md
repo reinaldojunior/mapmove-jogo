@@ -118,3 +118,18 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 **Pista de bicicross:** no salto da primeira reta a parte preta depois da cinza é a mais alta (2,4 m contra 1,75 m), com descida comprida para a aterrissagem (pedido do dono). As costas do prédio, para a avenida, têm o letreiro, o piloto e o sol da foto da rua, com pintura refeita; o prédio passou a dois andares para aparecer na altura da foto. Escada caracol, abrigo e chorões: lugar tirado da mesma foto, medida aproximada.
 
 **Falta:** deck com bancos, estacionamento da alça e a cobertura de madeira (sem fotos ainda).
+
+## Vegetação e sombra, 28/12/2026
+
+**Pedido do dono:** a vegetação estava "com muita cara de falso", sem variedade de tons nem de árvores; depois, que a sombra deixaria mais real.
+
+**Como é:** `vegetacao.js`, só deste parque (o Taquaral segue com `taquaral/arvores.js`, sem mudança). Treze espécies com silhueta, casca e folha próprias: sibipiruna, tipuana, mangueira, árvore de folha larga, árvore alta de mata, ipê rosa, ipê amarelo, eucalipto, chorão, figueira, muda, árvore de folha seca e palmeira, mais o arbusto. Um tom de folha por árvore e brilho e matiz sorteados de árvore para árvore. De perto há galhos e tufos; no meio, menos tufos; longe, um retrato da própria árvore (2 triângulos), tirado ao abrir a página.
+
+**Pelas fotos:** faixa da avenida de lá em verde escuro e fechada, sem flor nem folha seca (Street View de abril de 2025); dois chorões e o eucalipto alto do bicicross (foto da rua, ano ilegível, e drone sem data). **Aproximado:** a espécie de cada árvore, a altura e os ipês floridos (aqui há flor o ano todo).
+
+**Sombra:** a do sol cobre até 58 m em volta do jogador (42 e 30 m nos aparelhos mais simples), com furos por onde o sol passa entre as folhas; dali em diante cada árvore tem uma sombra desenhada para o mesmo lado. Debaixo de cada copa há folha caída.
+
+**Copa e caminho:** copa que passa por cima de caminho deixa pelo menos 2,2 m livres (o teste cobra).
+
+**Licenças:** folhas em `public/ecologico/folhas.webp`, feitas por `scripts/ecologico/folhas.py` com ramos do ez-tree (MIT, texto em `public/ecologico/LICENCAS.txt`) e desenhos nossos. A CGTrader ficou de fora: pelos trechos da licença achados em busca (página não conferida, bloqueada aqui), o modelo não pode ficar acessível a quem joga nem ser redistribuído, e um jogo aberto no navegador entrega o arquivo.
+
