@@ -135,7 +135,7 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 
 ## Deck, árvore centenária, prédios e estacionamento da Figueira (dezembro de 2026)
 
-**Fontes:** oito fotos do deck (uma de 2019, uma de 2022, uma de 2023, as outras sem data), quatro da árvore (sem data), três de drone do estacionamento (sem data), uma do palco de Natal (ano não informado) e o satélite de 2026. Nenhuma foto entrou no repositório.
+**Fontes:** oito fotos do deck (uma de 2019, uma de 2022, uma de 2023, as outras sem data), quatro da árvore (sem data), três de drone do estacionamento (sem data), uma do palco (ano não informado) e o satélite de 2026. Nenhuma foto entrou no repositório.
 
 **Medido:** deck de 42 x 5,4 m, 1,5 m acima da água, com duas passarelas (`deck.js`); copa de uns 38 m da figueira centenária (`vegetacao.js`, espécie `centenaria`); contorno, vagas e ilhas do estacionamento (`estacionamento.js`); direção e altura aparente dos prédios vistos do deck (`predios.js`). **Aproximado:** distância dos prédios (os de além de 440 m foram trazidos para perto e reduzidos), fachadas, alturas do palco.
 
@@ -154,3 +154,14 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 **Aproximado:** o fim da segunda rua, dos dois lados (fora da imagem); espécie e altura das árvores; os volumes escuros do jardim, que do alto parecem moitas; cercas vivas, postes, motorhomes e barracas. Uma peça em forma de A perto da avenida, em (574, 131), ficou de fora por não dar para reconhecer.
 
 **Estação de hidratação** (`hidratacao.js`): foto de uns 4 meses antes (agosto de 2026). Totem de seis lados branco e azul, base de concreto e, encostado na quina, o potinho para cachorro beber (uns 27 cm de largura por 13 de altura, medido na foto pela altura do totem). Bafora água sozinha de tempos em tempos e no botão "Se refrescar". Sem a marca do fabricante, a do serviço de água e os textos da campanha.
+
+## Orquestra, passeio com cachorro, segredos e noite (dezembro de 2026)
+
+**Pedidos do dono:** tirar a palavra Natal do palco ("tem gente que não comemora"), pôr uma orquestra com gente assistindo, pessoas passeando com cachorro e um botão que anoitece aos poucos.
+
+- **Palco** (`estacionamento.js`): no arco ficou só "INDAIATUBA"; a guirlanda da foto virou um sol e as bolas vermelhas ficaram douradas. Sai da réplica de propósito.
+- **Orquestra** (`orquestra.js`, `orquestra-poses.js`): 14 pessoas (regente, 5 violinos, 3 violoncelos, 2 clarinetes, 2 trompetes, tímpanos) e 96 cadeiras. Gente do Rocketbox (MIT); movimentos feitos na conta por `scripts/ecologico/orquestra.mjs`, que grava `public/ecologico/orquestra.json`. Instrumentos feitos no código. O arco e as baquetas usam a mesma conta e o mesmo relógio da mão.
+- **Música**: sintetizada na hora, nota por nota, sem gravação. Obras em domínio público: tema da "Ode à Alegria" (Beethoven, 1824) e "Cânone em Ré" (Pachelbel). Arranjo nosso. Ouve-se até 130 m; obedece ao botão de som.
+- **Cachorros** (`passeio.js`): 6 duplas no computador, 5 e 3 nos níveis mais leves. Cães que já eram do jogo; o modelo só é baixado quando alguém chega a 130 m. Chegando perto aparece "Fazer carinho".
+- **Segredos** (`segredos.js`): cinco surpresas, invenção nossa: capivara de óculos na boia e garrafa com bilhete (deck), portinha com coquinho de indaiá (Figueira), skate dourado (ruína) e vaga-lumes (gramado da Figueira, só de noite). O que foi achado fica só no aparelho.
+- **Noite** (`noite.js`, `dia.js`): `DURACAO` = 48 s entre o dia claro e a noite fechada, passando pelo pôr do sol; dá para voltar no meio. `?noite=0` a `1` abre já no ponto. Lâmpadas nos postes que já existiam (nenhum poste novo). APROXIMADO: cor e força das lâmpadas, janelas acesas. A sombra não muda de rumo, porque a sombra das árvores de longe é desenhada para um rumo só; de noite ela é a do luar.

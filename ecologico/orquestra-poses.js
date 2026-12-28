@@ -1,0 +1,22 @@
+// Onde ficam mãos, arcos e instrumentos da orquestra, no espaço de quem toca (x = esquerda, y = cima, z = frente; metros). O mesmo arquivo
+// serve ao gerador dos movimentos (scripts/ecologico/orquestra-pagina.js) e ao jogo, para o arco e a baqueta acompanharem a mão.
+const mais = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], norma = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
+export const ASSENTO = 0.46, QUADRIL = 0.55;
+export const OMBRO = { m: QUADRIL + 0.53, f: QUADRIL + 0.46 }, BOCA = { m: [0, 0.2, 0.115], f: [0, 0.18, 0.05] }; // ombro sentado; boca em relação ao ombro
+const vai = (t) => 0.5 - 0.5 * Math.cos(t);
+
+export function violino(g, t) { // queixo no queixal, braço do violino para a frente e para a esquerda, arco atravessado
+  const s = OMBRO[g], fim = [0.075, s + 0.115, BOCA[g][2] - 0.02], eixo = norma([0.5, 0.02, 0.86]), cima = norma([-0.28, 0.95, 0.14]), corda = mais(mais(fim, eixo, 0.18), cima, 0.05), u = norma([-0.84, -0.2, 0.5]), pega = mais(corda, u, 0.1 + 0.4 * vai(t)), mao = norma([0.62, -0.5, 0.45]);
+  return { fim, eixo, cima, arco: { de: pega, dir: u.map((v) => -v), comp: 0.72 }, esq: mais(mais(fim, eixo, 0.4), cima, -0.055), maoEsq: norma([0.1, 0.75, 0.5]), dir: mais(pega, mao, -0.085), maoDir: mao };
+}
+export function violoncelo(g, t) { // entre os joelhos, com o espigão no chão
+  const s = OMBRO[g], fim = [0.01, 0.16, 0.46], eixo = norma([0.09, s + 0.13, -0.37]), frente = norma([0, 0.33, 1]), corda = mais(mais(fim, eixo, 0.62), frente, 0.13), u = norma([-1, -0.1, 0.03]), pega = mais(corda, u, 0.09 + 0.36 * vai(t)), mao = norma([0.55, -0.62, 0.42]);
+  return { fim, eixo, cima: frente, arco: { de: pega, dir: u.map((v) => -v), comp: 0.7 }, esq: mais(mais(fim, eixo, 0.93 + 0.035 * Math.sin(t * 2)), [0.075, 0, 0.05]), maoEsq: norma([-0.6, 0.1, 0.45]), dir: mais(pega, mao, -0.085), maoDir: mao };
+}
+export function clarinete(g, t) { const b = [0, OMBRO[g] + BOCA[g][1], BOCA[g][2]], e = norma([0, -0.82, 0.57 + 0.03 * Math.sin(t)]); return { fim: b, eixo: e, cima: [1, 0, 0], esq: mais(mais(b, e, 0.24), [0.085, -0.02, -0.02]), maoEsq: norma([-0.7, 0, 0.6]), dir: mais(mais(b, e, 0.42), [-0.085, -0.02, -0.02]), maoDir: norma([0.7, 0, 0.6]) }; }
+export function trompete(g, t) { const b = [0, OMBRO[g] + BOCA[g][1], BOCA[g][2]], e = norma([0, -0.06 + 0.02 * Math.sin(t), 1]); return { fim: b, eixo: e, cima: [0, 1, 0], esq: mais(b, [0.06, -0.07, 0.16]), maoEsq: norma([-0.35, 0.25, 0.8]), dir: mais(b, [-0.06, -0.06, 0.19]), maoDir: norma([0.4, 0.3, 0.8]) }; }
+export const ALTO_TIMPANO = 0.86;
+export function timpano(g, t) { const L = {}; for (const [n, l, f] of [['esq', 1, 0], ['dir', -1, Math.PI]]) { const k = Math.max(0, Math.sin(t * 2 + f)); L[n] = [l * 0.17, ALTO_TIMPANO + 0.15 + k * 0.17, 0.36]; L['mao' + (l > 0 ? 'Esq' : 'Dir')] = norma([-l * 0.12, -0.22 + k * 0.5, 0.9]); } return L; }
+export function regente(g, t) { return { esq: [0.27 + 0.09 * Math.cos(t + 0.5), 1.2 + 0.09 * Math.sin(2 * t + 0.4), 0.4], maoEsq: norma([-0.1, 0.35, 0.9]), dir: [-0.27 - 0.15 * Math.cos(t), 1.24 + 0.13 * Math.sin(2 * t), 0.42], maoDir: norma([0.12, 0.25, 0.95]) }; }
+export const COLEIRA = [-0.27, 0.86, 0.24]; // mão de quem leva o cachorro
+export const POSES = { violino, violoncelo, clarinete, trompete, timpano, regente }, QUADROS = { violino: 30, violoncelo: 30, clarinete: 45, trompete: 45, timpano: 15, regente: 30 };

@@ -56,7 +56,7 @@ export async function plantar(uTempo, nivel, renderer, sol) {
 }
 
 // ─── gente: quem caminha e corre no caminho, ciclistas na ciclovia, bancos, arquibancadas e quem espera a vez na pista ───
-export async function povoar(uTempo, nivel, naGrama) {
+export async function povoar(uTempo, nivel, naGrama, mais = []) { // mais = outros parados com lugar marcado (a plateia do palco)
   const P = parque({ linha: [{ p: CAMINHO, t: { highway: 'footway', surface: 'asphalt' } }, { p: CORREGO, t: { highway: 'footway', surface: 'asphalt' } }, { p: Array.from({ length: 48 }, (_, i) => [-42 + i * 4, curvaAv(-42 + i * 4) + 1.95]), t: { highway: 'cycleway' } }, { p: CICLO_N, t: { highway: 'cycleway' } }] });
   P.bancos = BANCOS.map(([x, z, a]) => [x, z, a + Math.PI]);
   const livre = (x, z) => soloBase(x, z) < 0.02 && Math.abs(solo(x, z)) < 0.04 && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(([u, v]) => naGrama(x + u, z + v)) && !ARVORES.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6), chao = (x, z) => pisoDoEntorno(x, z) ?? solo(x, z) + 0.03;
@@ -72,8 +72,8 @@ export async function povoar(uTempo, nivel, naGrama) {
   LISTA.push(['m012', HALF.deckD - 0.7, topo, 18.6, -PI / 2, I], ['f022', HALF.deckD - 0.7, topo, 20.3, -PI / 2, B], ['m007', HALF.deckE + 0.9, topo, 17.4, PI / 2, I], ['m026', 2.5, 2.12, 39.4, PI / 2, I], ['f014', 2.4, 2.12, 44.6, PI / 2, C], ['m019', 30.6, 1.66, 24.8, -PI / 2, I], ['m002', 34, 1.18, 26.6, PI, I], ['f006', 66, 2.76, 44.3, -PI / 2, B], ['m006', 33.2, 0, 48.3, 2.6, C], ['f012', 34.1, 0, 48.5, -2.7, I], ['f001', 25.6, 0.03, 50.55, PI, B], ['cm012', 26.4, 0.03, 50.5, PI, I], ['m007', 52.2, 0.03, 50.9, PI, C], ['m012', -8.4, 0.05, 43.4, 0.4, I], ['f013', -5.9, 0.05, 45.6, 2.2, I]);
   // no deck: olhando o lago, encostados e sentados nos bancos (fotos de 2022 e sem data)
   for (const [id, x, z, a, m, h] of [['f001', 371.2, 39.1, PI * 0.9, I, 0], ['m007', 372.1, 39.2, -PI * 0.92, B, 0], ['f022', 394.6, 39.8, PI, S, 0.05], ['m019', 395.5, 39.8, PI, S, 0.05], ['m026', 383.2, 41.9, PI, S, 0.05], ['f014', 404.6, 39, PI, C, 0], ['m002', 409.8, 41.4, 0.4, I, 0], ['f006', 408.9, 41.9, 1.2, I, 0]]) LISTA.push([id, x, DECK.y + h, z, a, m]);
-  const CORES = [0xd93434, 0xf0b428, 0x2a78cf, 0x2a9d62, 0xef8426, 0x7e4cba, 0xf4f1ea, 0xe0588f, 0x20a6a6, 0x39424e]; const TIRA = nivel > 1 ? 2 : 1;
-  LISTA.forEach(([id, x, y, z, ang, m], i) => { if (i % TIRA) return; const s = id === 'cm012' || id[0] === 'm' ? 'm_' : 'f_'; povo.parados.push({ id, x, y, z, ang, clipe: s + m, clipe2: s + 'wave_01', mistura: 0, vel: 0.88 + (i * 0.37 % 1) * 0.2, fase: i * 0.618 % 1, cor: new THREE.Color(CORES[i * 7 % 10]), esc: id[0] === 'c' ? 0.88 : 1, m: new THREE.Matrix4(), senta: m === S, fixo: y > 1 || x > 369 && x < 413 && y < -1.9 }); });
+  LISTA.push(...mais); const CORES = [0xd93434, 0xf0b428, 0x2a78cf, 0x2a9d62, 0xef8426, 0x7e4cba, 0xf4f1ea, 0xe0588f, 0x20a6a6, 0x39424e]; const TIRA = nivel > 1 ? 2 : 1;
+  LISTA.forEach(([id, x, y, z, ang, m], i) => { if (i % TIRA) return; const s = id === 'cm012' || id[0] === 'm' ? 'm_' : 'f_'; povo.parados.push({ id, x, y, z, ang, clipe: s + m, clipe2: s + 'wave_01', mistura: 0, vel: 0.88 + (i * 0.37 % 1) * 0.2, fase: i * 0.618 % 1, cor: new THREE.Color(CORES[(i * 7 + (i >= LISTA.length - mais.length ? (i * i >> 3) : 0)) % 10]), esc: id[0] === 'c' ? 0.88 : 1, m: new THREE.Matrix4(), senta: m === S, fixo: i >= LISTA.length - mais.length || y > 1 || x > 369 && x < 413 && y < -1.9 }); });
   return povo;
 }
 

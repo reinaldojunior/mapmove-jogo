@@ -56,7 +56,7 @@ const letra = (k, txt, x, y, alto, cor, larg, al = 'center') => { k.font = `900 
 
 // lugares que seguram quem anda: postes [s, t, raio] e paredes [s, t] → [s, t]
 export const PREDIO = { s0: 46, s1: 66.4, t0: -36.6, t1: -29.4, h: 5.2 } /* dois andares: do lado da avenida só aparecem uns 2,5 m acima do caminho (foto da rua) */, COBERTURA2 = { s0: 33, s1: 43.4, t0: -31.6, t1: -27.2 };
-const LUZ = [[-34.6, -36.4], [14, -36.1], [2.4, -6.4], [-29, 24.6], [18.8, 25.4], [47, 2.6], [-60.4, -3.6], [-49.4, 23.4]], ARCO = { s: 10.7, t0: -26, t1: -18.1 };
+export const LUZ = [[-34.6, -36.4], [14, -36.1], [2.4, -6.4], [-29, 24.6], [18.8, 25.4], [47, 2.6], [-60.4, -3.6], [-49.4, 23.4]], ARCO = { s: 10.7, t0: -26, t1: -18.1 };
 export const TOCOS_BMX = [...LUZ.map(([s, t]) => [s, t, 0.3]), [ARCO.s, ARCO.t0, 0.55], [ARCO.s, ARCO.t1, 0.55], [56.9, -14.2, 0.3], [56.9, -3.1, 0.3], [59.6, -1.9, 1.2], [60, 3.4, 0.6], [67.6, -35.4, 0.9], [80, 1.8, 0.2], [85.6, 1.8, 0.2], [80, 5, 0.2], [85.6, 5, 0.2], ...[[33.3, -31.3], [43.1, -31.3], [33.3, -27.4], [43.1, -27.4], [38.2, -30.2]].map(([s, t], i) => [s, t, i > 3 ? 1.6 : 0.2])].map(([s, t, r]) => [...paraMundo(s, t), r]);
 export const PAREDES_BMX = [[[65.6, -13.9], [65.6, -6.6]], ...[[PREDIO.s0, PREDIO.t0], [PREDIO.s1, PREDIO.t0], [PREDIO.s1, PREDIO.t1], [PREDIO.s0, PREDIO.t1]].map((a, i, L) => [a, L[(i + 1) % 4]]), [[42, -14], [65.6, -14]], [[42, -3.4], [58.4, -3.4]], [[60.8, -3.4], [77, -3.4]], [[65.6, -14], [77, -14]], [[ARQ.s0 - 0.3, ARQ.t0], [ARQ.s0 - 0.3, ARQ.t1]]].map((m) => m.map((p) => paraMundo(...p)));
 

@@ -22,7 +22,7 @@ export const abaixo = (x) => { const s = (t) => { t = Math.max(0, Math.min(1, t)
 export const guiaSul = (x) => liga(GUIA_A, x), guiaNorte = (x) => liga(GUIA_D, x);
 export const naRuaNorte = (x, z) => x > -44 && z < liga(GUIA_A, x);
 const passos = (a, b, p = 6) => Array.from({ length: Math.round((b - a) / p) + 1 }, (_, i) => a + i * (b - a) / Math.round((b - a) / p));
-const ARCOS_N = [-14, 24, 62, 98]; export const TOCOS_NORTE = [[-46.6, -65.6, 0.35], [-44, -70.4, 0.4], [-42.6, -78, 0.4], [60, -70.6, 0.4], [140, -71.4, 0.4]];
+const ARCOS_N = [-14, 24, 62, 98]; export const LUZES_NORTE = () => [[-46.6, 0, -65.6, 0.9], ...ARCOS_N.map((x) => [x, 0.18, liga(GUIA_B, x) - 0.6, 0.05])]; export const TOCOS_NORTE = [[-46.6, -65.6, 0.35], [-44, -70.4, 0.4], [-42.6, -78, 0.4], [60, -70.6, 0.4], [140, -71.4, 0.4]];
 // mureta da ponte: [x, z] das duas pontas
 export const MURETA = [[-50.9, -52.6], [-51.6, -63.4]];
 
