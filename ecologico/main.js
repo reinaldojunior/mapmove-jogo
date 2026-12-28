@@ -9,6 +9,7 @@ import { criarEntorno, criarHorizonte, solo, soloBase, curvaAv, CORES, VAGAS, AR
 import { SOLAR_P, CAIXA_SOLAR } from './solar.js';
 import { criarLago, BEIRA, AGUA } from './lago.js';
 import { criarTerreno, terrenoSul } from './relevo.js';
+import { criarCidade } from './cidade.js';
 import { PATIO, TOCOS_OESTE, eixoOeste, GUIA } from './oeste.js';
 import { CANTOS_RUINA, GUAPURUVUS } from './ruina.js';
 import { TOCOS_NORTE, MURETA, CICLO_N } from './norte.js';
@@ -50,7 +51,7 @@ await Promise.all([carregarFotos(NIVEL), TEMA === 'grafite' && carregarGrafite()
 const mats = criarMateriais(), a = {}, b = {}; cena.add(criarPista(mats.pista, a, { tema: TEMA, veste: mats.mural, leve: NIVEL > 1 }), criarEntorno(mats, b));
 const extras = [detalhesPista, detalhesArvores, detalhesQuadra].map((f) => f({ nivel: NIVEL, mats })); cena.add(...extras);
 const gramaLonge = mats.grama.clone(); gramaLonge.vertexColors = false; gramaLonge.color.set(CORES.grama); gramaLonge.onBeforeCompile = mats.grama.onBeforeCompile; gramaLonge.customProgramCacheKey = mats.grama.customProgramCacheKey;
-const lago = criarLago(uTempo, cena.environment); extras.push(lago); cena.add(lago, criarTerreno(mats.grama), criarHorizonte()); cena.add(terrenoSul(gramaLonge));
+const lago = criarLago(uTempo, cena.environment); extras.push(lago); cena.add(lago, criarTerreno(mats.grama), criarHorizonte()); cena.add(terrenoSul(gramaLonge), criarCidade(NIVEL));
 const { naGrama, mascara } = criarMascara([...a.pecas, ...b.pecas, ...extras.flatMap((e) => e.userData.terras ?? [])]), gramado = gramadoNoBarranco(mascara, uTempo, NIVEL); cena.add(gramado.grupo);
 const [arv, povo, skatistas, carros] = await Promise.all([plantar(uTempo, NIVEL), povoar(uTempo, NIVEL, naGrama), criarSkatistas({ nivel: NIVEL }), estacionar(loader, VAGAS)]); cena.add(arv.grupo, povo.g, skatistas.grupo, carros);
 

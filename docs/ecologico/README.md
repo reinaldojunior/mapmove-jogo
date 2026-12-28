@@ -74,10 +74,18 @@ Refeitos em `ecologico/solar.js`. Medidos na foto de cima mais aberta, que é an
 - **Aproximado**: tamanho de cada bloco, altura e largura do túnel, canaleta da margem de lá, plantas da ilhota, folhas boiando, espécie das árvores, prédios bege da margem de lá, chão de folhas secas do bosque.
 - Saíram três cupinzeiros que tinham sido inventados no gramado: nenhuma imagem mostra.
 
+## Sete imagens de drone, 28/12/2026
+- **Fonte**: sete quadros de drone mandados pelo dono, sem data (pista ainda azul, ipês-rosa floridos); só referência, fora do repositório. Valem para a aparência; a altura continua do satélite.
+- **Mudou**: água barrenta e lisa; margem de lá com verde fechado, oliva, folha seca, ipês-rosa e a árvore grande de copa clara; ipê-rosa na entrada do estacionamento; as duas copas amareladas ao lado dos painéis; Bosque dos Ipês fechado; canteiro da avenida do oeste com arbustos vermelhos e amarelos; árvores floridas na calçada de lá; piso da trilha pardo-rosado depois dos painéis; barranco de terra na margem; torres com 11 a 13 andares; casas de telha ao norte e bairro claro ao sul.
+- **Morros**: o fundo do cenário segue o satélite (`LONGE` em `alturasSatelite.js`): sobe de 20 a 30 m dos dois lados.
+- **Aproximado**: cada casa, espécie das árvores, posição das copas (2 a 5 m; mais longe, mais erro).
+- **Falta**: campo de grama com trave e pista colorida da margem de lá, a leste; cerca branca ondulada do lado do lago.
+- **Código**: `cidade.js`.
+
 ## Relevo do quarteirão, 28/12/2026
 - **Método**: o mesmo das provas, sem foto nem número digitado à mão. O trajeto (lá, o GPX; aqui, o desenho das ruas) só diz onde a rua passa; a altura vem do satélite. `scripts/ecologico/relevo-do-parque.py`: Copernicus DEM GLO-30 sem telhado e sem copa, água fora da conta (a ponte liga as margens), alisado 20 m ao longo da rua, ruas vizinhas niveladas, beira do lago 0,6 m acima da água, ladeira até 8 %. Encaixe no mapa: x = 2168,5 + cos(a)·x − sen(a)·z, z = −2648,6 + sen(a)·x + cos(a)·z, com a = 1,964 rad e escala 1; conferido pela trilha (0,5 m), pela ciclovia do oeste (0,7 m) e pela cerca da pista (3 m).
 - **Zero** = piso da pista = 580,3 m, como a largada numa prova. Pista, quadra, painéis e arquibancadas são platôs planos (pedido do dono).
-- **Alturas** (m): esquina de cima 4,4; ciclovia na frente da pista 3,0; outra esquina 2,2 e ainda descendo; outra pista da avenida até 0,9 a mais; rua do oeste de 4,4 para −1,1 na ponte; margem de lá até 2,1; trilha de −0,7 a −2,2; água −3,5.
+- **Alturas** (m): esquina de cima 4,4; ciclovia na frente da pista 3,0; outra esquina 2,2 e ainda descendo; outra pista da avenida até 0,9 a mais; rua do oeste de 4,4 para −1,1 na ponte (até 7,5 % de descida); margem de lá até 2,1; trilha de −0,7 a −2,2; água −3,5.
 - **Aproximado**: erro de 1 a 2 m na altura; forma dos barrancos (um ponto a cada 30 m não mostra). Só na trilha, a beira dos platôs conta como rua vizinha, porque ali o ponto do satélite mistura trilha com água. As alturas por foto da primeira versão saíram.
 - **Código**: `alturasSatelite.js` (gerado, não editar), `alturas.js` (lê a tabela), `relevo.js` (o chão único: `solo`, malha, textura da grama e `assenta`, que põe cada peça no chão).
 - **Erros achados**: chão plano com o lago só 1,15 m abaixo; trilha e ciclovia tratadas como peça alta (sumiam no chão); a trava do topo do half valia no parque inteiro e prendia o jogador em qualquer chão acima de 4 m (agora só na pista).

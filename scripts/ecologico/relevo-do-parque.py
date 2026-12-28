@@ -51,6 +51,10 @@ for k, q in Q.items():
     for i in range(1, len(h)): b[i] = min(b[i], b[i - 1] + l[i - 1]); c2[i] = max(c2[i], c2[i - 1] - l[i - 1])
     for i in range(len(h) - 2, -1, -1): b[i] = min(b[i], b[i + 1] + l[i]); c2[i] = max(c2[i], c2[i + 1] - l[i])
     R[k] = (b + c2) / 2
+# a rua do oeste nasce na altura da esquina e desce até 7,5% até encontrar o satélite
+q, h = Q['oeste'], R['oeste']; h[q[:, 1] >= 46] = float(np.interp(-46, Q['ciclovia'][:, 0], R['ciclovia']))
+for i in range(1, len(h)):
+    if q[i, 1] < 46: h[i] = max(h[i], h[i - 1] - 0.075 * float(np.hypot(*(q[i] - q[i - 1]))))
 eixo = {k: (1 if k == 'oeste' else 0) for k in R}
 with open(sys.argv[2], 'w') as f:
     f.write('// GERADO por scripts/ecologico/relevo-do-parque.py: não editar à mão. Altura (m) de cada rua acima do piso da pista, pelo satélite: [x ou z, altura].\n// Copernicus DEM GLO-30 © DLR/Airbus; ESA WorldCover 2021 (CC BY 4.0).\n')
@@ -58,4 +62,6 @@ with open(sys.argv[2], 'w') as f:
     for k, h in R.items():
         p = sorted((round(float(v[eixo[k]]), 1), round(float(y), 2)) for v, y in list(zip(Q[k], h))[::2]); f.write(f'export const {k.upper()} = {json.dumps([list(x) for x in p], separators=(",", ":"))};\n')
         print(k, *['%d:%.1f' % (x, y) for x, y in p[::3]])
+    # morros da cidade em volta: grade de 60 x 50 m, só para o fundo do cenário
+    f.write('export const LONGE = { x0: -480, z0: -460, px: 60, pz: 50, nx: 18, nz: 19, h: ' + json.dumps([round(bil(alt, x, z) - zero, 1) for z in range(-460, 441, 50) for x in range(-480, 541, 60)], separators=(',', ':')) + ' };\n')
 print('zero %.1f m, água %.2f' % (zero, nivel), 'quadra %.1f solar %.1f' % (bil(alt, -22, 40) - zero, bil(alt, 82, 28) - zero))

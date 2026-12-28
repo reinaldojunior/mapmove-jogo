@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { solar, placasSolares } from './solar.js';
 import { oeste, letrasDaRua, soloOeste, CARROS_OESTE } from './oeste.js';
 import { torresNorte, sul } from './norte.js';
+import { ARVORES_AVENIDA } from './cidade.js';
+import { altoLonge } from './alturas.js';
 import { ruina, guapuruvus } from './ruina.js';
 import { assenta, sobe, solo } from './relevo.js';
 export { solo };
@@ -90,7 +92,7 @@ export function criarEntorno(mats, sai = {}) {
   for (const [x, z] of [[10.0, 8.7], [21.2, 15.0], [41.7, 14.4], [61.3, 14.4], [9.6, 49.9], [35.7, 50.0], [60.1, 50.0], [-20.8, 24.8], [-15.5, 53.2]]) poste(L, x, z, 11.2);
   for (const x of [-14.6, 31.8, 62, 92]) poste(L, x, curvaAv(x) - 0.9, 9, ALTO_AV);
   // ── trilha do outro lado (perto do córrego) e o córrego
-  { const D = densa(CORREGO), k = D.findIndex(([x]) => x > 77), beira = D.map(([x, z], i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(D.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x - (b[1] - a[1]) / l * 1.42, z + (b[0] - a[0]) / l * 1.42]; }); L.push(noChao(fita(D.slice(0, k + 1), 2.8, 0.02, CORES.ciclo)), noChao(marca(fita(D.slice(k), 2.8, 0.02, 0x75644f), CORES.trilha)), noChao(fita(beira.slice(2), 0.12, 0.03, 0xc9c8c0))); } // asfalto escuro até x = 77, piso claro depois, beira branca do lado da pista
+  { const D = densa(CORREGO), k = D.findIndex(([x]) => x > 77), beira = D.map(([x, z], i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(D.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x - (b[1] - a[1]) / l * 1.42, z + (b[0] - a[0]) / l * 1.42]; }); L.push(noChao(fita(D.slice(0, k + 1), 2.8, 0.02, CORES.ciclo)), noChao(marca(fita(D.slice(k), 2.8, 0.02, 0x86706a), CORES.trilha)), noChao(fita(beira.slice(2), 0.12, 0.03, 0xc9c8c0))); } // asfalto escuro até x = 77, piso claro depois, beira branca do lado da pista
   { const n = L.length; ruina(L, { CORES, marca, agua: NIVEL_LAGO, solo }); const { copa, troncos } = guapuruvus(solo); L.push(...troncos); g.add(copa); for (let i = n; i < L.length; i++) L[i].userData.fixo = true; }
   oeste(L, { CORES, marca }); g.add(letrasDaRua(sobe), torresNorte()); sul(L, curvaAv, ALTO_AV);
   L.push(marca(faixaAv(4.6, 0.5, ALTO_AV + 0.07, CORES.concreto, 100, 205), CORES.concreto), marca(faixaAv(5.45, 1.2, ALTO_AV + 0.06, CORES.asfalto, 100, 205), CORES.asfalto)); // no bosque a guia encosta na ciclovia
@@ -104,9 +106,9 @@ export function criarEntorno(mats, sai = {}) {
 
 // árvores: [x, z, raio da copa, altura] em metros, lidos nas fotos (tamanhos aproximados)
 export const ARVORES = [
-  [31.3, 12.6, 3.0, 6.5], [37.9, 10.6, 1.9, 5], [43.5, 11.2, 1.4, 4.2], [51.5, 10, 2.0, 5], [55, 12.2, 2.2, 5], [63.5, 11.4, 2.0, 4.8], [70.2, 13.5, 2.2, 4.5], [70.3, 37, 3.2, 5], [72, 43.5, 2.6, 4.5],
+  [31.3, 12.6, 3.0, 6.5], [37.9, 10.6, 1.9, 5], [43.5, 11.2, 1.4, 4.2], [51.5, 10, 2.0, 5, 3, [0.85, 0.98, 0.5]], [55, 12.2, 2.2, 5], [63.5, 11.4, 2.0, 4.8], [70.2, 13.5, 2.2, 4.5], [70.3, 37, 3.2, 5, 3, [1.05, 0.92, 0.36]], [72, 43.5, 2.8, 4.7, 3, [1, 0.9, 0.38]] /* as duas amareladas ao lado dos painéis */, [-37.4, 2.2, 3.4, 5.6, 4, [1.08, 0.46, 0.8]] /* ipê-rosa da entrada do estacionamento */,
   [-30.5, 15.6, 5, 9], [-24.5, 10.6, 5.4, 9.5], [-17, 11.6, 5.4, 9.5], [-28.8, 20.6, 4.4, 8], [-53.2, 32, 5.4, 8.5], [-52.8, 40.6, 5.4, 9], [-42, 57.6, 6.4, 9.5], [-51.4, 50.6, 2.4, 9], [-9.1, 32.8, 5.2, 10.5], [-7.5, 14, 4.2, 8], [-9, 22, 4.4, 8], [-27, 28.4, 3.6, 6], [-33.5, 38, 3.4, 6], [-8.4, 56.2, 5.2, 11.5], [-4.7, 56.6, 4.1, 11], [-13.0, 52.9, 2.0, 9], [-11.4, 54.4, 1.2, 5], [-23.4, 56.4, 2.1, 6.6], [-34, 57, 4.5, 7.5], [25.5, 61.7, 1.9, 6.6], [8.3, 48.2, 0.6, 2.8], [34.5, 48.2, 0.8, 2.4], [44, 61.7, 1.5, 4.4], [59, 60.4, 1.6, 4.4],
-  ...ARVORES_LAGO, ...BOSQUE,
+  ...ARVORES_LAGO, ...BOSQUE, ...ARVORES_AVENIDA,
 ];
 
 // horizonte (aproximado, não medido): faixa de copas e alguns prédios ao longe, para o parque não acabar numa linha reta de grama
@@ -116,5 +118,5 @@ export function criarHorizonte() {
   for (let i = 0; i < 27; i++) { const x = ((i / 3 | 0) + 0.2 + (i % 3) * 0.2 + R(i, 1) * 0.12) / 9 * W, w = 58 + R(i, 2) * 62, h = (30 + R(i, 3) * 24) * m, t = 205 + R(i, 4) * 24; k.fillStyle = `rgb(${t},${t - 3},${t - 12})`; k.fillRect(x, H - h, w, h); k.fillRect(x + w * 0.35, H - h - 14, w * 0.3, 14); k.fillStyle = `rgb(${t - 26},${t - 24},${t - 26})`; k.fillRect(x + w * 0.72, H - h, w * 0.28, h); k.fillStyle = 'rgba(96,112,134,.5)'; for (let y = H - h + 9; y < H - 60; y += 16) for (let u = 6; u < w - 9; u += 14) k.fillRect(x + u, y, 8, 8); }
   k.globalCompositeOperation = 'source-atop'; k.fillStyle = 'rgba(206,220,232,.34)'; k.fillRect(0, 0, W, H); k.globalCompositeOperation = 'source-over'; // névoa da distância
   for (const [n, base, alto, cor] of [[230, 96, 22, [134, 152, 124]], [320, 58, 22, [104, 128, 86]], [420, 26, 20, [82, 108, 62]]]) for (let i = 0; i < n; i++) { const x = (i + R(i, n)) / n * W, r = 14 + R(i, n + 1) * alto, y = H - base - R(i, n + 2) * 16, t = 0.9 + R(i, n + 3) * 0.2; k.fillStyle = `rgb(${cor.map((v) => v * t | 0)})`; for (const d of [0, -W, W]) { k.beginPath(); k.ellipse(x + d, y, r * 1.1, r, 0, 0, 7); k.fill(); k.fillRect(x + d - r * 1.05, y, r * 2.1, H - y); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.anisotropy = 4; const q = new THREE.Mesh(new THREE.CylinderGeometry(300, 300, AL, 72, 1, true).translate(33, AL / 2 - 2, 30), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, alphaTest: 0.5, fog: false, toneMapped: false })); q.name = 'horizonte'; return q;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.x = 2; t.anisotropy = 4; const q = new THREE.Mesh(new THREE.CylinderGeometry(300, 300, AL, 72, 1, true).translate(33, AL / 2 - 2, 30), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, alphaTest: 0.5, fog: false, toneMapped: false })); { const p = q.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + Math.max(0, altoLonge(p.getX(i), p.getZ(i)) - 3)); } q.name = 'horizonte'; return q; // a faixa acompanha os morros
 }
