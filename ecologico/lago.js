@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { V } from '../taquaral/pecas.js';
 import { zCiclo } from './norte.js';
+import { NIVEL_LAGO } from './alturas.js';
 
-export const NIVEL_LAGO = -3; // abaixo do piso da pista (relevo.js)
+export { NIVEL_LAGO }; // do satélite (alturas.js)
 const perto = [[-44.2, -61.4], [-50.6, -60.9], [-50.4, -55.4], [-44.6, -54.6], [-43.6, -49], [-41, -45], [-33, -41.5], [-24, -45], [-13, -41.5], [0, -36.5], [8, -34], [17, -29.5], [25, -25.4], [32, -20], [39, -15.4], [45, -12.8], [57, -11], [70, -12.2], [85, -12.8], [105, -11.8], [120, -10], [135, -4], [150, 2], [165, 8], [180, 12], [200, 15], [230, 21], [300, 37]], longe = [[300, -8], [215, -21], [195, -25], [180, -23], [165, -25], [140, -33], [122, -34.5], [106, -33.5], [97, -30], [87, -28.4], [75, -29], [64, -30.6], [57, -34], [51, -37.4], [43, -39.6], [36, -42.8], [30, -47], [20, -53.4], [5, -60], [-10, -63], [-25, -64], [-38, -63]];
 const liso = (p, n) => new THREE.CatmullRomCurve3(p.map(([x, z]) => V(x, 0, z)), false, 'centripetal').getPoints(n).map((q) => [q.x, q.z]);
 export const MARGEM = liso(perto, 110), AGUA = [...MARGEM, ...liso(longe, 90)];

@@ -1,7 +1,7 @@
 // Relevo do Parque Ecológico: um chão só para gramado, trilha, árvores, postes, gente e margens.
-// MEDIDO: o relevo das provas (public/mundo/…/relevo.bin, Copernicus DEM GLO-30, feito por scripts/gerar-mundo-real.py), com o parque encaixado no mapa pela trilha (0,5 m), pela ciclovia do oeste (0,7 m) e pela cerca da pista (3 m). Alturas das ruas em alturas.js; a água fica a 576,5 m na máscara do satélite.
-// A pista, a quadra, os painéis e as arquibancadas são platôs planos e continuam no zero, como aprovado.
-// APROXIMADO: a forma de cada barranco (um ponto a cada 30 m não mostra), a água 3 m abaixo da pista (o satélite dá de 2 a 4 m) e a trilha 1,4 m abaixo.
+// MEDIDO: alturas das ruas, da trilha e da água pelo satélite, com o mesmo processo das provas (alturas.js, scripts/ecologico/relevo-do-parque.py).
+// A pista, a quadra, os painéis e as arquibancadas são platôs planos no zero, como aprovado.
+// APROXIMADO: a forma de cada barranco entre uma rua e outra (o satélite tem um ponto a cada 30 m); erro de 1 a 2 m na altura.
 import * as THREE from 'three';
 import { AGUA, MARGEM, NIVEL_LAGO } from './lago.js';
 import { zCiclo } from './norte.js';
@@ -28,13 +28,14 @@ function ruas(x, z) {
 // quanto o chão sobe ou desce em relação ao desenho plano (soloBase); zero na pista, na quadra e nas avenidas do sul e do oeste
 const ACOST = 3.6; // meia largura plana da trilha: os 1,4 m do piso e a folga de uma casa da grade
 export const desnivel = (x, z) => parque(x, z) + ruas(x, z);
+const margemLa = (x) => altoNorte(x) * sv((x + 44) / 8); // a oeste disso quem manda é a rua da ponte
 function parque(x, z) {
-  const folga = x - eixoOeste(Math.min(z, 42)) - 3.6; if (folga <= 0) return 0; const zc = zCiclo(x) + 4; if (z <= zc) return x > -40 ? altoNorte(x) : 0;
+  const folga = x - eixoOeste(Math.min(z, 42)) - 3.6; if (folga <= 0) return 0; const zc = zCiclo(x) + 4; if (z <= zc) return margemLa(x);
   const base = soloBase(x, z), zt = liga(CORREGO, x), yt = altoTrilha(x); if (Math.abs(z - zt) <= ACOST) return yt;
   if (z > zt) { const za = curvaAv(x) - 0.4; if (z >= za) return 0; const s = z - zt - ACOST, zp = x < CERCA[0][0] ? zt + 9 : liga(CERCA.slice(0, 4), x) - 0.5, plano = yt * (1 - meio(s / (zp - zt - ACOST))), m = sv((x - 91) / 24); if (!m) return plano;
     // Bosque dos Ipês: o gramado sobe direto da trilha até a avenida, com um patamar no caminho de concreto
     const rampa = (k) => yt + (ALTO_AV - yt) * meio(k / (za - zt - ACOST)), zc = liga(CAMINHO, x), b = 1 - sv((Math.abs(z - zc) - 2.6) / 2.6), h = x < CAMINHO[CAMINHO.length - 1][0] + 2 ? rampa(s) * (1 - b) + rampa(zc - zt - ACOST) * b : rampa(s); return plano * (1 - m) + (h - base) * m; }
-  const [d, sul] = agua(x, z); if (d <= 0) return W - Math.min(0.9, -0.35 * d) - base; return (sul ? barranco(d, Math.min(zt - ACOST - z, folga), yt + base) : barranco(d, Math.min(z - zc, folga), Math.max(altoNorte(x), base))) - base;
+  const [d, sul] = agua(x, z); if (d <= 0) return W - Math.min(0.9, -0.35 * d) - base; return (sul ? barranco(d, Math.min(zt - ACOST - z, folga), yt + base) : barranco(d, Math.min(z - zc, folga), Math.max(margemLa(x), base - 0.6))) - base;
 }
 // grade de 2 m com o desnível já calculado: serve ao jogador, à gente, à malha do chão e à grama em lâminas
 export const G = { x0: -64, z0: -112, p: 2, nx: 200, nz: 110 }; let grade = null;

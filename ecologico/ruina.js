@@ -3,9 +3,10 @@
 // APROXIMADO: altura e largura do túnel (pela foto sem data), fundo do lago, tamanho de cada bloco, canaleta, espécie das árvores.
 import * as THREE from 'three';
 import { V, pinta, caixa, barra } from '../taquaral/pecas.js';
+import { NIVEL_LAGO } from './alturas.js';
 
-export const RUINA = { x: 42.6, z: -31.2, giro: 0.415, comp: 10.9, larg: 4.8, topo: -1.65 }, ILHOTA = { x: 54.7, z: -22, a: 4.5, b: 2.7, giro: 0.5 };
-export const MOITAS_ILHA = [[52.9, -23, 0.85, -2.9], [54.6, -22.6, 1.2, -2.9], [56.2, -21.6, 0.95, -2.9], [57.4, -20.7, 0.7, -2.9], [54, -21.3, 0.6, -2.9]];
+export const RUINA = { x: 42.6, z: -31.2, giro: 0.415, comp: 10.9, larg: 4.8, topo: NIVEL_LAGO + 1.35 }, ILHOTA = { x: 54.7, z: -22, a: 4.5, b: 2.7, giro: 0.5 };
+export const MOITAS_ILHA = [[52.9, -23, 0.85, NIVEL_LAGO + 0.1], [54.6, -22.6, 1.2, NIVEL_LAGO + 0.1], [56.2, -21.6, 0.95, NIVEL_LAGO + 0.1], [57.4, -20.7, 0.7, NIVEL_LAGO + 0.1], [54, -21.3, 0.6, NIVEL_LAGO + 0.1]];
 export const GUAPURUVUS = [[41.3, -9.6, 16.4, 1], [25.9, -16.2, 13, 0], [93, -7.4, 8.6, 0], [97.8, -6.9, 8.2, 1]]; // [x, z, altura, tronco dividido]
 export const CANTOS_RUINA = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const u = a * RUINA.larg / 2, v = b * RUINA.comp / 2, c = Math.cos(RUINA.giro), s = Math.sin(RUINA.giro); return [RUINA.x + u * c + v * s, RUINA.z - u * s + v * c]; });
 const R = (i, k) => { const v = Math.sin((i + 1) * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
