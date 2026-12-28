@@ -114,3 +114,11 @@ test('relevo: atrás da avenida a cidade sobe o morro como no satélite', async 
   for (let x = -40; x <= 600; x += 20) for (const d of [56, 70, 100]) { const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z) - altoLonge(x, z)) < 0.3, `x ${x}, ${d} m depois da ciclovia`); }
   for (let x = -40; x <= 600; x += 10) for (let d = 33; d < 90; d += 1) { const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z + 1) - soloLonge(x, z)) < 0.55, `degrau em ${x}, ${d}`); }
 });
+test('futebol: chute no canto e forte entra, fraco no meio não, barreira e efeito', async () => {
+  const { GOL, PENALTI, FALTA, BARREIRA, criarChute, criarDefesa, resultado, quadro, perto } = await import('../ecologico/futebol.js'), { GOLS } = await import('../ecologico/leste.js');
+  const taxa = (o, falta = false, B = null) => { let n = 0; for (let i = 0; i < 200; i++) { const c = criarChute(o); if (resultado(c, o.d0, B, criarDefesa(c, falta, (i + 0.5) / 200)).q === 'gol') n++; } return n / 200; };
+  const canto = taxa({ d0: PENALTI, mx: 2.25, my: 1.7, forca: 0.8 }), lado = taxa({ d0: PENALTI, mx: 1.5, my: 0.8, forca: 0.7 }), meio = taxa({ d0: PENALTI, mx: 0.2, my: 1, forca: 0.6 }); assert.ok(canto > 0.85, `canto ${canto}`); assert.ok(lado > 0.25 && lado < 0.75, `lado ${lado}`); assert.ok(meio < 0.45, `meio ${meio}`);
+  assert.equal(resultado(criarChute({ d0: PENALTI, mx: 0, my: 1.5, forca: 1 }), PENALTI, null, { pega: false }).q, 'fora', 'força demais isola'); assert.equal(resultado(criarChute({ d0: PENALTI, mx: GOL.meia, my: 1, forca: 0.7 }), PENALTI, null, { pega: false }).q, 'trave');
+  const B = { d: FALTA - BARREIRA, x: [-0.8, -0.3, 0.3, 0.8] }; assert.equal(resultado(criarChute({ d0: FALTA, mx: 0, my: 0.5, forca: 0.8 }), FALTA, B, { pega: false }).q, 'barreira'); assert.ok(taxa({ d0: FALTA, mx: 2.2, my: 1.5, forca: 0.75, efeito: 1.6 }, true, B) > 0.5, 'com efeito passa pela barreira');
+  for (const i of [0, 1]) { const F = quadro(i), [x, z] = F.mundo(0, PENALTI); assert.equal(perto(x, z), i); const [u, v] = F.mundo(GOL.meia, 0); assert.ok(Math.abs(Math.hypot(u - GOLS[i].p[0], v - GOLS[i].p[1]) - GOL.meia) < 1e-6); } assert.equal(perto(33, 32), null);
+});

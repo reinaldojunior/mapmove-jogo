@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { APARELHOS, SOLTAS } from './pecasEntorno.js';
 import { alcancar, apontar } from '../taquaral/nado.js';
 import { guarda, guardado } from './painel.js';
+import { animar, esquece } from './corpo.js';
 
 export const TIPOS = ['ombros', 'remada', 'remada', 'remada', 'agacha', 'peito', 'giro', 'bici', 'anda', 'surfe', null]; // na ordem de APARELHOS; o último volante fica para quem passa
 // base: onde a pessoa fica no quadro do aparelho [u, v]; olha: para onde olha [u, v]; quadril: altura fixa do quadril (sentado) ou null (em pé); T: segundos por repetição
@@ -37,12 +38,12 @@ export function criarAcademia({ nivel = 0 } = {}) {
   const local = (u, y, w, o) => { const [, x, z, giro] = APARELHOS[i], c = Math.cos(giro), s = Math.sin(giro); return o.set(x + u * c + w * s, y + 0.04, z - u * s + w * c); }, rumo = (u, y, w, o) => { const giro = APARELHOS[i][3], c = Math.cos(giro), s = Math.sin(giro); return o.set(u * c + w * s, y, -u * s + w * c); };
   const api = { g, partes, get uso() { return i === null ? null : USOS[TIPOS[i]]; }, get S() { return S; }, get i() { return i; }, dados, perto,
     entra(n) { i = n; S = criarSerie(USOS[TIPOS[n]].T); mexe = 0; const u = USOS[TIPOS[n]]; local(u.base[0], 0, u.base[1], A); rumo(u.olha[0], 0, u.olha[1], B); return { x: A.x, z: A.z, ang: Math.atan2(B.x, -B.z) }; },
-    sai() { const n = i; for (const o of Object.values(partes[n] || {})) o.rotation.set(0, 0, 0); i = null; return n; },
+    sai(eu) { esquece(eu); const n = i; for (const o of Object.values(partes[n] || {})) o.rotation.set(0, 0, 0); i = null; return n; },
     marca() { dados.feitos[TIPOS[i]] = (dados.feitos[TIPOS[i]] || 0) + 1; guarda(GUARDA, dados); return Object.keys(dados.feitos).filter((k) => USOS[k]).length; },
     posar(eu, J, dt) { const k = TIPOS[i], u = USOS[k], p = partes[i] || {}, fz = S.indo ? S.fase : 0; mexe += ((S.indo ? 1 : 0) - mexe) * Math.min(1, dt * 6); const q = suave(fz), t = S.voltas * 2 * PI; // q: vai e volta; t: giro que não para
-      eu.toca('Parado'); eu.f.rotation.set(0, PI - J.ang, 0); local(u.base[0], 0, u.base[1], A); eu.f.position.copy(A); eu.mix.update(dt); eu.f.updateMatrixWorld(true); H.setFromMatrixPosition(eu.ossos.Hips.matrixWorld);
+      eu.toca('Parado'); eu.f.rotation.set(0, PI - J.ang, 0); local(u.base[0], 0, u.base[1], A); eu.f.position.copy(A); animar(eu, dt); eu.f.updateMatrixWorld(true); H.setFromMatrixPosition(eu.ossos.Hips.matrixWorld);
       const poe = (x, y, z) => { eu.f.position.x += x - H.x; eu.f.position.y += y - H.y; eu.f.position.z += z - H.z; eu.f.updateMatrixWorld(true); }, tronco = (z) => apontar(eu, 'Spine', 'neck', 0, 1, z), L = [['Left', 1], ['Right', -1]];
-      const perna = (n, l, alvo, polo = rumo(u.olha[0], 0.25, u.olha[1], P1)) => { alcancar(eu, n + 'UpLeg', n + 'Leg', n + 'Foot', alvo, polo); apontar(eu, n + 'Foot', n + 'ToeBase', l * 0.12, -0.42, 1); }, braco = (n, l, alvo, polo) => alcancar(eu, n + 'Arm', n + 'ForeArm', n + 'Hand', alvo, polo), pes = (S.pes ||= L.map(([n]) => v().setFromMatrixPosition(eu.ossos[n + 'Foot'].matrixWorld))); // medidos uma vez só: o animador não reescreve osso que a animação deixa parado
+      const perna = (n, l, alvo, polo = rumo(u.olha[0], 0.25, u.olha[1], P1)) => { alcancar(eu, n + 'UpLeg', n + 'Leg', n + 'Foot', alvo, polo); apontar(eu, n + 'Foot', n + 'ToeBase', l * 0.12, -0.42, 1); }, braco = (n, l, alvo, polo) => alcancar(eu, n + 'Arm', n + 'ForeArm', n + 'Hand', alvo, polo), pes = L.map(([n]) => v().setFromMatrixPosition(eu.ossos[n + 'Foot'].matrixWorld));
       const naPeca = (o, x, y, z, s) => { o.updateWorldMatrix(true, false); return s.set(x, y, z).applyMatrix4(o.matrixWorld); }, lado = (l) => rumo(u.olha[1] * l, 0, -u.olha[0] * l, P2); // o lado da pessoa, no mundo
       if (k === 'ombros') { L.forEach(([n, l], j) => { const o = p['roda' + (l < 0 ? 1 : -1)] /* de frente para o aparelho, a esquerda da pessoa é o lado −u */, a = Math.sin(t + j * PI) * 0.95 * mexe; const de = l < 0 ? PI : 0; o.rotation.z = a; braco(n, l, naPeca(o, Math.cos(de) * 0.43, Math.sin(de) * 0.43, 0, B), lado(l).addScaledVector(P1.set(0, -1, 0), 1.2)); }); }
       else if (k === 'remada') { p.alavanca.rotation.z = q * 0.42; const a = tronco(0.18 - q * 0.36); poe(...local(-0.36, u.quadril, 0, B).toArray()); for (const [n, l] of L) { perna(n, l, local(0.4, 0.25, -l * 0.15, B)); braco(n, l, naPeca(p.alavanca, -0.11, 1.06, -l * 0.19, B), lado(l).addScaledVector(P1.set(0, -1, 0), 1.5)); } }
