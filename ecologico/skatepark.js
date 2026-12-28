@@ -10,54 +10,77 @@ export const ESCALA = 18.6, m = (px) => px / ESCALA;
 // retângulo da foto (px) → metros
 export const R = (x0, y0, x1, y1) => ({ x0: m(x0), z0: m(y0), x1: m(x1), z1: m(y1) });
 
-export const COR = { piso: 0x9da19d, azul: 0x5fc3ee, azulHalf: 0x46aee6, preto: 0x2a2e36, cinza: 0x92979a, cinzaEsc: 0x767c80, branco: 0xf1f3f2, roxo: 0x4c58c4, terra: 0xa0623f, caminho: 0xa8ac9f };
+export const COR = { piso: 0x8e9391, azul: 0x5fc3ee, azulHalf: 0x46aee6, preto: 0x2a2e36, cinza: 0x92979a, cinzaEsc: 0x767c80, branco: 0xf1f3f2, roxo: 0x4c58c4, terra: 0xa0623f, caminho: 0xa8ac9f };
 
 // a laje da pista (concreto liso) e o quadro do half pipe
 export const LAJE = R(45, 230, 1240, 775), LAJE_HALF = R(70, 105, 372, 440);
 export const HALF = { x0: m(118), x1: m(330), z0: m(112), z1: m(368), alto: 4, flat: 4.2, raio: 3.6, deckE: m(70), deckD: m(372) };
 
-// ─── peças (px da foto de cima; h em metros, das fotos de rua) ───
-// t: caixa | rampa (sobe para o lado `d`) | quarter (curva, sobe para `d`) | pir | escada
+// ─── peças (px da foto de cima; h em metros, das fotos de rua e de drone; cada peça foi conferida em foto ampliada) ───
+// t: caixa | rampa (sobe para o lado `d`) | quarter (curva, sobe para `d`) | pir | escada | trap (rampa em trapézio: base `r`, topo `topo`=[x0,x1] na borda `d`) | parede (painel fino)
 export const PECAS = [
-  // grupo de cima, à esquerda do meio
-  { n: 'plataforma ao lado do quarter', t: 'caixa', r: R(372, 232, 436, 370), h: 1.1, cor: COR.cinzaEsc, topo: COR.cinza },
-  { n: 'quarter grande do meio (faixa azul)', t: 'quarter', r: R(436, 232, 616, 410), h: 2.0, d: 'n', raio: 2.4, cor: COR.cinza, faixa: [R(472, 240, 546, 408), COR.azul] },
-  { n: 'caixa azul ao pé do quarter', t: 'caixa', r: R(370, 408, 433, 445), h: 0.3, cor: COR.azul, topo: COR.azul },
-  { n: 'funbox com rampas', t: 'caixa', r: R(618, 235, 706, 410), h: 1.0, cor: COR.cinza, topo: COR.cinza, faixa: [R(620, 308, 702, 345), COR.azul] },
-  { n: 'rampa preta aos pés do funbox', t: 'rampa', r: R(610, 410, 700, 440), h: 0.2, d: 'n', cor: COR.preto },
-  { n: 'bancos pequenos 1', t: 'rampa', r: R(725, 240, 790, 312), h: 0.9, d: 'e', cor: COR.cinza },
-  { n: 'bancos pequenos 2', t: 'rampa', r: R(725, 335, 790, 415), h: 0.9, d: 'e', cor: COR.cinza },
-  // grupo da direita, em cima
-  { n: 'kicker', t: 'rampa', r: R(950, 247, 1016, 283), h: 0.5, d: 'n', cor: COR.cinza },
-  { n: 'funbox pequena', t: 'rampa', r: R(883, 298, 975, 358), h: 0.5, d: 'e', cor: COR.cinza },
-  { n: 'ponta azul da funbox pequena', t: 'caixa', r: R(960, 322, 1000, 345), h: 0.45, cor: COR.azul, topo: COR.azul },
-  { n: 'rampa em cunha da T', t: 'rampa', r: R(940, 372, 1020, 415), h: 0.5, d: 'n', cor: COR.cinza },
-  { n: 'ledge azul comprido', t: 'caixa', r: R(848, 415, 1090, 432), h: 0.45, cor: COR.preto, topo: COR.azul },
-  { n: 'caixa azul 1', t: 'caixa', r: R(888, 432, 960, 457), h: 0.4, cor: COR.preto, topo: COR.azul },
-  { n: 'caixa azul 2', t: 'caixa', r: R(975, 432, 1050, 457), h: 0.4, cor: COR.preto, topo: COR.azul },
-  // parede curva da direita
-  { n: 'curva da parede leste', t: 'quarter', r: R(1170, 250, 1245, 550), h: 1.7, d: 'e', raio: 2.2, cor: COR.cinza },
-  // lado oeste e meio
-  { n: 'rampa oeste (sem o logotipo)', t: 'quarter', r: R(45, 442, 112, 752), h: 1.5, d: 'w', raio: 2.2, cor: COR.cinza },
-  { n: 'kicker com trilhos (oeste)', t: 'rampa', r: R(150, 505, 290, 585), h: 0.55, d: 'n', cor: COR.cinza, faixa: [R(150, 532, 228, 582), COR.azul] },
-  { n: 'pirâmide do meio', t: 'pir', r: R(635, 510, 731, 606), h: 0.5, topo: 1.4, cor: COR.cinza, tampa: COR.azul },
-  { n: 'pirâmide com escada azul', t: 'pir', r: R(380, 555, 482, 592), h: 0.45, topo: 1.5, cor: COR.cinza },
-  { n: 'degraus azuis', t: 'escada', r: R(410, 590, 446, 700), h: 0.45, d: 's', n: 3, cor: COR.azul },
-  { n: 'escadaria de baixo (azul)', t: 'escada', r: R(300, 696, 536, 760), h: 0.75, d: 'n', n: 4, cor: COR.cinza, faixa: [R(300, 745, 530, 760), COR.azul] },
-  // plataforma baixa do lado direito
-  { n: 'plataforma da direita', t: 'caixa', r: R(905, 578, 1140, 775), h: 0.25, cor: COR.cinza, topo: 0xa4a8a4 },
-  { n: 'rampa leste (sem o logotipo)', t: 'quarter', r: R(1140, 578, 1240, 775), h: 1.5, d: 'e', raio: 2.2, cor: COR.cinza },
-  { n: 'escada com corrimão (direita)', t: 'escada', r: R(870, 598, 905, 640), h: 0.4, d: 'e', n: 2, cor: COR.cinza },
-  { n: 'ledge azul da direita 1', t: 'caixa', r: R(865, 635, 958, 648), h: 0.4, cor: COR.preto, topo: COR.azul },
-  { n: 'ledge azul da direita 2', t: 'caixa', r: R(865, 688, 958, 716), h: 0.45, cor: COR.preto, topo: COR.azul },
-  { n: 'ledge azul da direita 3', t: 'caixa', r: R(865, 757, 958, 768), h: 0.35, cor: COR.preto, topo: COR.azul },
+  // ── lado oeste: rampa longa inclinada (sobe para oeste), painel azul-roxo no alto e caixa de topo azul
+  { n: 'rampa oeste (plano inclinado longo, sem o logotipo)', t: 'quarter', r: R(78, 444, 154, 752), h: 1.5, d: 'w', raio: 3.2, cor: COR.cinza },
+  { n: 'painel azul-roxo no alto da rampa oeste', t: 'parede', r: R(40, 442, 46, 752), y0: 1.3, h: 2.5, cor: COR.roxo },
+  { n: 'caixa de topo azul (oeste)', t: 'caixa', r: R(148, 533, 281, 581), h: 0.55, cor: COR.cinza, topo: COR.cinza, faixa: [R(148, 533, 227, 581), COR.azul] },
+  // ── degraus baixos e rampa com faixa azul (embaixo, no meio)
+  { n: 'degraus baixos (base)', t: 'caixa', r: R(300, 714, 536, 748), h: 0.35, cor: COR.preto, topo: COR.cinza },
+  { n: 'degrau azul 1', t: 'caixa', r: R(349, 714, 364, 745), h: 0.36, cor: COR.azul, topo: COR.azul },
+  { n: 'degrau azul 2', t: 'caixa', r: R(364, 714, 428, 745), h: 0.36, cor: COR.azul, topo: COR.azul },
+  { n: 'degrau azul 3', t: 'caixa', r: R(472, 714, 493, 745), h: 0.36, cor: COR.azul, topo: COR.azul },
+  { n: 'bloco alto central dos degraus', t: 'caixa', r: R(372, 700, 478, 714), h: 0.6, cor: COR.preto, topo: COR.azul },
+  { n: 'borda azul da frente', t: 'caixa', r: R(298, 748, 540, 758), h: 0.18, cor: COR.azul, topo: COR.azul },
+  { n: 'rampa em trapézio (sobe para o sul)', t: 'trap', r: R(380, 553, 483, 591), h: 0.45, d: 's', topo: [m(410), m(445)], cor: COR.cinzaEsc },
+  { n: 'passarela azul 1', t: 'caixa', r: R(410, 591, 446, 626), h: 0.45, cor: COR.azul, topo: COR.azul },
+  { n: 'passarela azul 2', t: 'caixa', r: R(410, 627, 446, 656), h: 0.3, cor: COR.azul, topo: COR.azul },
+  { n: 'passarela azul 3', t: 'caixa', r: R(410, 660, 446, 700), h: 0.15, cor: COR.azul, topo: COR.azul },
+  { n: 'pirâmide do meio', t: 'pir', r: R(635, 510, 731, 606), h: 0.55, cor: COR.cinza, tampa: COR.azul },
+  // ── grupo de cima, no meio
+  { n: 'plataforma alta ao lado do quarter', t: 'caixa', r: R(371, 228, 433, 290), h: 1.1, cor: COR.cinzaEsc, topo: COR.cinza },
+  { n: 'rampa da plataforma (sobe para o norte)', t: 'rampa', r: R(371, 290, 433, 369), h: 1.1, d: 'n', cor: COR.cinza },
+  { n: 'degrau baixo ao pé da plataforma', t: 'caixa', r: R(368, 369, 431, 405), h: 0.2, cor: COR.cinza, topo: COR.cinza },
+  { n: 'caixa azul ao pé do quarter', t: 'caixa', r: R(371, 409, 433, 444), h: 0.3, cor: COR.azul, topo: COR.azul },
+  { n: 'quarter grande do meio (faixa azul)', t: 'quarter', r: R(433, 232, 580, 410), h: 2.0, d: 'n', raio: 2.6, cor: COR.cinza, faixa: [R(472, 240, 546, 408), COR.azul] },
+  { n: 'deck do quarter (lado direito)', t: 'caixa', r: R(580, 232, 616, 410), h: 2.0, cor: COR.cinza, topo: COR.cinza },
+  { n: 'funbox: deck alto', t: 'caixa', r: R(618, 234, 706, 267), h: 1.1, cor: COR.cinzaEsc, topo: COR.cinza },
+  { n: 'funbox: rampa côncava', t: 'rampa', r: R(618, 267, 706, 309), h: 1.1, d: 'n', cor: COR.cinza },
+  { n: 'funbox: piso intermediário', t: 'caixa', r: R(618, 309, 706, 369), h: 0.5, cor: COR.cinzaEsc, topo: COR.cinza, faixa: [R(620, 309, 702, 346), COR.azul] },
+  { n: 'funbox: degraus baixos', t: 'caixa', r: R(618, 382, 706, 411), h: 0.2, cor: COR.cinza, topo: COR.cinza },
+  { n: 'placa azul e borracha preta ao pé do funbox', t: 'caixa', r: R(612, 412, 702, 440), h: 0.04, cor: COR.preto, topo: COR.preto, faixa: [R(612, 412, 702, 422), COR.azul] },
+  { n: 'banco 1 (sobe para o norte)', t: 'rampa', r: R(725, 237, 794, 315), h: 0.9, d: 'n', cor: COR.cinza },
+  { n: 'banco 2 (sobe para o norte)', t: 'rampa', r: R(725, 320, 794, 415), h: 0.9, d: 'n', cor: COR.cinza },
+  // ── grupo da direita, em cima
+  { n: 'ondinha (kicker curvo)', t: 'quarter', r: R(952, 248, 1016, 283), h: 0.55, d: 'n', raio: 1.6, cor: COR.cinza },
+  { n: 'caixa baixa (funbox pequena)', t: 'caixa', r: R(883, 300, 975, 358), h: 0.5, cor: COR.cinzaEsc, topo: COR.cinza },
+  { n: 'bloco azul da caixa baixa', t: 'caixa', r: R(960, 323, 1002, 342), h: 0.7, cor: COR.preto, topo: COR.azul },
+  { n: 'pirâmide pequena (hip)', t: 'pir', r: R(933, 371, 1017, 417), h: 0.45, cor: COR.cinza },
+  { n: 'ledge azul comprido', t: 'caixa', r: R(848, 415, 1090, 435), h: 0.45, cor: COR.preto, topo: COR.azul },
+  { n: 'caixa azul 1', t: 'caixa', r: R(885, 432, 960, 458), h: 0.4, cor: COR.preto, topo: COR.azul },
+  { n: 'caixa azul 2', t: 'caixa', r: R(975, 432, 1050, 458), h: 0.4, cor: COR.preto, topo: COR.azul },
+  // ── parede curva da direita e plataforma do canto
+  { n: 'rampa leste longa', t: 'quarter', r: R(1165, 248, 1242, 564), h: 1.7, d: 'e', raio: 3.2, cor: COR.cinza },
+  { n: 'plataforma da direita', t: 'caixa', r: R(909, 578, 1140, 775), h: 0.03, cor: COR.cinza, topo: 0x9aa09d },
+  { n: 'rampa leste do canto (sem o logotipo)', t: 'quarter', r: R(1140, 578, 1242, 775), h: 1.5, d: 'e', raio: 3.0, cor: COR.cinza },
+  { n: 'caixa dupla (hubba) 1', t: 'caixa', r: R(927, 542, 973, 576), h: 0.6, cor: COR.cinza, topo: COR.cinza },
+  { n: 'caixa dupla (hubba) 2', t: 'caixa', r: R(990, 542, 1032, 576), h: 0.6, cor: COR.cinza, topo: COR.cinza },
+  { n: 'ponta azul da plataforma', t: 'caixa', r: R(930, 577, 1030, 587), h: 0.55, cor: COR.azul, topo: COR.azul },
+  { n: 'degraus com corrimão (esquerda da plataforma)', t: 'escada', r: R(865, 590, 910, 626), h: 0.5, d: 'e', n: 2, cor: COR.cinza },
+  { n: 'ledge azul da direita 1', t: 'caixa', r: R(863, 636, 957, 650), h: 0.4, cor: COR.preto, topo: COR.azul },
+  { n: 'banco cinza 2', t: 'rampa', r: R(866, 655, 910, 690), h: 0.4, d: 'e', cor: COR.cinza },
+  { n: 'ledge azul da direita 2', t: 'caixa', r: R(863, 690, 958, 716), h: 0.45, cor: COR.preto, topo: COR.azul },
+  { n: 'ledge azul da direita 3', t: 'caixa', r: R(863, 757, 958, 768), h: 0.3, cor: COR.preto, topo: COR.azul },
 ];
 
-// corrimãos soltos (px do começo e do fim; altura 0,5 m) e corrimões das escadas
+// corrimãos brancos: [começo px, fim px, altura da base (m), altura do corrimão (m)]; base acompanha a peça onde estão
 export const BARRAS = [
-  [[390, 491], [475, 491], 0.45], [[921, 491], [1015, 491], 0.45],
-  [[233, 507], [288, 530], 0.62], [[222, 575], [288, 570], 0.62],
-  [[925, 535], [1040, 520], 0.62], [[440, 625], [488, 625], 0.7],
+  [[390, 491], [475, 491], 0, 0.45], [[921, 491], [1015, 491], 0, 0.45],                 // barras soltas no chão
+  [[233, 507], [288, 530], 0.55, 0.9], [[222, 575], [288, 570], 0.55, 0.9],              // caixa de topo azul (oeste)
+  [[440, 625], [488, 622], 0.4, 0.9],                                                     // passarela azul
+  [[620, 240], [620, 395], 1.1, 1.0], [[620, 400], [704, 400], 0.2, 1.0],                // funbox: lado oeste e frente
+  [[728, 245], [728, 312], 0.9, 1.0], [[728, 332], [728, 412], 0.9, 1.0],                // bancos
+  [[925, 520], [1040, 518], 0.6, 1.0],                                                    // caixa dupla
+  [[1243, 252], [1243, 560], 1.7, 1.0], [[1243, 580], [1243, 772], 1.5, 1.0],            // parede leste (corrimão duplo na foto)
+  [[866, 592], [908, 592], 0.5, 1.0], [[866, 622], [908, 622], 0.5, 1.0],                // degraus da plataforma
 ];
 
 // ─── geometria ───
@@ -96,6 +119,14 @@ function escada(r, h, dir, n, cor) {
   }
   return out;
 }
+// rampa em trapézio: base = retângulo r; o lado `d` (alto) estreita para topo=[xa, xb] e sobe h
+function trap(r, h, d, topo, cor) {
+  const B = [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]], zt = d === 's' ? r.z1 : r.z0, T = [[topo[0], zt], [topo[1], zt]];
+  const alto = d === 's' ? [[B[3], [topo[0], r.z1]], [B[2], [topo[1], r.z1]]] : null; void alto;
+  const P = d === 's' ? [[r.x0, 0, r.z0], [r.x1, 0, r.z0], [topo[1], h, r.z1], [topo[0], h, r.z1], [r.x0, 0, r.z1], [r.x1, 0, r.z1]] : [[r.x0, 0, r.z1], [r.x1, 0, r.z1], [topo[1], h, r.z0], [topo[0], h, r.z0], [r.x0, 0, r.z0], [r.x1, 0, r.z0]];
+  const ix = [[0, 1, 2], [0, 2, 3], [0, 3, 4], [1, 5, 2], [3, 2, 5], [3, 5, 4]], pos = []; for (const t of ix) for (const i of t) pos.push(...P[i]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return pinta(g, cor);
+}
 function pir(r, h, topo, cor, tampa) {
   const out = [], w = larg(r), p = prof(r), t = Math.min(w, p) * 0.3;
   // tronco de pirâmide: quatro rampas + tampa
@@ -118,14 +149,17 @@ export function criarPista() {
     if (p.t === 'caixa') { lista.push(cax(r, p.h, p.cor)); if (p.topo !== p.cor) lista.push(caixa(larg(r), 0.03, prof(r), [cx(r), p.h + 0.015, cz(r)], p.topo)); }
     else if (p.t === 'rampa') lista.push(perfil(r, p.d, rampaPts(p.d === 'n' || p.d === 's' ? prof(r) : larg(r), p.h), p.cor));
     else if (p.t === 'quarter') lista.push(perfil(r, p.d, quartPts(p.d === 'n' || p.d === 's' ? prof(r) : larg(r), p.h, p.raio), p.cor));
-    else if (p.t === 'pir') lista.push(...pir(r, p.topo, p.h, p.cor, p.tampa));
+    else if (p.t === 'pir') lista.push(...pir(r, p.h, 0, p.cor, p.tampa));
+    else if (p.t === 'trap') lista.push(trap(r, p.h, p.d, p.topo, p.cor));
+    else if (p.t === 'parede') lista.push(caixa(larg(r), p.h - p.y0, prof(r), [cx(r), p.y0 + (p.h - p.y0) / 2, cz(r)], p.cor));
     else if (p.t === 'escada') lista.push(...escada(r, p.h, p.d === 'n' ? 'n' : p.d, p.n, p.cor));
-    if (p.faixa) { const [fr, cor] = p.faixa; lista.push(caixa(larg(fr), 0.015, prof(fr), [cx(fr), (p.h || 0.1) * 0.25 + 0.03, cz(fr)], cor)); }
+    if (p.faixa) { const [fr, cor] = p.faixa; lista.push(caixa(larg(fr), 0.015, prof(fr), [cx(fr), p.t === 'caixa' ? p.h + 0.045 : (p.h || 0.1) * 0.25 + 0.03, cz(fr)], cor)); }
   }
-  // corrimãos soltos
-  for (const [a, b, h] of BARRAS) {
-    const A = V(m(a[0]), h, m(a[1])), B = V(m(b[0]), h, m(b[1]));
-    lista.push(barra(A, B, 0.025, COR.branco)); for (const P of [A, B]) lista.push(barra(V(P.x, 0, P.z), P, 0.02, COR.branco));
+  // corrimãos brancos (poste a cada ~1,6 m, barra de cima e barra do meio)
+  for (const [a, b, y0, alt] of BARRAS) {
+    const A = V(m(a[0]), y0, m(a[1])), B = V(m(b[0]), y0, m(b[1])), n = Math.max(1, Math.round(A.distanceTo(B) / 1.6));
+    lista.push(barra(V(A.x, y0 + alt, A.z), V(B.x, y0 + alt, B.z), 0.03, COR.branco)); if (alt > 0.6) lista.push(barra(V(A.x, y0 + alt * 0.55, A.z), V(B.x, y0 + alt * 0.55, B.z), 0.02, COR.branco));
+    for (let i = 0; i <= n; i++) { const t = i / n; lista.push(barra(V(A.x + (B.x - A.x) * t, y0, A.z + (B.z - A.z) * t), V(A.x + (B.x - A.x) * t, y0 + alt, A.z + (B.z - A.z) * t), 0.02, COR.branco)); }
   }
   // half pipe: duas curvas de raio 3,6 m, flat de 4,2 m, 4 m de altura (medidas da Prefeitura); plataformas pretas de 4 m com guarda-corpo
   const H = HALF, L = H.x1 - H.x0, W = H.z1 - H.z0, r = H.raio, pf = [[H.x0, H.alto], [H.x0, r]];

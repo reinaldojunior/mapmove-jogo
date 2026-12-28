@@ -31,7 +31,7 @@ const mourao = (a, b, h, r = 0.04, cor = 0xf1f3f2) => barra(V(a[0], h, a[1]), V(
 function poste(lista, x, z, alt = 8, cor = 0xd9dde0, para = [0, 0]) {
   lista.push(barra(V(x, 0, z), V(x, alt, z), 0.09, cor, 0.07, 6));
   const dx = para[0] - x, dz = para[1] - z, L = Math.hypot(dx, dz) || 1, ox = dx / L * 0.8, oz = dz / L * 0.8;
-  lista.push(barra(V(x, alt, z), V(x + ox, alt + 0.15, z + oz), 0.05, cor)); lista.push(caixa(0.9, 0.12, 0.5, [x + ox, alt + 0.22, z + oz], 0xeeeeee));
+  lista.push(barra(V(x, alt, z), V(x + ox, alt + 0.15, z + oz), 0.05, cor)); for (const k of [-0.55, 0, 0.55]) lista.push(caixa(0.45, 0.14, 0.3, [x + ox + k * (-(dz / L)), alt + 0.22, z + oz + k * (dx / L)], 0xf2f2f2));
 }
 
 export function criarEntorno() {
@@ -72,7 +72,8 @@ export function criarEntorno() {
   L.push(cax(SOLAR, 0.03, 0x7a8a5b)); for (let i = 0; i < 4; i++) { const x = SOLAR.x0 + 1.4 + i * 2.6, gg = new THREE.BoxGeometry(2.0, 0.05, 14.4); gg.rotateX(0); gg.rotateZ(-0.35); gg.translate(x, 0.9, cz(SOLAR)); L.push(pinta(gg, CORES.painel)); L.push(barra(V(x, 0, SOLAR.z0 + 3), V(x, 0.8, SOLAR.z0 + 3), 0.04, 0x888d92), barra(V(x, 0, SOLAR.z1 - 3), V(x, 0.8, SOLAR.z1 - 3), 0.04, 0x888d92)); }
   for (const [a, b] of [[[SOLAR.x0, SOLAR.z0], [SOLAR.x1, SOLAR.z0]], [[SOLAR.x1, SOLAR.z0], [SOLAR.x1, SOLAR.z1]], [[SOLAR.x1, SOLAR.z1], [SOLAR.x0, SOLAR.z1]], [[SOLAR.x0, SOLAR.z1], [SOLAR.x0, SOLAR.z0]]]) L.push(mourao(a, b, 1.8, 0.03, 0x5f666c));
   // ── postes de luz (4 em volta da pista) e da avenida
-  for (const [px, pz] of [[300, 565], [760, 575], [410, 150], [1215, 150]]) poste(L, m(px), m(pz), 9, 0xd9dde0, [33, 22]);
+  // postes de 3 refletores: os dois do sul ficam na cerca (base lida pelo fim da sombra na foto de cima: sombra de 10,7 m → poste de ~9 m); os do norte, no jardim (aprox.)
+  for (const [px, pz] of [[237, 763], [690, 790], [330, 40], [800, 62], [1150, 92]]) poste(L, m(px), m(pz), 9.5, 0xd9dde0, [33, 22]);
   for (let x = -30; x <= 100; x += 24) poste(L, x, 63.0, 9, 0xe3e6e8, [x, 75]);
   g.add(juntar(L.map((q) => (q.index ? q.toNonIndexed() : q))));
   return g;

@@ -24,6 +24,8 @@ const PRE = { // câmeras para comparar com as fotos de referência (tamanho da 
   rua: { p: [24, 2.5, 67], a: [24, 2.2, 0], fov: 50, w: 1896, h: 883 },
   geral: { p: [-6, 46, -22], a: [6, 0, 36], fov: 52, w: 1499, h: 999 },
   quadra: { p: [-9, 2.5, 67], a: [-9, 1.8, 30], fov: 46, w: 1646, h: 892 },
+  drone2: { p: [34, 27, 80], a: [34, 0, 30], fov: 54, w: 2000, h: 1125 },
+  esq: { p: [-4, 12, 62], a: [16, 0, 30], fov: 50, w: 2000, h: 1125 },
   half: { p: [-6, 5, 40], a: [14, 2.5, 12], fov: 60, w: 1600, h: 900 },
 };
 let yaw = 0, pitch = -0.2, pos = new THREE.Vector3(30, 1.7, 66);
