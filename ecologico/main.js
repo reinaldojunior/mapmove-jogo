@@ -76,7 +76,7 @@ if (FOTO) document.body.classList.add('foto'); const tela = ligarTela($('#bTela'
 const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('/draco/'));
 const TEMA = Q.get('pintura') ?? (FOTO ? undefined : 'grafite'); // ?pintura=grafite|cidade|ipe|lago|rua|antiga; as fotos de comparação usam a tinta real
 await Promise.all([carregarFotos(NIVEL), TEMA === 'grafite' && carregarGrafite()]);
-const mats = criarMateriais(), a = {}, b = {}; cena.add(criarPista(mats.pista, a, { tema: TEMA, veste: mats.mural, leve: NIVEL > 1 }), criarEntorno(mats, b));
+const mats = criarMateriais(NIVEL), a = {}, b = {}; cena.add(criarPista(mats.pista, a, { tema: TEMA, veste: mats.mural, leve: NIVEL > 1 }), criarEntorno(mats, b));
 const extras = [detalhesPista, detalhesArvores, detalhesQuadra].map((f) => f({ nivel: NIVEL, mats })); cena.add(...extras);
 const gramaLonge = mats.grama.clone(); gramaLonge.vertexColors = false; gramaLonge.color.set(CORES.grama); gramaLonge.onBeforeCompile = mats.grama.onBeforeCompile; gramaLonge.customProgramCacheKey = mats.grama.customProgramCacheKey;
 const bmx = criarBicicross({ nivel: NIVEL, mats }); cena.add(bmx);
