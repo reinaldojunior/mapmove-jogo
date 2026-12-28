@@ -15,8 +15,7 @@ export const SOLO_GLSL = `float ez = 42.0 - min(w.y, 42.0); float eo = -57.4 + 0
 
 export const PATIO = [[-57.2, -3.4], [-53, -2], [-50, 0.6], [-46, 4.1], [-42, 7.5], [-38, 9.8], [-33.5, 11.7], [-24, 14.6], [-12.4, 18.4], [-12.4, 31.9], [-31.6, 31.9], [-31.6, 45.5], [-42, 45.2], [-50.4, 43.4], [-50.6, 12.8], [-51.2, 8.6], [-53.2, 5.2], [-57.2, 3.2]];
 const ILHA = [[-33.4, 12.6], [-24.4, 15.2], [-23.6, 19], [-26.2, 22.5], [-27.6, 30.9], [-33.4, 30.9]];
-export const TERRA_OESTE = [[-46, -0.6, 4.2, 1.7], [-39.5, 0.4, 4.6, 2.2], [-32.5, 0.0, 4.8, 2.4], [-25, 0.2, 4.8, 2.3], [-17.5, 0.3, 4.6, 2.4], [-11, 0.6, 3.6, 2.6], [-41.5, 40, 1.6, 4.2], [-39, 44, 3, 1.4], [-46.6, 23, 1.3, 4], [-29.6, 21.5, 3.4, 7],
-  ...Array.from({ length: 26 }, (_, i) => { const x = 109 + (i % 9) * 9.4 + (i * 7 % 5) * 0.7; return [x, 24 + ((i / 9) | 0) * 13 + (i * 5 % 7) * 0.8 + (x - 109) * 0.12, 5.2 + i % 3, 4 + i % 2 * 1.2]; })]; // chão de folhas secas do Bosque dos Ipês
+export const TERRA_OESTE = [[-46, -0.6, 4.2, 1.7], [-39.5, 0.4, 4.6, 2.2], [-32.5, 0.0, 4.8, 2.4], [-25, 0.2, 4.8, 2.3], [-17.5, 0.3, 4.6, 2.4], [-11, 0.6, 3.6, 2.6], [-41.5, 40, 1.6, 4.2], [-39, 44, 3, 1.4], [-46.6, 23, 1.3, 4], [-29.6, 21.5, 3.4, 7]]; // o chão de folhas do Bosque dos Ipês fica na cor do terreno (tomDoRelevo, em relevo.js)
 // carros medidos na foto aérea: [x, z, modelo, giro]
 export const CARROS_OESTE = [[-46, -7.4, 1, PI / 2], [-43.2, -7.6, 3, PI / 2], [-40.3, -6.6, 0, PI / 2], [-37.4, -7.2, 2, PI / 2], [-34.4, -6.8, 1, PI / 2], [-29.8, -7, 0, PI / 2], [-26.1, -6.6, 2, PI / 2], [-18.2, -7, 1, PI / 2], [-15, -6.6, 0, PI / 2], [-40, 4.9, 1, PI / 2], [-37, 5.1, 0, PI / 2],
   [-49.4, 13.7, 2], [-50, 18.8, 1], [-50.2, 21.4, 2], [-49.4, 24.2, 0], [-49.6, 29.4, 1], [-36.2, 19.6, 1], [-36.2, 22.2, 0], [-35.6, 24.8, 1], [-36.4, 27.4, 2], [-36.2, 30, 0], [-35.4, 35.6, 3], [-35.4, 40.8, 2], [-35.4, 43.2, 1]];
@@ -49,6 +48,7 @@ export function oeste(L, { CORES, marca }) {
   const entrada = (z) => z > -3.4 && z < 3.2, semCalcada = (z) => entrada(z) || z < -8;
   // ── ciclovia, guia e calçada
   L.push(asf(faixa(-1.95, 1.95, 0.02, CORES.ciclo), CORES.ciclo), faixa(-1.9, -1.72, 0.032, CORES.vermelho, -160, 99, entrada), faixa(0.5, 0.66, 0.032, CORES.vermelho, -160, 99, entrada), faixa(0.68, 0.82, 0.032, BR, -160, 99, entrada), faixa(1.74, 1.86, 0.032, BR, -160, 99, (z) => entrada(z) || (z > -14.2 && z < -11)));
+  for (const s of [-2.4, -1.95]) { const f = faixa(s, s + 0.001, 0.13, 0xb9b6ac, -160, 99, entrada), p = f.attributes.position; for (let i = 0; i < p.count; i += 6) { const a = [p.getX(i), p.getY(i), p.getZ(i)], b = [p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)]; [[a, 0], [a, 0.26], [b, 0.26], [a, 0], [b, 0.26], [b, 0]].forEach(([q, d], k) => p.setXYZ(i + k, q[0], q[1] - d, q[2])); } f.computeVertexNormals(); L.push(con(f)); } // frente da guia, dos dois lados
   L.push(con(faixa(-2.4, -1.95, 0.13, CORES.concreto, -160, 99, entrada)), con(faixa(1.87, 5.0, 0.07, CORES.concreto, -8, 99, semCalcada)), con(faixa(1.95, 2.25, 0.07, CORES.concreto, -46, -14)));
   for (let i = 0; i < 9; i++) { const [a, b] = [EIXO[2 + i * 3], EIXO[3 + i * 3]]; L.push(risco([a[0] - 0.5 * NORMAL[2 + i * 3][0], a[1] - 0.5 * NORMAL[2 + i * 3][1]], [b[0] - 0.5 * NORMAL[3 + i * 3][0], b[1] - 0.5 * NORMAL[3 + i * 3][1]], 0.12, alturaOeste(a[1]) + 0.035, 0xe6b63a, alturaOeste(b[1]) + 0.035)); }
   // ── avenida do oeste: pista da direita, canteiro estreito e as outras pistas (aproximadas)
