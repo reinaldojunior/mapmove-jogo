@@ -5,7 +5,7 @@ import { contexto, saida } from './sons.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, caixa, barra, tubo, malhaDe, juntar, pinta } from './pecas.js';
 import { vestir, CAM } from './mundo.js';
-import { criarSkatista, relevo, borda, SUL, arqueada, paraMundo, noTrilho, naPlaca, M, LARG, EU, EV, ROT, LETRAS, METAS } from './skatista.js';
+import { criarSkatista, relevo, borda, SUL, arqueada, paraMundo, noTrilho, naPlaca, fundo, M, LARG, EU, EV, ROT, LETRAS, METAS } from './skatista.js';
 import { alcancar, apontar, mirarPara, vestirPose } from './nado.js';
 
 const PI = Math.PI, VERM = 0xc2202c, CINZA = 0x4b5057, TOPO = 0x878b8f, PRETO = 0x17191c, RAIO = 2.3, lim = (x, a, b) => Math.max(a, Math.min(b, x)), S01 = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -46,9 +46,9 @@ export function montarPista({ nivel = 0 } = {}) {
     for (const l of [0, 1]) preto.push(pinta(malhaDe((a, t) => { const q = P(...em(F, l ? 1 - a : a)); q.y += (YC(q.z - L) - q.y) * t; return q; }, n1, 1), 0x2a2d31)); /* dos dois lados */
   }
   // plataforma, rampa lisa, escada e muretas
-  { const p = M.plat, [e0, e1] = M.escada, lisa = [[p.v0, 0], [p.v2, 0], [p.v1, p.h], [p.v0, p.h]]; cinza.push(bloco(lisa, p.u0, e0), bloco(lisa, e1, p.u1)); const dg = M.degrau, esc = [[p.v0, 0], [p.v2, 0], [p.v1 + dg.t, p.h - 2 * dg.h], [p.v1 + dg.t, p.h - dg.h], [p.v1, p.h - dg.h], [p.v1, p.h], [p.v0, p.h]]; for (const [v, y] of [[p.v1, p.h], [p.v1 + dg.t, p.h - dg.h]]) verm.push(caixa(e1 - e0 - 0.06, dg.h * 0.82, 0.03, [(e0 + e1) / 2, y - dg.h * 0.42, v + 0.006], VERM), caixa(e1 - e0 - 0.06, 0.012, 0.09, [(e0 + e1) / 2, y + 0.004, v - 0.03], VERM)); cinza.push(bloco(esc, e0, e1)); 
+  { const p = M.plat, [e0, e1] = M.escada, lisa = [[M.NORTE, 0], [p.v2, 0], [p.v1, p.h], [M.NORTE, p.h]]; cinza.push(bloco(lisa, p.u0, e0), bloco(lisa, e1, p.u1)); const dg = M.degrau, esc = [[M.NORTE, 0], [p.v2, 0], [p.v1 + dg.t, p.h - 2 * dg.h], [p.v1 + dg.t, p.h - dg.h], [p.v1, p.h - dg.h], [p.v1, p.h], [M.NORTE, p.h]]; cinza.push(pinta(sup((a, t) => { const [v, y] = fundo(t); return V(p.u0 + (p.u1 - p.u0) * a, y, v); }, 6, n), TOPO)); for (const u of [p.u0, p.u1]) cinza.push(pinta(malhaDe((a, t) => { const [v, y] = fundo(a); return V(u, p.h + (y - p.h) * t, v); }, n, 1), CINZA)); for (const [v, y] of [[p.v1, p.h], [p.v1 + dg.t, p.h - dg.h]]) verm.push(caixa(e1 - e0 - 0.06, dg.h * 0.82, 0.03, [(e0 + e1) / 2, y - dg.h * 0.42, v + 0.006], VERM), caixa(e1 - e0 - 0.06, 0.012, 0.09, [(e0 + e1) / 2, y + 0.004, v - 0.03], VERM)); cinza.push(bloco(esc, e0, e1)); 
     for (const [a, b] of M.muretas) { const q = [[p.m0, p.h], [p.v1, p.h], [p.v2, 0], [p.v2 + 0.15, 0], [p.v2 + 0.15, M.mureta], [p.v1, p.h + M.mureta], [p.m0, p.h + M.mureta]]; cinza.push(bloco([[p.m0, 0], [p.v2 + 0.15, 0], ...q.slice(4)], a, b)); for (const u of [a, b]) verm.push(...contorno([V(u, 0.03, p.v2 + 0.15), V(u, M.mureta, p.v2 + 0.15), V(u, p.h + M.mureta, p.v1), V(u, p.h + M.mureta, p.m0), V(u, p.h, p.m0)])); verm.push(faixa(V(a, M.mureta, p.v2 + 0.15), V(b, M.mureta, p.v2 + 0.15)), faixa(V(a, p.h + M.mureta, p.m0), V(b, p.h + M.mureta, p.m0))); }
-    for (const u of [p.u0, p.u1]) verm.push(faixa(V(u, p.h, 2.6), V(u, p.h, p.m0), 0.06));
+    for (const u of [p.u0, p.u1]) verm.push(faixa(V(u, p.h, p.v0), V(u, p.h, p.m0), 0.06));
     for (const u of M.escada) { const y = p.h + 0.62, a = V(u, y, p.v1 - 0.8), b = V(u, y, p.v1), c = V(u, 0.62, p.v2 + 0.1); const pe = (q) => { const [y0] = relevo(u + 0.01, q.z); verm.push(faixa(V(u, y0, q.z), q, 0.07)); }; verm.push(faixa(a, b, 0.07), faixa(b, c, 0.07)); pe(a.clone().add(V(0, -0.03, 0.03))); pe(b.clone().lerp(c, 0.42)); pe(c.clone().add(V(0, -0.03, -0.03))); } }
   // pirâmide do meio com os dois caixotes e a mureta do topo
   { const p = M.pir, o = M.oeste, l = M.leste, m = M.miolo; cinza.push(bloco([[p.ra, 0], [p.rb, 0], [p.v1, p.h], [p.v0, p.h]], p.u0, p.u1), bloco([[o.b, 0], [o.u1, 0], [o.u1, o.h], [o.u0, o.h]], o.v0, o.v1, 'v'), bloco([[l.v0, 0], [l.v1, 0], [l.v1, l.h], [l.d, l.h], [l.d, l.hd]], l.u0, l.u1));

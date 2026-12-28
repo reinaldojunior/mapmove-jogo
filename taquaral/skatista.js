@@ -7,11 +7,13 @@ export const paraMundo = (u, v) => [CANTO[0] + u * EU[0] + v * EV[0], CANTO[1] +
 
 // ─── relevo ───
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), RAIO = 2.3, ALTO = 1.9, CURVA = Math.sqrt(RAIO ** 2 - (RAIO - ALTO) ** 2), PI = Math.PI, volta = (a) => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
-export const M = { ALTO, CURVA, NORTE: 1.3, plat: { u0: 5.8, u1: 15.9, v0: 3, v1: 7.8, v2: 11.2, h: 0.95, m0: 5 }, escada: [9.4, 12.2], degrau: { t: 0.4, h: 0.14 }, mureta: 0.42, muretas: [[5.8, 6.8], [14.9, 15.9]],
+export const M = { ALTO, CURVA, NORTE: 1.3, plat: { u0: 5.8, u1: 15.9, v0: 1.3 + Math.sqrt(1.3 ** 2 - 0.35 ** 2), r: 1.3, v1: 7.8, v2: 11.2, h: 0.95, m0: 5 }, escada: [9.4, 12.2], degrau: { t: 0.4, h: 0.14 }, mureta: 0.42, muretas: [[5.8, 6.8], [14.9, 15.9]],
   pir: { u0: 9, u1: 13.2, ra: 21.9, v0: 24.7, v1: 27.2, rb: 30, h: 0.6 }, oeste: { b: 6.2, u0: 7.6, u1: 9, v0: 21.6, v1: 29.2, h: 0.88 }, leste: { u0: 13.2, u1: 14.5, v0: 21.6, d: 23.6, v1: 29.2, h: 0.88, hd: 0.42 }, miolo: { u0: 10.7, u1: 11.4, v0: 25.4, v1: 29, h: 0.3 },
   baixos: [[19, 20.4, 12, 17.6, 0.52], [17.2, 19, 13, 16.6, 0.3]], lado: { m: 0.6, u0: 1.8, u1: 4.6, ra: 13.2, v0: 15.4, v1: 18.2, rb: 20.4, h: 0.6, a: 0.34, f: 0.35, cano: [[3.2, 1.02, 18.1], [3.2, 1.02, 15.4], [3.2, 0.42, 12.5]] }, cano: { u: 18.2, v0: 24, v1: 29, h: 0.42 }, meio: { u0: 0.65, u1: 0.95, v0: 26, v1: 29.4, h: 0.16 }, hidrante: [16.7, 19.9], placa: { u: 17.9, w: 1.15, d0: -0.25, y1: 1.76 } };
 export const borda = (u) => (u < 8.6 ? 39.2 : u > 11.4 ? 41.1 : 39.2 + (u - 8.6) / 2.8 * 1.9), SUL = (u) => borda(u) - 1.25;
 const curva = (d, dir, gu = 0) => { if (d <= 0) return [0, 0, 0, 'q']; if (d >= CURVA) return [ALTO, 0, 0, 'd']; const r = Math.sqrt(RAIO * RAIO - d * d), k = d / r; return [RAIO - r, k * gu, k * dir, 'q']; };
+// atrás da plataforma a rampa do norte nasce no nível dela (nas fotos não há vala entre as duas): t = 0 no pé (v0), 1 na boca
+export const fundo = (t) => { const p = M.plat, a = t * Math.asin((p.v0 - M.NORTE) / p.r); return [p.v0 - Math.sin(a) * p.r, p.h + p.r - Math.cos(a) * p.r]; };
 const trap = (v, { ra, v0, v1, rb, h }) => (v < ra || v > rb ? null : v < v0 ? [h * (v - ra) / (v0 - ra), h / (v0 - ra)] : v > v1 ? [h * (rb - v) / (rb - v1), -h / (rb - v1)] : [h, 0]); // sobe, topo e desce
 const caixote = (a, b, c, d, h) => (u, v) => (u < a || u > b || v < c || v > d ? null : [h, 0, 0]);
 // placa inclinada de topo redondo, encostada na rampa do sul: d = metros para dentro da rampa; meia = meia largura naquela altura
@@ -23,6 +25,7 @@ const zona = (u, v) => { const l = Math.abs(u - M.placa.u); return v < 30 ? '' :
 const PECAS = [
   (u, v) => { const d = v - SUL(18) + CURVA; if (d < M.placa.d0 || d > M.placa.d1 || Math.abs(u - M.placa.u) > M.placa.w + 0.25) return null; const h = altoPlaca(u, d), e = 0.02; return h > altoCurva(d) + 1e-4 ? [h, (altoPlaca(u + e, d) - altoPlaca(u - e, d)) / (2 * e), (altoPlaca(u, Math.min(d + e, M.placa.d1)) - altoPlaca(u, d - e)) / (Math.min(e, M.placa.d1 - d) + e), 'q', true] : null; },
   (u, v) => curva(M.NORTE + CURVA - v, -1), (u, v) => curva(v - SUL(u) + CURVA, 1, u > 8.6 && u < 11.4 ? -1.9 / 2.8 : 0),
+  (u, v) => { const p = M.plat, d = p.v0 - v; if (u < p.u0 || u > p.u1 || d <= 0) return null; if (v <= M.NORTE) return [ALTO, 0, 0, 'd']; const r = Math.sqrt(p.r * p.r - d * d); return [p.h + p.r - r, 0, -d / r, 'q']; },
   (u, v) => { const p = M.plat; if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v2 + 0.15) return null; let h = v < p.v1 ? p.h : p.h * Math.max(0, 1 - (v - p.v1) / (p.v2 - p.v1)), g = v < p.v1 || v > p.v2 ? 0 : -p.h / (p.v2 - p.v1); if (v > p.v1 && v < p.v2 && u > M.escada[0] && u < M.escada[1]) { const q = M.degrau, e = p.v1 + q.t; if (v < e) { h = p.h - q.h; g = 0; } else { g = -(p.h - 2 * q.h) / (p.v2 - e); h = -g * (p.v2 - v); } } if (v > p.m0 && M.muretas.some(([a, b]) => u >= a && u <= b)) h += M.mureta; else if (v > p.v2) return null; return [h, 0, g]; },
   (u, v) => { const p = M.pir, m = M.miolo, t = u < p.u0 || u > p.u1 ? null : trap(v, p); return t && [t[0] + (u > m.u0 && u < m.u1 && v > m.v0 && v < m.v1 ? m.h : 0), 0, t[1]]; },
   (u, v) => { const c = M.oeste; return u < c.b || u > c.u1 || v < c.v0 || v > c.v1 ? null : u < c.u0 ? [c.h * (u - c.b) / (c.u0 - c.b), c.h / (c.u0 - c.b), 0] : [c.h, 0, 0]; },
