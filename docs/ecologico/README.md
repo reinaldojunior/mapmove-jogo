@@ -16,7 +16,7 @@ As câmeras das outras fotos saíram dos mesmos pontos e estão em `PRE`, em `ma
 Quadro: x acompanha a avenida, z cresce para a avenida, y = 0 no piso. Ainda não ligado ao mapa da corrida.
 
 ## Aproximado
-Largura e número de degraus das escadas do half; altura da avenida (2,5 m); aparelhos da academia, vagas, carros e árvores; construções do outro lado da avenida (não feitas).
+Largura e número de degraus das escadas do half; aparelhos da academia, vagas, carros e árvores; construções do outro lado da avenida (não feitas).
 De fora de propósito: logotipos e letreiros (regra de "sem marcas").
 
 ## Pintura nova (ideia nossa, não é réplica)
@@ -62,7 +62,7 @@ Refeitos em `ecologico/solar.js`. Medidos na foto de cima mais aberta, que é an
 - **Referências** (só medida e aparência; nada delas entra no jogo): imagem de satélite do dono (sem data), foto aérea recente (sem data), três imagens do Street View (abril de 2025) da esquina, do estacionamento e da entrada da trilha, e um vídeo do Street View (abril de 2025) que passa pela ponte, pela esquina da margem de lá e pelo Bosque dos Ipês.
 - **Medido** (erro típico de 1 a 4 m, maior longe da pista): eixo da Av. Fábio Ferraz Bicudo e das ciclovias, contorno do lago, estacionamento e ilha de árvores, lugares dos carros, ponte, trilha, limites do bosque e da mata.
 - **Pelas fotos**: ciclovia escura com beiras vermelhas e linha branca, tracejado amarelo, DEVAGAR e PEDESTRE no asfalto, mureta azul-acinzentada com balaústres brancos, postes com arco azul, lixeiras verdes, placa de sentido, painel escuro da trilha (sem nada escrito), travessia com faixa vermelha, trilha de terra ao lado da ciclovia no bosque.
-- **Aproximado**: altura da avenida do lado oeste (2,5 m na esquina, 0,35 m na entrada do estacionamento, 0,08 m na margem de lá), nível da água, barranco, prédios e comércio (desenho simples, sem nomes), espécie e lugar exato das árvores dentro da mata, lugar de cada símbolo de bicicleta e seta, pistas do outro lado da avenida.
+- **Aproximado**: barranco, prédios e comércio (desenho simples, sem nomes), espécie e lugar exato das árvores dentro da mata, lugar de cada símbolo de bicicleta e seta, pistas do outro lado da avenida.
 - **Peso**: os carros viraram malhas repetidas (o quadro caiu de cerca de 1.900 para 130 a 190 desenhos). Triângulos no pior ponto medido: cerca de 550 mil na qualidade média. Não testado em celular de verdade.
 - Arquivos: `oeste.js`, `norte.js`, `lago.js`, `ruina.js`. A conta do terreno existe duas vezes: `soloOeste` e `SOLO_GLSL`; mudou uma, mude a outra.
 
@@ -71,5 +71,14 @@ Refeitos em `ecologico/solar.js`. Medidos na foto de cima mais aberta, que é an
 - **Correção**: pelo satélite pareciam dois pilares. São **uma galeria de pedra** inteira, com água passando por dentro, e uma ilhota de plantas ao lado.
 - **Referências** (nenhuma entra no jogo): foto aérea de setembro de 2025, foto do lado comprido de junho de 2025, duas fotos sem data (ponta aberta e entardecer), satélite de 2026 e um vídeo de fotos de 360° de **abril de 2020**. Onde a de 2020 discorda das novas, valem as novas: a trilha é marrom-clara a partir de x = 77, não asfalto escuro.
 - **Medido** (erro de 1 a 2 m): galeria de 10,9 x 4,8 m com topo 1,35 m acima da água, cantos em (38, -35), (42,4, -25), (47, -26,9) e (42,4, -36,8); ilhota; margens de x = 30 a 110; trilha, postes e lixeira; guapuruvus e a árvore de flor lilás; árvores da beira do bosque; mureta da saída de água em (180,7, 13).
-- **Aproximado**: tamanho de cada bloco, altura e largura do túnel, canaleta da margem de lá, plantas da ilhota, folhas boiando, espécie das árvores, prédios bege da margem de lá, chão de folhas secas do bosque. A margem de lá é mais alta de verdade (2 a 3 m) e no jogo ainda é quase plana.
+- **Aproximado**: tamanho de cada bloco, altura e largura do túnel, canaleta da margem de lá, plantas da ilhota, folhas boiando, espécie das árvores, prédios bege da margem de lá, chão de folhas secas do bosque.
 - Saíram três cupinzeiros que tinham sido inventados no gramado: nenhuma imagem mostra.
+
+## Relevo do quarteirão, 28/12/2026
+- **Método**: o mesmo das provas. O traçado de cada rua foi lido no `relevo.bin` da Meia de Indaiatuba (Copernicus DEM GLO-30, `scripts/gerar-mundo-real.py`), que já cobre o parque. Encaixe no mapa: x = 2168,5 + cos(a)·x − sen(a)·z, z = −2648,6 + sen(a)·x + cos(a)·z, com a = 1,964 rad e escala 1; conferido pela trilha (0,5 m), pela ciclovia do oeste (0,7 m) e pela cerca da pista (3 m).
+- **Zero** = piso da pista = 580,0 m. Pista, quadra, painéis e arquibancadas são platôs planos e não mudaram.
+- **Alturas** (m): ciclovia na frente da pista 2,5 (satélite 2,3; Street View de abril de 2025 2,5); esquina de cima 3,9 (satélite 5,1); outra esquina 2,0 e ainda descendo; rua do oeste de 3,9 para −0,5 na ponte; margem de lá até 4,0; trilha −1,4; água −3,0 (satélite −3,5).
+- **Aproximado**: erro de 1 a 2 m na altura; forma dos barrancos (um ponto a cada 30 m não mostra); na outra pista da avenida, 60 % da subida do satélite, que mistura prédio com rua. Na frente da quadra valeu a foto (2,75), não o satélite (3,7).
+- **Código**: `alturas.js` (tabela das ruas), `relevo.js` (o chão único: `solo`, malha, textura da grama e `assenta`, que põe cada peça no chão).
+- **Erros achados**: chão plano com o lago só 1,15 m abaixo; trilha e ciclovia tratadas como peça alta (sumiam no chão); a trava do topo do half valia no parque inteiro e prendia o jogador em qualquer chão acima de 4 m (agora só na pista).
+- **Crédito**: Copernicus DEM GLO-30 © DLR/Airbus, já usado nas provas.

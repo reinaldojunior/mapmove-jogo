@@ -5,7 +5,8 @@ import { vestir, CAM } from '../taquaral/mundo.js';
 import { criarGramado } from '../taquaral/grama.js';
 import { criarArvores } from '../taquaral/arvores.js';
 import { criarPovo } from '../taquaral/povo.js';
-import { ALTO_AV, ARQUIB, ARQUIB_PEQ, ARVORES, BANCOS, CAMINHO, CORREGO, curvaAv, solo } from './entorno.js';
+import { ALTO_AV, ARQUIB, ARQUIB_PEQ, ARVORES, BANCOS, CAMINHO, CORREGO, curvaAv, soloBase } from './entorno.js';
+import { solo, texturaDoRelevo, RELEVO_GLSL } from './relevo.js';
 import { HALF } from './skatepark.js';
 import { SOLO_GLSL } from './oeste.js';
 import { CICLO_N } from './norte.js';
@@ -34,15 +35,15 @@ export function criarMascara(pecas) {
 }
 // as lâminas do Taquaral nascem no plano; aqui sobem junto com o barranco da avenida
 export function gramadoNoBarranco(mascara, uTempo, nivel) {
-  const g = criarGramado({ mascara }, uTempo, { nivel }), antes = g.material.onBeforeCompile;
-  g.material.onBeforeCompile = (s, r) => { antes(s, r); s.vertexShader = s.vertexShader.replace('transformed = vec3(w.x, h * ponta - 0.004', `float rb = clamp((w.y - 55.2) / (62.25 + 0.00068 * (w.x - 31.5) * (w.x - 31.5) - 4.1 * (1.0 - smoothstep(-14.0, 8.0, w.x)) - 55.2), 0.0, 1.0); transformed = vec3(w.x, ${ALTO_AV.toFixed(2)} * rb * rb * (3.0 - 2.0 * rb) - 0.02 + h * ponta - 0.004`).replace('transformed = vec3(w.x, 2.5', `float kb = smoothstep(-28.2, -24.8, w.x) * (1.0 - smoothstep(-15.0, -12.0, w.x)); float hb = 2.5 * rb * rb * (3.0 - 2.0 * rb); float eb = max(0.0, 1.6 * smoothstep(53.7, 55.5, w.y) + 0.9 * smoothstep(55.5, 62.25 + 0.00068 * (w.x - 31.5) * (w.x - 31.5) - 4.1 * (1.0 - smoothstep(-14.0, 8.0, w.x)), w.y) - hb) * kb; ${SOLO_GLSL} eb = max(eb, oeste - hb); transformed = vec3(w.x, eb + 2.5`); };
+  const g = criarGramado({ mascara }, uTempo, { nivel }), antes = g.material.onBeforeCompile, tRe = { value: texturaDoRelevo() };
+  g.material.onBeforeCompile = (s, r) => { antes(s, r); s.uniforms.tRe = tRe; s.vertexShader = s.vertexShader.replace('attribute vec2 _cel;', 'attribute vec2 _cel; uniform highp sampler2D tRe;').replace('transformed = vec3(w.x, h * ponta - 0.004', `float rb = clamp((w.y - 55.2) / (62.25 + 0.00068 * (w.x - 31.5) * (w.x - 31.5) - 4.1 * (1.0 - smoothstep(-14.0, 8.0, w.x)) - 55.2), 0.0, 1.0); transformed = vec3(w.x, ${ALTO_AV.toFixed(2)} * rb * rb * (3.0 - 2.0 * rb) - 0.02 + h * ponta - 0.004`).replace('transformed = vec3(w.x, 2.5', `float kb = smoothstep(-28.2, -24.8, w.x) * (1.0 - smoothstep(-15.0, -12.0, w.x)); float hb = 2.5 * rb * rb * (3.0 - 2.0 * rb); float eb = max(0.0, 1.6 * smoothstep(53.7, 55.5, w.y) + 0.9 * smoothstep(55.5, 62.25 + 0.00068 * (w.x - 31.5) * (w.x - 31.5) - 4.1 * (1.0 - smoothstep(-14.0, 8.0, w.x)), w.y) - hb) * kb; ${SOLO_GLSL} eb = max(eb, oeste - hb) + ${RELEVO_GLSL}; transformed = vec3(w.x, eb + 2.5`); };
   g.material.customProgramCacheKey = () => 'gramado-ecologico'; return g;
 }
 
 // ─── árvores: lugar, raio e altura lidos nas fotos; a espécie é escolha nossa ───
 const parque = (extra = {}) => ({ D: { arvores: [], linha: [], limite: [], ...extra }, altura: solo, margem: () => 99, aguas: [], moitas: [], bancos: [] });
 export async function plantar(uTempo, nivel) {
-  const L = ARVORES.map(([x, z, r, h, forma, tinta], i) => { const a = [x, z, r, forma ?? (r > 4 ? [0, 1, 2][i % 3] : 3)]; a.alto = h / 7.6; const t = 0.86 + ((i * 37) % 11) / 40; a.cor = tinta || [t * 0.68, t * 0.73, t * 0.54] /* verde mais fechado, como nas fotos de abril de 2025 */; return a; }), P = parque({ arvores: L }); P.altura = (x, z) => (z > 61 ? ALTO_AV : solo(x, z)); P.moitas = [...MOITAS, ...MOITAS_ILHA].map(([x, z, a, y = -0.25], i) => ({ x, y, z, a: a * 0.42, h: 0.85 + (i * 13 % 7) / 14, c: (i * 29 % 11) / 11 }));
+  const L = ARVORES.map(([x, z, r, h, forma, tinta], i) => { const a = [x, z, r, forma ?? (r > 4 ? [0, 1, 2][i % 3] : 3)]; a.alto = h / 7.6; const t = 0.86 + ((i * 37) % 11) / 40; a.cor = tinta || [t * 0.68, t * 0.73, t * 0.54] /* verde mais fechado, como nas fotos de abril de 2025 */; return a; }), P = parque({ arvores: L }); P.moitas = [...MOITAS, ...MOITAS_ILHA].map(([x, z, a, y = -0.25], i) => ({ x, y: y > -1 ? solo(x, z) + y : y, z, a: a * 0.42, h: 0.85 + (i * 13 % 7) / 14, c: (i * 29 % 11) / 11 }));
   const casca = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }), arv = await criarArvores(P, uTempo, { nivel, casca });
   arv.grupo.traverse((m) => { if (m.isInstancedMesh) m.castShadow = true; }); return arv;
 }
@@ -51,7 +52,7 @@ export async function plantar(uTempo, nivel) {
 export async function povoar(uTempo, nivel, naGrama) {
   const P = parque({ linha: [{ p: CAMINHO, t: { highway: 'footway', surface: 'asphalt' } }, { p: CORREGO, t: { highway: 'footway', surface: 'asphalt' } }, { p: Array.from({ length: 48 }, (_, i) => [-42 + i * 4, curvaAv(-42 + i * 4) + 1.95]), t: { highway: 'cycleway' } }, { p: CICLO_N, t: { highway: 'cycleway' } }] });
   P.bancos = BANCOS.map(([x, z, a]) => [x, z, a + Math.PI]);
-  const livre = (x, z) => solo(x, z) < 0.02 && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(([u, v]) => naGrama(x + u, z + v)) && !ARVORES.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6), chao = (x, z) => pisoDoEntorno(x, z) ?? solo(x, z) + 0.03;
+  const livre = (x, z) => soloBase(x, z) < 0.02 && Math.abs(solo(x, z)) < 0.04 && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(([u, v]) => naGrama(x + u, z + v)) && !ARVORES.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6), chao = (x, z) => pisoDoEntorno(x, z) ?? solo(x, z) + 0.03;
   const povo = await criarPovo(P, { nivel, uTempo, chao, livre, livrePiso: () => true, desvia: () => {}, criancas: [[-21.5, 42.6]] });
   povo.grupos.splice(povo.grupos.findIndex((o) => o.bike) - (nivel ? 3 : 10), nivel ? 3 : 10); // o trecho é curto: menos gente que no parque inteiro
   for (const o of povo.grupos) { const f = o.bike ? 0.9 : 0.55; Object.defineProperty(o, 'fora', { get: () => f, set() {} }); } // o caminho tem 3,4 m e a ciclovia 3,9 m: ninguém anda fora deles

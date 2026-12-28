@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { V } from '../taquaral/pecas.js';
 import { zCiclo } from './norte.js';
 
-export const NIVEL_LAGO = -1.15;
+export const NIVEL_LAGO = -3; // abaixo do piso da pista (relevo.js)
 const perto = [[-44.2, -61.4], [-50.6, -60.9], [-50.4, -55.4], [-44.6, -54.6], [-43.6, -49], [-41, -45], [-33, -41.5], [-24, -45], [-13, -41.5], [0, -36.5], [8, -34], [17, -29.5], [25, -25.4], [32, -20], [39, -15.4], [45, -12.8], [57, -11], [70, -12.2], [85, -12.8], [105, -11.8], [120, -10], [135, -4], [150, 2], [165, 8], [180, 12], [200, 15], [230, 21], [300, 37]], longe = [[300, -8], [215, -21], [195, -25], [180, -23], [165, -25], [140, -33], [122, -34.5], [106, -33.5], [97, -30], [87, -28.4], [75, -29], [64, -30.6], [57, -34], [51, -37.4], [43, -39.6], [36, -42.8], [30, -47], [20, -53.4], [5, -60], [-10, -63], [-25, -64], [-38, -63]];
 const liso = (p, n) => new THREE.CatmullRomCurve3(p.map(([x, z]) => V(x, 0, z)), false, 'centripetal').getPoints(n).map((q) => [q.x, q.z]);
 export const MARGEM = liso(perto, 110), AGUA = [...MARGEM, ...liso(longe, 90)];
@@ -25,19 +25,12 @@ export const MOITAS = [...Array.from({ length: 34 }, (_, i) => { const x = -37 +
 export const BOSQUE = []; for (let j = 0, n = 0; j < 10; j++) for (let i = 0; i < 12; i++, n++) { const x = 105.5 + i * 7.6 + rnd(n, 5) * 3.4 + (j % 2) * 3.4, z = 14 + j * 6.6 + rnd(n, 6) * 2.8, t = 2.4 + (x - 99) * 0.19; if (z > t + 6.5 && z < 62.65 + 0.00068 * (x - 31.5) ** 2 - 4.5) BOSQUE.push([x, z, 3.7 + rnd(n, 7) * 1.4, 8 + rnd(n, 8) * 2.6, n % 5 ? 2 : 1]); }
 
 const forma = (pts) => new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
-// gramado longe da pista, com o buraco do lago
-export function chaoComLago(material) { const s = new THREE.Shape([[-417, 47.5], [483, 47.5], [483, -852.5], [-417, -852.5]].map(([x, z]) => new THREE.Vector2(x, -z))); s.holes.push(new THREE.Path(BARRANCO.map(([x, z]) => new THREE.Vector2(x, -z)))); const m = new THREE.Mesh(new THREE.ShapeGeometry(s).rotateX(-Math.PI / 2).translate(0, -0.03, 0), material); m.receiveShadow = true; return m; }
-
 function ondas(n = 256) { const d = new Uint8Array(n * n * 4), O = Array.from({ length: 60 }, (_, i) => { const r = 5 + (i * 2.7) % 46, a = i * 2.399; return [Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r), i * 1.7, 1 / (2 + r)]; }); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let a = 0, b = 0; for (const [u, v, f, k] of O) { const c = Math.cos((u * x + v * y) / n * 6.28318 + f) * k; a += c * u; b += c * v; } const i = (y * n + x) * 4, l = Math.hypot(a * 0.13, b * 0.13, 1); d[i] = 128 + a * 0.13 / l * 127; d[i + 1] = 128 + b * 0.13 / l * 127; d[i + 2] = 127 + 127 / l; d[i + 3] = 255; } const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; t.repeat.set(0.045, 0.045); t.anisotropy = 4; return t; }
 
-export function criarLago(mats, uTempo, ambiente) {
+export function criarLago(uTempo, ambiente) {
   const g = new THREE.Group(); g.name = 'lago'; const n = ondas();
-  const agua = new THREE.Mesh(new THREE.ShapeGeometry(forma(AGUA)).rotateX(-Math.PI / 2).translate(0, NIVEL_LAGO, 0), new THREE.MeshStandardMaterial({ color: 0x2a4234, roughness: 0.14, normalMap: n, normalScale: new THREE.Vector2(0.16, 0.16), envMap: ambiente, envMapIntensity: 0.5 })); agua.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv ).xyz', '( texture2D( normalMap, vNormalMapUv ).xyz * 0.5 + texture2D( normalMap, mat2( 0.36, -0.21, 0.21, 0.36 ) * vNormalMapUv ).xyz * 0.5 )')); }; agua.receiveShadow = true; agua.onBeforeRender = () => { n.offset.set(uTempo.value * 0.004, uTempo.value * 0.0024); }; g.add(agua);
-  // barranco de grama até a água, com a beira de terra
-  const A = BARRANCO, B = fora(AGUA, 1.4), D = fora(AGUA, -0.9), P = [], K = [], T = [0x5d6a42, 0x5a6240, 0x57493a].map((c) => new THREE.Color(c)), anel = [[A, -0.03], [B, -0.72], [D, NIVEL_LAGO - 0.25]];
-  for (let k = 0; k < 2; k++) for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length, [p, y0] = anel[k], [q, y1] = anel[k + 1], a = [p[i][0], y0, p[i][1]], b = [p[j][0], y0, p[j][1]], c = [q[j][0], y1, q[j][1]], d = [q[i][0], y1, q[i][1]]; P.push(...a, ...b, ...c, ...a, ...c, ...d); for (const t of [k, k, k + 1, k, k + 1, k + 1]) K.push(...T[t].toArray()); }
-  const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); e.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); e.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); e.computeVertexNormals(); const b = new THREE.Mesh(e, mats.grama); b.receiveShadow = true; g.add(b);
+  const agua = new THREE.Mesh(new THREE.ShapeGeometry(forma(fora(AGUA, 1.2))).rotateX(-Math.PI / 2).translate(0, NIVEL_LAGO, 0), new THREE.MeshStandardMaterial({ color: 0x2a4234, roughness: 0.14, normalMap: n, normalScale: new THREE.Vector2(0.16, 0.16), envMap: ambiente, envMapIntensity: 0.5 })); agua.material.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv ).xyz', '( texture2D( normalMap, vNormalMapUv ).xyz * 0.5 + texture2D( normalMap, mat2( 0.36, -0.21, 0.21, 0.36 ) * vNormalMapUv ).xyz * 0.5 )')); }; agua.receiveShadow = true; agua.onBeforeRender = () => { n.offset.set(uTempo.value * 0.004, uTempo.value * 0.0024); }; g.add(agua);
   // plantas aquáticas da margem de lá
   const pl = new THREE.Mesh(new THREE.ShapeGeometry(forma(liso([...PLANTAS, PLANTAS[0]], 50))).rotateX(-Math.PI / 2).translate(0, NIVEL_LAGO + 0.05, 0), new THREE.MeshStandardMaterial({ color: 0x4c7038, roughness: 0.95, side: THREE.DoubleSide })); g.add(pl);
-  g.userData.terras = [e, new THREE.ShapeGeometry(forma(AGUA)).rotateX(-Math.PI / 2).toNonIndexed()]; return g;
+  g.userData.terras = [new THREE.ShapeGeometry(forma(fora(AGUA, 0.7))).rotateX(-Math.PI / 2).translate(0, NIVEL_LAGO - 1, 0).toNonIndexed()]; return g;
 }

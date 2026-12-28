@@ -6,10 +6,10 @@
 import * as THREE from 'three';
 import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
 import { ALTO_QUADRA, QUADRA_P, APARELHOS, CESTA_POS, pisoDoEntorno } from './pecasEntorno.js';
-import { ACADEMIA, ARQUIB_PEQ, CAMINHO, solo } from './entorno.js';
+import { ACADEMIA, ARQUIB_PEQ, CAMINHO, solo, soloBase } from './entorno.js';
 
 const PI = Math.PI, sorteio = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-const alto = (x, z) => pisoDoEntorno(x, z) ?? (x > -10.9 && x < -2.95 && z > 28 && z < 48.2 ? 0.042 : Math.max(0.032, solo(x, z)));
+const alto = (x, z) => pisoDoEntorno(x, z) ?? (x > -10.9 && x < -2.95 && z > 28 && z < 48.2 ? 0.042 : solo(x, z) + Math.max(0, 0.032 - soloBase(x, z)));
 
 // ─── desenho transparente deitado no piso: (x, z) em metros dentro do canvas ───
 function decalque(x0, z0, x1, z1, y, px, desenha) {

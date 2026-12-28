@@ -5,9 +5,10 @@ import { criarCeu } from '../src/ceu.js';
 import { ambienteDoCeu } from '../src/gfx2.js';
 import { carregarFotos } from '../taquaral/mundo.js';
 import { criarPista, alturaPista, LAJE, HALF, PECAS, COR } from './skatepark.js';
-import { criarEntorno, criarHorizonte, solo, curvaAv, CORES, VAGAS, ARQUIB, ARQUIB_PEQ, QUADRA, ACADEMIA, SOLAR, CERCA, CAMINHO, CORREGO, BANCOS, ARVORES } from './entorno.js';
+import { criarEntorno, criarHorizonte, solo, soloBase, curvaAv, CORES, VAGAS, ARQUIB, ARQUIB_PEQ, QUADRA, ACADEMIA, SOLAR, CERCA, CAMINHO, CORREGO, BANCOS, ARVORES } from './entorno.js';
 import { SOLAR_P, CAIXA_SOLAR } from './solar.js';
-import { criarLago, chaoComLago, BEIRA, AGUA } from './lago.js';
+import { criarLago, BEIRA, AGUA } from './lago.js';
+import { criarTerreno, terrenoSul } from './relevo.js';
 import { PATIO, TOCOS_OESTE, eixoOeste, GUIA } from './oeste.js';
 import { CANTOS_RUINA, GUAPURUVUS } from './ruina.js';
 import { TOCOS_NORTE, MURETA, CICLO_N } from './norte.js';
@@ -49,7 +50,7 @@ await Promise.all([carregarFotos(NIVEL), TEMA === 'grafite' && carregarGrafite()
 const mats = criarMateriais(), a = {}, b = {}; cena.add(criarPista(mats.pista, a, { tema: TEMA, veste: mats.mural, leve: NIVEL > 1 }), criarEntorno(mats, b));
 const extras = [detalhesPista, detalhesArvores, detalhesQuadra].map((f) => f({ nivel: NIVEL, mats })); cena.add(...extras);
 const gramaLonge = mats.grama.clone(); gramaLonge.vertexColors = false; gramaLonge.color.set(CORES.grama); gramaLonge.onBeforeCompile = mats.grama.onBeforeCompile; gramaLonge.customProgramCacheKey = mats.grama.customProgramCacheKey;
-const lago = criarLago(mats, uTempo, cena.environment); extras.push(lago); cena.add(lago, chaoComLago(gramaLonge), criarHorizonte()); { const c = new THREE.Mesh(new THREE.PlaneGeometry(900, 360).rotateX(-Math.PI / 2).translate(33, 2.3, 254), gramaLonge); cena.add(c); } // termina antes do barranco da avenida; do outro lado dela o chão é mais alto
+const lago = criarLago(uTempo, cena.environment); extras.push(lago); cena.add(lago, criarTerreno(mats.grama), criarHorizonte()); cena.add(terrenoSul(gramaLonge));
 const { naGrama, mascara } = criarMascara([...a.pecas, ...b.pecas, ...extras.flatMap((e) => e.userData.terras ?? [])]), gramado = gramadoNoBarranco(mascara, uTempo, NIVEL); cena.add(gramado.grupo);
 const [arv, povo, skatistas, carros] = await Promise.all([plantar(uTempo, NIVEL), povoar(uTempo, NIVEL, naGrama), criarSkatistas({ nivel: NIVEL }), estacionar(loader, VAGAS)]); cena.add(arv.grupo, povo.g, skatistas.grupo, carros);
 
@@ -88,13 +89,13 @@ const T0 = HALF.base + HALF.alto, em = (x, z, a, b, c, d) => x >= a && x <= b &&
 const escadas = (x, z) => (em(x, z, 1.5, 3.2, 9.8, 11.46) || em(x, z, 18.05, 19.4, 11.45, 12.85) ? T0 : em(x, z, 3.2, 8.6, 9.9, 11.3) ? T0 * (8.6 - x) / 5.4 : em(x, z, 18.1, 19.36, 12.85, 15.8) ? T0 - (T0 - 1.3) * (z - 12.85) / 2.95 : em(x, z, 18.05, 19.5, 15.8, 17.1) ? 1.3 : em(x, z, 19.5, 21.3, 15.85, 17.05) ? 1.3 * (21.3 - x) / 1.8 : null);
 const naArquib = (x, z) => { const q = ARQUIB, p = ARQUIB_PEQ; if (em(x, z, q.x0, q.x1, q.z0, q.z1)) { const d = z - q.z0; return d < 2 ? 1 : d < 4.25 ? 1.4 + Math.floor((d - 2) / 0.75) * 0.4 : 2.42; } if (em(x, z, p.x0, p.x1, p.z0, p.z1)) return 0.45 * (1 + Math.min(3, Math.floor((z - p.z0) / (p.z1 - p.z0) * 4))); return em(x, z, 31.2, 35.4, 54.5, q.z0) ? 1 : em(x, z, 23.3, 31.2, 54.5, q.z0) ? (x - 23.3) / 7.9 : em(x, z, 35.4, 36.8, 54.5, q.z0) ? 0.8 - Math.floor((x - 35.4) / 0.35) * 0.2 : null; };
 const naPista = (x, z, f = 0) => em(x, z, LAJE.x0 - f, LAJE.x1 + f, LAJE.z0 - f, LAJE.z1 + f) || em(x, z, HALF.deckE - f, HALF.deckD + f, HALF.z0 - f, HALF.z1 + f);
-const piso = (x, z) => (naPista(x, z) ? Math.max(alturaPista(x, z), escadas(x, z) ?? 0) : escadas(x, z) ?? naArquib(x, z) ?? pisoDoEntorno(x, z) ?? Math.max(0.03, solo(x, z)));
+const piso = (x, z) => (naPista(x, z) ? Math.max(alturaPista(x, z), escadas(x, z) ?? 0) : escadas(x, z) ?? naArquib(x, z) ?? pisoDoEntorno(x, z) ?? solo(x, z) + Math.max(0, 0.03 - soloBase(x, z)));
 const anel = (p) => p.map((a, i) => [a, p[(i + 1) % p.length]]), caixaDe = ({ x0, z0, x1, z1 }) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], MUROS = [...anel(CERCA).map((m) => [...m, 'a cerca']), ...anel(QUADRA_P).map((m) => [...m, 'o alambrado']), [[-11.0, 37.8], [-11.0, 48.0], ''], [[ARQUIB_PEQ.x0, ARQUIB_PEQ.z1], [ARQUIB_PEQ.x1, ARQUIB_PEQ.z1], ''], [[-6.6, 36.6], [-4.3, 36.6], ''], ...anel(SOLAR_P).map((m) => [...m, '']), ...anel(caixaDe(CAIXA_SOLAR)).map((m) => [...m, '']), ...anel(BEIRA).map((m) => [...m, '']), [...MURETA, 'a mureta da ponte'], ...GUIA.slice(1).map((p, i) => [GUIA[i], p, ''])];
 const cruza = (a, b, x0, z0, x1, z1) => { const l = (p, q, x, z) => (q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]); return l(a, b, x0, z0) * l(a, b, x1, z1) < 0 && l([x0, z0], [x1, z1], ...a) * l([x0, z0], [x1, z1], ...b) < 0; };
 const TOCOS = [...ARVORES.map(([x, z, r]) => [x, z, r > 4 ? 0.65 : 0.4]), ...TOCOS_OESTE, ...TOCOS_NORTE, ...GUAPURUVUS.map(([x, z]) => [x, z, 0.4]), ...BANCOS.map(([x, z]) => [x, z, 0.65]), ...[[10.0, 8.7], [21.2, 15.0], [41.7, 14.4], [61.3, 14.4], [9.6, 49.9], [35.7, 50.0], [60.1, 50.0], [-20.8, 24.8], [-15.5, 53.2]].map(([x, z]) => [x, z, 0.35]), ...VAGAS.flatMap(([x, z, , a = 0]) => [-1.3, 0, 1.3].map((d) => [x + d * Math.cos(a), z - d * Math.sin(a), 1.1])), [CESTA.x, CESTA_POS.poste, 0.3], ...APARELHOS.map((a) => [a[1], a[2], a[5]]), ...MOTOS.map(([x, z]) => [x, z, 0.6]), [-11.5, 30.4, 0.6], [-18, 30.6, 0.6], [-26.5, 29.8, 0.6]];
 const LIM = { x0: -66, x1: 176, z0: -87, z1: 80 }, casa = (x, z) => em(x, z, SALAS.x - 0.45, 1.6, SALAS.z0 - 0.1, 47.1);
 const empurra = (p) => { for (const [x, z, r] of TOCOS) { const d = Math.hypot(p.x - x, p.z - z), R = r + 0.25; if (d < R && d > 1e-4) { p.x = x + (p.x - x) / d * R; p.z = z + (p.z - z) / d * R; } } };
-const barrado = (x0, z0, x, z) => !em(x, z, LIM.x0, LIM.x1, LIM.z0, LIM.z1) || casa(x, z) || (J.p.y > 4 && z > HALF.z0 + 0.2 && (x < 1.8 || (x > 17.8 && z > 12.7 ))) || (J.p.y < 1.9 && MUROS.some(([a, b]) => cruza(a, b, x0, z0, x, z))) || naGuarda(x0, z0, x, z, J.p.y + 0.02);
+const barrado = (x0, z0, x, z) => !em(x, z, LIM.x0, LIM.x1, LIM.z0, LIM.z1) || casa(x, z) || (J.p.y > 4 && naPista(x0, z0) && z > HALF.z0 + 0.2 && (x < 1.8 || (x > 17.8 && z > 12.7 ))) || (J.p.y < 1.9 && MUROS.some(([a, b]) => cruza(a, b, x0, z0, x, z))) || naGuarda(x0, z0, x, z, J.p.y + 0.02);
 const pertoDoMuro = () => { for (const [a, b, nome] of MUROS) { if (!nome) continue; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), k = ((J.p.x - a[0]) * dx + (J.p.z - a[1]) * dz) / l; if (k < 0.8 || k > l - 0.8) continue; const d = ((J.p.x - a[0]) * -dz + (J.p.z - a[1]) * dx) / l; if (Math.abs(d) < 1.3) return { nome, x: a[0] + dx / l * k + dz / l * 0.9 * Math.sign(d), z: a[1] + dz / l * k - dx / l * 0.9 * Math.sign(d) }; } return null; };
 
 // ─── controles: alavanca e toque no celular; teclado e mouse no computador (iguais aos do Taquaral) ───

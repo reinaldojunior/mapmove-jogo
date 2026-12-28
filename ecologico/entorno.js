@@ -6,6 +6,8 @@ import { solar, placasSolares } from './solar.js';
 import { oeste, letrasDaRua, soloOeste, CARROS_OESTE } from './oeste.js';
 import { torresNorte, sul } from './norte.js';
 import { ruina, guapuruvus } from './ruina.js';
+import { assenta, sobe, solo } from './relevo.js';
+export { solo };
 import { NIVEL_LAGO, ARVORES_LAGO, BOSQUE } from './lago.js';
 import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
 import { COR } from './skatepark.js';
@@ -28,10 +30,10 @@ export const curvaAv = (x) => 62.65 + 0.00068 * (x - 31.5) ** 2 - 4.1 * sv((8 - 
 // altura do terreno: plano na pista, sobe do caminho até a avenida
 // atrás da arquibancada pequena a terra encosta na mureta a 1,6 m (medido no Street View de abril de 2025); gramadoNoBarranco (vivo.js) repete esta conta
 const soloSul = (x, z) => { const a = 55.2, b = curvaAv(x) - 0.4, h = ALTO_AV * sv((z - a) / (b - a)), k = sv((x + 28.2) / 3.4) * sv((-12 - x) / 3); return k ? h + Math.max(0, 1.6 * sv((z - 53.7) / 1.8) + 0.9 * sv((z - 55.5) / (b - 55.5)) - h) * k : h; };
-export const solo = (x, z) => Math.max(soloSul(x, z), soloOeste(x, z));
+export const soloBase = (x, z) => Math.max(soloSul(x, z), soloOeste(x, z)); // o desenho plano; a altura de verdade é `solo`, em relevo.js
 
 const fita = (pts, larg, y, cor) => { const P = [], n = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / d * larg / 2, (b[0] - a[0]) / d * larg / 2]; }); for (let i = 1; i < pts.length; i++) { const q = (k, s) => [pts[k][0] + s * n[k][0], y, pts[k][1] + s * n[k][1]]; P.push(q(i - 1, 1), q(i, 1), q(i, -1), q(i - 1, 1), q(i, -1), q(i - 1, -1)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.computeVertexNormals(); return marca(pinta(g, cor), cor); };
-const faixaAv = (d, larg, y, cor, x0 = -250, x1 = 310) => { const p = []; for (let x = x0; x <= x1 + 0.01; x += Math.min(4, x1 - x0)) p.push([x, curvaAv(x) + d]); return fita(p, larg, y, cor); };
+const faixaAv = (d, larg, y, cor, x0 = -250, x1 = 310) => { const p = []; for (let x = x0; x <= x1 + 0.01; x += Math.min(4, x1 - x0)) p.push([x, curvaAv(x) + d]); const f = fita(p, larg, y, cor); f.userData.piso = true; return f; };
 const suave = (pts, n = 40) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => V(x, 0, z))).getPoints(n).map((p) => [p.x, p.z]);
 export const CAMINHO = suave([[-58.2, 51.2], [-45, 49.8], [-32.3, 48.9], [-10, 50.6], [17.3, 52.6], [55, 53.0], [93.7, 53.8], [150, 56]]), CORREGO = suave([[-57.6, -12.6], [-40, -12.9], [5, -9.4], [31, -6.1], [49, -3.7], [63.5, -1.8], [77, -0.5], [91, 1.8], [104, 4.5], [150, 14], [185, 21], [230, 32]], 70);
 const densa = (pts) => pts.flatMap((p, i) => (i ? [0.25, 0.5, 0.75, 1].map((k) => [pts[i - 1][0] + (p[0] - pts[i - 1][0]) * k, pts[i - 1][1] + (p[1] - pts[i - 1][1]) * k]) : [p])), noChao = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + soloOeste(p.getX(i), p.getZ(i))); g.computeVertexNormals(); return g; };
@@ -53,14 +55,13 @@ for (const [m, L] of Object.entries({ grama: [CORES.grama], asfalto: [CORES.asfa
 export function criarEntorno(mats, sai = {}) {
   const g = new THREE.Group(), L = [], telas = [];
   // ── terreno: gramado plano que sobe até a avenida
-  { const P = [], cor = [], c = new THREE.Color(), nx = 143, nz = 44, X = (i) => (i <= 26 ? -250 + i * 7 : i <= 47 ? -68 + (i - 26) * 35 / 21 : i <= 99 ? -33 + (i - 47) * 0.5 : -7 + (i - 99) * 7), Z = (i, j) => (j < 16 ? 47.3 + j * 0.5 : 55.3 + (curvaAv(X(i)) - 55.3) * (j - 16) / 28); const p = (i, j) => [X(i), solo(X(i), Z(i, j)) - 0.02, Z(i, j)]; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) P.push(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i + 1, j)); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); t.computeVertexNormals(); L.push(marca(pinta(t, CORES.grama), CORES.grama)); }
-  { const P = [], p = (i, j) => { const x = -63 + i, z = -90 + j * 2.5; return [x, solo(x, z) - 0.025, z]; }; for (let i = 0; i < 25; i++) for (let j = 0; j < 55; j++) if (!(i > 10 && j > 10 && j < 15) /* a água da ponte */ && p(i, j)[1] + p(i + 1, j + 1)[1] + p(i, j + 1)[1] > -0.07) P.push(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i + 1, j)); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); t.computeVertexNormals(); L.push(marca(pinta(t, CORES.grama), CORES.grama)); } // encosta da calçada do oeste
+  { const P = [], cor = [], c = new THREE.Color(), nx = 184, nz = 44, X = (i) => (i <= 26 ? -250 + i * 7 : i <= 47 ? -68 + (i - 26) * 35 / 21 : i <= 99 ? -33 + (i - 47) * 0.5 : i <= 113 ? -7 + (i - 99) * 7 : i <= 171 ? 91 + (i - 113) * 2 /* a encosta do bosque */ : 207 + (i - 171) * 7), Z = (i, j) => (j < 16 ? 47.3 + j * 0.5 : 55.3 + (curvaAv(X(i)) - 55.3) * (j - 16) / 28); const p = (i, j) => [X(i), solo(X(i), Z(i, j)) - (Z(i, j) > curvaAv(X(i)) - 1.2 ? 0.05 : 0.02), Z(i, j)]; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) P.push(p(i, j), p(i, j + 1), p(i + 1, j + 1), p(i, j), p(i + 1, j + 1), p(i + 1, j)); const t = new THREE.BufferGeometry(); t.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); t.computeVertexNormals(); t.userData.fixo = true; L.push(marca(pinta(t, CORES.grama), CORES.grama)); }
   // ── caminho de asfalto ao longo da cerca, ciclovia (beiras vermelhas, tracejado amarelo), canteiro e avenida
   L.push(noChao(fita(densa(CAMINHO), 3.4, 0.03, CORES.trilha)));
   const y = ALTO_AV; L.push(faixaAv(1.95, 5.0, y - 0.01, CORES.concreto, -42), faixaAv(1.95, 3.9, y + 0.02, CORES.ciclo, -42), faixaAv(0.12, 0.25, y + 0.03, CORES.vermelho, -42), faixaAv(3.78, 0.25, y + 0.03, CORES.vermelho, -42)); for (let x = -40; x < 200; x += 3.2) L.push(faixaAv(1.95, 0.12, y + 0.035, 0xe6b63a, x, x + 1.5));
   L.push(faixaAv(5.1, 1.4, y + 0.05, CORES.grama, -46), faixaAv(11, 10.4, y, CORES.asfalto), faixaAv(6.2, 0.15, y + 0.015, 0xe9e9e6)); for (let x = -88; x < 148; x += 7) L.push(faixaAv(9.4, 0.12, y + 0.015, 0xe9e9e6, x, x + 3)); L.push(faixaAv(18, 3.6, y + 0.05, CORES.grama), faixaAv(26, 12.4, y, CORES.asfalto), faixaAv(60, 56, y - 0.02, CORES.concreto));
   // ── arquibancada comprida: encostada no barranco, degraus azuis que sobem para a avenida; mureta azul e corrimão branco do lado da pista; escada no meio
-  { const a = ARQUIB, r = (z0, z1) => rect(a.x0, z0, a.x1, z1); L.push(cax(r(a.z0, a.z0 + 2.0), 1.0, CORES.concreto, -0.2)); const n = 3; for (let i = 0; i < n; i++) L.push(cax(r(a.z0 + 2.0 + i * 0.75, a.z0 + 2.75 + i * 0.75), 1.4 + i * 0.4, 0x5db0dc, -0.2)); L.push(cax(r(a.z0 + 4.25, a.z1), 2.42, CORES.concreto, -0.2));
+  const arq = L.length; { const a = ARQUIB, r = (z0, z1) => rect(a.x0, z0, a.x1, z1); L.push(cax(r(a.z0, a.z0 + 2.0), 1.0, CORES.concreto, -0.2)); const n = 3; for (let i = 0; i < n; i++) L.push(cax(r(a.z0 + 2.0 + i * 0.75, a.z0 + 2.75 + i * 0.75), 1.4 + i * 0.4, 0x5db0dc, -0.2)); L.push(cax(r(a.z0 + 4.25, a.z1), 2.42, CORES.concreto, -0.2));
     L.push(cax(rect(a.x0, a.z0 - 0.12, a.x1, a.z0), 1.02, CORES.muro, -0.2)); for (const x of [a.x0 - 0.3, a.x1]) { const pts = [[a.z0 - 0.1, 1.15], [a.z0 + 2, 1.3], [a.z0 + 4.3, 2.55], [a.z1, 2.55]]; for (let i = 1; i < pts.length; i++) { const [z0, h0] = pts[i - 1], [z1, h1] = pts[i], s = new THREE.Shape([new THREE.Vector2(-z0, -0.2), new THREE.Vector2(-z1, -0.2), new THREE.Vector2(-z1, h1), new THREE.Vector2(-z0, h0)]), e = new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }); e.rotateY(Math.PI / 2); e.translate(x, 0, 0); L.push(pinta(e, CORES.muro)); } }
     for (const [x0, x1] of [[a.x0, 31.5], [35.4, a.x1]]) { for (const h of [1.5, 1.95]) linha([[x0, a.z0], [x1, a.z0]], h, 0.03, 0xf1f3f2, L); for (let x = x0; x <= x1; x += 2.5) L.push(barra(V(x, 1, a.z0), V(x, 1.95, a.z0), 0.03, 0xf1f3f2)); }
     // acesso: patamar que avança para o caminho, rampa para oeste e degraus para leste
@@ -71,6 +72,7 @@ export function criarEntorno(mats, sai = {}) {
     L.push(cax(rect(a.x0, a.z1, a.x1, a.z1 + 0.2), 2.5, 0x3f95dc, -0.2)); for (let i = 1; i < 4; i++) L.push(cax(rect(a.x0 + w * i / 4 - 0.02, a.z1 + 0.2, a.x0 + w * i / 4 + 0.02, a.z1 + 0.206), 2.5, 0x2c62a8, 1.4)); // mureta em quatro panos
     for (const h of [2.95, 3.4]) L.push(barra(V(a.x0, h, a.z1 + 0.1), V(a.x1, h, a.z1 + 0.1), 0.032, cinza)); for (let i = 0; i <= 4; i++) { const x = a.x0 + w * i / 4; L.push(barra(V(x, 2.45, a.z1 + 0.1), V(x, 3.4, a.z1 + 0.1), 0.032, cinza)); }
     for (const x of [a.x0 + 0.05, a.x1 - 0.05]) { for (const h of [0.5, 0.95]) L.push(barra(V(x, 2.45 + h, a.z1 + 0.1), V(x, 0.45 + h, a.z0 + 0.3), 0.032, cinza)); L.push(barra(V(x, 0.4, a.z0 + 0.3), V(x, 1.4, a.z0 + 0.3), 0.032, cinza)); } }
+  for (let i = arq; i < L.length; i++) L[i].userData.fixo = true; // as arquibancadas aprovadas não saem do lugar
   // ── cerca branca em volta da pista
   alambrado([...CERCA, CERCA[0]], 2.0, 2.5, 0xf1f3f2, L, telas, 'b');
   // ── jardim ao norte: caminho de concreto, terra vermelha, bancos
@@ -89,10 +91,11 @@ export function criarEntorno(mats, sai = {}) {
   for (const x of [-14.6, 31.8, 62, 92]) poste(L, x, curvaAv(x) - 0.9, 9, ALTO_AV);
   // ── trilha do outro lado (perto do córrego) e o córrego
   { const D = densa(CORREGO), k = D.findIndex(([x]) => x > 77), beira = D.map(([x, z], i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(D.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x - (b[1] - a[1]) / l * 1.42, z + (b[0] - a[0]) / l * 1.42]; }); L.push(noChao(fita(D.slice(0, k + 1), 2.8, 0.02, CORES.ciclo)), noChao(marca(fita(D.slice(k), 2.8, 0.02, 0x75644f), CORES.trilha)), noChao(fita(beira.slice(2), 0.12, 0.03, 0xc9c8c0))); } // asfalto escuro até x = 77, piso claro depois, beira branca do lado da pista
-  ruina(L, { CORES, marca, agua: NIVEL_LAGO }); { const { copa, troncos } = guapuruvus(); L.push(...troncos); g.add(copa); }
-  oeste(L, { CORES, marca }); g.add(letrasDaRua(), torresNorte()); sul(L, curvaAv, ALTO_AV);
+  { const n = L.length; ruina(L, { CORES, marca, agua: NIVEL_LAGO, solo }); const { copa, troncos } = guapuruvus(solo); L.push(...troncos); g.add(copa); for (let i = n; i < L.length; i++) L[i].userData.fixo = true; }
+  oeste(L, { CORES, marca }); g.add(letrasDaRua(sobe), torresNorte()); sul(L, curvaAv, ALTO_AV);
   L.push(marca(faixaAv(4.6, 0.5, ALTO_AV + 0.07, CORES.concreto, 100, 205), CORES.concreto), marca(faixaAv(5.45, 1.2, ALTO_AV + 0.06, CORES.asfalto, 100, 205), CORES.asfalto)); // no bosque a guia encosta na ciclovia
-  L.push(marca(faixaAv(-1.5, 1.7, ALTO_AV + 0.02, 0x7a5a45, 100, 205), 0x7a5a45)); // trilha de terra dos corredores junto da ciclovia, no Bosque dos Ipês
+  for (let i = 0; i < 4; i++) { const f = faixaAv(-2.14 + i * 0.425, 0.43, 0.035, 0x7a5a45, 101, 205), p = f.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, solo(p.getX(k), p.getZ(k)) + 0.07); f.userData.fixo = true; f.computeVertexNormals(); L.push(marca(f, 0x7a5a45)); } // trilha de terra dos corredores junto da ciclovia, no Bosque dos Ipês
+  assenta(L);
   const por = {}; for (const q of L) (por[q.userData.m || 'liso'] ||= []).push(q); sai.pecas = L.filter((q) => q.userData.m !== 'grama');
   for (const [m, l] of Object.entries(por)) g.add(juntar(l.map((q) => (q.index ? q.toNonIndexed() : q)), mats[m]));
   const redes = { b: telaDe('rgba(243,245,244,1)', true), v: telaDe('rgba(38,82,58,1)', false) }; for (const [geo, k] of telas) g.add(new THREE.Mesh(geo, redes[k]));

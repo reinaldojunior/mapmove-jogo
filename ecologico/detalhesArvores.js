@@ -6,7 +6,7 @@
 import { TERRA_OESTE } from './oeste.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ARVORES, BANCOS, CAMINHO, curvaAv, solo } from './entorno.js';
+import { ARVORES, BANCOS, CAMINHO, curvaAv, solo, soloBase } from './entorno.js';
 import { pisoDoEntorno } from './pecasEntorno.js';
 
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
@@ -18,7 +18,7 @@ const longe = (pts, x, z) => { let m = 1e9; for (let i = 1; i < pts.length; i++)
 const naConstrucao = (x, z) => (x > -1.2 && x < 67 && z > 17.2 && z < 47.4) || (x > 1.2 && x < 18.4 && z > 9.5 && z < 26) || (x > -1.6 && x < 1.6 && z > 20 && z < 48.2) || (x > 11.8 && x < 56.3 && z > 54.3 && z < 61.2) || (x > -26 && x < -15.8 && z > 52.2 && z < 55.9);
 const naRua = (x, z) => z > curvaAv(x) - 0.55; // ciclovia e avenida ficam limpas
 const pavimento = (x, z) => longe(CAMINHO, x, z) < 1.9 || (x < -12.4 && z > 8 && z < 31.9 && x > -42) || (x > -13 && x < -2.9 && z > 27 && z < 49); // caminho, estacionamento e piso da academia
-const chao = (x, z) => pisoDoEntorno(x, z) ?? Math.max(pavimento(x, z) ? 0.035 : 0.02, solo(x, z));
+const chao = (x, z) => pisoDoEntorno(x, z) ?? solo(x, z) + Math.max(0, (pavimento(x, z) ? 0.035 : 0.02) - soloBase(x, z));
 const tinge = (g, f) => { const p = g.attributes.position, a = new Float32Array(p.count * 3), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { f(c, p.getX(i), p.getY(i), p.getZ(i), i); c.toArray(a, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
 
 // mancha de terra batida: beira irregular que se desmancha na cor da grama e acompanha o barranco

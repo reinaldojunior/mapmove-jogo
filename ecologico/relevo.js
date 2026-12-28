@@ -1,0 +1,63 @@
+// Relevo do Parque Ecológico: um chão só para gramado, trilha, árvores, postes, gente e margens.
+// MEDIDO: o relevo das provas (public/mundo/…/relevo.bin, Copernicus DEM GLO-30, feito por scripts/gerar-mundo-real.py), com o parque encaixado no mapa pela trilha (0,5 m), pela ciclovia do oeste (0,7 m) e pela cerca da pista (3 m). Alturas das ruas em alturas.js; a água fica a 576,5 m na máscara do satélite.
+// A pista, a quadra, os painéis e as arquibancadas são platôs planos e continuam no zero, como aprovado.
+// APROXIMADO: a forma de cada barranco (um ponto a cada 30 m não mostra), a água 3 m abaixo da pista (o satélite dá de 2 a 4 m) e a trilha 1,4 m abaixo.
+import * as THREE from 'three';
+import { AGUA, MARGEM, NIVEL_LAGO } from './lago.js';
+import { zCiclo } from './norte.js';
+import { altoNorte, altoTrilha, atravessa, naAvenida, naRuaOeste } from './alturas.js';
+import { alturaOeste, eixoOeste, EIXO, NORMAL, PATIO } from './oeste.js';
+import { ALTO_AV, CAMINHO, CERCA, CORREGO, CORES, curvaAv, soloBase } from './entorno.js';
+
+const li = (t) => Math.max(0, Math.min(1, t)), sv = (t) => { t = li(t); return t * t * (3 - 2 * t); }, meio = (s) => 0.5 * li(s) + 0.5 * sv(s), W = NIVEL_LAGO;
+const liga = (P, x) => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[P.length - 1][1]; };
+// distância até a água (negativa dentro dela) e de que margem o ponto está mais perto
+function agua(x, z) { let m = 1e9, q = 0, dentro = false; for (let i = 0, j = AGUA.length - 1; i < AGUA.length; j = i++) { const [ax, az] = AGUA[j], [bx, bz] = AGUA[i], ux = bx - ax, uz = bz - az, t = li(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz || 1)), d = (ax + ux * t - x) ** 2 + (az + uz * t - z) ** 2; if (d < m) { m = d; q = i; } if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) dentro = !dentro; } return [Math.sqrt(m) * (dentro ? -1 : 1), q < MARGEM.length]; }
+const barranco = (d, e, alto) => W + (alto - W) * (0.28 * sv(d / 1.6) + 0.72 * li(d / (d + Math.max(0.01, e))));
+
+// ruas do oeste e do sul com o barranco delas: 1 no asfalto, na ciclovia e na calçada, descendo até o pé
+let ruaO = null; const eixoO = () => (ruaO ||= EIXO.map((p, i) => [...p, ...NORMAL[i]]).filter(([x, z]) => x < -40 && z > -90));
+function ruas(x, z) {
+  const oeste = sv((-36 - x) / 8), av = naAvenida(x), d = z - curvaAv(x); let r = 0;
+  if (oeste < 1) { const za = curvaAv(x) - 0.4; r = av * sv((z - 55.5) / (za - 55.5)); }
+  if (oeste > 0) { let m = 1e9, e; for (const p of eixoO()) { const q = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (q < m) { m = q; e = p; } }
+    const s = (x - e[0]) * e[2] + (z - e[1]) * e[3], dist = s < 0 ? 0 : Math.sqrt(m), larg = 6.2 + 14 * Math.exp(-(((z - 50.5) / 5) ** 2)), t = (dist - 5.4) / larg, patio = 0.3 * sv((-32 - x) / 12);
+    const f = t <= 0 ? 1 : 1 - (1 - patio) * sv(t), g = Math.min(av, naRuaOeste(z) - alturaOeste(z)); r = r * (1 - oeste) + g * f * oeste; }
+  return r + atravessa(x, d);
+}
+// quanto o chão sobe ou desce em relação ao desenho plano (soloBase); zero na pista, na quadra e nas avenidas do sul e do oeste
+const ACOST = 3.6; // meia largura plana da trilha: os 1,4 m do piso e a folga de uma casa da grade
+export const desnivel = (x, z) => parque(x, z) + ruas(x, z);
+function parque(x, z) {
+  const folga = x - eixoOeste(Math.min(z, 42)) - 3.6; if (folga <= 0) return 0; const zc = zCiclo(x) + 4; if (z <= zc) return x > -40 ? altoNorte(x) : 0;
+  const base = soloBase(x, z), zt = liga(CORREGO, x), yt = altoTrilha(x); if (Math.abs(z - zt) <= ACOST) return yt;
+  if (z > zt) { const za = curvaAv(x) - 0.4; if (z >= za) return 0; const s = z - zt - ACOST, zp = x < CERCA[0][0] ? zt + 9 : liga(CERCA.slice(0, 4), x) - 0.5, plano = yt * (1 - meio(s / (zp - zt - ACOST))), m = sv((x - 91) / 24); if (!m) return plano;
+    // Bosque dos Ipês: o gramado sobe direto da trilha até a avenida, com um patamar no caminho de concreto
+    const rampa = (k) => yt + (ALTO_AV - yt) * meio(k / (za - zt - ACOST)), zc = liga(CAMINHO, x), b = 1 - sv((Math.abs(z - zc) - 2.6) / 2.6), h = x < CAMINHO[CAMINHO.length - 1][0] + 2 ? rampa(s) * (1 - b) + rampa(zc - zt - ACOST) * b : rampa(s); return plano * (1 - m) + (h - base) * m; }
+  const [d, sul] = agua(x, z); if (d <= 0) return W - Math.min(0.9, -0.35 * d) - base; return (sul ? barranco(d, Math.min(zt - ACOST - z, folga), yt + base) : barranco(d, Math.min(z - zc, folga), Math.max(altoNorte(x), base))) - base;
+}
+// grade de 2 m com o desnível já calculado: serve ao jogador, à gente, à malha do chão e à grama em lâminas
+export const G = { x0: -64, z0: -112, p: 2, nx: 200, nz: 110 }; let grade = null;
+const nos = () => { if (!grade) { grade = new Float32Array(G.nx * G.nz); for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) grade[j * G.nx + i] = desnivel(G.x0 + i * G.p, G.z0 + j * G.p); } return grade; };
+export function sobe(x, z) { if (x < -30 || z > 47 || x > 330) return desnivel(x, z); /* encosta das ruas: conta exata */ const D = nos(), u = Math.max(0, Math.min(G.nx - 1.001, (x - G.x0) / G.p)), v = Math.max(0, Math.min(G.nz - 1.001, (z - G.z0) / G.p)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * G.nx + i; return (D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + G.nx] * (1 - a) + D[k + G.nx + 1] * a) * b; }
+export const solo = (x, z) => soloBase(x, z) + sobe(x, z);
+
+// põe no relevo as peças desenhadas no plano: piso e tinta acompanham ponto a ponto, o resto sobe inteiro (`base` = pé da peça, `fixo` = já está na altura)
+// chapas grandes têm só os cantos: divide os triângulos para o piso acompanhar o chão
+function divide(g, max = 2) { const T = [], q = g.toNonIndexed(), p = q.attributes.position, V3 = (i) => [p.getX(i), p.getY(i), p.getZ(i)], l = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), corta = (a, b, c, n) => { const A = l(a, b), B = l(b, c), C = l(c, a), M = Math.max(A, B, C); if (M <= max || !n) return T.push(...a, ...b, ...c); if (M === B) return corta(b, c, a, n); if (M === C) return corta(c, a, b, n); const m = a.map((v, i) => (v + b[i]) / 2); corta(a, m, c, n - 1); corta(m, b, c, n - 1); }; for (let i = 0; i < p.count; i += 3) corta(V3(i), V3(i + 1), V3(i + 2), 16);
+  const c = q.attributes.color, k = [c.getX(0), c.getY(0), c.getZ(0)], n = T.length / 3; g.setIndex(null); for (const a of Object.keys(g.attributes)) g.deleteAttribute(a); g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => k).flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2)); g.computeVertexNormals(); }
+export function assenta(L) { for (const g of L) { if (g.userData.fixo) continue; if (g.userData.chapa) divide(g); g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, q = g.userData.base, raso = !q && (g.userData.piso || g.userData.chapa) || !q && Array.from({ length: p.count }, (_, i) => p.getY(i) - soloBase(p.getX(i), p.getZ(i))).every((h) => h > -0.3 && h < 0.3); if (raso) { let mexeu = false; for (let i = 0; i < p.count; i++) { const d = sobe(p.getX(i), p.getZ(i)); if (d) { p.setY(i, p.getY(i) + d); mexeu = true; } } if (mexeu) g.computeVertexNormals(); } else { const d = q ? sobe(...q) : sobe((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2); if (d) g.translate(0, d, 0); } g.boundingBox = null; } }
+
+const dentro = (Q, x, z) => { let d = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [a, b] = [Q[i], Q[j]]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; };
+// malha do gramado, com o fundo do lago; perto da água a terra aparece
+export function criarTerreno(material) {
+  const X = [], Z = []; for (let x = -417; x < -64; x += 50) X.push(x); for (let x = -64; x < -30; x += 1) X.push(x); for (let x = -30; x <= 200; x += 2) X.push(x); for (let x = 208; x <= 334; x += 9) X.push(x); X.push(483); for (let z = -852; z < -112; z += 148) Z.push(z); for (let z = -112; z < 47; z += 2) Z.push(z); Z.push(47.5);
+  const P = [], K = [], I = [], n = X.length, v = new THREE.Color(CORES.grama), t = new THREE.Color(0x57493a), c = new THREE.Color(); for (const z of Z) for (const x of X) { const y = solo(x, z); P.push(x, y - (x > -58 && x < -12 && z > -4 && z < 47 && dentro(PATIO, x, z) ? 0.14 : 0.03), z); c.copy(v).lerp(t, sv((W + 0.42 - y) / 0.42)); K.push(c.r, c.g, c.b); }
+  for (let j = 0; j + 1 < Z.length; j++) for (let i = 0; i + 1 < n; i++) { const a = j * n + i; I.push(a, a + n, a + n + 1, a, a + n + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, material); m.receiveShadow = true; m.name = 'terreno'; return m;
+}
+// o chão do outro lado da avenida, por baixo das pistas e até o horizonte
+export function terrenoSul(material) { const X = [-417, -340]; for (let x = -250; x <= 310; x += 10) X.push(x); X.push(390, 483); const D = [5.8, 16.2, 19.8, 32.2, 88, 370], P = [], I = []; for (const d of D) for (const x of X) { const z = curvaAv(x) + d; P.push(x, solo(x, z) - 0.2, z); } for (let j = 0; j + 1 < D.length; j++) for (let i = 0; i + 1 < X.length; i++) { const a = j * X.length + i, b = a + X.length; I.push(a, b, b + 1, a, b + 1, a + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, material); m.receiveShadow = true; m.name = 'terreno do sul'; return m; }
+// o mesmo desnível para o vértice da grama
+export function texturaDoRelevo() { const D = nos(), h = new Uint16Array(D.length); for (let i = 0; i < D.length; i++) h[i] = THREE.DataUtils.toHalfFloat(D[i]); const t = new THREE.DataTexture(h, G.nx, G.nz, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
+export const RELEVO_GLSL = `textureLod(tRe, ((w - vec2(${G.x0.toFixed(1)}, ${G.z0.toFixed(1)})) / ${G.p.toFixed(1)} + 0.5) / vec2(${G.nx.toFixed(1)}, ${G.nz.toFixed(1)}), 0.0).r`;
