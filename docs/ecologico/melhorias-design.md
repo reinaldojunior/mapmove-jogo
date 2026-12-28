@@ -36,3 +36,12 @@
 - **Acessibilidade**: piso contínuo entre estacionamento, deck, quadra e academia; travessias rebaixadas com piso tátil; aparelho de academia para cadeira de rodas.
 - **Paisagismo**: mudas nativas na margem do lago para segurar o barranco e placas com o nome das árvores do bosque.
 - **Manutenção**: rejunte e pintura do piso da academia e da quadra em calendário fixo.
+
+## Feito agora (itens 1 a 4 e parte do 5 e do 6)
+- `acabamento.js` (novo): sombra de contato, pele dos pisos, névoa e brilho. Tudo gerado no código, sem imagem de fora e sem licença a anotar.
+- **Sombra de contato**: uma foto de altura do parque visto de cima, tirada uma vez ao abrir (0,2 a 0,3 s na máquina de teste, sem placa de vídeo), e a média dela em volta de cada ponto. Usa uma textura de 3072, 2048 ou 1024 pontos de largura, conforme o nível.
+- **Pisos**: brita do asfalto menor; manchas largas e miúdas, trinca selada e remendo discretos. Onde a cor é tinta viva a mancha some; pista, grafite e quadra azul não recebem mancha nenhuma, só a sombra de contato. No nível 2 ficam só as manchas. Lugar das trincas e dos remendos: APROXIMADO (sorteado, não medido).
+- **Névoa**: começa a uns 55 m e chega a 42 % da cor do horizonte.
+- **Fim de tarde** dourado no lugar do rosa; luar um pouco mais claro na beira do lago.
+- **Carros**: lataria com curva na luz, vidro que espelha o céu, rodas cinza (eram lilás). A forma ainda é simples de perto.
+- **Falta conferir**: velocidade em celular de verdade.
