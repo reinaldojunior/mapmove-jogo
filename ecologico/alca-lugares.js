@@ -17,6 +17,10 @@ export const dentroDe = (P, x, z) => { let d = false; for (let i = 0, j = P.leng
 export const noLoteN = (x, z) => x > 407 && x < 484 && z > -182 && z < -118 && dentroDe(LOTE_N, x, z);
 // linha paralela ao eixo, `d` metros para o lado do parque (rua de cá) ou para o leste (a outra rua)
 export const paralela = (P, d) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; });
+// entrada de carros do estacionamento da Figueira: a calçada desce até o asfalto da rua (de z0 a z1, satélite de 2026) e até o asfalto do estacionamento (de e0 a e1), com abas de 1,5 m.
+// d = metros da guia para dentro da calçada; devolve a altura do piso acima do terreno
+export const RAMPA_CARROS = { z0: 0.6, z1: 15.8, e0: 9.3, e1: 15.8, aba: 1.5, sobe: 1.5, desce: 1.1 };
+export const altoCalcada = (d, z) => { const R = RAMPA_CARROS, c = (v) => Math.max(0, Math.min(1, v)), vao = (a, b) => c(Math.min(z - a, b - z) / R.aba); return 0.17 - 0.062 * vao(R.z0, R.z1) * (1 - c(d / R.sobe)) - 0.085 * vao(R.e0 - 0.9, R.e1 + 0.9) * (1 - c((CALCADA - d) / R.desce)); };
 const macio = (P, n) => { const L = []; for (let i = 0; i + 1 < P.length; i++) { const p0 = P[Math.max(0, i - 1)], p1 = P[i], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], q = Math.max(1, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / n)); for (let k = 0; k < q; k++) { const t = k / q; L.push([0, 1].map((c) => 0.5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t * t + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t ** 3))); } } L.push(P[P.length - 1]); return L; };
 export const RUA1 = macio(EIXO_ALCA, 2), RUA2 = macio(EIXO_ALCA2, 2), RAMAL = macio(RAMO, 2);
 export const CALCADA_ALCA = paralela(EIXO_ALCA, MEIA + CALCADA / 2).slice(1, -1);

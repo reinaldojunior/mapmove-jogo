@@ -193,5 +193,6 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 ## Entrada de carros e cor dos caminhos (pedidos do dono, 28/12/2026)
 
-- **Entrada de carros** do estacionamento da Figueira pela rua da alça, medida no satélite de 2026 mandado pelo dono: guia rebaixada de z = 0 a 15,6, trecho de asfalto até o canto do estacionamento, e o caminho do lago chegando nela. O fim do caminho estava de 2 a 3 m fora e duas árvores também; foram para o lugar do satélite. A guia do estacionamento agora se abre nas quatro passagens.
+- **Entrada de carros** do estacionamento da Figueira pela rua da alça, medida no satélite de 2026 mandado pelo dono: rampa na calçada de z = 0,6 a 15,8 (a calçada desce até a rua e até o estacionamento, com abas de 1,5 m), trecho de asfalto até o canto do estacionamento, e o caminho do lago chegando nela. O fim do caminho estava de 2 a 3 m fora e duas árvores também; foram para o lugar do satélite. A guia do estacionamento agora se abre nas quatro passagens.
 - **Caminhos de pedestres da margem de cá**: um piso só, asfalto cinza, do começo ao fim (antes ficavam bege a partir de x = 77).
+- **Rampa na cor da calçada** (pedido do dono): no satélite o trecho rebaixado é mais claro; no jogo ele fica com o mesmo piso da calçada, só com o desnível.
