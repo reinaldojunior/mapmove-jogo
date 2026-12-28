@@ -20,6 +20,8 @@ import { CALCADA_ALCA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, CARROS_ALCA, EIXO_ALCA,
 import { NIVEL_LAGO } from './alturas.js';
 import { carregarGente } from '../src/gente.js';
 import { criarNoite } from './noite.js';
+import { criarPainel } from './painel.js';
+import { criarAcademia, SERIE, USOS, TIPOS, VERDE, perto as pertoAparelho } from './academia.js';
 import { criarOrquestra, murosDaPlateia, plateia } from './orquestra.js';
 import { criarPasseio } from './passeio.js';
 import { criarSegredos } from './segredos.js';
@@ -144,7 +146,7 @@ let gente2 = null; const GENTE2 = carregarGente('/modelos/torcida/', { ids: ['m0
 function maisGente(dt) { const L = [...passeio.atualizar(dt, J, cam), ...(orquestra?.atualizar(uTempo.value, dt, J, cam) || [])]; if (!gente2) return; gente2.mostrar(L, (p) => (Math.hypot(p.m.elements[12] - cam.position.x, p.m.elements[14] - cam.position.z) < [16, 9, 5][NIVEL] ? 0 : 1)); for (const p of Object.values(gente2.pessoas)) for (const l of p.lods) l.visible = l.count > 0; }
 function acaoNaTela(dt) {
   if (escuro) { escuro.t += dt; pisca.style.opacity = Math.max(0, 1 - Math.abs(escuro.t - 0.3) / 0.3) * 1.4; if (escuro.t > 0.3 && escuro.faz) { escuro.faz(); escuro.faz = null; camera(9); } if (escuro.t > 0.6) { escuro = null; pisca.style.opacity = 0; } }
-  let n = null; if (!J.modo && !J.noAr) { const d = bola_.perto(J.p.x, J.p.z), m = pertoDoMuro(), bicho = passeio.perto(J.p.x, J.p.z), segredo = segredos.perto(J.p.x, J.p.z, noite.n); if (d) n = ['🏀 Arremessar', () => { J.ang = Math.atan2(CESTA.x - J.p.x, -(CESTA.z - J.p.z)); J.arrem = 0.5; bola_.arremessa(J.p, bola_.perto(J.p.x, J.p.z) ?? d, J.v < 0.6); }]; else if (agua_.perto(J.p.x, J.p.z)) n = ['💧 Se refrescar', () => { J.ang = agua_.olhar(J.p.x, J.p.z); J.poli = 0; agua_.solta(); aviso('Água fresca!'); }]; else if (bicho) n = [`🐶 Fazer carinho`, () => { J.poli = 0; aviso(passeio.carinho(bicho, J)); }]; else if (segredo) n = [segredo.rotulo, segredo.fn]; else if (naPista(J.p.x, J.p.z, 1.2)) n = ['🛹 Andar de skate', entrarSkate]; else if (m) n = [`Passar ${m.nome.replace(/^a /, 'pela ').replace(/^o /, 'pelo ')}`, () => { J.p.x = m.x; J.p.z = m.z; }]; }
+  let n = null; if (!J.modo && !J.noAr) { const d = bola_.perto(J.p.x, J.p.z), m = pertoDoMuro(), bicho = passeio.perto(J.p.x, J.p.z), segredo = segredos.perto(J.p.x, J.p.z, noite.n), ap = pertoAparelho(J.p.x, J.p.z); if (d) n = ['🏀 Arremessar', () => { J.ang = Math.atan2(CESTA.x - J.p.x, -(CESTA.z - J.p.z)); J.arrem = 0.5; bola_.arremessa(J.p, bola_.perto(J.p.x, J.p.z) ?? d, J.v < 0.6); }]; else if (agua_.perto(J.p.x, J.p.z)) n = ['💧 Se refrescar', () => { J.ang = agua_.olhar(J.p.x, J.p.z); J.poli = 0; agua_.solta(); aviso('Água fresca!'); }]; else if (bicho) n = [`🐶 Fazer carinho`, () => { J.poli = 0; aviso(passeio.carinho(bicho, J)); }]; else if (segredo) n = [segredo.rotulo, segredo.fn]; else if (ap !== null) n = ['💪 ' + USOS[TIPOS[ap]].diz, () => entrarAcademia(ap)]; else if (naPista(J.p.x, J.p.z, 1.2)) n = ['🛹 Andar de skate', entrarSkate]; else if (m) n = [`Passar ${m.nome.replace(/^a /, 'pela ').replace(/^o /, 'pelo ')}`, () => { J.p.x = m.x; J.p.z = m.z; }]; }
   if (n?.[0] !== acao?.[0]) { bAcao.style.display = n ? 'block' : 'none'; if (n) bAcao.textContent = n[0]; } acao = n;
 }
 
@@ -159,6 +161,13 @@ function noSkate(dt, fx, fy) {
   J.dist += ((half ? 9.4 : 4.9) - J.dist) * Math.min(1, dt * 2.5); J.meio = (J.meio || 0) + (+half - (J.meio || 0)) * Math.min(1, dt * 2.5);
   if (olho.id === null) { J.mexeu = (J.mexeu ?? 9) + dt; if (J.mexeu > 0.7 && (half || !(S.modo === 'ar' && S.vert) && S.modo !== 'para' && S.modo !== 'queda')) { const d = giroCerto((half ? 0 : J.ang) - J.giro); J.giro += d * Math.min(1, dt * (half ? 2.2 : Math.abs(d) > 1.6 ? 2.6 : 4)); J.incl += ((half ? 0.12 : 0.27) - J.incl) * Math.min(1, dt * 2); } }
 }
+
+// ─── jogos curtos: academia ───
+const painel = criarPainel(), academia = criarAcademia({ nivel: NIVEL }); cena.add(academia.g); const TOTAL_USOS = Object.keys(USOS).length;
+const entrarModo = (modo, faz) => apaga(() => { zera(); J.modo = modo; J.antes = { dist: J.dist, incl: J.incl }; faz(); camera(9); }), sairModo = (faz) => apaga(() => { faz(); painel.fecha(); J.modo = null; zera(); J.dist = J.antes.dist; J.incl = J.antes.incl; J.p.y = piso(J.p.x, J.p.z); });
+function entrarAcademia(i) { entrarModo('academia', () => { const u = USOS[TIPOS[i]], e = academia.entra(i); J.p.set(e.x, 0, e.z); J.ang = e.ang; J.giro = e.ang + (u.cam ?? 2.45); J.dist = 3.5; J.incl = 0.16; const pe = J.p.clone();
+  painel.abre({ titulo: '💪 ' + u.nome, dica: 'Espaço: uma repetição · toque quando o anel ficar verde · Esc: sair', botoes: [{ k: 'forca', t: 'Força!', g: 1, anel: 1, tecla: 'Space', faz: (v) => { if (v) { academia.S.toque(); if (academia.S.aviso === 'cedo') painel.avisa('Calma, espere o verde', 0.8, 'ruim'); } } }], sair: () => sairModo(() => { academia.sai(); const a = APARELHOS[i], d = V(pe.x - a[1], 0, pe.z - a[2]); if (d.length() < 0.2) d.set(1, 0, 0); d.setLength(a[5] + 0.4); J.p.set(a[1] + d.x, 0, a[2] + d.z); empurra(J.p); }) }); painel.avisa(`Faça ${SERIE} repetições no ritmo`, 2.4); }); }
+function naAcademia(dt) { const S = academia.S; if (S.anda(dt)) { const n = academia.marca(); painel.avisa((S.perfeita ? 'Série perfeita! 🏆' : 'Série completa! 💪') + (n >= TOTAL_USOS ? ' Você já usou todos os aparelhos!' : ''), 3, 'bom'); } academia.posar(eu, J, dt); painel.anel('forca', S.indo ? S.fase : 0, S.indo && S.fase >= VERDE); painel.placar(`${S.feitas} de ${SERIE}`, (S.seguidas > 1 ? `🔥 ${S.seguidas} no ritmo\n` : '') + `Aparelhos usados: ${Object.keys(academia.dados.feitos).length} de ${TOTAL_USOS}`); }
 
 // ─── mapa redondo e mapa grande ───
 const M = $('#mapa'), g = M.getContext('2d'), base = document.createElement('canvas');
@@ -201,7 +210,8 @@ function vivo(dt) { ceu.position.copy(cam.position); noite.atualizar(dt, FOTO ? 
 const Q_ = { ...PASSOS[0] };
 function passo(dt) {
   uTempo.value += dt; const fx = Math.max(-1, Math.min(1, al.x + (T.KeyD || T.ArrowRight ? 1 : 0) - (T.KeyA || T.ArrowLeft ? 1 : 0))), fy = Math.max(-1, Math.min(1, -al.y + (T.KeyW || T.ArrowUp ? 1 : 0) - (T.KeyS || T.ArrowDown ? 1 : 0)));
-  if (J.modo === 'skate') noSkate(dt, fx, fy); else andar(dt, fx, fy);
+  if (J.modo === 'skate') noSkate(dt, fx, fy); else if (J.modo === 'academia') naAcademia(dt); else andar(dt, fx, fy);
+  if (J.modo) painel.atualizar(dt);
   sons.atualizar(dt, J, J.giro); bola_.atualizar(dt, aviso); agua_.atualizar(dt, J.p); segredos.atualizar(dt, J, aviso, noite.n); acaoNaTela(dt);
   if (conta++ % 12 === 0 && !J.modo) { const l = LUGARES.map(([n, x, z, r]) => [Math.hypot(J.p.x - x, J.p.z - z) / r, n]).filter(([d]) => d < 1).sort((a, b) => a[0] - b[0])[0]?.[1] || null; if (l && l !== aqui) aviso(l); aqui = l; } if (uTempo.value > some) $('#lugar').style.opacity = 0;
   camera(dt); minimapa(); mirarSol(J.p.x + Math.sin(J.giro) * RAIO * 0.45, J.p.z - Math.cos(J.giro) * RAIO * 0.45); vivo(dt);
@@ -209,7 +219,7 @@ function passo(dt) {
 const medidor = criarMedidor(QUAL.p), AUTO = !FOTO && !Q.has('q'); let vez = 0;
 function aperta(p, avisa) { const o = Object.assign(Q_, PASSOS[p]); renderer.setPixelRatio(Math.max(0.75, NITIDEZ * o.pr)); ajusta(); const l = [4096, 2048, 1024][NIVEL] * o.sombra; if (sol.shadow.mapSize.x !== l) { sol.shadow.mapSize.setScalar(l); sol.shadow.map?.dispose(); sol.shadow.map = null; } renderer.shadowMap.autoUpdate = !o.alterna; renderer.shadowMap.needsUpdate = true; arv.aperto = o.longe; arv.refaz(); try { localStorage.setItem('ecologico-qualidade', JSON.stringify({ ...QUAL, p })); } catch { /* sem armazenamento */ } if (avisa) aviso('Gráficos ajustados'); }
 if (AUTO) aperta(QUAL.p);
-const eco = window.__eco = { arv, mirarSol, cam, cena, renderer, povo, skatistas, arv, J, T, eu, skate, entrarSkate, levar, vaiPara, passo, piso, pular, agir, bola: bola_, agua: agua_, orquestra, passeio, segredos, noite, camera, tela, medidor, acao: () => acao?.[0], desenha: () => renderer.render(cena, cam), pronto: false };
+const eco = window.__eco = { arv, mirarSol, cam, cena, renderer, povo, skatistas, arv, J, T, eu, skate, entrarSkate, levar, vaiPara, passo, piso, pular, agir, bola: bola_, agua: agua_, orquestra, passeio, segredos, noite, painel, academia, entrarAcademia, camera, tela, medidor, acao: () => acao?.[0], desenha: () => renderer.render(cena, cam), pronto: false };
 if (PRE[FOTO]) { // foto de conferência: câmera parada no ponto medido
   const p = PRE[FOTO], [r, d, f] = p.R.map((v) => new THREE.Vector3(...v)); cam.position.set(...p.c); cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, d.negate(), f.negate())); cam.updateMatrixWorld(); eu.f.visible = false; uTempo.value = 4; J.p.copy(cam.position).setY(20); mirarSol(33, 28); await GENTE2; if (Q.has('t')) uTempo.value = +Q.get('t'); for (let i = 0; i < 3; i++) { vivo(0.016); renderer.render(cena, cam); } eco.pronto = true;
 } else {
