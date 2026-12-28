@@ -1,7 +1,7 @@
 // Skate jogável do Parque Ecológico, igual ao da pista do Taquaral: mesmo corpo, prancha e gravações (lidos de lá, sem mudar nada lá), mesmos botões,
 // placar, metas e duas voltas de jogo (2 minutos ou treino livre). As contas ficam em skatista.js. O recorde fica só neste aparelho, sem ranking.
 import * as THREE from 'three';
-import { contexto, saida } from '../taquaral/sons.js';
+import { criarSomSkate } from './sonsDoParque.js';
 import { prancha, criarCorpo } from '../taquaral/skate.js';
 import { paraMundo, EU, EV } from '../taquaral/skatista.js';
 import { criarSkatista, relevo, LETRAS, METAS, LARGADAS } from './skatista.js';
@@ -9,12 +9,6 @@ import { criarSkatista, relevo, LETRAS, METAS, LARGADAS } from './skatista.js';
 // O corpo do skatista do Taquaral se monta no lugar daquela pista. O `palco` (pai do personagem e da prancha) leva tudo de lá para cá depois de montado.
 const [cx, cz] = paraMundo(0, 0), DE_LA = new THREE.Matrix4().makeBasis(new THREE.Vector3(EU[0], 0, EU[1]), new THREE.Vector3(0, 1, 0), new THREE.Vector3(EV[0], 0, EV[1])).setPosition(cx, 0.06, cz).invert(), SOBE = new THREE.Matrix4();
 export function criarPalco() { const g = new THREE.Group(); g.matrixAutoUpdate = false; const poe = (m) => { if (m) g.matrix.copy(m); else g.matrix.identity(); g.matrixWorldNeedsUpdate = true; g.updateMatrixWorld(true); }; return { g, aqui: () => poe(null), traz: (y = 0) => poe(SOBE.makeTranslation(0, y, 0).multiply(DE_LA)) }; }
-
-// ─── som: rodas no concreto, estalo, trilho ───
-function criarSom() {
-  let c = null, roda, trilho; const liga = () => { try { c = contexto(); const b = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const fonte = (f, q, tipo) => { const s = c.createBufferSource(), k = c.createBiquadFilter(), v = c.createGain(); s.buffer = b; s.loop = true; k.type = tipo; k.frequency.value = f; k.Q.value = q; v.gain.value = 0; s.connect(k).connect(v).connect(saida()); s.start(); return { k, v }; }; roda = fonte(330, 0.8, 'lowpass'); trilho = fonte(2600, 5, 'bandpass'); c.estalo = (f, v, t) => { const s = c.createBufferSource(), k = c.createBiquadFilter(), a = c.createGain(); s.buffer = b; k.type = 'bandpass'; k.frequency.value = f; k.Q.value = 1.2; a.gain.setValueAtTime(v, c.currentTime); a.gain.exponentialRampToValueAtTime(0.001, c.currentTime + t); s.connect(k).connect(a).connect(saida()); s.start(0, Math.random()); s.stop(c.currentTime + t); }; } catch { c = null; } };
-  let ant = 'chao'; return { liga: () => { if (!c) liga(); c?.resume?.(); }, cala() { if (c) { roda.v.gain.value = trilho.v.gain.value = 0; } }, toca(S) { if (!c) return; const t = c.currentTime; roda.v.gain.setTargetAtTime(S.modo === 'chao' ? Math.min(0.16, S.s * 0.022) : 0, t, 0.04); roda.k.frequency.setTargetAtTime(180 + S.s * 60, t, 0.05); trilho.v.gain.setTargetAtTime(S.modo === 'grind' ? 0.12 : 0, t, 0.02); if (S.modo !== ant) { if (S.modo === 'ar') c.estalo(1500, 0.35, 0.09); else if (ant === 'ar' && S.modo === 'chao') c.estalo(420, 0.5, 0.14); else if (S.modo === 'grind') c.estalo(2400, 0.3, 0.12); else if (S.modo === 'queda') c.estalo(180, 0.7, 0.3); ant = S.modo; } } };
-}
 
 // ─── jogo: botões, placar e fim ───
 const CSS = `#sk { display: none; color: #fff; font: 800 15px system-ui, sans-serif; text-shadow: 0 1px 5px rgba(0,0,0,.65); } body.noSkate #sk { display: block; } body.noSkate #botoes, body.noSkate #aquece, body.noSkate #bLargada, body.noSkate #dica, body.noSkate #lugar, body.noSkate #mapa, body.noSkate #bAcao { display: none; }
@@ -28,7 +22,7 @@ const CSS = `#sk { display: none; color: #fff; font: 800 15px system-ui, sans-se
 const GUARDA = 'mapmove-ecologico-skate', le = () => { try { return JSON.parse(localStorage.getItem(GUARDA)) || {}; } catch { return {}; } }, num = (n) => Math.round(n).toLocaleString('pt-BR');
 const ficha = (l) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#ffd21f'; g.beginPath(); g.arc(64, 64, 60, 0, 7); g.fill(); g.lineWidth = 7; g.strokeStyle = '#fff'; g.stroke(); g.fillStyle = '#d3223a'; g.font = '900 82px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(l, 64, 69); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
 export function criarSkate(palco) {
-  const tab = prancha(), g = new THREE.Group(); palco.g.add(tab); tab.visible = false; const posar = criarCorpo(tab), som = criarSom();
+  const tab = prancha(), g = new THREE.Group(); palco.g.add(tab); tab.visible = false; const posar = criarCorpo(tab), som = criarSomSkate();
   const letras = LETRAS.map(([l, u, y, v]) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: ficha(l) })); m.position.set(u, y, v); m.scale.setScalar(0.62); m.visible = false; g.add(m); return m; });
   let jogo = criarSkatista(), guardado = le(), nAviso = 0, tAviso = 0, tCombo = 0, sair = () => {}, conta = 0, onde = 0, tombo = null, area = 0;
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); const el = document.createElement('div'); el.id = 'sk'; el.innerHTML = `<div id="skP"><span>PONTOS</span><b>0</b><div id="skE"><i></i></div><div id="skL">${LETRAS.map(([l]) => `<s>${l}</s>`).join('')}</div></div><div id="skT"></div><button id="skSai">Sair</button><button id="skV"></button><div id="skA"></div><div id="skQ"><i></i></div><div id="skC"><div></div><b></b></div><div id="skB"><button data-k="ollie">Pular</button><button data-k="flip">Flip</button><button data-k="grab">Segura</button><button data-k="grind">Desliza</button></div><div id="skDica">Setas: virar e frear · Espaço: segure e solte para pular<br>J: flip · K: segura a prancha (no chão, manual) · L: desliza · V: trocar de rampa</div><div id="skF"><div><h2>Fim do tempo!</h2><b></b><p></p><ul></ul><button data-f="nova">Outra volta</button><button data-f="livre" class="claro">Treino livre</button><button data-f="sai" class="claro">Voltar ao passeio</button></div></div>`; document.body.append(el);
@@ -45,7 +39,7 @@ export function criarSkate(palco) {
     letras.forEach((m, i) => { m.visible = !S.letras[i]; m.position.y = LETRAS[i][2] + Math.sin(S.t * 2 + i) * 0.07; });
     if (S.acabou && $('#skF').style.display !== 'grid') { guarda(); $('#skF').style.display = 'grid'; $('#skF b').textContent = num(S.pontos); $('#skF p').textContent = `Seu recorde na pista: ${num(guardado.recorde)}`; $('#skF ul').innerHTML = METAS.map(([k, t]) => `<li class="${guardado.metas[k] ? 'on' : ''}">${guardado.metas[k] ? '✅' : '⬜'} ${t}</li>`).join(''); som.cala(); } }
   const api = { g, tab, get S() { return jogo.S; }, get area() { return jogo.S.vert?.peca || relevo(jogo.S.u, jogo.S.v)[4]; }, botoes: bt, som, troca, mudou() {}, aoSair(f) { sair = f; }, iniciar(livre = false, de = 0) { onde = de; som.liga(); comeca(livre); }, fecha,
-    anda(dt, x, y, T) { const S = jogo.S; if (!S.acabou) jogo.anda(dt, { x, y, ollie: bt.ollie || !!T.Space, flip: bt.flip || !!T.KeyJ, grab: bt.grab || !!T.KeyK, grind: bt.grind || !!T.KeyL }); placar(dt); som.toca(S); return jogo.S; },
+    anda(dt, x, y, T) { const S = jogo.S; if (!S.acabou) jogo.anda(dt, { x, y, ollie: bt.ollie || !!T.Space, flip: bt.flip || !!T.KeyJ, grab: bt.grab || !!T.KeyK, grind: bt.grind || !!T.KeyL }); placar(dt); som.toca(jogo.S, { freia: y < -0.55 && !S.manual, onde: relevo(S.u, S.v)[4] }); return jogo.S; },
     // no tombo a prancha solta cai no piso daquele lugar (o fundo do half é mais alto que o chão)
     posar(eu, dt) { const S = jogo.S; if (S.modo !== 'queda') tombo = null; else tombo ??= relevo(S.u, S.v)[0]; palco.aqui(); posar(eu, tombo ? { ...S, y: S.y - tombo } : S, dt); palco.traz(tombo || 0); } };
   return api;
