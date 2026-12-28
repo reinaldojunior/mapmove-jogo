@@ -7,6 +7,9 @@ import { criarArvores } from '../taquaral/arvores.js';
 import { criarPovo } from '../taquaral/povo.js';
 import { ALTO_AV, ARQUIB, ARQUIB_PEQ, ARVORES, BANCOS, CAMINHO, CORREGO, curvaAv, solo } from './entorno.js';
 import { HALF } from './skatepark.js';
+import { SOLO_GLSL } from './oeste.js';
+import { CICLO_N } from './norte.js';
+import { MOITAS } from './lago.js';
 import { pisoDoEntorno } from './pecasEntorno.js';
 
 // ─── superfícies: a cor medida nas fotos continua mandando; a foto da superfície só dá o grão, as manchas e o relevo ───
@@ -31,21 +34,21 @@ export function criarMascara(pecas) {
 // as lâminas do Taquaral nascem no plano; aqui sobem junto com o barranco da avenida
 export function gramadoNoBarranco(mascara, uTempo, nivel) {
   const g = criarGramado({ mascara }, uTempo, { nivel }), antes = g.material.onBeforeCompile;
-  g.material.onBeforeCompile = (s, r) => { antes(s, r); s.vertexShader = s.vertexShader.replace('transformed = vec3(w.x, h * ponta - 0.004', `float rb = clamp((w.y - 55.2) / (62.25 + 0.00068 * (w.x - 31.5) * (w.x - 31.5) - 4.1 * (1.0 - smoothstep(-14.0, 8.0, w.x)) - 55.2), 0.0, 1.0); transformed = vec3(w.x, ${ALTO_AV.toFixed(2)} * rb * rb * (3.0 - 2.0 * rb) - 0.02 + h * ponta - 0.004`).replace('transformed = vec3(w.x, 2.5', `float kb = smoothstep(-28.2, -24.8, w.x) * (1.0 - smoothstep(-15.0, -12.0, w.x)); float hb = 2.5 * rb * rb * (3.0 - 2.0 * rb); float eb = max(0.0, 1.6 * smoothstep(53.7, 55.5, w.y) + 0.9 * smoothstep(55.5, 62.25 + 0.00068 * (w.x - 31.5) * (w.x - 31.5) - 4.1 * (1.0 - smoothstep(-14.0, 8.0, w.x)), w.y) - hb) * kb; transformed = vec3(w.x, eb + 2.5`); };
+  g.material.onBeforeCompile = (s, r) => { antes(s, r); s.vertexShader = s.vertexShader.replace('transformed = vec3(w.x, h * ponta - 0.004', `float rb = clamp((w.y - 55.2) / (62.25 + 0.00068 * (w.x - 31.5) * (w.x - 31.5) - 4.1 * (1.0 - smoothstep(-14.0, 8.0, w.x)) - 55.2), 0.0, 1.0); transformed = vec3(w.x, ${ALTO_AV.toFixed(2)} * rb * rb * (3.0 - 2.0 * rb) - 0.02 + h * ponta - 0.004`).replace('transformed = vec3(w.x, 2.5', `float kb = smoothstep(-28.2, -24.8, w.x) * (1.0 - smoothstep(-15.0, -12.0, w.x)); float hb = 2.5 * rb * rb * (3.0 - 2.0 * rb); float eb = max(0.0, 1.6 * smoothstep(53.7, 55.5, w.y) + 0.9 * smoothstep(55.5, 62.25 + 0.00068 * (w.x - 31.5) * (w.x - 31.5) - 4.1 * (1.0 - smoothstep(-14.0, 8.0, w.x)), w.y) - hb) * kb; ${SOLO_GLSL} eb = max(eb, oeste - hb); transformed = vec3(w.x, eb + 2.5`); };
   g.material.customProgramCacheKey = () => 'gramado-ecologico'; return g;
 }
 
 // ─── árvores: lugar, raio e altura lidos nas fotos; a espécie é escolha nossa ───
 const parque = (extra = {}) => ({ D: { arvores: [], linha: [], limite: [], ...extra }, altura: solo, margem: () => 99, aguas: [], moitas: [], bancos: [] });
 export async function plantar(uTempo, nivel) {
-  const L = ARVORES.map(([x, z, r, h, forma], i) => { const a = [x, z, r, forma ?? (r > 4 ? [0, 1, 2][i % 3] : 3)]; a.alto = h / 7.6; const t = 0.86 + ((i * 37) % 11) / 40; a.cor = [t * 0.68, t * 0.73, t * 0.54] /* verde mais fechado, como nas fotos de abril de 2025 */; return a; }), P = parque({ arvores: L }); P.altura = (x, z) => (z > 61 ? ALTO_AV : solo(x, z));
+  const L = ARVORES.map(([x, z, r, h, forma], i) => { const a = [x, z, r, forma ?? (r > 4 ? [0, 1, 2][i % 3] : 3)]; a.alto = h / 7.6; const t = 0.86 + ((i * 37) % 11) / 40; a.cor = [t * 0.68, t * 0.73, t * 0.54] /* verde mais fechado, como nas fotos de abril de 2025 */; return a; }), P = parque({ arvores: L }); P.altura = (x, z) => (z > 61 ? ALTO_AV : solo(x, z)); P.moitas = MOITAS.map(([x, z, a], i) => ({ x, y: -0.25, z, a: a * 0.42, h: 0.85 + (i * 13 % 7) / 14, c: (i * 29 % 11) / 11 }));
   const casca = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }), arv = await criarArvores(P, uTempo, { nivel, casca });
   arv.grupo.traverse((m) => { if (m.isInstancedMesh) m.castShadow = true; }); return arv;
 }
 
 // ─── gente: quem caminha e corre no caminho, ciclistas na ciclovia, bancos, arquibancadas e quem espera a vez na pista ───
 export async function povoar(uTempo, nivel, naGrama) {
-  const P = parque({ linha: [{ p: CAMINHO, t: { highway: 'footway', surface: 'asphalt' } }, { p: CORREGO, t: { highway: 'footway', surface: 'asphalt' } }, { p: Array.from({ length: 58 }, (_, i) => [-85 + i * 4, curvaAv(-85 + i * 4) + 1.95]), t: { highway: 'cycleway' } }] });
+  const P = parque({ linha: [{ p: CAMINHO, t: { highway: 'footway', surface: 'asphalt' } }, { p: CORREGO, t: { highway: 'footway', surface: 'asphalt' } }, { p: Array.from({ length: 48 }, (_, i) => [-42 + i * 4, curvaAv(-42 + i * 4) + 1.95]), t: { highway: 'cycleway' } }, { p: CICLO_N, t: { highway: 'cycleway' } }] });
   P.bancos = BANCOS.map(([x, z, a]) => [x, z, a + Math.PI]);
   const livre = (x, z) => solo(x, z) < 0.02 && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(([u, v]) => naGrama(x + u, z + v)) && !ARVORES.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6), chao = (x, z) => pisoDoEntorno(x, z) ?? solo(x, z) + 0.03;
   const povo = await criarPovo(P, { nivel, uTempo, chao, livre, livrePiso: () => true, desvia: () => {}, criancas: [[-21.5, 42.6]] });
@@ -63,8 +66,10 @@ export async function povoar(uTempo, nivel, naGrama) {
 
 // ─── carros do estacionamento: os do jogo (Rgsdev, CC0) no lugar das caixas ───
 export async function estacionar(loader, vagas) {
-  const g = new THREE.Group(), tipos = ['sedan', 'hatchback', 'suv', 'pickup', 'van'], M = await Promise.all(tipos.map((t) => loader.loadAsync(`/modelos/carros/${t}.glb`))); const ALTO = [1.45, 1.5, 1.68, 1.78, 2.0];
-  M.forEach((m) => m.scene.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }));
-  vagas.forEach(([x, z, k, giro = 0], i) => { const n = k % tipos.length, o = M[n].scene.clone(), b = new THREE.Box3().setFromObject(o), t = b.getSize(new THREE.Vector3()), e = ALTO[n] / t.y, c = new THREE.Group(); o.scale.multiplyScalar(e); o.position.set(-(b.min.x + b.max.x) / 2 * e, -b.min.y * e, -(b.min.z + b.max.z) / 2 * e); c.add(o); c.position.set(x, solo(x, z) + 0.02, z); c.rotation.y = giro + (t.x > t.z ? 0 : Math.PI / 2) + (i % 2 ? Math.PI : 0); g.add(c); });
+  // cada modelo vira duas malhas repetidas: a lataria, com a cor do carro, e o resto; assim o estacionamento inteiro são 10 desenhos por quadro
+  const g = new THREE.Group(), tipos = ['sedan', 'hatchback', 'suv', 'pickup', 'van'], ALTO = [1.45, 1.5, 1.68, 1.78, 2.0], TINTAS = [0xf1f1ef, 0xb9bdc1, 0x1b1c1f, 0xf1f1ef, 0x5d6268, 0x8f959b, 0xf1f1ef, 0x7d1f22, 0x23252a, 0x2d3f5a], M = await Promise.all(tipos.map((t) => loader.loadAsync(`/modelos/carros/${t}.glb`))), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), cor = new THREE.Color();
+  M.forEach((m, n) => { const meus = vagas.map((v, i) => [...v.slice(0, 3), v[3] || 0, i]).filter((v) => v[2] % tipos.length === n); if (!meus.length) return; m.scene.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m.scene), t = b.getSize(new THREE.Vector3()), e = ALTO[n] / t.y, P = [[], []], K = [], N = [[], []];
+    const NM = new THREE.Matrix3(), v = new THREE.Vector3(); m.scene.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position, w = o.geometry.attributes.normal, ix = o.geometry.index, l = /^body (?!black|white)/.test(o.material.name) ? 0 : 1, c = o.material.color; NM.getNormalMatrix(o.matrixWorld); for (let i = 0, k = ix ? ix.count : p.count; i < k; i++) { const j = ix ? ix.getX(i) : i; v.fromBufferAttribute(p, j).applyMatrix4(o.matrixWorld); P[l].push((v.x - (b.min.x + b.max.x) / 2) * e, (v.y - b.min.y) * e, (v.z - (b.min.z + b.max.z) / 2) * e); v.fromBufferAttribute(w, j).applyMatrix3(NM).normalize(); N[l].push(v.x, v.y, v.z); if (l) K.push(c.r, c.g, c.b); } });
+    for (const l of [0, 1]) { const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P[l], 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N[l], 3)); if (l) o.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const I = new THREE.InstancedMesh(o, new THREE.MeshStandardMaterial({ vertexColors: !!l, roughness: l ? 0.4 : 0.32, metalness: 0.1 }), meus.length); meus.forEach(([x, z, , giro, i], k) => { I.setMatrixAt(k, m4.compose(new THREE.Vector3(x, solo(x, z) + 0.02, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), giro + (t.x > t.z ? 0 : Math.PI / 2) + (i % 2 ? Math.PI : 0)), new THREE.Vector3(1, 1, 1))); if (!l) I.setColorAt(k, cor.set(TINTAS[i % TINTAS.length])); }); I.castShadow = I.receiveShadow = true; I.computeBoundingSphere(); g.add(I); } });
   return g;
 }

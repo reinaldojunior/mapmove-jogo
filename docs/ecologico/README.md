@@ -56,3 +56,13 @@ Refeitos em `ecologico/solar.js`. Medidos na foto de cima mais aberta, que é an
 - **Dúvida:** a caixa cinza só aparece na foto antiga; na recente a árvore cobre o lugar.
 - Fora do jogo de propósito: a terra revirada e o gramado seco da foto antiga, que não aparecem na recente.
 - O jogador não entra na cerca.
+
+## Entorno do lado oeste, lago e margem de lá, 28/12/2026
+
+- **Referências** (só medida e aparência; nada delas entra no jogo): imagem de satélite do dono (sem data), foto aérea recente (sem data), três imagens do Street View (abril de 2025) da esquina, do estacionamento e da entrada da trilha, e um vídeo do Street View (abril de 2025) que passa pela ponte, pela esquina da margem de lá e pelo Bosque dos Ipês.
+- **Medido** (erro típico de 1 a 4 m, maior longe da pista): eixo da Av. Fábio Ferraz Bicudo e das ciclovias, contorno do lago, estacionamento e ilha de árvores, lugares dos carros, ponte, trilha, limites do bosque e da mata.
+- **Pelas fotos**: ciclovia escura com beiras vermelhas e linha branca, tracejado amarelo, DEVAGAR e PEDESTRE no asfalto, mureta azul-acinzentada com balaústres brancos, postes com arco azul, lixeiras verdes, placa de sentido, painel escuro da trilha (sem nada escrito), travessia com faixa vermelha, trilha de terra ao lado da ciclovia no bosque.
+- **Aproximado**: altura da avenida do lado oeste (2,5 m na esquina, 0,35 m na entrada do estacionamento, 0,08 m na margem de lá), nível da água, barranco, prédios e comércio (desenho simples, sem nomes), espécie e lugar exato das árvores dentro da mata, símbolos de bicicleta e setas (ainda não pintados), pistas do outro lado da avenida.
+- **Falta**: a Ruína da Ponte Férrea, dois pilares dentro da água perto de (44, -33) e (55, -30); precisa de foto de perto.
+- **Peso**: os carros viraram malhas repetidas (o quadro caiu de cerca de 1.900 para 130 a 190 desenhos). Triângulos no pior ponto medido: cerca de 550 mil na qualidade média. Não testado em celular de verdade.
+- Arquivos: `oeste.js`, `norte.js`, `lago.js`. A conta do terreno existe duas vezes: `soloOeste` e `SOLO_GLSL`; mudou uma, mude a outra.
