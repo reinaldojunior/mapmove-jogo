@@ -1,0 +1,69 @@
+// Mundo Vivo no Parque Ecológico: superfícies de foto (Poly Haven, CC0), grama em lâminas, árvores de folha de foto e gente animada
+// (Microsoft Rocketbox, MIT). São as peças do parque do Taquaral, usadas daqui sem mudar nada lá: este arquivo só entrega a elas os lugares deste parque.
+import * as THREE from 'three';
+import { vestir, CAM } from '../taquaral/mundo.js';
+import { criarGramado } from '../taquaral/grama.js';
+import { criarArvores } from '../taquaral/arvores.js';
+import { criarPovo } from '../taquaral/povo.js';
+import { ALTO_AV, ARQUIB, ARQUIB_PEQ, ARVORES, BANCOS, CAMINHO, CORREGO, curvaAv, solo } from './entorno.js';
+import { HALF } from './skatepark.js';
+
+// ─── superfícies: a cor medida nas fotos continua mandando; a foto da superfície só dá o grão, as manchas e o relevo ───
+const mat = (cam, metros, o = {}, m = {}) => vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, ...m }), cam, metros, o);
+export function criarMateriais() {
+  const M = { grama: mat(CAM.grama, 2.6, { forca: 0.8 }), asfalto: mat(CAM.asfalto, 3.1, { forca: 0.8 }), concreto: mat(CAM.concreto, 2.7, { forca: 0.6 }), terra: mat(CAM.terra, 2.4, { forca: 0.85 }), pista: mat(CAM.concreto, 3.3, { forca: 0.4, relevo: 0.5 }), liso: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }) };
+  // a foto do asfalto é marrom e a do concreto puxa para o bege: acerto de cor medido contra as fotos do parque
+  M.asfalto.color.setRGB(1.6, 2.35, 2.6); M.pista.color.setRGB(1.12, 1.17, 1.32); M.concreto.color.setRGB(1.05, 1.1, 1.2);
+  M.mural = (map) => { const m = mat(CAM.concreto, 3.3, { forca: 0.4, relevo: 0.5 }, { map }); m.color.copy(M.pista.color); return m; }; return M; // tinta nova: o desenho por cima do mesmo concreto
+}
+
+// ─── onde a grama nasce: tudo que é piso, peça ou construção vira vermelho nesta imagem, então a grama nunca fura um piso ───
+const X0 = -100, Z0 = -110, LADO = 260, PX = 2048;
+export function criarMascara(pecas) {
+  const c = document.createElement('canvas'); c.width = c.height = PX; const g = c.getContext('2d', { willReadFrequently: true }), k = PX / LADO; g.fillStyle = '#000'; g.fillRect(0, 0, PX, PX); g.setTransform(k, 0, 0, k, -X0 * k, -Z0 * k); g.fillStyle = g.strokeStyle = '#f00'; g.lineWidth = 0.24; g.lineJoin = 'round';
+  g.beginPath(); for (const o of pecas) { const p = o.attributes.position, ix = o.index, n = ix ? ix.count : p.count; for (let i = 0; i < n; i += 3) { const q = [0, 1, 2].map((j) => (ix ? ix.getX(i + j) : i + j)); if (Math.min(...q.map((j) => p.getY(j) - solo(p.getX(j), p.getZ(j)))) > 0.5) continue; const [A, B, C] = q.map((j) => [p.getX(j), p.getZ(j)]); if ((B[0] - A[0]) * (C[1] - A[1]) < (C[0] - A[0]) * (B[1] - A[1])) q.reverse(); /* todos no mesmo sentido: cima e baixo da mesma laje não se anulam */ q.forEach((j, r) => (r ? g.lineTo(p.getX(j), p.getZ(j)) : g.moveTo(p.getX(j), p.getZ(j)))); g.closePath(); } } g.fill('nonzero'); g.stroke();
+  const D = g.getImageData(0, 0, PX, PX).data, t = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace;
+  const cor = new THREE.DataTexture(new Uint8Array([116, 127, 78, 255]), 1, 1); cor.colorSpace = THREE.SRGBColorSpace; cor.needsUpdate = true; const longe = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat); longe.needsUpdate = true;
+  const naGrama = (x, z) => { const i = Math.floor((x - X0) * k), j = Math.floor((z - Z0) * k); return i >= 0 && j >= 0 && i < PX && j < PX && D[(j * PX + i) * 4] < 60; };
+  return { naGrama, mascara: { uP: { value: new THREE.Vector3(X0, Z0, LADO) }, tP: t, cP: cor, beira: { tBe: { value: longe }, uBe: { value: new THREE.Vector4(-1e4, -1e4, 2e4, 2e4) } } } };
+}
+// as lâminas do Taquaral nascem no plano; aqui sobem junto com o barranco da avenida
+export function gramadoNoBarranco(mascara, uTempo, nivel) {
+  const g = criarGramado({ mascara }, uTempo, { nivel }), antes = g.material.onBeforeCompile;
+  g.material.onBeforeCompile = (s, r) => { antes(s, r); s.vertexShader = s.vertexShader.replace('transformed = vec3(w.x, h * ponta - 0.004', `float rb = clamp((w.y - 55.2) / (62.25 + 0.00068 * (w.x - 31.5) * (w.x - 31.5) - 55.2), 0.0, 1.0); transformed = vec3(w.x, ${ALTO_AV.toFixed(2)} * rb * rb * (3.0 - 2.0 * rb) - 0.02 + h * ponta - 0.004`); };
+  g.material.customProgramCacheKey = () => 'gramado-ecologico'; return g;
+}
+
+// ─── árvores: lugar, raio e altura lidos nas fotos; a espécie é escolha nossa ───
+const parque = (extra = {}) => ({ D: { arvores: [], linha: [], limite: [], ...extra }, altura: solo, margem: () => 99, aguas: [], moitas: [], bancos: [] });
+export async function plantar(uTempo, nivel) {
+  const L = ARVORES.map(([x, z, r, h, forma], i) => { const a = [x, z, r, forma ?? (r > 4 ? [0, 1, 2][i % 3] : 3)]; a.alto = h / 7.6; const t = 0.86 + ((i * 37) % 11) / 40; a.cor = [t * 0.98, t, t * 0.82]; return a; }), P = parque({ arvores: L }); P.altura = (x, z) => (z > 61 ? ALTO_AV : solo(x, z));
+  const casca = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }), arv = await criarArvores(P, uTempo, { nivel, casca });
+  arv.grupo.traverse((m) => { if (m.isInstancedMesh) m.castShadow = true; }); return arv;
+}
+
+// ─── gente: quem caminha e corre no caminho, ciclistas na ciclovia, bancos, arquibancadas e quem espera a vez na pista ───
+export async function povoar(uTempo, nivel, naGrama) {
+  const P = parque({ linha: [{ p: CAMINHO, t: { highway: 'footway', surface: 'asphalt' } }, { p: CORREGO, t: { highway: 'footway', surface: 'asphalt' } }, { p: Array.from({ length: 58 }, (_, i) => [-85 + i * 4, curvaAv(-85 + i * 4) + 1.95]), t: { highway: 'cycleway' } }] });
+  P.bancos = BANCOS.map(([x, z, a]) => [x, z, a + Math.PI]);
+  const livre = (x, z) => solo(x, z) < 0.02 && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(([u, v]) => naGrama(x + u, z + v)) && !ARVORES.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6), chao = (x, z) => solo(x, z) + 0.03;
+  const povo = await criarPovo(P, { nivel, uTempo, chao, livre, livrePiso: () => true, desvia: () => {}, criancas: [[-21.5, 42.6]] });
+  povo.grupos.splice(povo.grupos.findIndex((o) => o.bike) - (nivel ? 3 : 10), nivel ? 3 : 10); // o trecho é curto: menos gente que no parque inteiro
+  for (const o of povo.grupos) { const f = o.bike ? 0.9 : 0.55; Object.defineProperty(o, 'fora', { get: () => f, set() {} }); } // o caminho tem 3,4 m e a ciclovia 3,9 m: ninguém anda fora deles
+  // parados com lugar marcado: [pessoa, x, altura, z, para onde olha (rad, 0 = avenida), movimento]
+  const PI = Math.PI, sobe = (i) => 1.4 + i * 0.4 - 0.45, fila = (i) => ARQUIB.z0 + 2.3 + i * 0.75, peq = (i) => [0.45 * (i + 1) - 0.45, ARQUIB_PEQ.z0 + (i + 0.45) * (ARQUIB_PEQ.z1 - ARQUIB_PEQ.z0) / 4], topo = HALF.base + HALF.alto, S = 'sit_chair_idle_relaxed_01', I = 'idle_neutral_01', C = 'cell_phone_textmessage', B = 'claphands_01', LISTA = [];
+  for (const [id, x, i, a, m] of [['f001', 16.2, 1, 0.1], ['m007', 16.95, 1, -0.15], ['f022', 21.4, 0, 0], ['f014', 22.2, 0, 0.2], ['m019', 28.6, 2, 0], ['m012', 38.1, 1, 0.1], ['f012', 38.9, 1, -0.1], ['m026', 44.7, 0, -0.1], ['f006', 45.4, 0, 0.15], ['m002', 50.9, 1, 0.05]]) LISTA.push([id, x, sobe(i), fila(i), PI + a, m || S]);
+  for (const [id, x, i] of [['f013', -22.6, 2], ['m006', -21.8, 2], ['m019', -18.4, 1]]) { const [y, z] = peq(i); LISTA.push([id, x, y, z, PI, S]); }
+  LISTA.push(['m012', HALF.deckD - 0.7, topo, 18.6, -PI / 2, I], ['f022', HALF.deckD - 0.7, topo, 20.3, -PI / 2, B], ['m007', HALF.deckE + 0.9, topo, 17.4, PI / 2, I], ['m026', 2.5, 2.12, 39.4, PI / 2, I], ['f014', 2.4, 2.12, 44.6, PI / 2, C], ['m019', 30.6, 1.66, 24.8, -PI / 2, I], ['m002', 34, 1.18, 26.6, PI, I], ['f006', 66, 2.76, 44.3, -PI / 2, B], ['m006', 33.2, 0, 48.3, 2.6, C], ['f012', 34.1, 0, 48.5, -2.7, I], ['f001', 25.6, 0.03, 50.55, PI, B], ['cm012', 26.4, 0.03, 50.5, PI, I], ['m007', 52.2, 0.03, 50.9, PI, C], ['m012', -9.6, 0.05, 41.2, 0.4, I], ['f013', -6.1, 0.05, 44.6, 2.2, I]);
+  const CORES = [0xd93434, 0xf0b428, 0x2a78cf, 0x2a9d62, 0xef8426, 0x7e4cba, 0xf4f1ea, 0xe0588f, 0x20a6a6, 0x39424e]; const TIRA = nivel > 1 ? 2 : 1;
+  LISTA.forEach(([id, x, y, z, ang, m], i) => { if (i % TIRA) return; const s = id === 'cm012' || id[0] === 'm' ? 'm_' : 'f_'; povo.parados.push({ id, x, y, z, ang, clipe: s + m, clipe2: s + 'wave_01', mistura: 0, vel: 0.88 + (i * 0.37 % 1) * 0.2, fase: i * 0.618 % 1, cor: new THREE.Color(CORES[i * 7 % 10]), esc: id[0] === 'c' ? 0.88 : 1, m: new THREE.Matrix4(), senta: m === S, fixo: y > 1 }); });
+  return povo;
+}
+
+// ─── carros do estacionamento: os do jogo (Rgsdev, CC0) no lugar das caixas ───
+export async function estacionar(loader, vagas) {
+  const g = new THREE.Group(), tipos = ['sedan', 'hatchback', 'suv', 'pickup', 'van'], M = await Promise.all(tipos.map((t) => loader.loadAsync(`/modelos/carros/${t}.glb`))); const ALTO = [1.45, 1.5, 1.68, 1.78, 2.0];
+  M.forEach((m) => m.scene.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }));
+  vagas.forEach(([x, z, k, giro = 0], i) => { const n = k % tipos.length, o = M[n].scene.clone(), b = new THREE.Box3().setFromObject(o), t = b.getSize(new THREE.Vector3()), e = ALTO[n] / t.y, c = new THREE.Group(); o.scale.multiplyScalar(e); o.position.set(-(b.min.x + b.max.x) / 2 * e, -b.min.y * e, -(b.min.z + b.max.z) / 2 * e); c.add(o); c.position.set(x, solo(x, z) + 0.02, z); c.rotation.y = giro + (t.x > t.z ? 0 : Math.PI / 2) + (i % 2 ? Math.PI : 0); g.add(c); });
+  return g;
+}

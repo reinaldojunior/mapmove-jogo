@@ -19,5 +19,20 @@ Quadro: x acompanha a avenida, z cresce para a avenida, y = 0 no piso. Ainda nã
 Largura e número de degraus das escadas do half; altura da avenida (2,5 m); aparelhos da academia, vagas, carros e árvores; construções do outro lado da avenida (não feitas).
 De fora de propósito: logotipos e letreiros (regra de "sem marcas").
 
+## Pintura nova (ideia nossa, não é réplica)
+O azul é a pintura antiga. O dono pediu uma repaginada: `ecologico/pintura.js`, tudo desenhado por código (nenhuma foto, marca ou obra de terceiros). A forma das rampas não muda e a tinta fica na própria superfície, sem relevo.
+`?pintura=cidade` (padrão no ramo de teste: clara, com a locomotiva nº 10, o Casarão Pau Preto com 12 janelas e 2 portas, palmeira indaiá, ipês, lago, capivaras, sol e skate), `ipe`, `lago`, `rua` e `antiga` (cores reais). As fotos de comparação (`?foto=`) usam sempre a real, a não ser que `pintura` venha junto. Falta o dono escolher.
+Os desenhos da locomotiva e do casarão são simplificados; as cores deles são escolha nossa.
+
+## Jogo (igual ao skate do Taquaral, que não foi alterado)
+- A pé: personagem do jogador com os itens da loja, mapa, "Ir para…", correr, pular, polichinelo, som, em pé e deitado. Dá para subir as escadas do half.
+- Skate: 2 minutos ou treino livre, ollie, flips, agarrar, deslizar, manual, combos, quedas, letras I-N-D-A-I-Á, metas e recorde só no aparelho (nada vai para o ranking). Botão "Ir:" troca de área (rua, half, mini half, mini rampa).
+- Basquete: arremessos na meia quadra.
+- Aproximado: não achamos o portão da pista nas fotos; por enquanto há um botão para passar pela cerca.
+- Ainda não trazido: aquecimento e "ir para a largada" (dependem da corrida confirmada), bichos. Não se aplicam: kart, tirolesa, pedalinho, planetário, piscinas.
+
+## Fontes
+Superfícies Poly Haven (CC0); gente Microsoft Rocketbox (MIT); movimentos de skate mocap.cs.cmu.edu; sons conforme a lista de licenças do Taquaral. Tudo já estava no repositório.
+
 ## Arquivos
-`skatepark.js` (pista: cada peça é um perfil lateral esticado na largura), `entorno.js`, `main.js`. Teste: `test/ecologicoSkate.test.js`.
+`perfis.js` (medidas), `skatepark.js` (desenho da pista), `pintura.js` (pintura nova), `entorno.js`, `vivo.js` (superfícies, grama, árvores, gente), `skatistas.js` (skatistas do cenário), `skatista.js` (física e manobras), `skate.js` (modo skate), `basquete.js`, `main.js`. Testes: `test/ecologicoSkate.test.js`, `test/ecologicoJogo.test.js`.
