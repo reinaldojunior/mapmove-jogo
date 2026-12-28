@@ -10,6 +10,7 @@ import { HALF } from './skatepark.js';
 import { SOLO_GLSL } from './oeste.js';
 import { CICLO_N } from './norte.js';
 import { MOITAS } from './lago.js';
+import { MOITAS_ILHA } from './ruina.js';
 import { pisoDoEntorno } from './pecasEntorno.js';
 
 // ─── superfícies: a cor medida nas fotos continua mandando; a foto da superfície só dá o grão, as manchas e o relevo ───
@@ -41,7 +42,7 @@ export function gramadoNoBarranco(mascara, uTempo, nivel) {
 // ─── árvores: lugar, raio e altura lidos nas fotos; a espécie é escolha nossa ───
 const parque = (extra = {}) => ({ D: { arvores: [], linha: [], limite: [], ...extra }, altura: solo, margem: () => 99, aguas: [], moitas: [], bancos: [] });
 export async function plantar(uTempo, nivel) {
-  const L = ARVORES.map(([x, z, r, h, forma], i) => { const a = [x, z, r, forma ?? (r > 4 ? [0, 1, 2][i % 3] : 3)]; a.alto = h / 7.6; const t = 0.86 + ((i * 37) % 11) / 40; a.cor = [t * 0.68, t * 0.73, t * 0.54] /* verde mais fechado, como nas fotos de abril de 2025 */; return a; }), P = parque({ arvores: L }); P.altura = (x, z) => (z > 61 ? ALTO_AV : solo(x, z)); P.moitas = MOITAS.map(([x, z, a], i) => ({ x, y: -0.25, z, a: a * 0.42, h: 0.85 + (i * 13 % 7) / 14, c: (i * 29 % 11) / 11 }));
+  const L = ARVORES.map(([x, z, r, h, forma, tinta], i) => { const a = [x, z, r, forma ?? (r > 4 ? [0, 1, 2][i % 3] : 3)]; a.alto = h / 7.6; const t = 0.86 + ((i * 37) % 11) / 40; a.cor = tinta || [t * 0.68, t * 0.73, t * 0.54] /* verde mais fechado, como nas fotos de abril de 2025 */; return a; }), P = parque({ arvores: L }); P.altura = (x, z) => (z > 61 ? ALTO_AV : solo(x, z)); P.moitas = [...MOITAS, ...MOITAS_ILHA].map(([x, z, a, y = -0.25], i) => ({ x, y, z, a: a * 0.42, h: 0.85 + (i * 13 % 7) / 14, c: (i * 29 % 11) / 11 }));
   const casca = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }), arv = await criarArvores(P, uTempo, { nivel, casca });
   arv.grupo.traverse((m) => { if (m.isInstancedMesh) m.castShadow = true; }); return arv;
 }

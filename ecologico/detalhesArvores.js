@@ -2,7 +2,7 @@
 // VISTO: barranco de terra avermelhada debaixo das duas árvores de folhinha miúda (Street View abr/2025, fotos 7, 15 e 17), vagens avermelhadas
 // delas caídas no chão (7 e 15), tronco claro de casca descascada junto da arquibancada pequena (16 e 18), mudas finas perto da cerca (3, 7 e 18), arbusto
 // redondo à direita das árvores no barranco (7), terra vermelha e arbustos no jardim dos bancos (drone sem data, 10, 11 e 13).
-// APROXIMADO: tamanho e lugar exato de cada raiz, pedra, toco, cupim, galho, touceira e flor caída; os ipês do jardim são escolha nossa.
+// APROXIMADO: tamanho e lugar exato de cada raiz, pedra, toco, galho, touceira e flor caída; os ipês do jardim são escolha nossa.
 import { TERRA_OESTE } from './oeste.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -52,7 +52,6 @@ export function detalhesArvores({ nivel = 0 } = {}) {
   // ── galhos secos, pedras, tocos e cupins
   for (const [x, z, r] of perto) for (let i = 0; i < (r > 3 ? [5, 2, 0][nivel] : nivel ? 0 : 1); i++) { const a = R() * 7, d = 0.8 + R() * r * 0.7, u = x + Math.cos(a) * d, v = z + Math.sin(a) * d; if (!livre(u, v) || pavimento(u, v) || pisoDoEntorno(u, v) !== null || (u > -11 && u < -2.9 && v > 27 && v < 49)) continue; const b = R() * 7, l = 0.35 + R() * 0.6, p = V(u, chao(u, v) + 0.03, v), w = V(u + Math.cos(b) * l, 0, v + Math.sin(b) * l); w.y = chao(w.x, w.z) + 0.04; L.push(pau(p, w, 0.018, 0x6d5847, 0.008)); const m = p.clone().lerp(w, 0.55); L.push(pau(m, V(m.x + Math.cos(b + 0.8) * l * 0.35, m.y + 0.05, m.z + Math.sin(b + 0.8) * l * 0.35), 0.01, 0x6d5847, 0.005)); }
   for (const [x, z, r] of [[25.9, 13.3, 0.2], [26.3, 13.6, 0.13], [36.2, 9.4, 0.22], [49.4, 11.6, 0.18], [57.2, 12.6, 0.24], [57.6, 12.3, 0.14], [69.8, 20, 0.25], [70.3, 20.4, 0.16], [1.6, 58.6, 0.2], [-1.6, 58.0, 0.15], [-8.9, 35.6, 0.13], [-10.2, 33.4, 0.12]]) L.push(pedra(x, z, r, 0x9a9488, R));
-  for (const [x, z] of [[80, 9.5], [96, 30], [-48, 14]]) L.push(pedra(x, z, 0.42, 0x9d5b3d, R, 1.15)); // cupinzeiros baixos no gramado aberto
   for (const [x, z, r] of [[23.2, 10.2, 0.2], [71.6, 30.4, 0.26]]) { const y = chao(x, z), c = new THREE.CylinderGeometry(r, r * 1.25, 0.3, 11).translate(x, y + 0.13, z); L.push(tinge(c, (o, u, h) => o.set(h > y + 0.25 ? 0xc49e70 : 0x6e5744))); for (let i = 0; i < 4; i++) L.push(raiz(x, z, i * 1.6 + 0.3, 0.55, 0.06, 0x6e5744)); }
   const base = new THREE.Mesh(mergeGeometries([...terras, ...L]), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); g.userData.terras = terras; /* para a máscara da grama: onde há terra não nasce capim */ base.receiveShadow = true; base.castShadow = nivel === 0; g.add(base);
 

@@ -62,7 +62,14 @@ Refeitos em `ecologico/solar.js`. Medidos na foto de cima mais aberta, que é an
 - **Referências** (só medida e aparência; nada delas entra no jogo): imagem de satélite do dono (sem data), foto aérea recente (sem data), três imagens do Street View (abril de 2025) da esquina, do estacionamento e da entrada da trilha, e um vídeo do Street View (abril de 2025) que passa pela ponte, pela esquina da margem de lá e pelo Bosque dos Ipês.
 - **Medido** (erro típico de 1 a 4 m, maior longe da pista): eixo da Av. Fábio Ferraz Bicudo e das ciclovias, contorno do lago, estacionamento e ilha de árvores, lugares dos carros, ponte, trilha, limites do bosque e da mata.
 - **Pelas fotos**: ciclovia escura com beiras vermelhas e linha branca, tracejado amarelo, DEVAGAR e PEDESTRE no asfalto, mureta azul-acinzentada com balaústres brancos, postes com arco azul, lixeiras verdes, placa de sentido, painel escuro da trilha (sem nada escrito), travessia com faixa vermelha, trilha de terra ao lado da ciclovia no bosque.
-- **Aproximado**: altura da avenida do lado oeste (2,5 m na esquina, 0,35 m na entrada do estacionamento, 0,08 m na margem de lá), nível da água, barranco, prédios e comércio (desenho simples, sem nomes), espécie e lugar exato das árvores dentro da mata, símbolos de bicicleta e setas (ainda não pintados), pistas do outro lado da avenida.
-- **Falta**: a Ruína da Ponte Férrea, dois pilares dentro da água perto de (44, -33) e (55, -30); precisa de foto de perto.
+- **Aproximado**: altura da avenida do lado oeste (2,5 m na esquina, 0,35 m na entrada do estacionamento, 0,08 m na margem de lá), nível da água, barranco, prédios e comércio (desenho simples, sem nomes), espécie e lugar exato das árvores dentro da mata, lugar de cada símbolo de bicicleta e seta, pistas do outro lado da avenida.
 - **Peso**: os carros viraram malhas repetidas (o quadro caiu de cerca de 1.900 para 130 a 190 desenhos). Triângulos no pior ponto medido: cerca de 550 mil na qualidade média. Não testado em celular de verdade.
-- Arquivos: `oeste.js`, `norte.js`, `lago.js`. A conta do terreno existe duas vezes: `soloOeste` e `SOLO_GLSL`; mudou uma, mude a outra.
+- Arquivos: `oeste.js`, `norte.js`, `lago.js`, `ruina.js`. A conta do terreno existe duas vezes: `soloOeste` e `SOLO_GLSL`; mudou uma, mude a outra.
+
+### Ruína da Ponte Férrea e trilha, 28/12/2026
+
+- **Correção**: pelo satélite pareciam dois pilares. São **uma galeria de pedra** inteira, com água passando por dentro, e uma ilhota de plantas ao lado.
+- **Referências** (nenhuma entra no jogo): foto aérea de setembro de 2025, foto do lado comprido de junho de 2025, duas fotos sem data (ponta aberta e entardecer), satélite de 2026 e um vídeo de fotos de 360° de **abril de 2020**. Onde a de 2020 discorda das novas, valem as novas: a trilha é marrom-clara a partir de x = 77, não asfalto escuro.
+- **Medido** (erro de 1 a 2 m): galeria de 10,9 x 4,8 m com topo 1,35 m acima da água, cantos em (38, -35), (42,4, -25), (47, -26,9) e (42,4, -36,8); ilhota; margens de x = 30 a 110; trilha, postes e lixeira; guapuruvus e a árvore de flor lilás; árvores da beira do bosque; mureta da saída de água em (180,7, 13).
+- **Aproximado**: tamanho de cada bloco, altura e largura do túnel, canaleta da margem de lá, plantas da ilhota, folhas boiando, espécie das árvores, prédios bege da margem de lá, chão de folhas secas do bosque. A margem de lá é mais alta de verdade (2 a 3 m) e no jogo ainda é quase plana.
+- Saíram três cupinzeiros que tinham sido inventados no gramado: nenhuma imagem mostra.

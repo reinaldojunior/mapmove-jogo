@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { solar, placasSolares } from './solar.js';
 import { oeste, letrasDaRua, soloOeste, CARROS_OESTE } from './oeste.js';
 import { torresNorte, sul } from './norte.js';
-import { ARVORES_LAGO, BOSQUE } from './lago.js';
+import { ruina, guapuruvus } from './ruina.js';
+import { NIVEL_LAGO, ARVORES_LAGO, BOSQUE } from './lago.js';
 import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
 import { COR } from './skatepark.js';
 import { QUADRA_P, quadra, academia, banheiros, salas, motos, placaAlongue, nomeNaQuadra } from './pecasEntorno.js';
@@ -32,7 +33,7 @@ export const solo = (x, z) => Math.max(soloSul(x, z), soloOeste(x, z));
 const fita = (pts, larg, y, cor) => { const P = [], n = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / d * larg / 2, (b[0] - a[0]) / d * larg / 2]; }); for (let i = 1; i < pts.length; i++) { const q = (k, s) => [pts[k][0] + s * n[k][0], y, pts[k][1] + s * n[k][1]]; P.push(q(i - 1, 1), q(i, 1), q(i, -1), q(i - 1, 1), q(i, -1), q(i - 1, -1)); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); g.computeVertexNormals(); return marca(pinta(g, cor), cor); };
 const faixaAv = (d, larg, y, cor, x0 = -250, x1 = 310) => { const p = []; for (let x = x0; x <= x1 + 0.01; x += Math.min(4, x1 - x0)) p.push([x, curvaAv(x) + d]); return fita(p, larg, y, cor); };
 const suave = (pts, n = 40) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => V(x, 0, z))).getPoints(n).map((p) => [p.x, p.z]);
-export const CAMINHO = suave([[-58.2, 51.2], [-45, 49.8], [-32.3, 48.9], [-10, 50.6], [17.3, 52.6], [55, 53.0], [93.7, 53.8], [150, 56]]), CORREGO = suave([[-57.6, -12.6], [-40, -12.9], [5, -8.5], [37, -5], [65, -2.7], [99, 2.4], [150, 12], [185, 21], [230, 32]], 70);
+export const CAMINHO = suave([[-58.2, 51.2], [-45, 49.8], [-32.3, 48.9], [-10, 50.6], [17.3, 52.6], [55, 53.0], [93.7, 53.8], [150, 56]]), CORREGO = suave([[-57.6, -12.6], [-40, -12.9], [5, -9.4], [31, -6.1], [49, -3.7], [63.5, -1.8], [77, -0.5], [91, 1.8], [104, 4.5], [150, 14], [185, 21], [230, 32]], 70);
 const densa = (pts) => pts.flatMap((p, i) => (i ? [0.25, 0.5, 0.75, 1].map((k) => [pts[i - 1][0] + (p[0] - pts[i - 1][0]) * k, pts[i - 1][1] + (p[1] - pts[i - 1][1]) * k]) : [p])), noChao = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + soloOeste(p.getX(i), p.getZ(i))); g.computeVertexNormals(); return g; };
 const linha = (pts, y, r, cor, L) => { for (let i = 1; i < pts.length; i++) L.push(barra(V(pts[i - 1][0], y, pts[i - 1][1]), V(pts[i][0], y, pts[i][1]), r, cor)); };
 const alambrado = (pts, h, passo, cor, L, malha, cm, y0 = 0) => { for (let i = 1; i < pts.length; i++) { const [a, b] = [pts[i - 1], pts[i]], d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.round(d / passo); for (let k = 0; k <= n; k++) { const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n; L.push(barra(V(x, y0, z), V(x, y0 + h, z), 0.035, cor)); } linha([a, b], y0 + h, 0.025, cor, L); const g = new THREE.PlaneGeometry(d, h); g.rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0])); g.translate((a[0] + b[0]) / 2, y0 + h / 2, (a[1] + b[1]) / 2); const uv = g.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * d / 1, uv.getY(k) * h / 1); malha.push([g, cm]); } };
@@ -87,7 +88,8 @@ export function criarEntorno(mats, sai = {}) {
   for (const [x, z] of [[10.0, 8.7], [21.2, 15.0], [41.7, 14.4], [61.3, 14.4], [9.6, 49.9], [35.7, 50.0], [60.1, 50.0], [-20.8, 24.8], [-15.5, 53.2]]) poste(L, x, z, 11.2);
   for (const x of [-14.6, 31.8, 62, 92]) poste(L, x, curvaAv(x) - 0.9, 9, ALTO_AV);
   // ── trilha do outro lado (perto do córrego) e o córrego
-  L.push(noChao(fita(densa(CORREGO), 2.8, 0.02, CORES.ciclo)));
+  { const D = densa(CORREGO), k = D.findIndex(([x]) => x > 77), beira = D.map(([x, z], i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(D.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x - (b[1] - a[1]) / l * 1.42, z + (b[0] - a[0]) / l * 1.42]; }); L.push(noChao(fita(D.slice(0, k + 1), 2.8, 0.02, CORES.ciclo)), noChao(marca(fita(D.slice(k), 2.8, 0.02, 0x75644f), CORES.trilha)), noChao(fita(beira.slice(2), 0.12, 0.03, 0xc9c8c0))); } // asfalto escuro até x = 77, piso claro depois, beira branca do lado da pista
+  ruina(L, { CORES, marca, agua: NIVEL_LAGO }); { const { copa, troncos } = guapuruvus(); L.push(...troncos); g.add(copa); }
   oeste(L, { CORES, marca }); g.add(letrasDaRua(), torresNorte()); sul(L, curvaAv, ALTO_AV);
   L.push(marca(faixaAv(4.6, 0.5, ALTO_AV + 0.07, CORES.concreto, 100, 205), CORES.concreto), marca(faixaAv(5.45, 1.2, ALTO_AV + 0.06, CORES.asfalto, 100, 205), CORES.asfalto)); // no bosque a guia encosta na ciclovia
   L.push(marca(faixaAv(-1.5, 1.7, ALTO_AV + 0.02, 0x7a5a45, 100, 205), 0x7a5a45)); // trilha de terra dos corredores junto da ciclovia, no Bosque dos Ipês
