@@ -1,0 +1,5 @@
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
+globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {}, set: () => true }) }) };
+const { criarParcao, CIRCUITO, em } = await import('../taquaral/parcao.js'); const { criarKart } = await import('../taquaral/kart.js').catch(() => ({}));
+test('os cães têm caminho livre no circuito: o eixo passa longe de estaca e esteio', () => { const P = criarParcao({ nivel: 2 }), c = new THREE.CatmullRomCurve3(CIRCUITO.map(([u, w]) => { const [x, z] = em(u, w); return new THREE.Vector3(x, 0, z); }), true, 'centripetal'); const finos = P.obst.filter(([, , r]) => r < 0.5); for (const q of c.getSpacedPoints(600)) for (const [x, z, r] of finos) assert.ok(Math.hypot(q.x - x, q.z - z) > 0.17, `${q.x},${q.z} perto de ${x},${z} r${r}`); });
+test('nada do ParCão fica fora da área reservada', () => { const P = criarParcao({ nivel: 2 }), [cx, cz] = em(0, 0); for (const [x, z] of P.obst) assert.ok(Math.hypot(x - cx, z - cz) < 24); assert.ok(!P.podeJogar(cx, cz), 'sem cão carregado não oferece a bolinha'); });

@@ -5,6 +5,8 @@ Resumo para quem continuar o projeto (pessoa ou Claude em outra conta/sessão). 
 
 Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
 
+**Parque Taquaral de mundo aberto, publicado em 28/12/2026 (botão "Conhecer o parque" da Corrida de Campinas): `docs/PARQUE-TAQUARAL.md`.**
+
 ## Publicado em 26/12/2026
 
 - **Quatro personagens da terceira leva** (com o ok do dono): Coelho, Triatleta, Bailarina e Executivo Atrasado, com todos os itens da loja (`src/itensLeva3.js`,
