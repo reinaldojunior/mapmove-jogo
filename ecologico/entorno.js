@@ -2,11 +2,12 @@
 // MEDIDO nas fotos: cerca, caminho, bancos, postes, painéis solares, arquibancada comprida, ciclovia (foto de cima mais aberta); quadra, academia, salas de material, banheiros e arquibancada pequena (foto aérea recente + Street View de abril de 2025; ver pecasEntorno.js).
 // APROXIMADO: altura da avenida (2,5 m, pela altura da câmera do Street View), árvores, carros, vagas.
 import * as THREE from 'three';
+import { solar, placasSolares } from './solar.js';
 import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
 import { COR } from './skatepark.js';
 import { QUADRA_P, quadra, academia, banheiros, salas, motos, placaAlongue, nomeNaQuadra } from './pecasEntorno.js';
 
-export const CORES = { grama: 0x5d6a42, asfalto: 0x55565a, trilha: 0x77716e, ciclo: 0x4a4a4d, vermelho: 0xb9524a, quadra: 0x3d93d6, linha: 0xeaf2fb, muro: 0x4aa5e2, verde: 0x2e6b46, pisoVerde: 0x4d9a62, amarelo: 0xe9b32c, terra: 0x9a6a4a, concreto: 0xb5b3aa, painel: 0x26324c };
+export const CORES = { grama: 0x5d6a42, asfalto: 0x55565a, trilha: 0x77716e, ciclo: 0x4a4a4d, vermelho: 0xb9524a, quadra: 0x3d93d6, linha: 0xeaf2fb, muro: 0x4aa5e2, verde: 0x2e6b46, pisoVerde: 0x4d9a62, amarelo: 0xe9b32c, terra: 0x9a6a4a, concreto: 0xb5b3aa };
 const rect = (x0, z0, x1, z1) => ({ x0, z0, x1, z1 });
 // superfície de foto de cada cor (vivo.js): grama, asfalto, concreto ou terra; o resto é liso
 const SUPERFICIE = new Map(); const marca = (g, cor) => { g.userData.m = SUPERFICIE.get(cor) || 'liso'; return g; };
@@ -14,7 +15,7 @@ const cax = (r, h, cor, y0 = 0) => marca(caixa(r.x1 - r.x0, h - y0, r.z1 - r.z0,
 const rnd = (i, k = 0) => { const v = Math.sin((i + 1) * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 export const CERCA = [[-3.1, 5.0], [16.5, 5.6], [43.1, 7.7], [68.2, 8.9], [67.8, 49.5], [-2.8, 49.7]];
-export const ARQUIB = rect(12.2, 55.55, 55.9, 60.95), QUADRA = rect(-31, 32.4, -13.1, 47.1), ACADEMIA = rect(-10.9, 38.05, -3.7, 47.6), ARQUIB_PEQ = rect(-24.9, 52.4, -16.0, 55.5), SOLAR = rect(75.9, 16.6, 89.7, 39.3);
+export const ARQUIB = rect(12.2, 55.55, 55.9, 60.95), QUADRA = rect(-31, 32.4, -13.1, 47.1), ACADEMIA = rect(-10.9, 38.05, -3.7, 47.6), ARQUIB_PEQ = rect(-24.9, 52.4, -16.0, 55.5), SOLAR = rect(75.1, 17.4, 88.8, 39.2);
 export const ALTO_AV = 2.5;
 // a ciclovia e a avenida fazem uma curva leve: z da borda em função de x
 const sv = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
@@ -74,9 +75,8 @@ export function criarEntorno(mats, sai = {}) {
   // ── estacionamento ao norte da quadra: zebrado, vaga azul e poste medidos na foto aérea; as outras vagas são aproximadas
   L.push(cax(rect(-42, 8, -12.4, 31.9), 0.02, CORES.trilha)); for (let i = 0; i < 9; i++) { const z = 10 + i * 2.5; if (z < 23) L.push(cax(rect(-17.4, z, -12.6, z + 0.1), 0.03, 0xe8e8e4)); L.push(cax(rect(-33, z, -28.4, z + 0.1), 0.03, 0xe8e8e4)); }
   { const f = (a, b) => L.push(fita([a, b], 0.14, 0.032, 0xe8e8e4)); f([-12.7, 28.4], [-17.5, 27.7]); f([-17.5, 27.7], [-17.0, 23.7]); f([-17.0, 23.7], [-12.6, 24.4]); for (let i = 0; i < 4; i++) f([-13.4 - i * 1.1, 28.25 - i * 0.16], [-12.9 - i * 1.1, 24.35 - i * 0.18]); L.push(cax(rect(-15.75, 28.9, -14.5, 30.1), 0.03, 0x2d6fc4)); }
-  // ── painéis solares: 4 fileiras dentro da cerca verde
-  for (let i = 0; i < 4; i++) { const x = 78.5 + i * 2.52, e = new THREE.BoxGeometry(1.75, 0.05, 17); e.rotateZ(0.2); e.translate(x, 0.95, 28.5); L.push(pinta(e, CORES.painel)); for (let k = 0; k <= 16; k++) { const b = new THREE.BoxGeometry(1.75, 0.01, 0.03); b.rotateZ(0.2); b.translate(x, 0.985, 20.05 + k * 1.06); L.push(pinta(b, 0xb9c3cf)); } for (const z of [21, 28.5, 36]) L.push(barra(V(x, 0, z), V(x, 0.95, z), 0.05, 0x9aa0a5)); }
-  { const s = SOLAR; alambrado([[s.x0, s.z0], [s.x1, s.z0], [s.x1, s.z1], [s.x0, s.z1], [s.x0, s.z0]], 2.2, 2.8, CORES.verde, L, telas, 'v'); }
+  // ── painéis solares (solar.js)
+  solar(L, { alambrado: (pts, h, passo, cor) => alambrado(pts, h, passo, cor, L, telas, 'v'), brita: (e) => marca(pinta(e, 0x3f3a36), CORES.trilha), concreto: (q) => marca(q, CORES.concreto) }); g.add(placasSolares());
   // ── postes: três refletores no jardim e junto da cerca do sul; postes da avenida
   for (const [x, z] of [[10.0, 8.7], [21.2, 15.0], [41.7, 14.4], [61.3, 14.4], [9.6, 49.9], [35.7, 50.0], [60.1, 50.0], [-20.8, 24.8], [-15.5, 53.2]]) poste(L, x, z, 11.2);
   for (const x of [-14.6, 31.8, 62, 92]) poste(L, x, curvaAv(x) - 0.9, 9, ALTO_AV);

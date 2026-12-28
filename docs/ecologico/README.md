@@ -47,3 +47,12 @@ Fontes: foto aérea recente (sem data) e 4 imagens do Street View de **abril de 
 - **De fora de propósito**: emblema da cidade no piso, letreiros com marca e pichação da mureta.
 - Dúvida: um poste aparece junto da arquibancada pequena na foto aérea e não no Street View; ficou como na aérea.
 
+## Painéis solares (lado leste da pista), 28/12/2026
+
+Refeitos em `ecologico/solar.js`. Medidos na foto de cima mais aberta, que é antiga (sem data, de antes da quadra azul), e conferidos na foto aérea recente (também sem data): mesmas fileiras, mesmo lugar.
+
+- **Medido:** cantos da cerca verde, postes a cada 2 m, 4 fileiras de 17 placas com moldura clara, brita entre elas, eletrodutos nas pontas, portão ao sul e caixa cinza do lado de fora do canto.
+- **Aproximado:** altura da cerca (1,5 m) e das placas (0,20 a 0,59 m, inclinação de 15°), tiradas das sombras e da largura vista de cima; o dono avisou que as reais são mais inclinadas que na primeira versão; pés de metal; para que serve a caixa cinza.
+- **Dúvida:** a caixa cinza só aparece na foto antiga; na recente a árvore cobre o lugar.
+- Fora do jogo de propósito: a terra revirada e o gramado seco da foto antiga, que não aparecem na recente.
+- O jogador não entra na cerca.
