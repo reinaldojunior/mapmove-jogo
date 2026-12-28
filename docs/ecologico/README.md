@@ -25,7 +25,7 @@ O azul é a pintura antiga. O dono pediu uma repaginada: `ecologico/pintura.js`,
 Os desenhos da locomotiva e do casarão são simplificados; as cores deles são escolha nossa.
 
 ## Jogo (igual ao skate do Taquaral, que não foi alterado)
-- A pé: personagem do jogador com os itens da loja, mapa, "Ir para…", correr, pular, polichinelo, som, em pé e deitado. Dá para subir as escadas do half.
+- A pé: personagem do jogador com os itens da loja, mapa, "Ir para…", correr, pular, som, em pé e deitado. O pulo comum (`taquaral/pulo.js`, o mesmo nos dois parques) sobe com os braços e recolhe os joelhos; correndo, é uma passada. O mergulho de cabeça só sai para quem vai na direção do lago e alcança a água (`nadar.js`); dali se nada e se volta andando pelo barranco ou pelo botão "Sair da água". Não há polichinelo (pedido do dono, 28/12/2026). Dá para subir as escadas do half.
 - Skate: 2 minutos ou treino livre, ollie, flips, agarrar, deslizar, manual, combos, quedas, letras I-N-D-A-I-Á, metas e recorde só no aparelho (nada vai para o ranking). Botão "Ir:" troca de área (rua, half, mini half, mini rampa).
 - Basquete: arremessos na meia quadra.
 - Aproximado: não achamos o portão da pista nas fotos; por enquanto há um botão para passar pela cerca.
