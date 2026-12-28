@@ -64,7 +64,7 @@ const PELE = {
   concreto: (n) => `c *= mix(1.0, 0.86 + 0.28 * largo, seco); c *= mix(vec3(1.0), mix(vec3(0.80, 0.78, 0.72), vec3(1.0), smoothstep(0.24, 0.46, miudo * 0.6 + largo * 0.4)), seco); ${n ? '' : 'c *= 1.0 - 0.3 * seco * smoothstep(0.52, 0.6, largo2) * (1.0 - smoothstep(0.0, 0.07, texture2D(tRu, p / 6.1).b));'}`,
   terra: () => 'c *= 0.80 + 0.42 * largo; c = mix(c, c * vec3(1.12, 1.02, 0.88), miudo); c *= 0.90 + 0.2 * miudo;',
   grama: (n) => `c *= mix(vec3(0.82, 0.90, 0.80), vec3(1.16, 1.09, 0.98), largo); c = mix(c, c * vec3(1.26, 1.05, 0.74), smoothstep(0.55, 0.78, miudo * 0.55 + largo2 * 0.45) * 0.6); ${n > 1 ? '' : 'c *= 0.90 + 0.2 * texture2D(tRu, p / 1.7).g;'}`,
-  pista: () => '', liso: () => ''
+  pista: () => '', liso: () => '', carro: () => '', vidro: () => ''
 };
 export function acabar(m, tipo = 'liso', nivel = 0) {
   if (m.userData.acabado) return m; m.userData.acabado = tipo; const antes = m.onBeforeCompile, chave = m.customProgramCacheKey?.bind(m), pele = PELE[tipo](nivel), cru = antes === CRU;
@@ -85,6 +85,9 @@ export function acabar(m, tipo = 'liso', nivel = 0) {
         #include <alphamap_fragment>`);
     // pintura e metal do mobiliário: o brilho varia um pouco, como tinta de verdade, em vez de um plástico só
     if (tipo === 'liso' && cru) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (0.72 + 0.5 * texture2D(tRu, vMu.xz * 0.9 + vMu.y * 1.3).g), 0.05, 1.0);');
+    // peças do carro: o vidro é a cor puxada para o azul (espelha o céu), a roda é cinza neutra (metal) e o resto, borracha e lanterna
+    if (tipo === 'vidro') s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+      { float vd = step(vColor.r * 1.2, vColor.b), me = step(0.2, vColor.r) * step(vColor.r, 0.6) * (1.0 - vd); roughnessFactor = mix(mix(0.72, 0.34, me), 0.06, vd); metalnessFactor = max(vd, me * 0.8); }`);
   };
   m.customProgramCacheKey = () => `${cru ? '' : chave?.() ?? ''}|acaba-${tipo}-${nivel}`; m.needsUpdate = true; return m;
 }
