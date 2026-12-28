@@ -43,7 +43,7 @@ export function detalhesArvores({ nivel = 0 } = {}) {
   const perto = ARVORES.filter(([x, z]) => x > -36 && x < 76 && z > 4), livre = (x, z) => !naConstrucao(x, z) && !naRua(x, z);
 
   // ── terra batida do estacionamento e da faixa dos carros
-  TERRA_OESTE.forEach(([x, z, rx, rz], i) => { const g = foraDoCaminho(terra(x, z, rx, rz, 0xa87a5a, R, 4, 28), x, z); if (g) terras.push(g.translate(0, 0.016 + (i % 2) * 0.004, 0)); });
+  TERRA_OESTE.forEach(([x, z, rx, rz], i) => { if (x < -38 && z > 20) return; /* em cima do asfalto parecia um tronco cortado */ const g = foraDoCaminho(terra(x, z, rx, rz, 0xa87a5a, R, 4, 28), x, z); if (g) terras.push(g.translate(0, 0.016 + (i % 2) * 0.004, 0)); });
   // ── pé das árvores: terra batida e raízes
   terras.push(terra(-6.4, 58.9, 6.0, 4.4, 0xa06c50, R, 4, 26)); // barranco sem grama entre as duas árvores (foto 15)
   for (const [x, z, r, h] of perto) { const canteiro = Math.abs(x + 9.1) < 0.1 && z < 34, m = canteiro ? 1.0 : Math.min(pavimento(x, z) ? 1.0 : longe(JARDIM, x, z) < 1.6 ? 0.75 : 9, 0.35 + r * 0.32); terras.push(terra(x, z, m, m * (0.8 + R() * 0.2), z < 17 && x > 20 ? 0x9b5f43 : 0x82644a, R)); if (r < 1.8 || nivel > 1 || Math.hypot(x - 20, z - 35) > 62) continue; const n = nivel ? 4 : 6, f = R() * 6; for (let i = 0; i < n; i++) L.push(raiz(x, z, f + i / n * 2 * PI + R() * 0.4, Math.min(m * 0.95, 0.5 + r * 0.24), 0.03 + h * 0.0045, 0x8a7460)); }
