@@ -21,7 +21,7 @@ De fora de propósito: logotipos e letreiros (regra de "sem marcas").
 
 ## Pintura nova (ideia nossa, não é réplica)
 O azul é a pintura antiga. O dono pediu uma repaginada: `ecologico/pintura.js`, tudo desenhado por código (nenhuma foto, marca ou obra de terceiros). A forma das rampas não muda e a tinta fica na própria superfície, sem relevo.
-`?pintura=cidade` (padrão no ramo de teste: clara, com a locomotiva nº 10, o Casarão Pau Preto com 12 janelas e 2 portas, palmeira indaiá, ipês, lago, capivaras, sol e skate), `ipe`, `lago`, `rua` e `antiga` (cores reais). As fotos de comparação (`?foto=`) usam sempre a real, a não ser que `pintura` venha junto. Falta o dono escolher.
+`?pintura=grafite` é a oficial e a padrão (ver grafite.md). As propostas antigas continuam para consulta: `?pintura=cidade` (clara, com a locomotiva nº 10, o Casarão Pau Preto com 12 janelas e 2 portas, palmeira indaiá, ipês, lago, capivaras, sol e skate), `ipe`, `lago`, `rua` e `antiga` (cores reais). As fotos de comparação (`?foto=`) usam sempre a real, a não ser que `pintura` venha junto. Falta o dono escolher.
 Os desenhos da locomotiva e do casarão são simplificados; as cores deles são escolha nossa.
 
 ## Jogo (igual ao skate do Taquaral, que não foi alterado)
