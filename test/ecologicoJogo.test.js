@@ -133,3 +133,13 @@ test('bicicross: o percurso fecha, a corrida termina e saltar na hora certa ganh
   const corre = (salta) => { const S = criarCorrida(); let t = 0; while (S.fase !== 'fim' && t < 120) { const m = (L.alt(S.u + 1.2, S.w) - L.alt(S.u - 0.2, S.w)) / 1.4, q = L.no(S.u); if (salta && S.fase === 'corre') { if (m < -0.03 && !S.noAr && !S.segura) { S.segura = true; S.carga = 0; } else if (m >= -0.03 && S.segura && (S.labio() || (m > 0.1 && S.carga > 1.2))) { S.segura = false; S.solta(); } } S.anda(1 / 60, { pedala: true, lado: Math.max(-1, Math.min(1, Math.sign(q.K) * Math.min(1.5, Math.abs(q.K) * 20) - S.w)) }); assert.ok(S.y >= L.alt(S.u, S.w) - 0.01 && Math.abs(S.w) <= L.no(S.u).meia + 0.3); t += 1 / 60; } return S.tempo; }, a = corre(false), b = corre(true);
   assert.ok(a > 30 && a < 45, `só pedalando ${a}`); assert.ok(b < a - 2, `saltando ${b}`); assert.ok(perto(...paraMundo(0, -10))); assert.ok(!perto(57, 32));
 });
+test('estacionamento: a entrada de carros liga a rua, o asfalto e o caminho do lago', async () => {
+  const { noLote } = await import('../ecologico/estacionamento.js'), { VOLTA_LAGO, ARVORES_SUL } = await import('../ecologico/caminhos.js'), { EIXO_ALCA, naRua } = await import('../ecologico/alca-lugares.js');
+  for (const [x, z] of [[566, 24], [565.6, 20], [566.4, 16], [568.5, 13], [571, 12.5]]) assert.ok(noLote(x, z), `asfalto em ${x}, ${z}`); assert.ok(naRua(EIXO_ALCA, 571.3, 12.5)[0] < 11, 'chega à guia rebaixada'); assert.ok(noLote(...VOLTA_LAGO.at(-1)), 'o caminho do lago termina no asfalto');
+  for (const [x, z] of ARVORES_SUL) assert.ok(!noLote(x, z) || Math.hypot(x - 567, z - 14) > 5, `árvore na entrada: ${x}, ${z}`);
+});
+test('caminho de pedestres: um piso só, sem terra por cima', async () => {
+  const { foraDoCaminho } = await import('../ecologico/detalhesArvores.js'), { CAMINHO, CORREGO } = await import('../ecologico/entorno.js'), { TERRA_OESTE } = await import('../ecologico/oeste.js'), THREE = await import('three');
+  const d = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], u = P[i][0] - a, v = P[i][1] - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v))); m = Math.min(m, Math.hypot(a + u * t - x, b + v * t - z)); } return m; }; let n = 0;
+  for (const [x, z, rx, rz] of TERRA_OESTE) { const g = foraDoCaminho(new THREE.CircleGeometry(1, 28).rotateX(-Math.PI / 2).scale(rx, 1, rz).translate(x, 0, z), x, z); if (!g) continue; n++; const p = g.attributes.position; for (let i = 0; i < p.count; i++) assert.ok(d(CAMINHO, p.getX(i), p.getZ(i)) > 1.7 && d(CORREGO, p.getX(i), p.getZ(i)) > 1.4, `terra no caminho em ${p.getX(i)}, ${p.getZ(i)}`); } assert.ok(n > 25);
+});

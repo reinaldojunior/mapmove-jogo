@@ -190,3 +190,8 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 - **Mudou no cenário**: um refletor que estava sobre o asfalto foi 2,8 m para o lado, para o piso verde; as luzes do semáforo agora ficam viradas para quem larga.
 - **Aproximado**: a bicicleta (aro 20 comum, sem marca) e o capacete são desenho nosso; só personagem humano usa capacete.
+
+## Entrada de carros e cor dos caminhos (pedidos do dono, 28/12/2026)
+
+- **Entrada de carros** do estacionamento da Figueira pela rua da alça, medida no satélite de 2026 mandado pelo dono: guia rebaixada de z = 0 a 15,6, trecho de asfalto até o canto do estacionamento, e o caminho do lago chegando nela. O fim do caminho estava de 2 a 3 m fora e duas árvores também; foram para o lugar do satélite. A guia do estacionamento agora se abre nas quatro passagens.
+- **Caminhos de pedestres da margem de cá**: um piso só, asfalto cinza, do começo ao fim (antes ficavam bege a partir de x = 77).

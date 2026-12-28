@@ -6,7 +6,7 @@
 import { TERRA_OESTE } from './oeste.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ARVORES, BANCOS, CAMINHO, curvaAv, solo, soloBase } from './entorno.js';
+import { ARVORES, BANCOS, CAMINHO, CORREGO, curvaAv, solo, soloBase } from './entorno.js';
 import { pisoDoEntorno } from './pecasEntorno.js';
 
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), C = (h) => new THREE.Color(h);
@@ -22,6 +22,10 @@ const chao = (x, z) => pisoDoEntorno(x, z) ?? solo(x, z) + Math.max(0, (paviment
 const tinge = (g, f) => { const p = g.attributes.position, a = new Float32Array(p.count * 3), c = new THREE.Color(); for (let i = 0; i < p.count; i++) { f(c, p.getX(i), p.getY(i), p.getZ(i), i); c.toArray(a, i * 3); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
 
 // mancha de terra batida: beira irregular que se desmancha na cor da grama e acompanha o barranco
+// distância de um ponto à beira do caminho de pedestres mais próximo (negativa = em cima do piso)
+const ateCaminho = (x, z) => { let m = 1e9; for (const [P, w] of [[CAMINHO, 1.9], [CORREGO, 1.6]]) for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], u = P[i][0] - a, v = P[i][1] - b, t = Math.max(0, Math.min(1, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); m = Math.min(m, Math.hypot(a + u * t - x, b + v * t - z) - w); } return m; };
+// a mancha de terra para na beira do caminho: cada ponto em cima do piso recua na direção do meio dela
+export function foraDoCaminho(g, x, z) { if (ateCaminho(x, z) < 0.4) return null; const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getZ(i); if (ateCaminho(a, b) >= 0) continue; let lo = 0, hi = 1; for (let k = 0; k < 12; k++) { const m = (lo + hi) / 2; if (ateCaminho(x + (a - x) * m, z + (b - z) * m) >= 0) lo = m; else hi = m; } p.setX(i, x + (a - x) * lo); p.setZ(i, z + (b - z) * lo); } return g; }
 function terra(x, z, rx, rz, cor, R, aneis = 3, n = 16) {
   const f = [R() * 7, R() * 7, R() * 7], raio = (a) => 0.8 + 0.13 * Math.sin(a * 2 + f[0]) + 0.1 * Math.sin(a * 3 + f[1]) + 0.07 * Math.sin(a * 7 + f[2]), P = [], K = [];
   const p = (j, i) => { const a = i / n * 2 * PI, k = j / aneis * raio(a), u = x + Math.cos(a) * rx * k, v = z + Math.sin(a) * rz * k; return [u, chao(u, v) + 0.012 - 0.03 * (j === aneis ? 1 : 0), v]; };
@@ -39,7 +43,7 @@ export function detalhesArvores({ nivel = 0 } = {}) {
   const perto = ARVORES.filter(([x, z]) => x > -36 && x < 76 && z > 4), livre = (x, z) => !naConstrucao(x, z) && !naRua(x, z);
 
   // ── terra batida do estacionamento e da faixa dos carros
-  TERRA_OESTE.forEach(([x, z, rx, rz], i) => terras.push(terra(x, z, rx, rz, 0xa87a5a, R).translate(0, 0.016 + (i % 2) * 0.004, 0)));
+  TERRA_OESTE.forEach(([x, z, rx, rz], i) => { const g = foraDoCaminho(terra(x, z, rx, rz, 0xa87a5a, R, 4, 28), x, z); if (g) terras.push(g.translate(0, 0.016 + (i % 2) * 0.004, 0)); });
   // ── pé das árvores: terra batida e raízes
   terras.push(terra(-6.4, 58.9, 6.0, 4.4, 0xa06c50, R, 4, 26)); // barranco sem grama entre as duas árvores (foto 15)
   for (const [x, z, r, h] of perto) { const canteiro = Math.abs(x + 9.1) < 0.1 && z < 34, m = canteiro ? 1.0 : Math.min(pavimento(x, z) ? 1.0 : longe(JARDIM, x, z) < 1.6 ? 0.75 : 9, 0.35 + r * 0.32); terras.push(terra(x, z, m, m * (0.8 + R() * 0.2), z < 17 && x > 20 ? 0x9b5f43 : 0x82644a, R)); if (r < 1.8 || nivel > 1 || Math.hypot(x - 20, z - 35) > 62) continue; const n = nivel ? 4 : 6, f = R() * 6; for (let i = 0; i < n; i++) L.push(raiz(x, z, f + i / n * 2 * PI + R() * 0.4, Math.min(m * 0.95, 0.5 + r * 0.24), 0.03 + h * 0.0045, 0x8a7460)); }
