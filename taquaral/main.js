@@ -16,7 +16,7 @@ import { criarArvores } from './arvores.js';
 import { fatiar, criarRecorte, criarVistaDaAgua } from './leve.js';
 import { ligarTela } from './tela.js';
 import { PASSOS, criarMedidor, comecar } from './desempenho.js';
-import { criarCaravela, pisoCaravela, cruzaGradil, CARAVELA_L, CARAVELA_B } from './caravela.js';
+import { criarCaravela, pisoCaravela, cruzaGradil, corrimao, CARAVELA_L, CARAVELA_B } from './caravela.js';
 import { criarConcha, criarArquibancada, pisoConcha, pisoPlateia, PAREDE, CHAO as CHAO_CONCHA, ajustarPassagem } from './concha.js';
 import { nadarGravado, carregarNado, mergulhar, pendurar, pedalar, dirigir, BANCO, ESTILOS } from './nado.js';
 import { criarParquinho, ajustarCaminhos, VIAS_PARQUINHO, ARVORES_PARQUINHO, DENTRO_PARQUINHO, PRACA as PRACINHA } from './parquinho.js';
@@ -310,6 +310,7 @@ function passo(dt) {
   if (forca > 0.12) { J.poli = 0; const q = J.giro + Math.atan2(fx, fy); let d = ((q - J.ang + Math.PI) % 6.28318 + 6.28318) % 6.28318 - Math.PI; J.ang += d * Math.min(1, dt * (J.nada ? 5 : 10)); if (olho.id === null && Math.abs(fx) > 0.25) J.giro += fx * dt * 0.75; }
   const vmax = J.nada ? (correndo ? 2.4 : 1.5) : correndo ? 6.4 : 2.0 + forca * 0.0; J.desliza = Math.max(0, (J.desliza || 0) - dt); if (J.desliza <= 0) J.v += ((forca > 0.12 ? vmax * Math.max(0.55, forca) : 0) - J.v) * Math.min(1, dt * (J.noAr ? 1.5 : 7));
   const ax = J.p.x, az = J.p.z, noDeque = !J.noAr && !J.nada && noPoligono(ax, az, poliDeque); J.p.x += Math.sin(J.ang) * J.v * dt; J.p.z -= Math.cos(J.ang) * J.v * dt; empurra(J.p); if (!noPoligono(J.p.x, J.p.z, LIM) || PREDIOS.some((q) => noPoligono(J.p.x, J.p.z, q)) || noDeque && !noPoligono(J.p.x, J.p.z, poliDeque) && P.margem(J.p.x, J.p.z) < 2.2) { J.p.x = ax; J.p.z = az; }
+  if (!J.nada) { const [u, w] = noNavio(J.p.x, J.p.z); if (Math.abs(u) < 15 && Math.abs(w) < 9) { const d = corrimao(u, w, noNavio(ax, az)[1], J.p.y) - w; J.p.x -= eixo[1] * d; J.p.z += eixo[0] * d; } }
   // subir de um degrau alto (guarda-corpo do deque visto da água) só pulando
   nA = nivelEm(J.p.x, J.p.z); let piso = alturaDoPiso(J.p.x, J.p.z, J.p.y), fundo = piso < nA - 0.75, nivelN = nA - 1.22; if (!J.noAr && !J.nada && piso - J.p.y > 0.55 || !J.noAr && !J.nada && J.p.y > 1 && piso < J.p.y - 0.6 || !J.nada && J.p.y < 1.1 && cruzaGradil(noNavio(ax, az)[0], noNavio(ax, az)[1], noNavio(J.p.x, J.p.z)[1]) || J.nada && piso > nivelN + 1.0 && !fundo && piso > -0.1) { J.p.x = ax; J.p.z = az; nA = nivelEm(ax, az); piso = alturaDoPiso(ax, az, J.p.y); fundo = piso < nA - 0.75; }
   if (J.noAr) { J.tAr += dt; J.vy -= (J.merg ? 13 : 17) * dt; J.p.y += J.vy * dt; if (J.vy < 0) { if (fundo && J.p.y < nA - 0.5) { J.noAr = false; J.nada = true; respingo(J.p.x, J.p.z, Math.min(1.5, -J.vy / 6)); J.afunda = J.merg ? 1.2 : 0.7; J.v = J.merg ? 3.4 : J.v * 0.5; J.desliza = J.merg ? 1.1 : 0; J.merg = false; } else if (!fundo && J.p.y <= piso) { J.p.y = piso; if (pulaPula(J.p.x, J.p.z)) { J.vy = 9.4; J.merg = false; eu.toca('Run_Jump_and_Roll', 1.1, 0.1); } else { J.noAr = false; J.vy = 0; } } } }

@@ -54,6 +54,13 @@ function pisoDoModelo(x, z, y) {
   if (t > 0.03 && t < 0.985 && Math.abs(z) < pontoCasco(t, 0.985, 1).z - 0.22) { poe(convesEm(t)); if (Math.abs(Math.abs(z) - ESC) < 0.62) { const a = TA - 0.012, b = TP + 0.012; if (t < a + 0.006 && t > a - RAMPA) poe(mix(6.85, convesEm(TA), Math.min(1, 1 - (a - t) / RAMPA))); if (t > b - 0.006 && t < b + RAMPA) poe(mix(6.85, convesEm(TP), Math.min(1, 1 - (t - b) / RAMPA))); } }
   return r;
 }
+// corrimão da escada de fora: quem está nela não passa do corrimão e quem está no deque não atravessa por fora. Devolve o z corrigido; zAnt = z do
+// passo anterior. Aberto só do lado do convés, no patamar de cima; passar por baixo do lance alto continua valendo
+export function corrimao(x, z, zAnt, y) {
+  const X = x / EX, l = LANCES.find(([a, b]) => X >= a && X <= b), d = z - ZE; if (!l || Math.abs(d) >= 1.05 || l[0] === 1 && d > 0) return z;
+  const h = mix(l[2], l[3], (X - l[0]) / (l[1] - l[0])) * EY; if (y < h - 1.9 || y > h + 1) return z;
+  return Math.abs(zAnt - ZE) < 0.75 ? ZE + Math.max(-0.42, Math.min(0.42, d)) : ZE + (zAnt < ZE ? -1.05 : 1.05);
+}
 export const cruzaGradil = (x, z0, z1) => x / EX > GRADIL[0] && x / EX < GRADIL[1] && (z0 - ZG) * (z1 - ZG) < 0;
 
 // lona creme com as costuras e a cruz vermelha de braços abertos (como nas velas das caravelas antigas)
