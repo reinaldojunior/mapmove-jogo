@@ -94,7 +94,7 @@ test('orquestra: músicos em cima do palco, cadeiras no asfalto, arco e mão jun
 test('passeio com cachorro e segredos: caminhos secos, lugares que dá para alcançar, nada escrito de festa religiosa', async () => {
   const { PASSEIOS, trilho } = await import('../ecologico/passeio.js'), { SEGREDOS, segredoPerto } = await import('../ecologico/segredos.js'), { readFileSync } = await import('node:fs');
   for (const [P, k] of PASSEIOS) { const t = trilho(P); assert.ok(t.L > 40 && k > 0 && k < 1); const [x, z, dx, dz] = t.em(t.L * k); assert.ok([x, z].every(Number.isFinite) && Math.abs(Math.hypot(dx, dz) - 1) < 1e-6); }
-  for (const [n, s] of Object.entries(SEGREDOS)) { assert.equal(segredoPerto(s.de[0], s.de[1], 1), n); if (s.noite) assert.notEqual(segredoPerto(s.de[0], s.de[1], 0), n); }
+  for (const [n, s] of Object.entries(SEGREDOS)) { assert.equal(segredoPerto(s.de[0], s.de[1]), n); }
   for (const f of ['estacionamento', 'main', 'orquestra', 'segredos']) assert.ok(!/natal|noel/i.test(readFileSync(new URL(`../ecologico/${f}.js`, import.meta.url), 'utf8')), f);
 });
 test('noite: passagem contínua, sem salto de cor nem de luz, e lâmpadas dentro do parque', async () => {
@@ -146,4 +146,14 @@ test('caminho de pedestres: um piso só, sem terra por cima', async () => {
 test('entrada de carros: a calçada vira rampa, sem degrau para a rua nem para o estacionamento', async () => {
   const { CALCADA, altoCalcada: h } = await import('../ecologico/alca-lugares.js'); assert.ok(h(0, 8) < 0.115 && h(0, 8) > 0.1, 'encosta no asfalto da rua (0,10)'); assert.ok(h(CALCADA, 12.5) < 0.09 && h(CALCADA, 12.5) > 0.075, 'encosta no asfalto do estacionamento (0,075)');
   for (const z of [-2, 18]) for (const d of [0, 1.6, CALCADA]) assert.equal(h(d, z), 0.17); assert.equal(h(CALCADA, 4), 0.17); for (let z = -2; z < 18; z += 0.25) for (let d = 0; d < CALCADA; d += 0.1) assert.ok(Math.abs(h(d + 0.1, z) - h(d, z)) < 0.012 && Math.abs(h(d, z + 0.25) - h(d, z)) < 0.02, `degrau em ${d}, ${z}`);
+});
+test('vaga-lumes: só enfeite, baixinhos, na grama e longe das lâmpadas', async () => {
+  const { grupos, sorteia, criarVagalumes } = await import('../ecologico/vagalumes.js'), { SEGREDOS } = await import('../ecologico/segredos.js'), { solo } = await import('../ecologico/entorno.js'); assert.equal(SEGREDOS.vagalumes, undefined); assert.ok(grupos().length > 40);
+  const lampadas = [[450, 5, 30]], { P } = sorteia({ solo, naGrama: (x) => x > 100, lampadas }); assert.ok(P.length > 1500); for (let i = 0; i < P.length; i += 3) { const h = P[i + 1] - solo(P[i], P[i + 2]); assert.ok(h > 0.5 && h < 1.7 && P[i] > 100 && Math.hypot(P[i] - 450, P[i + 2] - 30) >= 3.2); }
+  const v = criarVagalumes({ solo, naGrama: () => true, lampadas: [], nivel: 2, uTempo: { value: 0 } }), r = { getDrawingBufferSize: (o) => o.set(800, 600) }; v.atualizar(0.3, r); assert.equal(v.g.visible, false); v.atualizar(1, r); assert.equal(v.g.visible, true);
+});
+test('capivaras e "saiba mais": família em terra firme e longe dos caminhos, história perto da ruína', async () => {
+  const { FAMILIA, RECANTO } = await import('../ecologico/capivaras.js'), { historiaPerto, HISTORIAS } = await import('../ecologico/saibamais.js'), { SEGREDOS } = await import('../ecologico/segredos.js'), { solo, CAMINHO, CORREGO } = await import('../ecologico/entorno.js'), { NIVEL_LAGO } = await import('../ecologico/alturas.js');
+  for (const [u, v] of FAMILIA) { const x = RECANTO[0] + u, z = RECANTO[1] + v; assert.ok(solo(x, z) > NIVEL_LAGO + 0.8, `na água: ${x}, ${z}`); for (const [a, b] of [...CAMINHO, ...CORREGO]) assert.ok(Math.hypot(a - x, b - z) > 40); }
+  assert.deepEqual(Object.keys(SEGREDOS), ['garrafa', 'skate']); assert.equal(historiaPerto(46, -7.6), 'ruina'); assert.equal(historiaPerto(33, 30), null); assert.ok(HISTORIAS.ruina.linhas.some(([, t]) => /falta descobrir/.test(t)));
 });
