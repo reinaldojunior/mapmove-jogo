@@ -8,7 +8,7 @@ const DIA = 24 * 60 * 60;
 
 export default defineConfig({
   // outras páginas: o teste gráfico (/teste-grafico/), a prévia da Rústica nova (/rustica-nova/) e o Parque Taquaral (/taquaral/), separadas do jogo
-  build: { rollupOptions: { input: { main: 'index.html', testeGrafico: 'teste-grafico/index.html', rusticaNova: 'rustica-nova/index.html', taquaral: 'taquaral/index.html' } } },
+  build: { rollupOptions: { input: { main: 'index.html', testeGrafico: 'teste-grafico/index.html', rusticaNova: 'rustica-nova/index.html', taquaral: 'taquaral/index.html', ecologico: 'ecologico/index.html' } } },
   define: {
     __MAPMOVE_PREVIA__: JSON.stringify(process.env.VERCEL_ENV === 'preview' || process.env.MAPMOVE_PREVIA === '1')
   },
@@ -22,7 +22,7 @@ export default defineConfig({
         // anterior logo depois de uma publicação (e, se o relevo não baixasse, a Rústica caía no cenário antigo)
         globPatterns: ['**/*.{js,css,wasm,webmanifest,woff2}'], // sem .html: a página não sai mais do pré-cache
         // descompactador dos modelos da cidade nova: só baixa quem abre a prova com ela (e aí fica guardado em 'codigo', para jogar offline)
-        globIgnores: ['**/node_modules/**/*', '**/meshopt_decoder*', '**/taquaral*'], // o parque do Taquaral: ninguém baixa sem abrir
+        globIgnores: ['**/node_modules/**/*', '**/meshopt_decoder*', '**/taquaral*', '**/ecologico*'], // o parque do Taquaral: ninguém baixa sem abrir
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         runtimeCaching: [

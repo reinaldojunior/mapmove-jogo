@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b1d3a"><meta name="robots" content="noindex">
+  <title>Mapmove · Parque Ecológico de Indaiatuba (teste)</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0b1d3a; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; -webkit-user-select: none; user-select: none; }
+    canvas { display: block; touch-action: none; }
+    #aviso { position: fixed; left: 12px; top: 12px; max-width: 320px; background: rgba(11,29,58,.72); color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 13px; line-height: 1.35; }
+    #aviso b { display: block; font-size: 14px; margin-bottom: 2px; }
+    #alav { position: fixed; left: 24px; bottom: 30px; width: 120px; height: 120px; border-radius: 50%; background: rgba(11,29,58,.35); border: 2px solid rgba(255,255,255,.45); touch-action: none; display: none; }
+    #alav i { position: absolute; left: 34px; top: 34px; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.75); }
+    body.toque #alav { display: block; }
+    #cred { position: fixed; left: 0; right: 0; bottom: 4px; text-align: center; color: rgba(255,255,255,.65); font-size: 10px; pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div id="aviso"><b>Parque Ecológico · Skate Park</b>Primeiro pedaço, só para conferir com as fotos. Pista de antes da reforma de nov/2026. Arraste para olhar, WASD ou a alavanca para andar.</div>
+  <div id="alav"><i></i></div>
+  <div id="cred">Contornos e medidas: fotos de referência (não incluídas) e dados da Prefeitura de Indaiatuba</div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
