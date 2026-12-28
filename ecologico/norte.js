@@ -16,7 +16,7 @@ export const CAMINHO_N = [[96, -73.6], [104, -72.6], [125, -74], [150, -77.4], [
 // o caminho volta a se separar da ciclovia depois da arquibancada do bicicross e vai até a entrada da alça (OpenStreetMap; foto da entrada, sem data)
 export const CAMINHO_N2 = [[340, -145.6], [350, -146], [364, -147.8], [376.4, -150.8], [393.7, -155.2], [416.6, -160.4], [445, -167], [464, -171.6], [476, -176.4], [483, -181.6]];
 // asfalto da entrada pela alça
-export const ENTRADA_L = [[472, -180.4], [474, -174], [480, -171.4], [489, -170], [492, -178], [490, -188], [478, -184.6]];
+export const ENTRADA_L = [[472, -180.4], [474.4, -175.4], [480, -173.4], [485.9, -173], [486.6, -180], [485.4, -186], [478, -184.6]] /* acaba na calçada da alça */;
 // quanto o caminho fica abaixo da ciclovia: há uma rampa de grama entre os dois, que acaba onde eles se juntam (altura estimada nas fotos)
 export const abaixo = (x) => { const s = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }; return 0.1 + 0.4 * s((x - 104) / 14) * (1 - s((x - 238) / 28)) + 0.95 * s((x - 346) / 16) * (1 - s((x - 458) / 18)); };
 export const guiaSul = (x) => liga(GUIA_A, x), guiaNorte = (x) => liga(GUIA_D, x);

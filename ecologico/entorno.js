@@ -7,7 +7,7 @@ import { solar, placasSolares } from './solar.js';
 import { arcoAzul, oeste, letrasDaRua, soloOeste, CARROS_OESTE } from './oeste.js';
 import { sul } from './norte.js';
 import { leste } from './leste.js';
-import { ARVORES_LOTE, chapa, estacionamento, noLote } from './estacionamento.js';
+import { ARVORES_LOTE, estacionamento, noLote } from './estacionamento.js';
 import { PASSARELAS, naRampa, passarelas } from './deck.js';
 import { CENTENARIA } from './vegetacao.js';
 import { MATA_LONGE, PALMEIRAS_LONGE } from './predios.js';
@@ -107,7 +107,7 @@ export function criarEntorno(mats, sai = {}) {
   // ── trilha do outro lado (perto do córrego) e o córrego
   { const D = densa(CORREGO), beira = D.map(([x, z], i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(D.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x - (b[1] - a[1]) / l * 1.42, z + (b[0] - a[0]) / l * 1.42]; }); L.push(noChao(fita(D, 2.8, 0.02, CORES.ciclo)), noChao(fita(beira.slice(2), 0.12, 0.03, 0xc9c8c0))); } // asfalto cinza do começo ao fim (pedido do dono), beira branca do lado da pista
   { const n = L.length; ruina(L, { CORES, marca, agua: NIVEL_LAGO, solo }); const { copa, troncos } = guapuruvus(solo); L.push(...troncos); g.add(copa); for (let i = n; i < L.length; i++) L[i].userData.fixo = true; }
-  leste(L, telas, { CORES, marca, fita, arcoAzul, solo }); oeste(L, { CORES, marca }); estacionamento(L, { CORES, marca, fita, poste, soloBase }); passarelas(L, { CORES, marca, fita, solo }); alca(L, { CORES, marca, fita, poste, solo, curvaAv, agua: NIVEL_LAGO }); { const [cx, cz] = CENTENARIA, g = chapa(Array.from({ length: 30 }, (_, i) => { const t = i / 30 * 6.28318, r = 9.6 + Math.sin(t * 3 + 1) * 1.3 + Math.sin(t * 7) * 0.7; return [cx + Math.cos(t) * r * 1.1, cz + Math.sin(t) * r]; }), 0.05, 0x6b6b62, 1.6), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + soloBase(p.getX(i), p.getZ(i))); L.push(marca(g, CORES.terra)); } g.add(letrasDaRua(sobe)); sul(L, curvaAv, ALTO_AV);
+  leste(L, telas, { CORES, marca, fita, arcoAzul, solo }); oeste(L, { CORES, marca }); estacionamento(L, { CORES, marca, fita, poste, soloBase }); passarelas(L, { CORES, marca, fita, solo }); alca(L, { CORES, marca, fita, poste, solo, curvaAv, agua: NIVEL_LAGO }); g.add(letrasDaRua(sobe)); sul(L, curvaAv, ALTO_AV);
   L.push(marca(faixaAv(4.6, 0.5, ALTO_AV + 0.07, CORES.concreto, 100, 205), CORES.concreto), marca(faixaAv(5.45, 1.2, ALTO_AV + 0.06, CORES.asfalto, 100, 205), CORES.asfalto)); // no bosque a guia encosta na ciclovia
   for (let i = 0; i < 4; i++) { const f = faixaAv(-2.14 + i * 0.425, 0.43, 0.035, 0x7a5a45, 101, 205), p = f.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, solo(p.getX(k), p.getZ(k)) + 0.07); f.userData.fixo = true; f.computeVertexNormals(); L.push(marca(f, 0x7a5a45)); } // trilha de terra dos corredores junto da ciclovia, no Bosque dos Ipês
   assenta(L); anotaPisos(L);

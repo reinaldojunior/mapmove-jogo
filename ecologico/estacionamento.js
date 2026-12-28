@@ -2,6 +2,7 @@
 // MEDIDO no satélite de 2026 (quadro do parque, erro de 1 a 2 m): contorno do asfalto, vagas em espinha de peixe, ilhas com árvore, frente do palco e fundos da estrutura.
 // VISTO: três fotos de drone sem data (carros, terra debaixo das árvores, banheiros azuis, painel verde) e uma foto do palco sem data. APROXIMADO: alturas do palco, treliças e equipamento.
 // O nome do evento e as marcas das fotos ficaram de fora.
+import { EIXO_ALCA, MEIA, naRua } from './alca-lugares.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, pinta, caixa, barra, matPecas } from '../taquaral/pecas.js';
@@ -44,7 +45,8 @@ export function estacionamento(L, { CORES, marca, fita, poste, soloBase }) {
   for (const [x, z] of BANHEIROS_AZUIS) for (const g of [caixa(1.12, 2.15, 1.12, [x, 1.1, z], 0x2f7fc4), caixa(1.2, 0.14, 1.2, [x, 2.24, z], 0xdfe6ea), caixa(0.03, 1.75, 0.76, [x + 0.575, 1.02, z], 0x4a97d6), caixa(0.05, 0.16, 0.05, [x + 0.6, 1.05, z + 0.28], 0x26323c)]) { g.userData.base = [x, z]; L.push(g); }
   { const [x, z] = PAINEL_VERDE; for (const g of [barra(V(x, 0, z - 1.2), V(x, 2.6, z - 1.2), 0.06, 0x5b5f58), barra(V(x, 0, z + 1.2), V(x, 2.6, z + 1.2), 0.06, 0x5b5f58), caixa(0.07, 1.6, 2.7, [x, 1.85, z], 0x3f8f45), caixa(0.02, 0.5, 1.9, [x + 0.05, 1.75, z], 0x8cc6d8), caixa(0.02, 0.14, 2.2, [x + 0.05, 2.45, z], 0xf1f3ea)]) { g.userData.base = [x, z]; L.push(g); } }
   // saída para a rua da alça
-  L.push(marca(chapa([[516.6, 99], [527, 96], [532.5, 101], [521.5, 108.5]], 0.17, CORES.asfalto), CORES.asfalto));
+  // o asfalto passa por cima da calçada e da guia (senão os dois pisos ficam na mesma altura e tremem) e desce até a rua
+  { const g = chapa([[516.6, 99], [527, 96], [532.5, 101], [521.5, 108.5]], 0, CORES.asfalto, 0.7), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const d = Math.min(1, Math.max(0, (naRua(EIXO_ALCA, p.getX(i), p.getZ(i))[0] - MEIA + 0.9) / 0.8)); p.setY(i, 0.108 + 0.11 * d); } L.push(marca(g, CORES.asfalto)); }
   for (let i = n0; i < L.length; i++) { const g = L[i], p = g.attributes.position; if (g.userData.piso) { for (let k = 0; k < p.count; k++) p.setY(k, p.getY(k) + soloBase(p.getX(k), p.getZ(k))); g.computeVertexNormals(); } else { g.computeBoundingBox(); const b = g.userData.base ||= [(g.boundingBox.min.x + g.boundingBox.max.x) / 2, (g.boundingBox.min.z + g.boundingBox.max.z) / 2]; g.translate(0, soloBase(...b), 0); } }
 }
 
