@@ -1,6 +1,6 @@
 // Alturas do Parque Ecológico. Nenhuma é digitada à mão: vêm de alturasSatelite.js, gerado por scripts/ecologico/relevo-do-parque.py com o mesmo processo das provas
 // (o trajeto só diz onde; quem dá a altura é o satélite). Zero = piso da pista. Só importa os dados, para não haver volta entre os arquivos.
-import { AGUA_SAT, CICLOVIA, MAO1, MAO2, OESTE, NORTE, TRILHA, LONGE } from './alturasSatelite.js';
+import { AGUA_SAT, CICLOVIA, MAO1, MAO2, OESTE, NORTE, TRILHA, LONGE, PLANO_BMX, PLANO_CAMPO } from './alturasSatelite.js';
 const li = (t) => Math.max(0, Math.min(1, t)), sv = (t) => { t = li(t); return t * t * (3 - 2 * t); };
 const liga = (P, x) => { if (x <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (x <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return P[P.length - 1][1]; };
 export const NIVEL_LAGO = AGUA_SAT, ALTO_DESENHO = 2.5, ESQUINA = liga(CICLOVIA, -46);
@@ -14,5 +14,8 @@ export const naRuaOeste = (z) => liga(OESTE, z);
 export const altoNorte = (x) => liga(NORTE, x) - 0.08, altoTrilha = (x) => liga(TRILHA, x) * sv((x + 52) / 24);
 // morros da cidade em volta, para o fundo do cenário
 export const altoLonge = (x, z) => { const { x0, z0, px, pz, nx, nz, h } = LONGE, u = Math.max(0, Math.min(nx - 1.001, (x - x0) / px)), v = Math.max(0, Math.min(nz - 1.001, (z - z0) / pz)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * nx + i; return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + nx] * (1 - a) + h[k + nx + 1] * a) * b; };
+// pista de bicicross e campo: cada um num plano só, inclinado como o satélite mostra
+const plano = ([a, b, c]) => (x, z) => a + b * x + c * z;
+export const planoBmx = plano(PLANO_BMX), planoCampo = plano(PLANO_CAMPO);
 // marca as peças novas de L (de n em diante) como um conjunto com o pé em (x, z): sobem juntas em assenta()
 export const conjunto = (L, n, x, z) => { for (let i = n; i < L.length; i++) L[i].userData.base = [x, z]; };

@@ -90,3 +90,19 @@ Refeitos em `ecologico/solar.js`. Medidos na foto de cima mais aberta, que é an
 - **Código**: `alturasSatelite.js` (gerado, não editar), `alturas.js` (lê a tabela), `relevo.js` (o chão único: `solo`, malha, textura da grama e `assenta`, que põe cada peça no chão).
 - **Erros achados**: chão plano com o lago só 1,15 m abaixo; trilha e ciclovia tratadas como peça alta (sumiam no chão); a trava do topo do half valia no parque inteiro e prendia o jogador em qualquer chão acima de 4 m (agora só na pista).
 - **Crédito**: Copernicus DEM GLO-30 © DLR/Airbus, já usado nas provas.
+
+## Pista de bicicross, campo e avenida (margem de lá, a leste da ruína), 28/12/2026
+
+Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece reformada, "nível profissional, campeonato mundial".
+
+**Referências (só consulta):** três fotos de drone da pista com a pintura nova (sem data); duas antigas, com terra laranja (só para conferir o traçado); duas da rampa na altura da rua (sem data); campo e avenida no Street View de abril de 2025; satélite de 2026; OpenStreetMap para o contorno do campo, da pista e do lago.
+
+**Igual ao lugar real (medido no satélite e no drone, erro de 1 a 3 m):** posição e giro da pista (16,2°), ordem das retas e das curvas, cores (rampa e primeira curva azuis, segunda reta vermelha, piso verde, trechos cinza), canteiros de grama, pistinha de ondas, arquibancada de concreto com faixa vermelha, cobertura branca da largada com cabine, segunda cobertura, prédio branco e azul, refletores, cerca de mourões, eucalipto alto, campo com dois gols e falhas de terra, tela verde em três lados, caminho dos pedestres, fila de árvores baixas, faixa cimentada, "1 2 3" e faixa de pedestres na avenida, muro amarelo do condomínio.
+
+**Projeto nosso (não é medida do local):** rampa de 5 m de altura e 10 m de largura, lombadas, curvas inclinadas de até 3,3 m, portão com oito números, semáforo de largada, raias, pórtico e quadriculado da chegada, pódio, bandeiras lisas, asfalto novo. Números de partida: guia de pistas da UCI de 2014 (rampa de 10 m de largura, primeira reta de 8 a 10 m; rampa de 8 m para a elite e de 5 m para as outras categorias). A de 8 m não cabe no espaço da rampa real.
+
+**Aproximado:** alturas da tela (4 m), dos postes e do prédio; desenho das garagens do condomínio; árvores (lugar medido, espécie escolhida). O nome de pessoa e o patrocínio que aparecem nas fotos ficaram de fora.
+
+**Altura:** o terreno vem do satélite, com o mesmo processo das provas. A pista e o campo são planos inclinados tirados desse relevo (2,9 % e 6,8 %); as lombadas somam por cima. Um só mapa de alturas (`bicicross-tracado.js`) serve ao desenho e a quem anda, e a pintura não tem relevo.
+
+**Arquivos:** `leste-lugares.js` (lugares e árvores), `bicicross-tracado.js` (alturas), `bicicross.js` (pintura e construções), `leste.js` (campo, caminho, postes, cercas), `norte.js` (avenida e muro).

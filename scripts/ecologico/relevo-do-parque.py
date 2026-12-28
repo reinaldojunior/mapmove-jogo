@@ -63,5 +63,9 @@ with open(sys.argv[2], 'w') as f:
         p = sorted((round(float(v[eixo[k]]), 1), round(float(y), 2)) for v, y in list(zip(Q[k], h))[::2]); f.write(f'export const {k.upper()} = {json.dumps([list(x) for x in p], separators=(",", ":"))};\n')
         print(k, *['%d:%.1f' % (x, y) for x, y in p[::3]])
     # morros da cidade em volta: grade de 60 x 50 m, só para o fundo do cenário
-    f.write('export const LONGE = { x0: -480, z0: -460, px: 60, pz: 50, nx: 18, nz: 19, h: ' + json.dumps([round(bil(alt, x, z) - zero, 1) for z in range(-460, 441, 50) for x in range(-480, 541, 60)], separators=(',', ':')) + ' };\n')
+    f.write('export const LONGE = { x0: -480, z0: -460, px: 60, pz: 50, nx: 20, nz: 19, h: ' + json.dumps([round(bil(alt, x, z) - zero, 1) for z in range(-460, 441, 50) for x in range(-480, 661, 60)], separators=(',', ':')) + ' };\n')
+    # pista de bicicross e campo: o plano que melhor passa pelas alturas do satélite dentro de cada um (mínimos quadrados)
+    for k, q in t['planos'].items():
+        x0, z0 = np.min(q, 0); x1, z1 = np.max(q, 0); p = [(x, z) for x in np.arange(x0, x1 + 1, 6) for z in np.arange(z0, z1 + 1, 6)]
+        c0 = np.linalg.lstsq(np.array([[1, x, z] for x, z in p]), np.array([bil(alt, x, z) - zero for x, z in p]), rcond=None)[0]; f.write(f'export const PLANO_{k.upper()} = {json.dumps([round(float(v), 4) for v in c0])};\n'); print('plano', k, c0.round(4), 'inclinação %.1f%%' % (100 * math.hypot(c0[1], c0[2])))
 print('zero %.1f m, água %.2f' % (zero, nivel), 'quadra %.1f solar %.1f' % (bil(alt, -22, 40) - zero, bil(alt, 82, 28) - zero))

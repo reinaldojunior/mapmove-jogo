@@ -2,9 +2,9 @@
 // VISTO: imagens de drone sem data, com a pista ainda azul (cores e lugar dos arbustos, telhados vermelhos ao norte, comércio e casas claras subindo o morro ao sul).
 // APROXIMADO: cada casa (lugar, tamanho e cor são sorteio nosso); a altura dos morros vem do satélite (alturas.js).
 import * as THREE from 'three';
-import { curvaAv } from './entorno.js';
+import { curvaAv, HORIZ } from './entorno.js';
 import { eixoOeste } from './oeste.js';
-import { soloLonge, solo } from './relevo.js';
+import { fimNorte, soloLonge, solo } from './relevo.js';
 
 const rnd = (i, k) => { const v = Math.sin((i + 1) * 78.23 + k * 37.7) * 43758.5453; return v - Math.floor(v); };
 // calçada do outro lado da avenida do oeste: quaresmeira, primavera e copa verde: [x, z, raio, altura, forma, tinta]
@@ -21,12 +21,12 @@ export function criarCidade(nivel = 0) {
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(F, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); const L = []; let i = 0; for (const [a, z1, c] of TRECHOS) for (let z = a; z < z1; z += 1.15, i++) { const x = eixoOeste(Math.min(42, z)) - 19.7 + (rnd(i, 7) - 0.5) * 0.5, r = 0.62 + rnd(i, 8) * 0.3; L.push({ x, y: solo(x, z) + 0.1, z, a: i, w: r, h: r * (1.1 + rnd(i, 9) * 0.5), d: r, c: i % 6 ? c : 0x56703a, t: 0.8 + rnd(i, 10) * 0.45 }); }
     inst(b, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), L, true); }
   // ── bairros: quadras de casas em fileiras ao longo do morro, uma rua a cada duas fileiras
-  const casas = [], telhas = [], lajes = [], perto = (x, z) => Math.hypot(x - 33, z - 30) < 288, CL = [0xefe9dc, 0xe6dcc8, 0xf4f1ea, 0xd9c4a2, 0xe9d3b4, 0xcfd3d2], TE = [0xb5573a, 0xa84e34, 0xc26a45, 0x9c5a44]; let n = 0;
+  const casas = [], telhas = [], lajes = [], perto = (x, z) => Math.hypot(x - HORIZ[0], z - HORIZ[1]) < 415, CL = [0xefe9dc, 0xe6dcc8, 0xf4f1ea, 0xd9c4a2, 0xe9d3b4, 0xcfd3d2], TE = [0xb5573a, 0xa84e34, 0xc26a45, 0x9c5a44]; let n = 0;
   const casa = (x, z, w, d, h, c, telha, a) => { const y = soloLonge(x, z); casas.push({ x, y: y + h / 2 - 1.5, z, w, h: h + 3, d, c, a }); if (telha) telhas.push({ x, y: y + h + 0.9, z, w: w + 0.9, h: 1.8, d: d + 0.9, c: telha, t: 0.85 + rnd(n, 11) * 0.3, a }); else lajes.push({ x, y: y + h + 0.1, z, w: w + 0.3, h: 0.5, d: d + 0.3, c: 0xb9bcba, a }); };
-  for (let f = 0; f < 12; f++) for (let x = -260; x < 330; x += 12, n++) { const z = -152 - f * 13 - (f >> 1) * 8 - rnd(n, 1) * 2, a = rnd(n, 2); if (!perto(x, z) || a < 0.1 || ((x + 260) / 12) % 9 === 8) continue; const alto = a > 0.93; casa(x + rnd(n, 3) * 2, z, 9 + rnd(n, 4) * 2.4, 9 + rnd(n, 5) * 2, alto ? 9 : 3.4 + (rnd(n, 6) > 0.6 ? 2.6 : 0), CL[n * 5 % 6], alto || rnd(n, 7) > 0.85 ? 0 : TE[n % 4], 0); }
-  for (let f = 0; f < 12; f++) for (let x = -250; x < 320; x += 12.5, n++) { const z = curvaAv(x) + 74 + f * 13.5 + (f >> 1) * 8 + rnd(n, 1) * 2, a = rnd(n, 2), campo = x > 110 && f > 3 && f < 8; if (!perto(x, z) || a < 0.1 || campo || Math.round((x + 250) / 12.5) % 9 === 8) continue; const com = f < 2; casa(x + rnd(n, 3) * 2, z, (com ? 10.5 : 9) + rnd(n, 4) * 2, 9.5 + rnd(n, 5) * 2, com ? 5 + rnd(n, 6) * 3 : 3.4 + (rnd(n, 6) > 0.5 ? 2.8 : 0), CL[n * 5 % 6], com || rnd(n, 7) > 0.5 ? 0 : TE[n % 4], 0); }
+  for (let f = 0; f < 12; f++) for (let x = -260; x < 560; x += 12, n++) { const z = Math.min(-152, fimNorte(x) - 26 - (x > 240 ? 12 : 0)) - f * 13 - (f >> 1) * 8 - rnd(n, 1) * 2, a = rnd(n, 2); if (!perto(x, z) || a < 0.1 || ((x + 260) / 12) % 9 === 8 || (x > 314 && x < 446 && z > -262) /* terreno vazio */) continue; const alto = a > 0.93; casa(x + rnd(n, 3) * 2, z, 9 + rnd(n, 4) * 2.4, 9 + rnd(n, 5) * 2, alto ? 9 : 3.4 + (rnd(n, 6) > 0.6 ? 2.6 : 0), CL[n * 5 % 6], alto || rnd(n, 7) > 0.85 ? 0 : TE[n % 4], 0); }
+  for (let f = 0; f < 12; f++) for (let x = -250; x < 560; x += 12.5, n++) { const z = curvaAv(x) + 74 + f * 13.5 + (f >> 1) * 8 + rnd(n, 1) * 2, a = rnd(n, 2), campo = x > 110 && f > 3 && f < 8; if (!perto(x, z) || a < 0.1 || campo || Math.round((x + 250) / 12.5) % 9 === 8) continue; const com = f < 2; casa(x + rnd(n, 3) * 2, z, (com ? 10.5 : 9) + rnd(n, 4) * 2, 9.5 + rnd(n, 5) * 2, com ? 5 + rnd(n, 6) * 3 : 3.4 + (rnd(n, 6) > 0.5 ? 2.8 : 0), CL[n * 5 % 6], com || rnd(n, 7) > 0.5 ? 0 : TE[n % 4], 0); }
   const cor = () => new THREE.MeshStandardMaterial({ roughness: 0.95 }), caixa = new THREE.BoxGeometry(1, 1, 1); inst(caixa, cor(), casas); inst(new THREE.ConeGeometry(0.7071, 1, 4, 1).rotateY(Math.PI / 4), cor(), telhas); inst(caixa, cor(), lajes);
   // copas de rua entre as casas: bolas baratas, só para o morro não ficar pelado
-  { const L = []; for (let i = 0; i < 260; i++) { const x = -250 + rnd(i, 31) * 560, s = i % 2, z = s ? curvaAv(x) + 70 + rnd(i, 32) * 170 : -146 - rnd(i, 32) * 170, r = 2.4 + rnd(i, 33) * 2.4; if (perto(x, z)) L.push({ x, y: soloLonge(x, z) + r * 0.9, z, w: r, h: r * 0.9, d: r, c: [0x4c6632, 0x5b7038, 0x3f5a2e][i % 3] }); } const m = cor(); m.flatShading = true; inst(new THREE.IcosahedronGeometry(1, 1), m, L); }
+  { const L = []; for (let i = 0; i < 380; i++) { const x = -250 + rnd(i, 31) * 800, s = i % 2, z = s ? curvaAv(x) + 70 + rnd(i, 32) * 170 : fimNorte(x) - 36 - rnd(i, 32) * 170, r = 2.4 + rnd(i, 33) * 2.4; if (perto(x, z)) L.push({ x, y: soloLonge(x, z) + r * 0.9, z, w: r, h: r * 0.9, d: r, c: [0x4c6632, 0x5b7038, 0x3f5a2e][i % 3] }); } const m = cor(); m.flatShading = true; inst(new THREE.IcosahedronGeometry(1, 1), m, L); }
   return g;
 }
