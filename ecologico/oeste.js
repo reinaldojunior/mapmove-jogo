@@ -49,6 +49,7 @@ export function oeste(L, { CORES, marca }) {
   const entrada = (z) => z > -3.4 && z < 3.2, semCalcada = (z) => entrada(z) || z < -8;
   // ── ciclovia, guia e calçada
   L.push(asf(faixa(-1.95, 1.95, 0.02, CORES.ciclo), CORES.ciclo), faixa(-1.9, -1.72, 0.032, CORES.vermelho, -160, 99, entrada), faixa(0.5, 0.66, 0.032, CORES.vermelho, -160, 99, entrada), faixa(0.68, 0.82, 0.032, BR, -160, 99, entrada), faixa(1.74, 1.86, 0.032, BR, -160, 99, (z) => entrada(z) || (z > -14.2 && z < -11)));
+  for (const s of [-2.4, -1.95]) { const f = faixa(s, s + 0.001, 0.13, 0xb9b6ac, -160, 99, entrada), p = f.attributes.position; for (let i = 0; i < p.count; i += 6) { const a = [p.getX(i), p.getY(i), p.getZ(i)], b = [p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)]; [[a, 0], [a, 0.26], [b, 0.26], [a, 0], [b, 0.26], [b, 0]].forEach(([q, d], k) => p.setXYZ(i + k, q[0], q[1] - d, q[2])); } f.computeVertexNormals(); L.push(con(f)); } // frente da guia, dos dois lados
   L.push(con(faixa(-2.4, -1.95, 0.13, CORES.concreto, -160, 99, entrada)), con(faixa(1.87, 5.0, 0.07, CORES.concreto, -8, 99, semCalcada)), con(faixa(1.95, 2.25, 0.07, CORES.concreto, -46, -14)));
   for (let i = 0; i < 9; i++) { const [a, b] = [EIXO[2 + i * 3], EIXO[3 + i * 3]]; L.push(risco([a[0] - 0.5 * NORMAL[2 + i * 3][0], a[1] - 0.5 * NORMAL[2 + i * 3][1]], [b[0] - 0.5 * NORMAL[3 + i * 3][0], b[1] - 0.5 * NORMAL[3 + i * 3][1]], 0.12, alturaOeste(a[1]) + 0.035, 0xe6b63a, alturaOeste(b[1]) + 0.035)); }
   // ── avenida do oeste: pista da direita, canteiro estreito e as outras pistas (aproximadas)

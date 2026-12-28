@@ -1,0 +1,15 @@
+// O gramado nunca fica por cima de um piso: ruas, ciclovias, calçadas e caminhos, no parque inteiro.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+const ctx = new Proxy({}, { get: (o, k) => (/Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 100 }) : /ImageData/.test(k) ? (w, h) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => {}), set: () => true });
+globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
+export async function cobertos(raiz = '..') { // devolve os pontos de piso com terra por cima, medidos nas malhas prontas
+  const { criarEntorno, solo, CORES } = await import(`${raiz}/ecologico/entorno.js`), { criarTerreno, terrenoSul } = await import(`${raiz}/ecologico/relevo.js`), { anotaPisos } = await import('../ecologico/relevo.js'), sai = {}, m = new THREE.MeshBasicMaterial();
+  const mats = { grama: m, liso: m, asfalto: m, concreto: m, terra: m }, e = criarEntorno(mats, sai), terras = [...criarTerreno(m).children.map((o) => o.geometry), terrenoSul(m).geometry], K = 6, cel = new Map();
+  { const g = e.children.map((o) => o.geometry).find((q) => { const p = q?.attributes.position; return p && p.count > 1e5 && Math.abs(p.getX(0) + 250) < 0.01; }); if (g) terras.push({ attributes: { position: { getX: (i) => g.attributes.position.getX(i), getY: (i) => g.attributes.position.getY(i), getZ: (i) => g.attributes.position.getZ(i), count: 310 * 60 * 6 } } }); }
+  terras.forEach((g, t) => { const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count; for (let i = 0; i < n; i += 3) { const T = [0, 1, 2].map((k) => { const j = ix ? ix.getX(i + k) : i + k; return [p.getX(j), p.getY(j), p.getZ(j)]; }), x = T.map((q) => q[0]), z = T.map((q) => q[2]); if (Math.max(...x) < -130 || Math.min(...x) > 700) continue; for (let a = Math.floor(Math.min(...x) / K); a <= Math.max(...x) / K; a++) for (let b = Math.floor(Math.min(...z) / K); b <= Math.max(...z) / K; b++) { const c = a + ',' + b; (cel.get(c) || cel.set(c, []).get(c)).push(T); } } });
+  const S = anotaPisos(sai.pecas), ruins = []; let n = 0; for (let s = 0; s < S.length; s += 3) { const x = S[s], h = S[s + 1], z = S[s + 2]; if (x < -130 || x > 690) continue; n++; let y = -99; for (const [A, B, C] of cel.get(Math.floor(x / K) + ',' + Math.floor(z / K)) || []) { const d = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2]), u = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / d, v = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / d; if (u >= -1e-6 && v >= -1e-6 && u + v <= 1 + 1e-6) y = Math.max(y, u * A[1] + v * B[1] + (1 - u - v) * C[1]); } if (y > h + 0.004) ruins.push([x, z, y - h]); }
+  return { n, ruins };
+}
+test('a grama não cobre nenhum piso', async () => { const { n, ruins } = await cobertos(); assert.ok(n > 50000, `só ${n} pontos`); assert.ok(ruins.length < n * 0.0005, `${ruins.length} de ${n} pontos cobertos, p. ex. ${ruins.sort((a, b) => b[2] - a[2]).slice(0, 4).map((r) => r.map((v) => v.toFixed(2))).join(' | ')}`); });
