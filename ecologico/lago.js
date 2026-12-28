@@ -73,7 +73,7 @@ export function criarLago(uTempo, ambiente, nivel = 0) {
         vec2 o = (texture2D(normalMap, vMundo.xz * 0.16 + uT * vec2(0.011, 0.007)).xy + texture2D(normalMap, vMundo.zx * 0.047 - uT * vec2(0.006, 0.004)).xy + texture2D(normalMap, vMundo.xz * 0.013 + uT * 0.002).xy - 1.5) * 2.0;
         float vento = smoothstep(0.35, 0.75, texture2D(normalMap, vMundo.xz * 0.0045 + 0.3 + uT * 0.0006).x), forca = (0.45 + 0.75 * vento) * smoothstep(0.0, 0.5, fundo + 0.15);
         vec2 uvE = vEsp.xy / vEsp.w + vec2(o.x * 0.012, o.y * 0.036) * forca / (1.0 + longe * 0.02); float mip = 0.6 + 1.6 * vento;
-        vec3 esp = texture2D(tEspelho, uvE, mip).rgb * 0.5 + (texture2D(tEspelho, uvE + vec2(0.0, 0.012 * forca), mip + 0.8).rgb + texture2D(tEspelho, uvE - vec2(0.0, 0.012 * forca), mip + 0.8).rgb) * 0.25;
+        vec3 esp = ${nivel > 1 ? 'texture2D(tEspelho, uvE, mip + 0.4).rgb' : 'texture2D(tEspelho, uvE, mip).rgb * 0.5 + (texture2D(tEspelho, uvE + vec2(0.0, 0.012 * forca), mip + 0.8).rgb + texture2D(tEspelho, uvE - vec2(0.0, 0.012 * forca), mip + 0.8).rgb) * 0.25'};
         esp *= vec3(0.86, 0.97, 0.98) / (1.0 + 1.1 * dot(esp, vec3(0.2126, 0.7152, 0.0722))); // a nuvem branca não apaga a cor da água; a copa escura quase não muda
         float F = 0.03 + 0.74 * pow(1.0 - clamp(alto + (o.x + o.y) * 0.05 * forca, 0.0, 1.0), 4.2); // de cima vê-se a cor da água; de olhar raso, a outra margem
         vec3 cor = totalDiffuse;

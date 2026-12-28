@@ -16,13 +16,13 @@ THREE.ShaderChunk.fog_fragment = /* glsl */`#ifdef USE_FOG
 
 // ─── ruído que se emenda dos quatro lados: R = manchas largas, G = manchas miúdas, B = veios (trinca e emenda), A = grão ───
 const TAM = 256; let ruido = null;
-function texRuido() {
+function texRuido(nivel = 0) {
   if (ruido) return ruido; const D = new Uint8Array(TAM * TAM * 4), h = (i, j, s) => { const v = Math.sin(i * 127.1 + j * 311.7 + s * 74.7) * 43758.5453; return v - Math.floor(v); }, sv = (k) => k * k * (3 - 2 * k);
   const rede = (n, s) => { const T = Float32Array.from({ length: n * n }, (_, i) => h(i % n, i / n | 0, s)); return (x, y) => { const u = x * n / TAM, v = y * n / TAM, i = u | 0, j = v | 0, a = sv(u - i), b = sv(v - j), q = (p, r) => T[(r % n) * n + p % n]; return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; }; };
   const [a, b, c, d, e, f, g, t1, t2] = [[4, 1], [9, 2], [19, 3], [16, 4], [37, 5], [71, 6], [128, 7], [11, 8], [11, 9]].map(([n, s]) => rede(n, s)), P = Array.from({ length: 49 }, (_, i) => [(i % 7 + 0.15 + 0.7 * h(i, 3, 11)) / 7, ((i / 7 | 0) + 0.15 + 0.7 * h(i, 5, 12)) / 7]);
   for (let y = 0; y < TAM; y++) for (let x = 0; x < TAM; x++) { const k = (y * TAM + x) * 4, u = x / TAM + (t1(x, y) - 0.5) * 0.09, v = y / TAM + (t2(x, y) - 0.5) * 0.09; let p = 9, q = 9; for (const [m, n] of P) { let X = Math.abs(u - m), Y = Math.abs(v - n); X = Math.min(X, Math.abs(1 - X)); Y = Math.min(Y, Math.abs(1 - Y)); const r = Math.hypot(X, Y); if (r < p) { q = p; p = r; } else if (r < q) q = r; }
     D[k] = 255 * (a(x, y) * 0.55 + b(x, y) * 0.3 + c(x, y) * 0.15); D[k + 1] = 255 * (d(x, y) * 0.5 + e(x, y) * 0.3 + f(x, y) * 0.2); D[k + 2] = 255 * Math.min(1, (q - p) * 14); D[k + 3] = 255 * (g(x, y) * 0.5 + h(x, y, 9) * 0.5); }
-  ruido = new THREE.DataTexture(D, TAM, TAM); ruido.wrapS = ruido.wrapT = THREE.RepeatWrapping; ruido.magFilter = THREE.LinearFilter; ruido.minFilter = THREE.LinearMipmapLinearFilter; ruido.generateMipmaps = true; ruido.anisotropy = 4; ruido.needsUpdate = true; return ruido;
+  ruido = new THREE.DataTexture(D, TAM, TAM); ruido.wrapS = ruido.wrapT = THREE.RepeatWrapping; ruido.magFilter = THREE.LinearFilter; ruido.minFilter = THREE.LinearMipmapLinearFilter; ruido.generateMipmaps = true; ruido.anisotropy = nivel > 1 ? 1 : 4; ruido.needsUpdate = true; return ruido;
 }
 
 // ─── sombra de contato ───
@@ -70,7 +70,7 @@ const PELE = {
 export function acabar(m, tipo = 'liso', nivel = 0) {
   if (m.userData.acabado) return m; m.userData.acabado = tipo; const antes = m.onBeforeCompile, chave = m.customProgramCacheKey?.bind(m), pele = PELE[tipo](nivel), cru = antes === CRU;
   m.onBeforeCompile = function (s, r) {
-    antes.call(m, s, r); Object.assign(s.uniforms, OCLUSAO, { tRu: { value: texRuido() } });
+    antes.call(m, s, r); Object.assign(s.uniforms, OCLUSAO, { tRu: { value: texRuido(nivel) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMu;').replace('#include <project_vertex>', `#include <project_vertex>\n${MUNDO('vMu')}`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMu; uniform sampler2D tRu; ${OCLUSAO_GLSL}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
@@ -82,10 +82,10 @@ export function acabar(m, tipo = 'liso', nivel = 0) {
           vec3 tt = diffuse;
         #endif
         vec2 p = vMu.xz + vMu.y * 0.7; float mx = max(tt.r, max(tt.g, tt.b)), mn = min(tt.r, min(tt.g, tt.b)), seco = ${tipo === 'asfalto' || tipo === 'concreto' ? '1.0 - smoothstep(0.32, 0.6, (mx - mn) / max(mx, 0.001))' : '1.0'};
-        vec4 r1 = texture2D(tRu, p / 61.0), r2 = texture2D(tRu, p.yx / 14.3 + 0.37); float largo = clamp((r1.r * 0.6 + r2.r * 0.4 - 0.5) * 2.5 + 0.5, 0.0, 1.0), largo2 = r2.g * 0.4 + r1.g * 0.6, miudo = clamp((r2.g - 0.5) * 2.2 + 0.5, 0.0, 1.0); ${pele} diffuseColor.rgb = c; }
+        vec4 r1 = texture2D(tRu, p / ${nivel > 1 ? '27.0' : '61.0'}), r2 = ${nivel > 1 ? 'r1.grba' : 'texture2D(tRu, p.yx / 14.3 + 0.37)'}; /* celular simples: uma leitura só */ float largo = clamp((r1.r * 0.6 + r2.r * 0.4 - 0.5) * 2.5 + 0.5, 0.0, 1.0), largo2 = r2.g * 0.4 + r1.g * 0.6, miudo = clamp((r2.g - 0.5) * 2.2 + 0.5, 0.0, 1.0); ${pele} diffuseColor.rgb = c; }
         #include <alphamap_fragment>`);
     // pintura e metal do mobiliário: o brilho varia um pouco, como tinta de verdade, em vez de um plástico só
-    if (tipo === 'liso' && cru) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (0.72 + 0.5 * texture2D(tRu, vMu.xz * 0.9 + vMu.y * 1.3).g), 0.05, 1.0);');
+    if (tipo === 'liso' && cru && nivel < 2) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (0.72 + 0.5 * texture2D(tRu, vMu.xz * 0.9 + vMu.y * 1.3).g), 0.05, 1.0);');
     // peças do carro: o vidro é a cor puxada para o azul (espelha o céu), a roda é cinza neutra (metal) e o resto, borracha e lanterna
     if (tipo === 'vidro') s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       { float vd = step(vColor.r * 1.2, vColor.b), me = step(0.2, vColor.r) * step(vColor.r, 0.6) * (1.0 - vd); roughnessFactor = mix(mix(0.72, 0.34, me), 0.06, vd); metalnessFactor = max(vd, me * 0.8); }`);
