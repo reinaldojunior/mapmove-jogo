@@ -1,5 +1,6 @@
 // Mundo Vivo no Parque Ecológico: superfícies de foto (Poly Haven, CC0), grama em lâminas, árvores de folha de foto e gente animada
 // (Microsoft Rocketbox, MIT). São as peças do parque do Taquaral, usadas daqui sem mudar nada lá: este arquivo só entrega a elas os lugares deste parque.
+import { DECK, PASSARELAS } from './deck.js';
 import * as THREE from 'three';
 import { vestir, CAM } from '../taquaral/mundo.js';
 import { criarGramado } from '../taquaral/grama.js';
@@ -47,7 +48,7 @@ export function gramadoNoBarranco(mascara, uTempo, nivel) {
 
 // ─── árvores: lugar, raio e altura lidos nas fotos; a espécie é escolha nossa ───
 const parque = (extra = {}) => ({ D: { arvores: [], linha: [], limite: [], ...extra }, altura: solo, margem: () => 99, aguas: [], moitas: [], bancos: [] });
-export const VIAS_A_PE = [CAMINHO, CORREGO, VOLTA_LAGO, CAMINHO_ESTACIONA, CICLO_N, CAMINHO_N, CAMINHO_N2]; // onde a copa tem de deixar passar gente
+export const VIAS_A_PE = [CAMINHO, CORREGO, VOLTA_LAGO, CAMINHO_ESTACIONA, CICLO_N, CAMINHO_N, CAMINHO_N2, ...PASSARELAS]; // onde a copa tem de deixar passar gente
 export async function plantar(uTempo, nivel, renderer, sol) {
   const moitas = [...MOITAS, ...MOITAS_ILHA].map(([x, z, a, y = -0.25], i) => ({ x, y: y > -1 ? solo(x, z) + y : y, z, a: a * 0.42, h: 0.85 + (i * 13 % 7) / 14, c: (i * 29 % 11) / 11 }));
   const casca = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }); casca.color.setScalar(0.66); return criarVegetacao({ arvores: ARVORES, moitas, altura: solo, uTempo, nivel, casca, renderer, sol, vias: VIAS_A_PE, semPe: (x, z) => x > -30 && x < 76 && z > 4 && z < 64 }); // em volta da pista de skate o pé das árvores já tem desenho próprio (detalhesArvores.js)
@@ -68,8 +69,10 @@ export async function povoar(uTempo, nivel, naGrama) {
   // torcida na arquibancada do bicicross
   for (const [id, s, i, a, m] of [['f012', -17, 2, 0], ['m019', -16.1, 2, 0.1], ['m007', -12.4, 4, 0], ['f001', -4.6, 1, 0.1], ['m002', -3.7, 1, -0.1], ['f022', 1.2, 3, 0], ['m026', 2.1, 3, 0.1], ['cm012', 3, 3, 0], ['f014', 10.6, 2, -0.1], ['m006', 14.8, 4, 0], ['f006', 15.7, 4, 0.1], ['m012', 19.2, 1, 0]]) { const t = ARQ.t1 - (i + 0.3) * (ARQ.t1 - ARQ.t0) / 7, [x, z] = paraMundo(s, t); LISTA.push([id, x, noDegrau(s, t) - 0.45, z, GIRO + a, m || S]); }
   LISTA.push(['m012', HALF.deckD - 0.7, topo, 18.6, -PI / 2, I], ['f022', HALF.deckD - 0.7, topo, 20.3, -PI / 2, B], ['m007', HALF.deckE + 0.9, topo, 17.4, PI / 2, I], ['m026', 2.5, 2.12, 39.4, PI / 2, I], ['f014', 2.4, 2.12, 44.6, PI / 2, C], ['m019', 30.6, 1.66, 24.8, -PI / 2, I], ['m002', 34, 1.18, 26.6, PI, I], ['f006', 66, 2.76, 44.3, -PI / 2, B], ['m006', 33.2, 0, 48.3, 2.6, C], ['f012', 34.1, 0, 48.5, -2.7, I], ['f001', 25.6, 0.03, 50.55, PI, B], ['cm012', 26.4, 0.03, 50.5, PI, I], ['m007', 52.2, 0.03, 50.9, PI, C], ['m012', -8.4, 0.05, 43.4, 0.4, I], ['f013', -5.9, 0.05, 45.6, 2.2, I]);
+  // no deck: olhando o lago, encostados e sentados nos bancos (fotos de 2022 e sem data)
+  for (const [id, x, z, a, m, h] of [['f001', 371.2, 39.1, PI * 0.9, I, 0], ['m007', 372.1, 39.2, -PI * 0.92, B, 0], ['f022', 394.6, 39.8, PI, S, 0.05], ['m019', 395.5, 39.8, PI, S, 0.05], ['m026', 383.2, 41.9, PI, S, 0.05], ['f014', 404.6, 39, PI, C, 0], ['m002', 409.8, 41.4, 0.4, I, 0], ['f006', 408.9, 41.9, 1.2, I, 0]]) LISTA.push([id, x, DECK.y + h, z, a, m]);
   const CORES = [0xd93434, 0xf0b428, 0x2a78cf, 0x2a9d62, 0xef8426, 0x7e4cba, 0xf4f1ea, 0xe0588f, 0x20a6a6, 0x39424e]; const TIRA = nivel > 1 ? 2 : 1;
-  LISTA.forEach(([id, x, y, z, ang, m], i) => { if (i % TIRA) return; const s = id === 'cm012' || id[0] === 'm' ? 'm_' : 'f_'; povo.parados.push({ id, x, y, z, ang, clipe: s + m, clipe2: s + 'wave_01', mistura: 0, vel: 0.88 + (i * 0.37 % 1) * 0.2, fase: i * 0.618 % 1, cor: new THREE.Color(CORES[i * 7 % 10]), esc: id[0] === 'c' ? 0.88 : 1, m: new THREE.Matrix4(), senta: m === S, fixo: y > 1 }); });
+  LISTA.forEach(([id, x, y, z, ang, m], i) => { if (i % TIRA) return; const s = id === 'cm012' || id[0] === 'm' ? 'm_' : 'f_'; povo.parados.push({ id, x, y, z, ang, clipe: s + m, clipe2: s + 'wave_01', mistura: 0, vel: 0.88 + (i * 0.37 % 1) * 0.2, fase: i * 0.618 % 1, cor: new THREE.Color(CORES[i * 7 % 10]), esc: id[0] === 'c' ? 0.88 : 1, m: new THREE.Matrix4(), senta: m === S, fixo: y > 1 || x > 369 && x < 413 && y < -1.9 }); });
   return povo;
 }
 

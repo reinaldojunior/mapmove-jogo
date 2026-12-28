@@ -7,6 +7,8 @@ import { AGUA, MARGEM, NIVEL_LAGO } from './lago.js';
 import { ENTRADA_L, abaixo, CAMINHO_N, CAMINHO_N2, zCiclo, guiaNorte } from './norte.js';
 import { AREA, ARQ, CAMPO, paraPista } from './leste-lugares.js';
 import { noDegrau } from './bicicross-tracado.js';
+import { noLote } from './estacionamento.js';
+import { CENTENARIA } from './vegetacao.js';
 import { planoBmx, planoCampo, altoLonge, altoNorte, altoTrilha, atravessa, naAvenida, naRuaOeste } from './alturas.js';
 import { alturaOeste, eixoOeste, EIXO, NORMAL, PATIO } from './oeste.js';
 import { ALTO_AV, CAMINHO, CERCA, CORREGO, CORES, basePerto, curvaAv, soloBase } from './entorno.js';
@@ -29,7 +31,8 @@ function ruas(x, z) {
 }
 // quanto o chão sobe ou desce em relação ao desenho plano (soloBase); zero na pista, na quadra e nas avenidas do sul e do oeste
 const ACOST = 3.6; // meia largura plana da trilha: os 1,4 m do piso e a folga de uma casa da grade
-export const desnivel = (x, z) => parque(x, z) + ruas(x, z);
+export const desnivel = (x, z) => parque(x, z) + ruas(x, z) + monte(x, z);
+const monte = (x, z) => { const d = Math.hypot(x - CENTENARIA[0], z - CENTENARIA[1]) / 13; return d < 1 ? 0.7 * Math.cos(d * Math.PI / 2) ** 2 : 0; }; // as raízes da árvore centenária levantam a terra (fotos)
 const margemLa = (x) => altoNorte(x) * sv((x + 44) / 8); // a oeste disso quem manda é a rua da ponte
 // pista de bicicross e campo: planos do satélite, que se soltam na beira e emendam no barranco
 const dist = (Q, x, z) => { let m = 1e9, d = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [ax, az] = Q[j], [bx, bz] = Q[i], ux = bx - ax, uz = bz - az, k = li(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)); m = Math.min(m, Math.hypot(ax + ux * k - x, az + uz * k - z)); if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) d = !d; } return d ? 0 : m; };
@@ -73,10 +76,10 @@ const sobArquibancada = (x, z) => { if (x < 280 || x > 345 || z > -90) return 0;
 const seq = (a, b, p) => { const L = []; for (let x = a; x < b; x += p) L.push(x); return L; };
 export function criarTerreno(material) {
   const longe = [-852, -640, -460, -410, -360, -310, -260, -210, -185, -160, -140, -125], perto = [...seq(-112, 47, 2), 47.5], g = new THREE.Group(); g.name = 'terreno';
-  g.add(malha([...seq(-417, -64, 50), ...seq(-64, -30, 1), ...seq(-30, 201, 2)], [...longe, ...perto], material), malha([...seq(200, 401, 2), ...seq(402, 575, 2), 580, 640, 760], [...longe.slice(0, 7), -232, -216, ...seq(-206, -112, 2), ...perto], material)); return g;
+  g.add(malha([...seq(-417, -64, 50), ...seq(-64, -30, 1), ...seq(-30, 201, 2)], [...longe, ...perto], material), malha([...seq(200, 401, 2), ...seq(402, 603, 2), 620, 680, 760], [...longe.slice(0, 7), -232, -216, ...seq(-206, -112, 2), ...perto], material)); return g;
 }
 function malha(X, Z, material) {
-  const P = [], K = [], I = [], n = X.length, v = new THREE.Color(CORES.grama), t = new THREE.Color(0x57493a), BR = new THREE.Color(0x86705c) /* barranco de terra (fotos de drone) */, CID = new THREE.Color(0xa99aa0), c = new THREE.Color(); for (const z of Z) for (const x of X) { const y = (z < -112 ? soloLonge(x, z) : solo(x, z)) - (x > 468 && z < -166 && dentro(ENTRADA_L, x, z) ? 0.12 : 0) - sobArquibancada(x, z), cid = x > 316 && x < 440 && z > -262 ? 0 : sv((fimNorte(x) - 13 - z) / 30); P.push(x, y - furo(x, z) - (x > -58 && x < -12 && z > -4 && z < 47 && dentro(PATIO, x, z) ? 0.14 : 0.03), z); c.copy(v).lerp(t, sv((W + 0.42 - y) / 0.42)); if (z > -130 && z < 20 && y < W + 2.4) c.lerp(BR, 0.6 * sv((W + 2.4 - y) / 0.9) * sv((y - W - 0.2) / 0.5) * sv(Math.sin(x * 0.21) + Math.sin(x * 0.083 + 2) * 0.9 + (agua(x, z)[1] ? -1.1 : 0.25))); if (cid) c.lerp(CID, cid); K.push(c.r, c.g, c.b); }
+  const P = [], K = [], I = [], n = X.length, v = new THREE.Color(CORES.grama), t = new THREE.Color(0x57493a), BR = new THREE.Color(0x86705c) /* barranco de terra (fotos de drone) */, CID = new THREE.Color(0xa99aa0), c = new THREE.Color(); for (const z of Z) for (const x of X) { const y = (z < -112 ? soloLonge(x, z) : solo(x, z)) - (x > 468 && z < -166 && dentro(ENTRADA_L, x, z) ? 0.12 : 0) - sobArquibancada(x, z) - (noLote(x, z) ? 0.14 : 0), cid = x > 316 && x < 440 && z > -262 ? 0 : sv((fimNorte(x) - 13 - z) / 30); P.push(x, y - furo(x, z) - (x > -58 && x < -12 && z > -4 && z < 47 && dentro(PATIO, x, z) ? 0.14 : 0.03), z); c.copy(v).lerp(t, sv((W + 0.42 - y) / 0.42)); if (z > -130 && z < 20 && y < W + 2.4) c.lerp(BR, 0.6 * sv((W + 2.4 - y) / 0.9) * sv((y - W - 0.2) / 0.5) * sv(Math.sin(x * 0.21) + Math.sin(x * 0.083 + 2) * 0.9 + (agua(x, z)[1] ? -1.1 : 0.25))); if (cid) c.lerp(CID, cid); K.push(c.r, c.g, c.b); }
   for (let j = 0; j + 1 < Z.length; j++) for (let i = 0; i + 1 < n; i++) { const a = j * n + i; I.push(a, a + n, a + n + 1, a, a + n + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, material); m.receiveShadow = true; return m;
 }
