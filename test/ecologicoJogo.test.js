@@ -122,3 +122,14 @@ test('futebol: chute no canto e forte entra, fraco no meio não, barreira e efei
   const B = { d: FALTA - BARREIRA, x: [-0.8, -0.3, 0.3, 0.8] }; assert.equal(resultado(criarChute({ d0: FALTA, mx: 0, my: 0.5, forca: 0.8 }), FALTA, B, { pega: false }).q, 'barreira'); assert.ok(taxa({ d0: FALTA, mx: 2.2, my: 1.5, forca: 0.75, efeito: 1.6 }, true, B) > 0.5, 'com efeito passa pela barreira');
   for (const i of [0, 1]) { const F = quadro(i), [x, z] = F.mundo(0, PENALTI); assert.equal(perto(x, z), i); const [u, v] = F.mundo(GOL.meia, 0); assert.ok(Math.abs(Math.hypot(u - GOLS[i].p[0], v - GOLS[i].p[1]) - GOL.meia) < 1e-6); } assert.equal(perto(33, 32), null);
 });
+test('futebol: as duas traves de cada gol têm a mesma altura do chão', async () => {
+  const { quadro } = await import('../ecologico/futebol.js'), { solo } = await import('../ecologico/relevo.js');
+  for (const i of [0, 1]) { const F = quadro(i), h = [-2.6, -1.3, 0, 1.3, 2.6].map((X) => solo(...F.mundo(X, 0))); assert.ok(Math.max(...h) - Math.min(...h) < 0.04, `gol ${i}: ${h.map((v) => v.toFixed(2))}`); }
+});
+test('bicicross: o percurso fecha, a corrida termina e saltar na hora certa ganha tempo', async () => {
+  const { criarCorrida, percurso, perto } = await import('../ecologico/bmx.js'), { paraMundo } = await import('../ecologico/leste-lugares.js'), { TOCOS_BMX } = await import('../ecologico/bicicross.js'), L = percurso();
+  assert.ok(L.chegada > 320 && L.chegada < 370, `chegada ${L.chegada}`); for (let u = 1; u < L.total - 1; u += 0.5) { const a = L.no(u), b = L.no(u + 0.5); assert.ok(Math.hypot(a.s - b.s, a.t - b.t) < 0.8 && a.ds * b.ds + a.dt * b.dt > 0.9, `emenda em ${u}`); assert.ok(Math.abs(L.alt(u + 0.5, 0) - L.alt(u, 0)) < 0.5, `degrau em ${u}`); }
+  for (let u = 6; u < L.chegada; u += 0.5) { const q = L.no(u); for (const [s, t] of TOCOS_BMX) { const X = Math.abs((s - q.s) * -q.dt + (t - q.t) * q.ds), D = Math.abs((s - q.s) * q.ds + (t - q.t) * q.dt); assert.ok(D > 0.4 || X > q.meia, `poste no caminho em ${u}`); } }
+  const corre = (salta) => { const S = criarCorrida(); let t = 0; while (S.fase !== 'fim' && t < 120) { const m = (L.alt(S.u + 1.2, S.w) - L.alt(S.u - 0.2, S.w)) / 1.4, q = L.no(S.u); if (salta && S.fase === 'corre') { if (m < -0.03 && !S.noAr && !S.segura) { S.segura = true; S.carga = 0; } else if (m >= -0.03 && S.segura && (S.labio() || (m > 0.1 && S.carga > 1.2))) { S.segura = false; S.solta(); } } S.anda(1 / 60, { pedala: true, lado: Math.max(-1, Math.min(1, Math.sign(q.K) * Math.min(1.5, Math.abs(q.K) * 20) - S.w)) }); assert.ok(S.y >= L.alt(S.u, S.w) - 0.01 && Math.abs(S.w) <= L.no(S.u).meia + 0.3); t += 1 / 60; } return S.tempo; }, a = corre(false), b = corre(true);
+  assert.ok(a > 30 && a < 45, `só pedalando ${a}`); assert.ok(b < a - 2, `saltando ${b}`); assert.ok(perto(...paraMundo(0, -10))); assert.ok(!perto(57, 32));
+});

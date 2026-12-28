@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { AGUA, MARGEM, NIVEL_LAGO } from './lago.js';
 import { ENTRADA_L, abaixo, CAMINHO_N, CAMINHO_N2, zCiclo, guiaNorte } from './norte.js';
-import { AREA, ARQ, CAMPO, paraPista } from './leste-lugares.js';
+import { AREA, ARQ, CAMPO, GOLS, paraPista } from './leste-lugares.js';
 import { noDegrau } from './bicicross-tracado.js';
 import { noLote } from './estacionamento.js';
 import { CENTENARIA } from './vegetacao.js';
@@ -46,9 +46,12 @@ const margemLa = (x) => altoNorte(x) * sv((x + 44) / 8); // a oeste disso quem m
 const dist = (Q, x, z) => { let m = 1e9, d = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [ax, az] = Q[j], [bx, bz] = Q[i], ux = bx - ax, uz = bz - az, k = li(((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)); m = Math.min(m, Math.hypot(ax + ux * k - x, az + uz * k - z)); if (az > z !== bz > z && x < (bx - ax) * (z - az) / (bz - az) + ax) d = !d; } return d ? 0 : m; };
 // o caminho dos pedestres corre num patamar, com uma rampa de grama até a ciclovia
 function patamar(x, z, y) { const P = x > 310 ? CAMINHO_N2 : CAMINHO_N; if (x < P[0][0] - 4 || x > P[P.length - 1][0] + 4) return y; const m = x > 310 ? sv((x - 338) / 6) : sv((x - 98) / 8) * (1 - sv((x - 272) / 8)), pz = liga(P, x), vao = Math.max(0.5, Math.min(2.6, pz - zCiclo(x) - 3.9)) /* grama entre a ciclovia e o caminho */, f = m * (z < pz ? 1 - sv((pz - z - 1.6) / vao) : 1 - sv((z - pz - 1.9) / 2.2)); const fundo = 0.04 + (abaixo(x) - 0.04) * li((pz - zCiclo(x) - 4.3) / 2.2); /* vão estreito, desnível pequeno */ return f ? y + (altoNorte(x) - fundo - y) * f : y; }
+// a terra na frente de cada gol é nivelada de trave a trave (senão um poste fica 34 cm mais comprido que o outro); no sentido do campo segue o satélite
+const CAI = GOLS.map(({ p, d }) => { const r = [d[1], -d[0]], h = (k) => planoCampo(p[0] + r[0] * k, p[1] + r[1] * k); return { p, d, r, m: h(1) - h(0) }; });
+const naBocaDoGol = (x, z) => { let s = 0; for (const { p, d, r, m } of CAI) { const a = x - p[0], b = z - p[1], X = a * r[0] + b * r[1], D = a * d[0] + b * d[1], fora = Math.hypot(Math.max(0, Math.abs(X) - 3.8), Math.max(0, D - 5, -1.5 - D)); if (fora < 7) s += m * X * (1 - sv(fora / 7)); } return s; };
 function leste(x, z, y, zc) {
   const y0 = y;
-  if (z > -30) return y; if (x < 175) return patamar(x, z, y); const c = 1 - sv(dist(CAMPO, x, z) / 7); if (c) y += (planoCampo(x, z) - y) * c;
+  if (z > -30) return y; if (x < 175) return patamar(x, z, y); const c = 1 - sv(dist(CAMPO, x, z) / 7); if (c) y += (planoCampo(x, z) - y) * c; if (c) y -= naBocaDoGol(x, z);
   const [s, t] = paraPista(x, z), A = AREA, arq = s > ARQ.s0 - 1.2 && s < ARQ.s1 + 1.2 && t < A.t0, k = (1 - sv((Math.max(A.s0 - s, s - A.s1) - 2.5) / (s > 0 ? 24 : 9))) * (1 - sv((t - A.t1 - 2.5) / 9)) * (arq ? 1 - sv((ARQ.t0 + 0.6 - t) / 1.6) : 1 - sv((A.t0 - 2.5 - t) / 4.5)); if (k) y += (planoBmx(x, z) - y) * k; y = y0 + (y - y0) * sv((z - zc) / 3); // a beira da ciclovia não cede
   return patamar(x, z, y);
 }

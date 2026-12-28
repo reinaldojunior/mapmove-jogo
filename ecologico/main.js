@@ -20,6 +20,7 @@ import { CALCADA_ALCA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, CARROS_ALCA, EIXO_ALCA,
 import { NIVEL_LAGO } from './alturas.js';
 import { carregarGente } from '../src/gente.js';
 import { criarNoite } from './noite.js';
+import { criarBmx, perto as naPistaBmx } from './bmx.js';
 import { criarFutebol, perto as pertoDoGol } from './futebol.js';
 import { som } from './corpo.js';
 import { criarPainel } from './painel.js';
@@ -101,8 +102,8 @@ addEventListener('resize', ajusta); ajusta();
 const palco = criarPalco(); cena.add(palco.g); palco.aqui();
 async function pessoa(quem, alt) {
   const g = await loader.loadAsync('/modelos/' + quem.pers.arquivo), o = g.scene; o.updateMatrixWorld(true); const box = new THREE.Box3().setFromObject(o, true), h = (box.max.y - box.min.y) * (quem.pers.corpo || 1); prepararCorpo(o);
-  const f = new THREE.Group(), g2 = new THREE.Group(); o.position.y = -box.min.y; g2.add(o); g2.scale.setScalar(alt / h); f.add(g2); palco.g.add(f); await vestirItens(loader, o, h, quem); const mix = new THREE.AnimationMixer(o), ac = Object.fromEntries(g.animations.map((a) => [a.name, mix.clipAction(a)])); let atual = null; const ossos = {}; o.traverse((b) => { if (b.isBone) ossos[b.name] = b; });
-  return { f, corpo: g2, mix, ossos, solta() { mix.stopAllAction(); atual = null; }, toca(n, vel = 1, tempo = 0.22) { const a = ac[n] || ac.Walking || Object.values(ac)[0]; a.timeScale = vel; if (a === atual) return; a.reset().play(); if (atual) atual.crossFadeTo(a, tempo, false); atual = a; } };
+  const f = new THREE.Group(), g2 = new THREE.Group(); o.position.y = -box.min.y; g2.add(o); g2.scale.setScalar(alt / h); f.add(g2); palco.g.add(f); const { cabeca, rosto } = await vestirItens(loader, o, h, quem); const mix = new THREE.AnimationMixer(o), ac = Object.fromEntries(g.animations.map((a) => [a.name, mix.clipAction(a)])); let atual = null; const ossos = {}; o.traverse((b) => { if (b.isBone) ossos[b.name] = b; });
+  f.updateMatrixWorld(true); const cabeca0 = ossos.Head?.getWorldQuaternion(new THREE.Quaternion()); return { cabeca0, cabeca, rosto, alt, capacete: quem.capacete, padrao: quem.pers.padrao, f, corpo: g2, mix, ossos, solta() { mix.stopAllAction(); atual = null; }, toca(n, vel = 1, tempo = 0.22) { const a = ac[n] || ac.Walking || Object.values(ac)[0]; a.timeScale = vel; if (a === atual) return; a.reset().play(); if (atual) atual.crossFadeTo(a, tempo, false); atual = a; } };
 }
 const quem = escolhido(guarda('mapmove-perfil-v1'), Q.get('quem')); await Promise.all([carregarNado('/taquaral/nado.json'), carregarSkate('/taquaral/skate.json')]);
 const eu = await pessoa(quem, 1.78).catch((e) => { console.warn('personagem', e); return pessoa({ ...escolhido(null, 'portal'), itens: [] }, 1.78); });
@@ -148,7 +149,7 @@ let gente2 = null; const GENTE2 = carregarGente('/modelos/torcida/', { ids: ['m0
 function maisGente(dt) { const L = [...passeio.atualizar(dt, J, cam), ...(orquestra?.atualizar(uTempo.value, dt, J, cam) || []), ...futebol.barreira()]; if (!gente2) return; gente2.mostrar(L, (p) => (Math.hypot(p.m.elements[12] - cam.position.x, p.m.elements[14] - cam.position.z) < [16, 9, 5][NIVEL] ? 0 : 1)); for (const p of Object.values(gente2.pessoas)) for (const l of p.lods) l.visible = l.count > 0; }
 function acaoNaTela(dt) {
   if (escuro) { escuro.t += dt; pisca.style.opacity = Math.max(0, 1 - Math.abs(escuro.t - 0.3) / 0.3) * 1.4; if (escuro.t > 0.3 && escuro.faz) { escuro.faz(); escuro.faz = null; camera(9); } if (escuro.t > 0.6) { escuro = null; pisca.style.opacity = 0; } }
-  let n = null; if (!J.modo && !J.noAr) { const d = bola_.perto(J.p.x, J.p.z), m = pertoDoMuro(), bicho = passeio.perto(J.p.x, J.p.z), segredo = segredos.perto(J.p.x, J.p.z, noite.n), ap = pertoAparelho(J.p.x, J.p.z), gol = pertoDoGol(J.p.x, J.p.z); if (d) n = ['🏀 Arremessar', () => { J.ang = Math.atan2(CESTA.x - J.p.x, -(CESTA.z - J.p.z)); J.arrem = 0.5; bola_.arremessa(J.p, bola_.perto(J.p.x, J.p.z) ?? d, J.v < 0.6); }]; else if (agua_.perto(J.p.x, J.p.z)) n = ['💧 Se refrescar', () => { J.ang = agua_.olhar(J.p.x, J.p.z); J.poli = 0; agua_.solta(); aviso('Água fresca!'); }]; else if (bicho) n = [`🐶 Fazer carinho`, () => { J.poli = 0; aviso(passeio.carinho(bicho, J)); }]; else if (segredo) n = [segredo.rotulo, segredo.fn]; else if (ap !== null) n = ['💪 ' + USOS[TIPOS[ap]].diz, () => entrarAcademia(ap)]; else if (gol !== null) n = ['⚽ Bater pênalti', () => entrarFutebol(gol)]; else if (naPista(J.p.x, J.p.z, 1.2)) n = ['🛹 Andar de skate', entrarSkate]; else if (m) n = [`Passar ${m.nome.replace(/^a /, 'pela ').replace(/^o /, 'pelo ')}`, () => { J.p.x = m.x; J.p.z = m.z; }]; }
+  let n = null; if (!J.modo && !J.noAr) { const d = bola_.perto(J.p.x, J.p.z), m = pertoDoMuro(), bicho = passeio.perto(J.p.x, J.p.z), segredo = segredos.perto(J.p.x, J.p.z, noite.n), ap = pertoAparelho(J.p.x, J.p.z), gol = pertoDoGol(J.p.x, J.p.z); if (d) n = ['🏀 Arremessar', () => { J.ang = Math.atan2(CESTA.x - J.p.x, -(CESTA.z - J.p.z)); J.arrem = 0.5; bola_.arremessa(J.p, bola_.perto(J.p.x, J.p.z) ?? d, J.v < 0.6); }]; else if (agua_.perto(J.p.x, J.p.z)) n = ['💧 Se refrescar', () => { J.ang = agua_.olhar(J.p.x, J.p.z); J.poli = 0; agua_.solta(); aviso('Água fresca!'); }]; else if (bicho) n = [`🐶 Fazer carinho`, () => { J.poli = 0; aviso(passeio.carinho(bicho, J)); }]; else if (segredo) n = [segredo.rotulo, segredo.fn]; else if (ap !== null) n = ['💪 ' + USOS[TIPOS[ap]].diz, () => entrarAcademia(ap)]; else if (gol !== null) n = ['⚽ Bater pênalti', () => entrarFutebol(gol)]; else if (naPistaBmx(J.p.x, J.p.z)) n = ['🚲 Andar de bicicross', entrarBmx]; else if (naPista(J.p.x, J.p.z, 1.2)) n = ['🛹 Andar de skate', entrarSkate]; else if (m) n = [`Passar ${m.nome.replace(/^a /, 'pela ').replace(/^o /, 'pelo ')}`, () => { J.p.x = m.x; J.p.z = m.z; }]; }
   if (n?.[0] !== acao?.[0]) { bAcao.style.display = n ? 'block' : 'none'; if (n) bAcao.textContent = n[0]; } acao = n;
 }
 
@@ -177,6 +178,11 @@ const doChute = () => { const q = futebol.ponto(); J.p.set(q.x, q.y, q.z); J.ang
 function entrarFutebol(i, falta = false) { pedeGoleiro ||= pessoa({ ...escolhido(null, quem.id === 'tiozao' ? 'viking' : 'tiozao'), itens: [] }, 1.8).then((p) => futebol.vesteGoleiro(p)).catch((e) => console.warn('goleiro', e));
   const abre = (f) => { const e = futebol.entra(i, f); J.p.set(e.x, e.y, e.z); J.ang = J.giro = e.ang; J.dist = f ? 6 : 5.2; J.incl = f ? 0.17 : 0.15; ajusta(); cam.fov *= f ? 0.62 : 0.72; cam.updateProjectionMatrix(); painel.abre({ titulo: f ? '⚽ Falta' : '⚽ Pênalti', alavanca: true, dica: 'Setas: mirar · Espaço: segure para dar força e solte no verde<br>Setas para os lados com a força: efeito · Esc: sair', botoes: [{ k: 'chute', t: 'Chutar', g: 1, tecla: 'Space', faz: (v) => futebol.segura(v) }], cima: [{ t: f ? 'Pênaltis' : 'Faltas', faz: () => apaga(() => { abre(!f); camera(9); }) }], sair: () => sairModo(() => { futebol.sai(eu); painel.forca(null); ajusta(); }) }); painel.avisa('Mire, segure e solte no verde', 2.2); futebol.anda(0, 0, 0, eu); };
   entrarModo('futebol', () => abre(falta)); }
+
+// ─── bicicross: contra o relógio, com portão, saltos e curvas inclinadas ───
+const corrida = criarBmx({ painel, portao: bmx.userData.portao, luzes: bmx.userData.luzes }); cena.add(corrida.g);
+const alinha = () => { const e = corrida.comeca(eu); J.p.set(e.x, e.y, e.z); J.ang = J.giro = e.ang; };
+function entrarBmx() { entrarModo('bmx', () => { alinha(); J.dist = innerWidth < innerHeight ? 6.2 : 5.2; J.incl = 0.26; painel.abre({ titulo: '🚲 Bicicross', alavanca: true, dica: 'Seta para cima: pedalar · Lados: escolher a linha<br>Espaço: segure na descida e solte no anel verde para saltar · Esc: sair', botoes: [{ k: 'salto', t: 'Saltar', g: 1, anel: 1, tecla: 'Space', faz: (v) => corrida.segura(v) }], cima: [{ t: 'De novo', faz: () => apaga(() => { alinha(); camera(9); }) }], sair: () => sairModo(() => corrida.sai(eu)) }); painel.avisa('Pedale quando o portão cair', 2.2); corrida.anda(0, 0, 0, eu, J); }); }
 
 // ─── mapa redondo e mapa grande ───
 const M = $('#mapa'), g = M.getContext('2d'), base = document.createElement('canvas');
@@ -219,7 +225,7 @@ function vivo(dt) { ceu.position.copy(cam.position); noite.atualizar(dt, FOTO ? 
 const Q_ = { ...PASSOS[0] };
 function passo(dt) {
   uTempo.value += dt; const fx = Math.max(-1, Math.min(1, al.x + (T.KeyD || T.ArrowRight ? 1 : 0) - (T.KeyA || T.ArrowLeft ? 1 : 0))), fy = Math.max(-1, Math.min(1, -al.y + (T.KeyW || T.ArrowUp ? 1 : 0) - (T.KeyS || T.ArrowDown ? 1 : 0)));
-  if (J.modo === 'skate') noSkate(dt, fx, fy); else if (J.modo === 'academia') naAcademia(dt); else if (J.modo === 'futebol') { futebol.anda(dt, fx, fy, eu); } else andar(dt, fx, fy);
+  if (J.modo === 'skate') noSkate(dt, fx, fy); else if (J.modo === 'academia') naAcademia(dt); else if (J.modo === 'futebol') { futebol.anda(dt, fx, fy, eu); } else if (J.modo === 'bmx') corrida.anda(dt, fx, fy, eu, J); else andar(dt, fx, fy);
   if (J.modo) painel.atualizar(dt);
   sons.atualizar(dt, J, J.giro); bola_.atualizar(dt, aviso); agua_.atualizar(dt, J.p); segredos.atualizar(dt, J, aviso, noite.n); acaoNaTela(dt);
   if (conta++ % 12 === 0 && !J.modo) { const l = LUGARES.map(([n, x, z, r]) => [Math.hypot(J.p.x - x, J.p.z - z) / r, n]).filter(([d]) => d < 1).sort((a, b) => a[0] - b[0])[0]?.[1] || null; if (l && l !== aqui) aviso(l); aqui = l; } if (uTempo.value > some) $('#lugar').style.opacity = 0;
@@ -228,7 +234,7 @@ function passo(dt) {
 const medidor = criarMedidor(QUAL.p), AUTO = !FOTO && !Q.has('q'); let vez = 0;
 function aperta(p, avisa) { const o = Object.assign(Q_, PASSOS[p]); renderer.setPixelRatio(Math.max(0.75, NITIDEZ * o.pr)); ajusta(); const l = [4096, 2048, 1024][NIVEL] * o.sombra; if (sol.shadow.mapSize.x !== l) { sol.shadow.mapSize.setScalar(l); sol.shadow.map?.dispose(); sol.shadow.map = null; } renderer.shadowMap.autoUpdate = !o.alterna; renderer.shadowMap.needsUpdate = true; arv.aperto = o.longe; arv.refaz(); try { localStorage.setItem('ecologico-qualidade', JSON.stringify({ ...QUAL, p })); } catch { /* sem armazenamento */ } if (avisa) aviso('Gráficos ajustados'); }
 if (AUTO) aperta(QUAL.p);
-const eco = window.__eco = { arv, mirarSol, cam, cena, renderer, povo, skatistas, arv, J, T, eu, skate, entrarSkate, levar, vaiPara, passo, piso, pular, agir, bola: bola_, agua: agua_, orquestra, passeio, segredos, noite, painel, academia, entrarAcademia, futebol, entrarFutebol, camera, tela, medidor, acao: () => acao?.[0], desenha: () => renderer.render(cena, cam), pronto: false };
+const eco = window.__eco = { arv, mirarSol, cam, cena, renderer, povo, skatistas, arv, J, T, eu, skate, entrarSkate, levar, vaiPara, passo, piso, pular, agir, bola: bola_, agua: agua_, orquestra, passeio, segredos, noite, painel, academia, entrarAcademia, futebol, entrarFutebol, corrida, entrarBmx, camera, tela, medidor, acao: () => acao?.[0], desenha: () => renderer.render(cena, cam), pronto: false };
 if (PRE[FOTO]) { // foto de conferência: câmera parada no ponto medido
   const p = PRE[FOTO], [r, d, f] = p.R.map((v) => new THREE.Vector3(...v)); cam.position.set(...p.c); cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, d.negate(), f.negate())); cam.updateMatrixWorld(); eu.f.visible = false; uTempo.value = 4; J.p.copy(cam.position).setY(20); mirarSol(33, 28); await GENTE2; if (Q.has('t')) uTempo.value = +Q.get('t'); for (let i = 0; i < 3; i++) { vivo(0.016); renderer.render(cena, cam); } eco.pronto = true;
 } else {

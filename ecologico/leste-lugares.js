@@ -24,3 +24,6 @@ export const ARVORES_LESTE = [
   // do outro lado da avenida
   ...[[228, -138, 3.4], [238, -145.6, 4.2], [262, -146.6, 3.4], [276, -151.4, 3], [286, -153.6, 3.4], [304, -160.2, 4.2]].map(([x, z, r]) => [x, z, r, 5.4 + r * 0.5]),
 ];
+const entre2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+// gols do campo: `p` no meio da linha, `d` para dentro do campo
+export const GOLS = (([SO, NO, NE, SE], mix) => [[mix(SO, NO, 0.47), mix(SE, NE, 0.47)], [mix(SE, NE, 0.47), mix(SO, NO, 0.47)]])(CAMPO, entre2).map(([a, b]) => { const p = entre2(a, b, 0.05), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { p, d: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; });

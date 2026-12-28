@@ -182,3 +182,11 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 `futebol.js`, no campo da avenida, com as medidas das traves de `leste.js` (5,2 m por 2,3 m, sem rede, como nas fotos). Pênalti a 9 m e falta a 17 m, com barreira de quatro pessoas a 7 m da bola. Mira na alavanca, força no botão (faixa verde) e alavanca para os lados com o botão apertado para dar efeito. Goleiro adivinha o canto no pênalti e lê a bola na falta; a curva o engana. Série de cinco; recorde só no aparelho da pessoa. Sons feitos na hora (`corpo.js`), sem gravação.
 
 - **Aproximado**: distância do pênalti e da falta (o campo real não tem marcação visível nas fotos) e a terra gasta na frente do gol.
+A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm de queda ali, e o gol parecia torto); no resto do campo a altura continua a do satélite.
+
+## Andar de bicicross (dezembro de 2026)
+
+`bmx.js`, sobre o traçado e as alturas de `bicicross-tracado.js` (nada foi mudado na pista). Percurso de cerca de 345 m: rampa, primeira reta, curva azul, reta vermelha, costelas, curva do oeste e reta final até o pórtico. Portão que cai de verdade, semáforo aceso e quatro apitos; alavanca para cima pedala, para os lados escolhe a linha (por dentro é mais curto), botão agacha na descida e salta no fim da rampa (anel verde). Pouso na descida ganha velocidade; pouso pesado perde. Tempo e recorde só no aparelho da pessoa; nada vai para o ranking.
+
+- **Mudou no cenário**: um refletor que estava sobre o asfalto foi 2,8 m para o lado, para o piso verde; as luzes do semáforo agora ficam viradas para quem larga.
+- **Aproximado**: a bicicleta (aro 20 comum, sem marca) e o capacete são desenho nosso; só personagem humano usa capacete.
