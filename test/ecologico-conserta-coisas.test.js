@@ -1,0 +1,3 @@
+import { test } from 'node:test'; import assert from 'node:assert/strict';
+test('torres de longe: fora do parque, longe da água e de alturas diferentes', async () => { const { PREDIOS_LONGE } = await import('../ecologico/torres.js'), { PREDIOS } = await import('../ecologico/predios.js'), { curvaAv } = await import('../ecologico/entorno.js');
+  for (const [x, z, w, , h] of PREDIOS_LONGE) { assert.ok(z < -150 || x < -300 || z > curvaAv(x) + 150, 'perto demais: ' + [x, z]); assert.ok(h >= 38 && h <= 82); assert.ok(PREDIOS.every(([a, b, c]) => Math.hypot(a - x, b - z) > (c + w) / 2), 'em cima de outro prédio: ' + [x, z]); } assert.ok(new Set(PREDIOS_LONGE.map((p) => p[4])).size > 12); assert.ok(new Set(PREDIOS_LONGE.map((p) => p[5])).size >= 6); });

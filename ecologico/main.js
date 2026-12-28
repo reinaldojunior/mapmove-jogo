@@ -16,6 +16,7 @@ import { TOCOS_NORTE, MURETA, CICLO_N, CAMINHO_N, CAMINHO_N2, guiaSul, zCiclo } 
 import { CAMINHO_ESTACIONA } from './caminhos.js';
 import { DECK, MUROS_DECK, PASSARELAS, TOCOS_DECK, criarDeck, noDeck, pisoDeck } from './deck.js';
 import { criarPredios } from './predios.js';
+import { criarTorres } from './torres.js';
 import { CALCADA_ALCA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, CARROS_ALCA, EIXO_ALCA, EIXO_ALCA2, FOLHAS, LOTE_N, MEIA, MUROS_ALCA, RAMO, TOCOS_ALCA, naRua } from './alca-lugares.js';
 import { NIVEL_LAGO } from './alturas.js';
 import { carregarGente } from '../src/gente.js';
@@ -76,7 +77,7 @@ const mats = criarMateriais(), a = {}, b = {}; cena.add(criarPista(mats.pista, a
 const extras = [detalhesPista, detalhesArvores, detalhesQuadra].map((f) => f({ nivel: NIVEL, mats })); cena.add(...extras);
 const gramaLonge = mats.grama.clone(); gramaLonge.vertexColors = false; gramaLonge.color.set(CORES.grama); gramaLonge.onBeforeCompile = mats.grama.onBeforeCompile; gramaLonge.customProgramCacheKey = mats.grama.customProgramCacheKey;
 const bmx = criarBicicross({ nivel: NIVEL, mats }); cena.add(bmx);
-const lago = criarLago(uTempo, cena.environment); extras.push(lago); cena.add(lago, criarTerreno(mats.grama), criarHorizonte()); const cidade = criarCidade(NIVEL); cena.add(terrenoSul(gramaLonge), cidade, criarDeck({ solo, agua: NIVEL_LAGO }), criarPredios({ agua: NIVEL < 2 ? NIVEL_LAGO : null, uTempo }));
+const lago = criarLago(uTempo, cena.environment); extras.push(lago); cena.add(lago, criarTerreno(mats.grama), criarHorizonte(NIVEL)); const cidade = criarCidade(NIVEL); cena.add(terrenoSul(gramaLonge), cidade, criarDeck({ solo, agua: NIVEL_LAGO }), criarPredios({ agua: NIVEL < 2 ? NIVEL_LAGO : null, uTempo }), criarTorres(NIVEL));
 const deCa = (x, z) => z > -12 - Math.max(0, x - 400) * 0.3; // de que lado do lago se está
 const pisos = [...a.pecas, ...b.pecas, ...extras.flatMap((e) => e.userData.terras ?? [])], M1 = criarMascara(pisos), M2 = criarMascara(pisos, { X0: 122, Z0: -205, LADO: 290, extra: bmx.userData.semGrama }), M3 = criarMascara(pisos, { X0: 140, Z0: -62, LADO: 434, extra: semGrama }), M4 = criarMascara(pisos, { X0: 400, Z0: -205, LADO: 366 }), aLeste = (x, z) => x > (deCa(x, z) ? 540 : 408), { mascara } = M1, naGrama = (x, z) => (aLeste(x, z) ? M4 : x > 142 ? deCa(x, z) ? M3 : M2 : M1).naGrama(x, z), P1 = mascara.uP.value.clone(), gramado = gramadoNoBarranco(mascara, uTempo, NIVEL); cena.add(gramado.grupo);
 const COM_PALCO = temPalco(new Date(), Q.get('palco')), CARROS_LOTE = [...vagasDoLote(COM_PALCO), ...CARROS_ALCA]; if (COM_PALCO) cena.add(criarPalcoRua(solo));
