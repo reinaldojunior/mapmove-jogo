@@ -88,7 +88,7 @@ export function criarTirolesa(P) {
   // palmeiras altas à esquerda da torre e a árvore avermelhada à direita, na beira da água; some a moita da frente dos pavilhões
   const arvores = [[-10.4, -5.4, 3, -15], [-11.6, -9.4, 3, -13.5], [-13.6, -12.4, 3, -16], [-10.2, -13, 3, -14.5], [-15.2, -16.2, 3, -14], [-9.4, -9, 3, -16.5], [15.5, 3.5, 5.6, 8.6, 4], [21.5, 5.5, 4.4, 7, 4]].map(([x, z, q, h, f]) => Object.assign([...noLugar(OUTRA, g2, x, z), q, ...(f ? [f] : [])], { alto: h < 0 ? h / 8.5 : h / 5.5, cor: f && [0.95, 0.3, 0.14] })), semMoita = (x, z) => [baixo, OUTRA, pouso, CHEGADA].some((c) => Math.hypot(x - c.x, z - c.z) < 9.5);
   const poliDeque = [[-7.9, -3.9], [7.9, -3.9], [7.9, 5.8], [-1.7, 5.8], [-1.7, 3.9], [-7.9, 3.9]].map(([u, w]) => noLugar(CHEGADA, gi, u, w)), pt = (c, a, x, z) => { const [X, Z] = noLugar(c, a, x, z); return { x: X, z: Z }; };
-  return { g, linhas, obst, carro, capacete, livra, arvores, semMoita, poliDeque, baixo, pouso, pes: [{ ...pt(TORRE, g1, 1, -0.5), linha: 0 }, { ...pt(OUTRA, g2, 1, -1), linha: 1 }], solo: [noLugar(baixo, g2, 0, -4), [pouso.x, pouso.z]] };
+  return { g, linhas, cabos: mF, obst, carro, capacete, livra, arvores, semMoita, poliDeque, baixo, pouso, pes: [{ ...pt(TORRE, g1, 1, -0.5), linha: 0 }, { ...pt(OUTRA, g2, 1, -1), linha: 1 }], solo: [noLugar(baixo, g2, 0, -4), [pouso.x, pouso.z]] };
 }
 // velocidade ao longo do cabo: sai devagar, embala e freia no fim (metros por segundo)
 export const velCabo = (s, C) => Math.min(2.2 + s * 0.42, 14.5, 2.4 + Math.max(0, C - s) * 0.42);
