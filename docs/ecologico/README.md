@@ -117,7 +117,7 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 
 **Pista de bicicross:** no salto da primeira reta a parte preta depois da cinza é a mais alta (2,4 m contra 1,75 m), com descida comprida para a aterrissagem (pedido do dono). As costas do prédio, para a avenida, têm o letreiro, o piloto e o sol da foto da rua, com pintura refeita; o prédio passou a dois andares para aparecer na altura da foto. Escada caracol, abrigo e chorões: lugar tirado da mesma foto, medida aproximada.
 
-**Falta:** deck com bancos, estacionamento da alça e a cobertura de madeira (sem fotos ainda).
+**Falta:** a cobertura de madeira do lado da alça (sem foto ainda)
 
 ## Vegetação e sombra, 28/12/2026
 
@@ -133,3 +133,24 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 
 **Licenças:** folhas em `public/ecologico/folhas.webp`, feitas por `scripts/ecologico/folhas.py` com ramos do ez-tree (MIT, texto em `public/ecologico/LICENCAS.txt`) e desenhos nossos. A CGTrader ficou de fora: pelos trechos da licença achados em busca (página não conferida, bloqueada aqui), o modelo não pode ficar acessível a quem joga nem ser redistribuído, e um jogo aberto no navegador entrega o arquivo.
 
+## Deck, árvore centenária, prédios e estacionamento da Figueira (dezembro de 2026)
+
+**Fontes:** oito fotos do deck (uma de 2019, uma de 2022, uma de 2023, as outras sem data), quatro da árvore (sem data), três de drone do estacionamento (sem data), uma do palco de Natal (ano não informado) e o satélite de 2026. Nenhuma foto entrou no repositório.
+
+**Medido:** deck de 42 x 5,4 m, 1,5 m acima da água, com duas passarelas (`deck.js`); copa de uns 38 m da figueira centenária (`vegetacao.js`, espécie `centenaria`); contorno, vagas e ilhas do estacionamento (`estacionamento.js`); direção e altura aparente dos prédios vistos do deck (`predios.js`). **Aproximado:** distância dos prédios (os de além de 440 m foram trazidos para perto e reduzidos), fachadas, alturas do palco.
+
+**Palco:** aparece de 1º de dezembro a 6 de janeiro; no resto do ano são vagas com carros. `?palco=1` ou `?palco=0` força para conferir. Sem nome de evento, loja ou patrocinador.
+
+## Alça, jardim e estacionamento da margem de lá (dezembro de 2026)
+
+**Pedido do dono:** fechar o quarteirão até a rua. Três imagens do satélite de 2026, encaixadas na que já servia de base (468, 3.239 e 945 pontos em comum, erro de 1 a 2 m).
+
+**Como é:** `alca-lugares.js` (dados) e `alca.js` (peças): as duas ruas da alça com calçada, zebrado, PARE, dê a preferência e faixas de pedestres; ponta do lago com a mureta branca; jardim com os canteiros em forma de folha, canteiros redondos e palmeiras; estacionamento da margem de lá, com motorhomes; barracas ao lado do estacionamento da Figueira. Dá para dar a volta inteira no lago pela calçada; o parque acaba na guia da segunda rua.
+
+**Altura:** as duas ruas entraram em `relevo-do-parque.py`, com o mesmo processo das provas; no jardim o chão liga as alturas de tudo que está em volta.
+
+**Correções pelo mesmo satélite:** a ciclovia da avenida, de x = 340 para o leste, estava de 2 a 4,5 m fora; a margem norte do lago junto da alça, até 8 m; a trilha passava perto demais do deck. A água deixou de ser barrenta (cor das fotos de drone) e passou a verde-azulada (52, 79, 83, medida na imagem), por pedido do dono.
+
+**Aproximado:** o fim da segunda rua, dos dois lados (fora da imagem); espécie e altura das árvores; os volumes escuros do jardim, que do alto parecem moitas; cercas vivas, postes, motorhomes e barracas. Uma peça em forma de A perto da avenida, em (574, 131), ficou de fora por não dar para reconhecer.
+
+**Estação de hidratação** (`hidratacao.js`): foto de uns 4 meses antes (agosto de 2026). Totem de seis lados branco e azul, base de concreto, potinho para cachorro. Bafora água sozinha de tempos em tempos e no botão "Se refrescar". Sem a marca do fabricante, a do serviço de água e os textos da campanha.

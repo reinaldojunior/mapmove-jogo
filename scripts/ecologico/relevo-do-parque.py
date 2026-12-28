@@ -40,7 +40,7 @@ PL = {k: denso(v) for k, v in t['platos'].items()}
 # asfalto largo é chão à vista: no eixo da avenida de lá, e no lado de cá a leste de x = 380, vale o satélite sem a limpeza de telhados e copas,
 # que cortava o alto da subida (2 m a menos em x = 125; notado pelo dono numa foto da esquina)
 def rua(k, x, z):
-    w = 1 if k == 'norte' else float(np.clip((x - 380) / 40, 0, 1)) if k in ('ciclovia', 'mao1', 'mao2') else 0
+    w = 1 if k == 'norte' or k.startswith('alca') else float(np.clip((x - 380) / 40, 0, 1)) if k in ('ciclovia', 'mao1', 'mao2') else 0
     return bil(alt, x, z) * (1 - w) + bil(cru, x, z) * w - zero
 for k, q in Q.items():
     h = np.array([rua(k, *v) for v in q]); bom = [i for i, v in enumerate(q) if dAgua[celula(*v)] > 12]
@@ -50,7 +50,7 @@ R = {}; Q2 = {**Q, **PL}; B.update({k: np.zeros(len(v)) for k, v in PL.items()})
 for k, q in Q.items():
     soma, peso = B[k].copy(), np.ones(len(q))
     for o in Q2:
-        if o == k or (o in PL and k != 'trilha'): continue
+        if o == k or (o in PL and k != 'trilha') or (o.startswith('alca') and not k.startswith('alca')): continue  # as ruas da alça seguem as avenidas, não o contrário
         d = np.hypot(q[:, None, 0] - Q2[o][None, :, 0], q[:, None, 1] - Q2[o][None, :, 1]); m = d.argmin(1); e = np.clip((d.min(1) - 16) / 14, 0, 1); w = 1 - e * e * (3 - 2 * e); soma += w * B[o][m]; peso += w
     h = soma / peso; perto = np.array([dAgua[celula(*v)] <= 40 for v in q]); h = np.where(perto, np.maximum(h, nivel + 0.6), h); l = np.hypot(*np.diff(q, axis=0).T) * 0.08; b, c2 = h.copy(), h.copy()
     for i in range(1, len(h)): b[i] = min(b[i], b[i - 1] + l[i - 1]); c2[i] = max(c2[i], c2[i - 1] - l[i - 1])
@@ -60,7 +60,7 @@ for k, q in Q.items():
 q, h = Q['oeste'], R['oeste']; h[q[:, 1] >= 46] = float(np.interp(-46, Q['ciclovia'][:, 0], R['ciclovia']))
 for i in range(1, len(h)):
     if q[i, 1] < 46: h[i] = max(h[i], h[i - 1] - 0.075 * float(np.hypot(*(q[i] - q[i - 1]))))
-eixo = {k: (1 if k == 'oeste' else 0) for k in R}
+eixo = {k: (1 if k == 'oeste' or k.startswith('alca') else 0) for k in R}
 with open(sys.argv[2], 'w') as f:
     f.write('// GERADO por scripts/ecologico/relevo-do-parque.py: não editar à mão. Altura (m) de cada rua acima do piso da pista, pelo satélite: [x ou z, altura].\n// Copernicus DEM GLO-30 © DLR/Airbus; ESA WorldCover 2021 (CC BY 4.0).\n')
     f.write(f'export const ZERO = {zero:.1f}, AGUA_SAT = {nivel:.2f};\n')

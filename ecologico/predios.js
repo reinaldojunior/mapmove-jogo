@@ -1,10 +1,11 @@
-// Os prédios que se veem do deck, do outro lado do lago, e a rua da alça com a ponte.
-// VISTO: foto de 2023 (três torres de vidro, centro comercial cor de vinho, torres bege), fotos sem data e de 2019 (blocos amarelos e brancos, torre escura) e satélite de 2026 (rua da alça).
+// Os prédios que se veem do deck, do outro lado do lago (as ruas da alça ficam em alca.js).
+// VISTO: foto de 2023 (três torres de vidro, centro comercial cor de vinho, torres bege), fotos sem data e de 2019 (blocos amarelos e brancos, torre escura).
 // MEDIDO por ângulo nas fotos, com a câmera encaixada junto do deck: direção de cada prédio (erro de uns 2 graus) e altura aparente. APROXIMADO: distância (até 440 m; os mais longe foram trazidos para dentro do mapa e reduzidos na mesma proporção), planta e desenho das fachadas. Nenhum nome ou marca das fotos entrou.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { V, caixa, juntar, pinta } from '../taquaral/pecas.js';
-import { soloLonge, solo } from './relevo.js';
+import { caixa, juntar, pinta } from '../taquaral/pecas.js';
+import { EIXO_ALCA2, naRua } from './alca-lugares.js';
+import { soloLonge } from './relevo.js';
 
 // [x, z, largura, fundo, altura, estilo, giro]
 export const PREDIOS = [
@@ -43,17 +44,9 @@ export function criarPredios({ agua = null, uTempo = { value: 0 } } = {}) {
     const r = new THREE.Mesh(m.geometry, k); r.renderOrder = 2; r.frustumCulled = false; r.name = 'reflexo dos prédios'; g.add(r); }
   const m = juntar(liso.map((q) => (q.index ? q.toNonIndexed() : q))); m.castShadow = false; g.add(m); return g;
 }
-export const PALMEIRAS_LONGE = [[628, -128, 11], [636, -121, 12], [645, -114, 11.4], [653, -108, 12.6], [662, -101, 11.2], [671, -94, 12.2], [680, -88, 11], [618, -138, 11.6], [606, -146, 10.8]].map(([x, z, h]) => [x, z, 2.8, h, 4, undefined, 'palmeira']);
+// nada em cima da segunda rua da alça nem no jardim, que têm as copas do satélite
+const longeDaRua = ([x, z]) => { const [d, , , lado] = naRua(EIXO_ALCA2, x, z); return lado > 0 && d > 11 || x > 700; };
+export const PALMEIRAS_LONGE = [[628, -128, 11], [636, -121, 12], [645, -114, 11.4], [653, -108, 12.6], [662, -101, 11.2], [671, -94, 12.2], [680, -88, 11], [618, -138, 11.6], [606, -146, 10.8]].map(([x, z, h]) => [x, z, 2.8, h, 4, undefined, 'palmeira']).filter(longeDaRua);
 
 // copas em volta do centro comercial, na beira da rua de lá e a mata depois da ponte (foto de 2023; lugares aproximados)
-export const MATA_LONGE = Array.from({ length: 74 }, (_, i) => { const a = Math.sin(i * 91.7) * 43758.5, r = a - Math.floor(a), b = Math.sin(i * 47.3 + 2) * 9158.3, q = b - Math.floor(b); return i < 30 ? [598 + i * 3.6 + r * 5, -96 - i * 1.4 - q * 26 + (i % 3) * 9, 3 + q * 2, 6.5 + r * 3] : [600 + r * 130, -78 + (i - 30) * 2.4 + q * 14, 4 + q * 2.4, 9 + r * 4.5]; }).filter(([x, z]) => !(z < -118 && x > 612 && x < 720 && z < -152 + (x - 640) * 0.9));
-// ── rua da alça: eixo pelo satélite até z = -40; o resto até a avenida de lá é aproximado
-export const EIXO_ALCA = [[508, 137], [516, 122], [524, 112], [535, 103.6], [550, 96.4], [566, 88], [578, 75], [585, 60], [587, 40], [584, 20], [579, -2], [575, -25], [571.5, -50], [570, -75], [570.5, -110], [573, -150], [576, -184]];
-export function ruaDaAlca(L, { CORES, marca, fita }) {
-  const E = new THREE.CatmullRomCurve3(EIXO_ALCA.map(([x, z]) => V(x, 0, z))).getPoints(150).map((p) => [p.x, p.z]), des = (d) => E.map((p, i) => { const a = E[Math.max(0, i - 1)], b = E[Math.min(E.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; }); const yA = solo(572.6, -36), yB = solo(570.5, -112), naPonte = (z) => yA + (yB - yA) * (-36 - z) / 76, sv = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, alto = (x, z) => { const k = z > -112 && z < -36 ? 1 : 1 - sv((z >= -36 ? z + 36 : -112 - z) / 16), zz = Math.max(-112, Math.min(-36, z)); return solo(x, z) * (1 - k) + naPonte(zz) * k; };
-  const poe = (d, w, h, cor, sup, de = 0, ate = E.length) => { const Q = des(d).slice(de, ate), g = fita(Q, w, 0, cor), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.min(Q.length - 1, Math.floor(i / 6) + ([1, 2, 4].includes(i % 6) ? 1 : 0)); p.setY(i, alto(p.getX(i), Q[k][1] < -20 ? Q[k][1] : p.getZ(i)) + h); } g.computeVertexNormals(); g.userData.fixo = true; L.push(marca(g, sup)); };
-  for (const d of [-3.4, -1.1, 1.1, 3.4]) poe(d, 2.32, 0.1, CORES.asfalto, CORES.asfalto); for (const s of [-1, 1]) { poe(s * 4.75, 0.3, 0.2, 0xcfccc2, CORES.concreto); poe(s * 6.1, 2.5, 0.19, 0xb3a59b, CORES.concreto); } for (let i = 2; i < 148; i += 4) poe(0, 0.14, 0.115, 0xe9e9e6, 0xe9e9e6, i, i + 3);
-  for (const s of [-1, 1]) { const Q = des(s * 7.35), P = []; for (let i = 1; i < Q.length; i++) { if (Q[i][1] > -16) continue; const v = (q, d) => [q[0], alto(q[0], q[1]) + d, q[1]], a = v(Q[i - 1], 0.19), b = v(Q[i], 0.19), c = v(Q[i], -2.2), d = v(Q[i - 1], -2.2); P.push(...(s < 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]).flat()); } const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); e.computeVertexNormals(); const q = pinta(e, 0x8f9a72); q.userData.fixo = true; L.push(q); } // talude do aterro
-  // ponte baixa e branca na ponta do lago, com três bocas
-  const y = naPonte(-74) + 0.1, cx = (w, h, l, p, c) => { const q = caixa(w, h, l, p, c); q.userData.fixo = true; L.push(q); }; cx(5, 0.5, 34, [563.6, y - 0.2, -74], 0xd8d6ce); for (const x of [561.3, 577.4]) for (let i = 0; i < 8; i++) { const z = -59.1 - i * 4.25, h = naPonte(z) + 0.1; cx(0.3, 1.2, 4.27, [x, h + 0.38, z], 0xf0efe9); cx(0.42, 0.12, 4.27, [x, h + 1.0, z], 0xe2e0d8); } cx(0.5, 2.9, 25, [561.2, y - 1.5, -74], 0xcac7bd); for (const z of [-81.6, -74, -66.4]) cx(0.12, 1.75, 6.2, [560.92, y - 1.35, z], 0x23272a);
-}
+export const MATA_LONGE = Array.from({ length: 74 }, (_, i) => { const a = Math.sin(i * 91.7) * 43758.5, r = a - Math.floor(a), b = Math.sin(i * 47.3 + 2) * 9158.3, q = b - Math.floor(b); return i < 30 ? [598 + i * 3.6 + r * 5, -96 - i * 1.4 - q * 26 + (i % 3) * 9, 3 + q * 2, 6.5 + r * 3] : [600 + r * 130, -78 + (i - 30) * 2.4 + q * 14, 4 + q * 2.4, 9 + r * 4.5]; }).filter(([x, z]) => !(z < -118 && x > 612 && x < 720 && z < -152 + (x - 640) * 0.9)).filter(longeDaRua).filter(([x, z]) => !(z > -80 && z < -58));
