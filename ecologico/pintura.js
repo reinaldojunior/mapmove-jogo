@@ -111,8 +111,17 @@ function cidade(g, w, h, r, qual) {
   else { const L = larguraLivre(w, qual), x0 = w - L; indaia(g, x0 + L * 0.06, h * 0.97, h * 0.7); ipezinho(g, r, x0 + L * 0.94, h * 0.97, h * 0.72, IPE_A); letreiro(g, 'INDAIATUBA', meio(w, qual), h * 0.6, Math.min(h * 0.36, L * 0.083), { tinta: ['#f0694f', '#f6a13a'], contorno: '#ffffff', sombra: '#4f9e95', brilho: '#ffe9cf', vao: 0.34, grosso: 0.25 }); }
   if (alto) for (let i = 0; i < 40; i++) flor(g, r() * w, h * (0.68 + r() * 0.32), 0.07 + r() * 0.1, r() * 7, i % 3 ? IPE_A : IPE_R); // pétalas no lago
 }
+// ── quinta proposta: grafite profissional. As paredes são imagens nossas geradas no Higgsfield em dez/2026 (pedidos em docs/ecologico/grafite.md), sem marca nem pessoa real; o piso é desenhado aqui
+const ARTE = {}, PAREDES = ['halfO', 'halfL', 'leste', 'fundo', 'fachada', 'oeste'];
+export const carregarGrafite = () => Promise.all(PAREDES.map((q) => new Promise((ok) => { const i = new Image(); i.onload = () => { ARTE[q] = i; ok(); }; i.onerror = () => { console.warn('grafite', q); ok(); }; i.src = `/ecologico/grafite/${q}.webp`; })));
+function grafite(g, w, h, r, qual) {
+  if (qual === 'piso') { [['#12737c', 0, 1.5], ['#f2b134', 1.15, 0.8], ['#ea6f58', 1.95, 0.8], ['#3b2350', 2.5, 0.3]].forEach(([c, d, l]) => fita(g, [[-3, 23 - d], [14, 25 - d], [22, 12 - d], [36, 13 - d], [50, 14 - d], [54, 5 - d], [70, 8 - d]], l, c)); for (let i = 0; i < 70; i++) flor(g, r() * w, r() ** 0.8 * h, 0.13 + r() * 0.22, r() * 7, i % 3 ? AMARELO : ROSA); return; }
+  if (ARTE[qual]) return g.drawImage(ARTE[qual], 0, 0, w, h);
+  g.fillStyle = degrade(g, 0, h, ['#ee7f6d', '#f7a94a', '#12737c']); g.fillRect(0, 0, w, h); // sem a imagem (falha de rede): só o degradê do pôr do sol
+}
 // acentos: cores que entram no lugar do azul, peça por peça; lado: laterais das rampas (eram pretas); curva: as curvas grandes sem desenho
 export const TEMAS = {
+  grafite: { nome: 'Grafite Indaiatuba', pinta: grafite, acentos: [0xf2b134, 0x12808a, 0xea6f58, 0xc9508f], lado: 0x2f2142, deck: 0x4b4356 },
   cidade: { nome: 'Indaiatuba clara', pinta: cidade, acentos: [0xffd98c, 0xa3dbd0, 0xf9bda0, 0xbfdc9f], lado: 0x7db3a8, deck: 0xb9c4bb },
   ipe: { nome: 'Ipês do parque', pinta: ipe, acentos: [0xffc21f, 0x17997f, 0xff6fae], lado: 0x0f3f3a, deck: 0x2c3b3a },
   lago: { nome: 'Pôr do sol no lago', pinta: lago, acentos: [0xff8a3d, 0xff4f78, 0xffc53a], lado: 0x35195c, deck: 0x34283f },
@@ -120,7 +129,7 @@ export const TEMAS = {
 };
 const SEMENTE = { halfO: 7, halfL: 21, fachada: 5, oeste: 9, leste: 13, fundo: 17, piso: 3 };
 export function criarMural(tema, qual, w, h, veste, { fundo, leve } = {}) {
-  const m = Math.min((qual === 'piso' ? 4096 : 2048) / (leve ? 2 : 1) / w, leve ? 90 : 180), c = document.createElement('canvas'); c.width = Math.round(w * m); c.height = Math.round(h * m); const g = c.getContext('2d');
+  const m = Math.min((qual === 'piso' ? 4096 : qual === 'leste' ? 3072 : 2048) / (leve ? 2 : 1) / w, leve ? 90 : 180), c = document.createElement('canvas'); c.width = Math.round(w * m); c.height = Math.round(h * m); const g = c.getContext('2d');
   if (fundo !== undefined) { g.fillStyle = '#' + fundo.toString(16).padStart(6, '0'); g.fillRect(0, 0, c.width, c.height); } g.scale(c.width / w, c.height / h); TEMAS[tema].pinta(g, w, h, sorteio(SEMENTE[qual]), qual);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return veste(t);
 }

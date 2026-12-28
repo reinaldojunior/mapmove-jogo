@@ -36,3 +36,14 @@ Superfícies Poly Haven (CC0); gente Microsoft Rocketbox (MIT); movimentos de sk
 
 ## Arquivos
 `perfis.js` (medidas), `skatepark.js` (desenho da pista), `pintura.js` (pintura nova), `entorno.js`, `vivo.js` (superfícies, grama, árvores, gente), `skatistas.js` (skatistas do cenário), `skatista.js` (física e manobras), `skate.js` (modo skate), `basquete.js`, `main.js`. Testes: `test/ecologicoSkate.test.js`, `test/ecologicoJogo.test.js`.
+
+## Entorno (quadra, academia, banheiros e salas), 28/12/2026
+
+Fontes: foto aérea recente (sem data) e 4 imagens do Street View de **abril de 2025** (a 3ª mostra a data na legenda; as outras 3 parecem da mesma passagem). Só para medir: nenhuma foto entra no repositório.
+
+- As câmeras das 4 imagens foram calculadas junto com a foto aérea (26 pontos em comum; a maioria com erro de até 5 px, o pior com 14 px). Para comparar do mesmo ponto: `?foto=academia|aparelhos|quadra|salas`.
+- **Medido** (erro típico de 0,3 a 0,7 m): cantos do alambrado, laje da quadra, portões, tabela de braço comprido, arco de 6,9 m, letreiro INDAIATUBA, muretas, canteiro, 11 aparelhos, placa Alongue-se, portas e janelas dos banheiros, cobertura, telhado e portas das salas, arquibancada pequena, ciclovia 4 m mais perto na frente da quadra.
+- **Aproximado**: altura da laje (0,45 m), forma fina dos aparelhos, o que há dentro das salas, quais portas são de cada banheiro, carros, motos, espécie das árvores, manchas, folhas e trincas (`detalhes*.js`).
+- **De fora de propósito**: emblema da cidade no piso, letreiros com marca e pichação da mureta.
+- Dúvida: um poste aparece junto da arquibancada pequena na foto aérea e não no Street View; ficou como na aérea.
+

@@ -63,7 +63,9 @@ function halfPipe(L) {
   // fachada azul do lado da quadra, com portas claras (foto recente; letreiro de fora)
   L.push(caixa(0.06, topo - 0.05, H.z1 - H.z0, [H.deckE - 0.03, topo / 2, (H.z0 + H.z1) / 2], COR.predio));
   if (mural) { const x = H.deckE - 0.063, h = topo - 0.025; quadMural('fachada', [x, 0.025, H.z0], [x, 0.025, H.z1], [x, h, H.z1], [x, h, H.z0], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
-  for (const [z, c] of [[13.2, 0xe8ecee], [15.6, 0x2b2d35], [20.4, 0x2b2d35], [23.0, 0xe8ecee]]) L.push(caixa(0.05, 2.1, 0.95, [H.deckE - 0.07, 1.05, z], c)); for (const z of [12.4, 14.4, 17.0, 18.2, 21.6, 24.2]) L.push(caixa(0.05, 0.35, 0.8, [H.deckE - 0.07, 2.75, z], 0xe8ecee));
+  // portas (as claras são venezianas) e janelas altas de veneziana, medidas no Street View de abril de 2025: aqui ficam os banheiros
+  for (const [z, c, l] of [[12.85, 0xe8ecee, 0.95], [15.5, 0x2b2d35, 0.85], [21.25, 0x2b2d35, 0.75], [23.5, 0xe8ecee, 0.9]]) { L.push(caixa(0.05, 2.1, l, [H.deckE - 0.07, 1.05, z], c)); if (c === 0xe8ecee) for (let i = 0; i < 12; i++) L.push(caixa(0.02, 0.05, l - 0.2, [H.deckE - 0.1, 0.35 + i * 0.13, z], 0xcdd4d8)); }
+  for (const z of [12.8, 13.9, 15.65, 16.8, 19.75, 20.9, 22.65, 23.75]) { L.push(caixa(0.05, 0.5, 0.78, [H.deckE - 0.07, 3.05, z], 0xe8ecee)); for (let i = 0; i < 4; i++) L.push(caixa(0.02, 0.05, 0.66, [H.deckE - 0.1, 2.88 + i * 0.115, z], 0xaab4bb)); }
   const g = (p, alt = 1.08) => { corrimao({ p: p.map(([x, z]) => [x, topo, z]), alt, pr: 1 }, L); for (let i = 1; i < p.length; i++) for (const h of [0.27, 0.54, 0.81]) L.push(barra(V(p[i - 1][0], topo + h, p[i - 1][1]), V(p[i][0], topo + h, p[i][1]), 0.034, PT)); }; // 4 barras de 27 em 27 cm
   g([[H.x0 - 0.1, H.z1 - 0.05], [H.deckE + 0.05, H.z1 - 0.05], [H.deckE + 0.05, H.z0 + 0.05]]); g([[3.3, H.z0 + 0.05], [H.x0 - 0.1, H.z0 + 0.05]]);
   g([[H.x1 + 0.1, H.z1 - 0.05], [H.deckD - 0.05, H.z1 - 0.05], [H.deckD - 0.05, H.z0 + 1.5]]); g([[H.x1 + 0.1, H.z0 + 0.05], [H.deckD, H.z0 + 0.05]]);
