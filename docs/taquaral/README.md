@@ -11,7 +11,7 @@ caminhos, trilho, 3.395 árvores no lugar), mas só a caravela está no detalhe 
 - `mundo.js`: chão, lagoa com reflexo, árvores, trilho, cais, casas em volta, pedalinhos. `vestir()` põe foto de superfície em qualquer peça.
 - `caravela.js`: modelo pelas fotos (velas com cruz, olho em losango, três níveis de convés, escada de ferro). `pisoCaravela` deixa subir a bordo.
 - `nado.js`: crawl, boiar parado e mergulho, calculados pelos ossos; servem para qualquer personagem do jogo.
-- `main.js`: controles, câmera, colisão, minimapa, relógio da exploração (4 min, a confirmar). `?q=0..2` escolhe a qualidade.
+- `main.js`: controles, câmera, colisão, minimapa, exploração sem limite de tempo. `?q=0..2` escolhe a qualidade.
 - Zero do mapa igual ao da corrida: lat −22,87573, lon −47,053165.
 
 **Fontes e licenças**: contornos e nomes do OpenStreetMap (ODbL, crédito na tela), extraídos por `scripts/taquaral/extrair.py`. Fotos de superfície

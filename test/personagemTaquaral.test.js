@@ -17,3 +17,9 @@ test('parque: todo personagem tem os movimentos e os ossos que o parque usa', ()
     for (const k of ['Walking', 'Run_02', 'Parado', 'jumping_jacks', 'Run_Jump_and_Roll']) assert.ok(a.has(k), `${id}: ${k}`); for (const k of ['Hips', 'Spine', 'neck', 'Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot', 'LeftToeBase', 'RightToeBase', 'LeftUpLeg', 'RightForeArm']) assert.ok(n.has(k), `${id}: osso ${k}`); }
 });
 test('parque: o capacete fica no alto da cabeça de cada um', () => { const c = centroDoCapacete('corredor'); assert.ok(Math.abs(c.y - 0.0932) < 0.002 && Math.abs(c.x) < 0.002); for (const [id, k] of Object.entries(PERSONAGENS)) { if (k.humano === false) continue; const v = centroDoCapacete(k.padrao); assert.ok(v.length() > 0.08 && v.length() < 0.125, `${id} ${v.length()}`); } });
+
+test('parque: o passeio não tem limite de tempo; só o botão leva para a largada', () => {
+  const m = fs.readFileSync(new URL('../taquaral/main.js', import.meta.url), 'utf8'), h = fs.readFileSync(new URL('../taquaral/index.html', import.meta.url), 'utf8'), i = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(m, /J\.resta|#tempo/); assert.doesNotMatch(h, /id="tempo"/); assert.doesNotMatch(i, /4 min para passear/);
+  assert.equal([...m.matchAll(/\blargada\(/g)].length, 2); // a função e o clique do botão
+});

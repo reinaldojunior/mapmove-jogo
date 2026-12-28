@@ -147,7 +147,7 @@ const pessoa = async (quem, alt) => { const g = await loader.loadAsync('/modelos
   const ossos = {}; o.traverse((b) => { if (b.isBone) ossos[b.name] = b; });
   f.updateMatrixWorld(true); const cabeca0 = ossos.Head?.getWorldQuaternion(new THREE.Quaternion()); return { f, corpo: g2, mix, ossos, cabeca0, cabeca, rosto, capacete: quem.capacete, topo: centroDoCapacete(quem.pers.padrao).multiplyScalar(alt / (ossos.Head?.getWorldScale(new THREE.Vector3()).x || 1)), solta() { mix.stopAllAction(); atual = null; }, toca(n, vel = 1, tempo = 0.22) { const a = ac[n] || ac.Walking || Object.values(ac)[0]; a.timeScale = vel; if (a === atual) return; a.reset().play(); if (atual) atual.crossFadeTo(a, tempo, false); atual = a; } }; };
 loader.loadAsync('/modelos/kart.glb').then((m) => { kart.receber(m); sombrear(kart.g); }).catch((e) => console.warn('kart', e)); await Promise.all([carregarNado('/taquaral/nado.json'), carregarSkate('/taquaral/skate.json')]); const eu = await pessoa(quem, 1.78).catch((e) => { console.warn('personagem', e); return pessoa({ ...escolhido(null, 'portal'), itens: [] }, 1.78); }); // sem o arquivo dele: vai o Corredor Mapmove
-const J = { p: V(+(Q.get('x') ?? 655), 0, +(Q.get('z') ?? -299)), vy: 0, ang: 0, v: 0, noAr: false, nada: false, poli: 0, giro: +(Q.get('giro') ?? 2.45), incl: +(Q.get('incl') ?? 0.2), dist: +(Q.get('dist') ?? 5.6), aquece: 0, resta: 240 };
+const J = { p: V(+(Q.get('x') ?? 655), 0, +(Q.get('z') ?? -299)), vy: 0, ang: 0, v: 0, noAr: false, nada: false, poli: 0, giro: +(Q.get('giro') ?? 2.45), incl: +(Q.get('incl') ?? 0.2), dist: +(Q.get('dist') ?? 5.6), aquece: 0 };
 J.p.y = alturaDoPiso(J.p.x, J.p.z); J.ang = J.giro;
 
 // gente e bichos: famílias, ciclistas, piqueniques, vendedores (povo.js), aves e capivaras (bichos.js)
@@ -210,7 +210,7 @@ aero.prepara(arv.copas, [...museu.altos, ...conv.altos, ...ALTOS], (x, z) => noP
 function entrarAero() { apaga(() => { zera(); J.modo = 'aero'; J.distAntes ??= J.dist; J.dist = 6.4; J.incl = 0.24; J.mexeu = 9; aero.entra(); J.ang = J.giro = aero.voo().ang; eu.f.visible = true; }); }
 aero.aoSair(() => { if (J.modo === 'aero') apaga(() => { const [x, z] = aero.piloto; solta_(); aero.fecha(); zera(); J.p.set(x, 0, z); J.ang = J.giro = aero.voo().ang; J.incl = 0.2; }); });
 function noAero(dt, fx, fy) {
-  aero.anda(dt, Math.abs(fx) > 0.1 ? fx : 0, Math.abs(fy) > 0.1 ? fy : 0); const S = aero.voo(), [x, z] = aero.piloto; J.ang = S.ang; J.v = 0; J.noAr = true; J.resta += dt; J.p.set(S.x, Math.max(0, S.y - 0.75), S.z);
+  aero.anda(dt, Math.abs(fx) > 0.1 ? fx : 0, Math.abs(fy) > 0.1 ? fy : 0); const S = aero.voo(), [x, z] = aero.piloto; J.ang = S.ang; J.v = 0; J.noAr = true; J.p.set(S.x, Math.max(0, S.y - 0.75), S.z);
   if (olho.id === null) { J.mexeu = (J.mexeu ?? 9) + dt; if (J.mexeu > 0.7) { J.giro += (((S.ang - J.giro + Math.PI) % 6.28318 + 6.28318) % 6.28318 - Math.PI) * Math.min(1, dt * 3.6); J.incl += (0.24 - S.arfa * 0.35 - J.incl) * Math.min(1, dt * 2); } }
   eu.toca('Parado'); eu.corpo.position.set(0, 0, 0); eu.corpo.rotation.set(0, 0, 0); eu.f.position.set(x, 0, z); eu.f.rotation.y = Math.atan2(S.x - x, S.z - z); eu.mix.update(dt); aero.segura(eu);
 }
@@ -341,11 +341,10 @@ function comum(dt) {
   aero.atualizar(dt, J, cam);
   serv.animar(dt, J); povo.atualizar(dt, J, cam); bichos.atualizar(dt, J, cam); cisnes.andar(hora += dt, cam.position, cam); andaRespingo(dt); parquinho.animar(hora); acaoNaTela(dt);
   if (J.modo === 'skate') J.aquece = Math.min(100, J.aquece + dt * 1.7); else if (J.modo !== 'kart') J.aquece = Math.min(100, J.aquece + dt * (J.poli > 0 ? 4 : J.nada && J.v > 0.5 ? 2.4 : J.v > 3.4 ? 1.7 : J.v > 0.5 ? 0.6 : 0)); if (conta++ % 12 === 0) { $('#pct').textContent = Math.floor(J.aquece) + '%'; $('#aquece b').style.width = J.aquece + '%'; const l = LUGARES.find(([, x, z, r]) => Math.hypot(J.p.x - x, J.p.z - z) < r)?.[0] || null; if (l && l !== aqui) { aviso(l); } aqui = l; if (uTempo.value > some) $('#lugar').style.opacity = 0; }
-  if (!J.fim && !['kart', 'skate', 'bonde', 'ceu'].includes(J.modo)) { J.resta = Math.max(0, J.resta - dt); if (conta % 12 === 1) $('#tempo').textContent = `${Math.floor(J.resta / 60)}:${String(Math.floor(J.resta % 60)).padStart(2, '0')}`; if (J.resta <= 0) largada(true); }
   camera(dt); minimapa(); kart.desenhar(cam); gramado.atualizar(cam); if (!Q_.grama) gramado.grupo.visible = false;
 }
-// fim do passeio: volta para o jogo, na previsão do tempo da mesma prova. Pelo botão dá para desistir e continuar; com o tempo esgotado, só a largada
-function largada(acabou = false) { J.fim = true; $('#bFicar').style.display = acabou ? 'none' : ''; $('#largada h2').textContent = acabou ? '🏁 Hora da largada!' : '🏁 Ir para a largada?'; $('#largada').style.display = 'grid'; }
+// fim do passeio: volta para o jogo, na previsão do tempo da mesma prova. O passeio não tem limite de tempo: a pessoa sai quando quiser, e dá para desistir e continuar
+function largada() { J.fim = true; $('#largada').style.display = 'grid'; }
 $('#bLargada').addEventListener('click', () => largada()); $('#bFicar').addEventListener('click', () => { J.fim = false; $('#largada').style.display = 'none'; }); $('#bIr').addEventListener('click', () => { location.href = '/?largada=circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18'; });
 function camera(dt) {
   if (J.modo === 'ceu') { const [a, b, c] = CUPULA, [u, v, w] = planet.sessao.olho; cam.position.set(a + u, b + v, c + w); const k = Math.cos(J.olhaCeu); cam.lookAt(a + u + Math.sin(J.giro) * k, b + v + Math.sin(J.olhaCeu), c + w - Math.cos(J.giro) * k); return; }

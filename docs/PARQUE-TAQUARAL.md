@@ -13,7 +13,7 @@ está em `docs/taquaral/README.md`.
 ## O que é
 
 - O Parque Portugal (Lagoa do Taquaral, Campinas) inteiro, livre para explorar antes da largada. Só existe na **Corrida de Campinas**.
-- Na escolha da prova há dois botões: **Correr agora** e **Conhecer o parque**. O passeio dura 4 minutos, não é obrigatório e não dá vantagem.
+- Na escolha da prova há dois botões: **Correr agora** e **Conhecer o parque**. O passeio não tem limite de tempo (pedido do dono em 28/12/2026), não é obrigatório e não dá vantagem.
 - É uma página própria (`/taquaral/`). Não mexe na corrida, no GPS, na distância nem no ranking.
 - **Situação: só no ramo de teste, ainda não publicado.** Falta testar em celular de verdade.
 
