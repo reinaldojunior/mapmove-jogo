@@ -219,3 +219,14 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Emenda da ciclovia:** os dois trechos perto da quadra agora se encontram, e há rampa para a faixa vermelha.
 - **Ponte do oeste:** a terra ficava em pé na frente do muro; agora aparece o muro de concreto (`sobPonte` em `relevo.js`, só a malha).
 - **Bosque à noite:** cada refletor ilumina só a árvore dele, do lado dele (`quenteArvore` em `quentes.js`). A mancha do pé das árvores acompanha o terreno, o que tirou a faixa amarela reta ao lado do caminho.
+
+## As duas lojas da esquina (29/12/2026)
+
+`ecologico/lojas.js`, com teste em `test/ecologicoLojas.test.js`. Pedido do dono: criar os dois estabelecimentos **sem logo**. Fachadas, caixa da farmácia, toldo e os dois totens ficam lisos, sem nome.
+
+- **Medido:** planta das duas lojas, vagas, mureta, canteiros e postes, no satélite das telas do dono, encaixado por correlação na imagem do cruzamento (1 m = 24 pontos; erro típico de 0,5 m).
+- **Visto (Street View de abril de 2025, 3 fotos):** frente laranja com lateral cinza e corte inclinado, toldo preto que dobra a esquina, condensadoras, vitrines, vagas amarelas e azuis; farmácia clara com faixa azul, bloco azul na emenda, porta no chanfro com toldo, totem azul; poste com transformador.
+- **Aproximado:** alturas (tiradas da foto pela porta), fundos, lado da farmácia para a avenida do oeste, interior das vitrines, largura da rua ao lado.
+- **Relevo:** as fotos mostram os pátios planos; por isso, só nesse lote, o morro do satélite começa atrás das lojas (58 m depois da ciclovia, e não 40 m).
+- Dá para atravessar a avenida e andar nos pátios. De noite as vitrines acendem. Saiu a loja genérica que ocupava o lugar.
+

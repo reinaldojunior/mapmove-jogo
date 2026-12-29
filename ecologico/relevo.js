@@ -28,7 +28,8 @@ function ruas(x, z) {
     const s = (x - e[0]) * e[2] + (z - e[1]) * e[3], dist = s < 0 ? 0 : Math.sqrt(m), larg = 6.2 + 14 * Math.exp(-(((z - 50.5) / 5) ** 2)), t = (dist - 5.4) / larg, patio = 0.3 * sv((-32 - x) / 12);
     const f = t <= 0 ? 1 : 1 - (1 - patio) * sv(t), g = Math.min(av, naRuaOeste(z) - alturaOeste(z)); r = r * (1 - oeste) + g * f * oeste; }
   // depois da segunda pista a cidade sobe o morro: o chão sai da frente das lojas e em 14 m já está na altura do satélite
-  const morro = d > 40 ? sv((d - 40) / 14) : 0; r += atravessa(x, d); return morro ? r + (altoLonge(x, z) - r - soloBase(x, z)) * morro : r;
+  // na esquina das duas lojas (lojas.js) os pátios são planos nas fotos: ali o morro só começa atrás delas
+  const lote = 1 - sv((x - 4) / 12), ini = 40 + 18 * lote, morro = d > ini ? sv((d - ini) / (14 + 7 * lote)) : 0; r += atravessa(x, d); return morro ? r + (altoLonge(x, z) - r - soloBase(x, z)) * morro : r;
 }
 // quanto o chão sobe ou desce em relação ao desenho plano (soloBase); zero na pista, na quadra e nas avenidas do sul e do oeste
 const ACOST = 3.6; // meia largura plana da trilha: os 1,4 m do piso e a folga de uma casa da grade

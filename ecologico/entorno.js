@@ -12,12 +12,13 @@ import { PASSARELAS, naRampa, passarelas } from './deck.js';
 import { CENTENARIA } from './vegetacao.js';
 import { MATA_LONGE, PALMEIRAS_LONGE } from './predios.js';
 import { alca } from './alca.js';
-import { ARVORES_CRUZAMENTO } from './cruzamento.js';
+import { ARVORES_CRUZAMENTO, P as pontoDoSatelite } from './cruzamento.js';
+import { lojas, vitrines } from './lojas.js';
 import { ARVORES_ALCA, EIXO_ALCA, EIXO_ALCA2, RAMO, naRua } from './alca-lugares.js';
 import { ARVORES_AVENIDA } from './cidade.js';
 import { horizonte } from './horizonte.js';
 import { ruina, guapuruvus } from './ruina.js';
-import { anotaPisos, assenta, cede, sobe, solo, tomDoRelevo } from './relevo.js';
+import { anotaPisos, assenta, cede, desnivel, sobe, solo, tomDoRelevo } from './relevo.js';
 export { solo };
 import { NIVEL_LAGO, ARVORES_LAGO, BOSQUE } from './lago.js';
 import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
@@ -75,7 +76,7 @@ export function criarEntorno(mats, sai = {}) {
   // ── caminho de asfalto ao longo da cerca, ciclovia (beiras vermelhas, tracejado amarelo), canteiro e avenida
   L.push(noChao(fita(densa(CAMINHO), 3.4, 0.03, CORES.ciclo)), noChao(fita(densa(CAMINHO_ESTACIONA), 2.8, 0.06, CORES.ciclo)));
   const y = ALTO_AV; L.push(faixaAv(1.95, 5.0, y - 0.01, CORES.concreto, -42), faixaAv(1.95, 3.9, y + 0.02, CORES.ciclo, -42), faixaAv(0.12, 0.25, y + 0.03, CORES.vermelho, -42), faixaAv(3.78, 0.25, y + 0.03, CORES.vermelho, -42)); for (let x = -40; x < 640; x += 3.2) L.push(faixaAv(1.95, 0.12, y + 0.035, 0xe6b63a, x, x + 1.5));
-  L.push(faixaAv(5.1, 1.4, y + 0.05, CORES.grama, 61), faixaAv(5.1, 1.6, y - 0.004, CORES.asfalto, 13.5, 62), faixaAv(11, 10.4, y, CORES.asfalto, 13.5), faixaAv(6.2, 0.15, y + 0.015, 0xe9e9e6, 13.5)); for (let x = 17; x < 148; x += 7) L.push(faixaAv(9.4, 0.12, y + 0.015, 0xe9e9e6, x, x + 3)); L.push(faixaAv(18, 3.6, y + 0.05, CORES.grama, 13.5), faixaAv(26, 12.4, y, CORES.asfalto, -11), faixaAv(60, 56, y - 0.02, CORES.concreto, -250, -112), faixaAv(60, 56, y - 0.02, CORES.concreto, -56)) /* no meio passa a rua do sul (cruzamento.js) */;
+  L.push(faixaAv(5.1, 1.4, y + 0.05, CORES.grama, 61), faixaAv(5.1, 1.6, y - 0.004, CORES.asfalto, 13.5, 62), faixaAv(11, 10.4, y, CORES.asfalto, 13.5), faixaAv(6.2, 0.15, y + 0.015, 0xe9e9e6, 13.5)); for (let x = 17; x < 148; x += 7) L.push(faixaAv(9.4, 0.12, y + 0.015, 0xe9e9e6, x, x + 3)); L.push(faixaAv(18, 3.6, y + 0.05, CORES.grama, 13.5), faixaAv(26, 12.4, y, CORES.asfalto, -11), faixaAv(60, 56, y - 0.02, CORES.concreto, -250, -112), faixaAv(60, 56, y - 0.02, CORES.concreto, 4.5)) /* no meio passa a rua do sul (cruzamento.js) */;
   // ── arquibancada comprida: encostada no barranco, degraus azuis que sobem para a avenida; mureta azul e corrimão branco do lado da pista; escada no meio
   const arq = L.length; { const a = ARQUIB, r = (z0, z1) => rect(a.x0, z0, a.x1, z1); L.push(cax(r(a.z0, a.z0 + 2.0), 1.0, CORES.concreto, -0.2)); const n = 3; for (let i = 0; i < n; i++) L.push(cax(r(a.z0 + 2.0 + i * 0.75, a.z0 + 2.75 + i * 0.75), 1.4 + i * 0.4, 0x5db0dc, -0.2)); L.push(cax(r(a.z0 + 4.25, a.z1), 2.42, CORES.concreto, -0.2));
     L.push(cax(rect(a.x0, a.z0 - 0.12, a.x1, a.z0), 1.02, CORES.muro, -0.2)); for (const x of [a.x0 - 0.3, a.x1]) { const pts = [[a.z0 - 0.1, 1.15], [a.z0 + 2, 1.3], [a.z0 + 4.3, 2.55], [a.z1, 2.55]]; for (let i = 1; i < pts.length; i++) { const [z0, h0] = pts[i - 1], [z1, h1] = pts[i], s = new THREE.Shape([new THREE.Vector2(-z0, -0.2), new THREE.Vector2(-z1, -0.2), new THREE.Vector2(-z1, h1), new THREE.Vector2(-z0, h0)]), e = new THREE.ExtrudeGeometry(s, { depth: 0.3, bevelEnabled: false }); e.rotateY(Math.PI / 2); e.translate(x, 0, 0); L.push(pinta(e, CORES.muro)); } }
@@ -108,7 +109,7 @@ export function criarEntorno(mats, sai = {}) {
   // ── trilha do outro lado (perto do córrego) e o córrego
   { const D = densa(CORREGO), beira = D.map(([x, z], i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(D.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x - (b[1] - a[1]) / l * 1.42, z + (b[0] - a[0]) / l * 1.42]; }); L.push(noChao(fita(D, 2.8, 0.02, CORES.ciclo)), noChao(fita(beira.slice(2), 0.12, 0.03, 0xc9c8c0))); } // asfalto cinza do começo ao fim (pedido do dono), beira branca do lado da pista
   { const n = L.length; ruina(L, { CORES, marca, agua: NIVEL_LAGO, solo }); const { copa, troncos } = guapuruvus(solo); L.push(...troncos); g.add(copa); for (let i = n; i < L.length; i++) L[i].userData.fixo = true; }
-  leste(L, telas, { CORES, marca, fita, arcoAzul, solo }); oeste(L, { CORES, marca, curvaAv }); /* cruzamento e avenida do oeste a oeste de x = 13,5 */ estacionamento(L, { CORES, marca, fita, poste, soloBase }); passarelas(L, { CORES, marca, fita, solo }); alca(L, { CORES, marca, fita, poste, solo, curvaAv, agua: NIVEL_LAGO }); g.add(letrasDaRua(sobe)); sul(L, curvaAv, ALTO_AV);
+  leste(L, telas, { CORES, marca, fita, arcoAzul, solo }); oeste(L, { CORES, marca, curvaAv }); /* cruzamento e avenida do oeste a oeste de x = 13,5 */ estacionamento(L, { CORES, marca, fita, poste, soloBase }); passarelas(L, { CORES, marca, fita, solo }); alca(L, { CORES, marca, fita, poste, solo, curvaAv, agua: NIVEL_LAGO }); g.add(letrasDaRua(sobe)); sul(L, curvaAv, ALTO_AV); lojas(L, { CORES, marca, curvaAv, P: pontoDoSatelite }); g.add(vitrines(desnivel));
   L.push(marca(faixaAv(4.6, 0.5, ALTO_AV + 0.07, CORES.concreto, 100, 205), CORES.concreto), marca(faixaAv(5.45, 1.2, ALTO_AV + 0.06, CORES.asfalto, 100, 205), CORES.asfalto)); // no bosque a guia encosta na ciclovia
   for (let i = 0; i < 4; i++) { const f = faixaAv(-2.14 + i * 0.425, 0.43, 0.035, 0x7a5a45, 101, 205), p = f.attributes.position; for (let k = 0; k < p.count; k++) p.setY(k, solo(p.getX(k), p.getZ(k)) + 0.07); f.userData.fixo = true; f.computeVertexNormals(); L.push(marca(f, 0x7a5a45)); } // trilha de terra dos corredores junto da ciclovia, no Bosque dos Ipês
   assenta(L); anotaPisos(L);

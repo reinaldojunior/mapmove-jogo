@@ -111,7 +111,7 @@ test('academia: uso em cada aparelho, ritmo e série', async () => {
 });
 test('relevo: atrás da avenida a cidade sobe o morro como no satélite', async () => {
   const { curvaAv } = await import('../ecologico/entorno.js'), { soloLonge } = await import('../ecologico/relevo.js'), { altoLonge } = await import('../ecologico/alturas.js');
-  for (let x = -40; x <= 600; x += 20) for (const d of [56, 70, 100]) { const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z) - altoLonge(x, z)) < 0.3, `x ${x}, ${d} m depois da ciclovia`); }
+  for (let x = -40; x <= 600; x += 20) for (const d of [56, 70, 100]) { if (x < 20 && d < 80) continue; /* esquina das lojas: pátio plano nas fotos, o morro começa atrás delas (lojas.js) */ const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z) - altoLonge(x, z)) < 0.3, `x ${x}, ${d} m depois da ciclovia`); }
   for (let x = -40; x <= 600; x += 10) for (let d = 33; d < 90; d += 1) { const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z + 1) - soloLonge(x, z)) < 0.55, `degrau em ${x}, ${d}`); }
 });
 test('futebol: chute no canto e forte entra, fraco no meio não, barreira e efeito', async () => {
