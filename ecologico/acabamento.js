@@ -1,5 +1,6 @@
 // Acabamento das superfícies deste parque: sombra de contato assada, variação grande e pequena dos pisos, brilho do mobiliário e névoa de distância.
 // Tudo feito no código (nenhuma imagem de fora). Nada muda de forma nem de lugar, e a tinta (grafite, quadra azul) não recebe mancha: onde a cor é viva a variação some.
+import { QUENTES, QUENTES_GLSL } from './quentes.js';
 import * as THREE from 'three';
 import { ARVORES } from './entorno.js';
 
@@ -70,11 +71,11 @@ const PELE = {
 export function acabar(m, tipo = 'liso', nivel = 0) {
   if (m.userData.acabado) return m; m.userData.acabado = tipo; const antes = m.onBeforeCompile, chave = m.customProgramCacheKey?.bind(m), pele = PELE[tipo](nivel), cru = antes === CRU;
   m.onBeforeCompile = function (s, r) {
-    antes.call(m, s, r); Object.assign(s.uniforms, OCLUSAO, { tRu: { value: texRuido(nivel) } });
+    antes.call(m, s, r); Object.assign(s.uniforms, OCLUSAO, QUENTES, { tRu: { value: texRuido(nivel) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMu;').replace('#include <project_vertex>', `#include <project_vertex>\n${MUNDO('vMu')}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMu; uniform sampler2D tRu; ${OCLUSAO_GLSL}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMu; uniform sampler2D tRu; ${OCLUSAO_GLSL} ${QUENTES_GLSL}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
-        { float oc = oclusao(vMu); reflectedLight.indirectDiffuse *= oc; reflectedLight.indirectSpecular *= oc; reflectedLight.directDiffuse *= mix(1.0, oc, 0.42); }`);
+        { float oc = oclusao(vMu); reflectedLight.indirectDiffuse *= oc; reflectedLight.indirectSpecular *= oc; reflectedLight.directDiffuse *= mix(1.0, oc, 0.42); reflectedLight.directDiffuse += diffuseColor.rgb * quente(vMu); }`);
     if (pele) s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', `{ vec3 c = diffuseColor.rgb;
         #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA ) || defined( USE_INSTANCING_COLOR )
           vec3 tt = vColor.rgb;

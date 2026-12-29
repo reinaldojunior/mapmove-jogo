@@ -1,17 +1,35 @@
-// Vaga-lumes: só enfeite da noite (pedido do dono: "um brilho"). Grupos soltos na grama da beira do lago, do bosque, da Figueira e dos jardins; cada um pisca no seu ritmo.
-// Tudo anda na placa de vídeo, num desenho só. Ficam de 0,3 a 1,9 m do chão, fora do piso, da água e de perto das lâmpadas (no escuro é que se veem).
+// Vaga-lumes: só enfeite da noite (pedido do dono: "um brilho"). Manchas irregulares na beira do lago, na borda do bosque, embaixo da Figueira e perto da ruína; cada um pisca no seu ritmo.
+// Tudo anda na placa de vídeo, num desenho só. Ficam de 0,3 a 1,9 m do chão (mais baixos na margem), fora do piso, da água e de perto das lâmpadas (no escuro é que se veem).
 import * as THREE from 'three';
-import { CAMINHO, CORREGO } from './entorno.js';
+import { NIVEL_LAGO } from './alturas.js';
 
+const FARTO = 0.92; // acerta o total de pontos do parque inteiro
 const acaso = (i, k) => { const v = Math.sin((i + 1) * 91.7 + k * 47.3) * 43758.5453; return v - Math.floor(v); };
-// meio de cada grupo: [x, z, raio]
-export function grupos() {
-  const L = [[450, 30, 13], [478, 38, 11], [440, 44, 10], [34, 7, 9], [18, 4, 8], [58, 6, 8], [80, 40, 9], [540, 5, 12], [548, -12, 9], [535, -150, 12], [560, 118, 11], [10, -78, 11], [60, -84, 11], [210, 40, 12], [250, 62, 12]];
-  const anda = (P, passo, lados) => { let falta = passo / 2, n = 0; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], u = P[i][0] - a, v = P[i][1] - b, c = Math.hypot(u, v); while (falta < c) { const t = falta / c, d = lados[n++ % lados.length]; L.push([a + u * t - v / c * d, b + v * t + u / c * d, 8]); falta += passo; } falta -= c; } };
-  anda(CORREGO, 21, [6.5, -6]); anda(CAMINHO, 23, [-7, 7.5]); return L;
-}
+// lugares de vaga-lume de verdade: úmido, sombra e pouca luz. Cada grupo: [x, z, raio, cheio, baixo]; cheio multiplica os pontos do grupo (de 0,3 a 2,3) e baixo = 1 deixa rente à grama alta da margem
+const LUGARES = [
+  // margem de cá, do lado do córrego até a ruína: capim alto e copas da beira
+  [-37, -31, 8, 1.3, 1], [-27, -28, 7, 0.6, 1], [-11, -28, 9, 1.8, 1], [3, -25, 8, 2, 1], [11, -20, 6, 0.8, 1], [24, -15, 6, 1.4, 1], [32, -11, 4, 0.8, 1], [41, -8, 4, 0.7, 1], [-9, -17, 5, 0.4, 0],
+  // de frente para a ruína, na margem de lá: mata fechada, o canto mais cheio do oeste
+  [36, -51, 7, 1.9, 1], [46, -46, 6, 2.1, 1], [57, -42, 6, 1.1, 1], [28, -58, 7, 0.7, 0], [62, -55, 8, 0.8, 0], [84, -64, 6, 0.4, 0], [4, -67, 8, 0.6, 0], [97, -40, 7, 0.5, 1],
+  // beira do lago embaixo das copas soltas, com trechos vazios entre um e outro
+  [84, -7, 4, 0.4, 1], [108, -6, 5, 0.8, 1], [141, 4, 6, 1.2, 1], [158, 9, 5, 0.6, 1], [190, 17, 5, 0.7, 1], [213, 23, 6, 1.3, 1], [268, 33, 5, 0.4, 1], [318, 42, 6, 0.8, 1], [334, 45, 5, 1.2, 1],
+  // Bosque dos Ipês: a borda sombreada e as clareiras de dentro
+  [108, 14, 6, 1.6, 0], [119, 18, 6, 1.9, 0], [133, 20, 6, 0.8, 0], [152, 25, 7, 1.7, 0], [176, 30, 7, 0.9, 0], [112, 34, 8, 1.2, 0], [128, 42, 8, 0.7, 0], [147, 46, 8, 1.3, 0], [170, 52, 8, 0.6, 0], [186, 44, 6, 0.4, 0],
+  // borda da mata ao sul do lago, junto do caminho de dentro
+  [345, 76, 8, 0.6, 0], [366, 88, 9, 1.4, 0], [392, 80, 8, 1.7, 0], [412, 96, 9, 0.8, 0], [438, 84, 9, 1.2, 0], [452, 112, 8, 0.5, 0],
+  // Volta da Figueira: embaixo da copa da centenária, das duas grandes e na beira ali perto
+  [452, 27, 8, 2.1, 0], [466, 35, 8, 2.3, 0], [476, 22, 7, 1.7, 0], [457, 42, 7, 1.4, 0], [470, 53, 8, 1.6, 0], [507, 51, 8, 0.9, 0], [490, 38, 7, 0.4, 0], [436, 21, 5, 1.4, 1], [424, 31, 4, 0.7, 1], [407, 48, 4, 1, 1],
+  // ponta do lago, longe das duas ruas: poucos
+  [500, -20, 5, 0.8, 1], [519, -28, 5, 1.1, 1], [541, -40, 5, 0.4, 1],
+  // margem de lá: só quatro manchas soltas (o brilho some além de 130 m)
+  [170, -45, 7, 0.9, 1], [238, -32, 5, 0.5, 1], [430, -98, 7, 1, 1], [486, -111, 7, 0.6, 1],
+];
+export function grupos() { return LUGARES.map((l) => [...l]); }
 export function sorteia({ solo, naGrama, lampadas = [], por = 34 }) {
-  const P = [], S = []; grupos().forEach(([x, z, r], g) => { for (let i = 0; i < por; i++) { const k = g * 97 + i, a = acaso(k, 1) * 6.28318, d = r * Math.sqrt(acaso(k, 2)), u = x + Math.cos(a) * d, v = z + Math.sin(a) * d; if (!naGrama(u, v) || lampadas.some((l) => Math.hypot(l[0] - u, l[2] - v) < 3.2)) continue; P.push(u, solo(u, v) + 0.55 + acaso(k, 3) ** 1.6 * 1.1, v); S.push(acaso(k, 4) * 6.28318, 0.55 + acaso(k, 5) * 0.7, 0.75 + acaso(k, 6) * 0.6); } }); return { P, S };
+  const P = [], S = []; grupos().forEach(([x, z, r, cheio = 1, baixo = 0], g) => { for (let i = 0, n = Math.round(por * cheio * FARTO); i < n; i++) {
+    const k = g * 211 + i, a = acaso(k, 1) * 6.28318, d = r * acaso(k, 2) ** 0.62, u = x + Math.cos(a) * d, v = z + Math.sin(a) * d, y = solo(u, v); // mais juntos no meio, ralos na borda
+    if (y < NIVEL_LAGO + 0.12 || !naGrama(u, v) || lampadas.some((l) => Math.hypot(l[0] - u, l[2] - v) < 6)) continue;
+    P.push(u, y + 0.55 + acaso(k, 3) ** (baixo ? 2.2 : 1.4) * (baixo ? 0.55 : 1.1), v); S.push(acaso(k, 4) * 6.28318, 0.55 + acaso(k, 5) * 0.7, 0.75 + acaso(k, 6) * 0.6); } }); return { P, S };
 }
 export function criarVagalumes({ solo, naGrama, lampadas, nivel = 0, uTempo }) {
   const { P, S } = sorteia({ solo, naGrama, lampadas, por: [64, 48, 28][nivel] ?? 48 }), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('jeito', new THREE.Float32BufferAttribute(S, 3));

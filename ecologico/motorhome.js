@@ -107,6 +107,8 @@ export async function criarMotorhomes({ loader, solo, nivel = 0 }) {
   const mostra = (v) => { if (v && !pronto) { pronto = true; const o = new THREE.Mesh(interior(), peleInterior(uLuz, uCam)); o.castShadow = o.receiveShadow = true; o.name = 'interior do motorhome'; dentro.add(o); } dentro.visible = v; casca.castShadow = !v; m.clippingPlanes = v ? [corte] : null; m.needsUpdate = true; };
   const api = { g, S, casca, dentro, mundo,
     perto(x, z) { local(q.set(x, c.position.y, z), q); return q.z > 2.2 && q.z < 4.1 && Math.abs(q.x) < 3.1 && Math.abs(q.x) > 1.2; },
+    // encostado na porta (dos dois lados) e andando para ela
+    naPorta(x, z, ang) { if (!api.perto(x, z) || Math.abs(q.x) > 2.05 || Math.abs(q.z - 3.1) > 0.75) return false; const s = Math.sign(q.x); return Math.cos(ang - angulo(-s, 0)) > 0.6; },
     entra(J, renderer, eu) { vestida = []; eu.f.traverse((o) => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.map && m.emissive && !m.emissiveMap && !vestida.some((v) => v.m === m)) { vestida.push({ m, cor: m.emissive.clone(), forca: m.emissiveIntensity }); m.emissiveMap = m.map; m.emissive.set(0xffe0b4); m.emissiveIntensity = 0; m.needsUpdate = true; } });
       renderer.localClippingEnabled = true; local(J.p, q); S.lado = q.x < 0 ? -1 : 1; S.x = S.lado * 0.12; S.z = 2.74; S.senta = null; S.k = 0; mostra(true); J.ang = angulo(-S.lado * 0.6, -1); J.giro = angulo(0, -1); mundo(S.x, PISO, S.z, J.p); },
     sai(eu) { for (const { m, cor, forca } of vestida) { m.emissiveMap = null; m.emissive.copy(cor); m.emissiveIntensity = forca; m.needsUpdate = true; } vestida = []; mostra(false); S.senta = null; eu.corpo.position.set(0, 0, 0); mundo(S.lado * 2.05, 0, 3.1, q); return { x: q.x, z: q.z, ang: angulo(S.lado, 0) }; },
