@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, caixa, barra, juntar, pinta } from './pecas.js';
 import { vestir, CAM } from './mundo.js';
 import { plano, placa } from './parquinho.js';
+import { estacionar } from '../src/carrosNovos.js';
 
 export const REDONDO = { x: -652, z: -325.7, fora: 14.9, dentro: 8.4, beiral: 0.8, h: 3.1, porta: Math.atan2(10.4, 20.5), vao: 1.75 }; // porta: rumo do vão que liga a entrada ao pátio
 export const PAVILHOES = [[[-628.5, -345.9], [-646, -355.6], [-651.2, -346.2], [-633.8, -336.5]], [[-658.5, -294.6], [-653.4, -303.4], [-671.6, -313.9], [-676.8, -305.1]]];
@@ -37,16 +38,6 @@ export function parede(p, y0, y1, fecha = false) { const P = [], U = []; let s =
 export function agua(A) { let v = A.map((p) => new THREE.Vector3(...p)); { const n = v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])); if (n.y < 0) v = v.length === 4 ? [v[1], v[0], v[3], v[2]] : [v[1], v[0], v[2]]; } const e = v[1].clone().sub(v[0]).normalize(), n = e.clone().cross(v[2].clone().sub(v[0])).normalize(), d = n.clone().cross(e), P = [], U = []; for (const i of v.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) { const q = v[i].clone().sub(v[0]); P.push(...v[i].toArray()); U.push(q.dot(e) / 1.5, q.dot(d) / 1.6); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.computeVertexNormals(); return g; }
 export const malhas = (L, m) => { const o = new THREE.Mesh(mergeGeometries(L), m); o.castShadow = o.receiveShadow = true; return o; };
 
-// carro parado, sem marca: comprimento no eixo z
-function carro(pec, vid, obst, [x, z, giro], cor) {
-  const R = (m) => m.rotateY(giro).translate(x, 0, z), lado = (P, w, c) => { const s = new THREE.Shape(); P.forEach(([u, y], i) => (i ? s.lineTo(u, y) : s.moveTo(u, y))); return new THREE.ExtrudeGeometry(s, { depth: w - 0.12, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 2 }).translate(0, 0, -(w - 0.12) / 2).rotateY(Math.PI / 2); };
-  pec.push(R(pinta(lado([[-2, 0.36], [2.02, 0.36], [2.1, 0.62], [1.98, 0.86], [1, 0.95], [-1.72, 0.98], [-2.08, 0.88]], 1.7), cor)), R(pinta(lado([[-1.5, 0.96], [0.98, 0.94], [0.3, 1.42], [-0.95, 1.44]], 1.46), cor)));
-  vid.push(R(lado([[-1.36, 1], [0.8, 0.98], [0.24, 1.36], [-0.9, 1.38]], 1.53)), R(new THREE.BoxGeometry(1.24, 0.05, 0.56).rotateX(0.62).translate(0, 1.2, -0.7)), R(new THREE.BoxGeometry(1.24, 0.05, 0.5).rotateX(-0.7).translate(0, 1.22, 1.26)));
-  for (const u of [-1.25, 1.3]) for (const s of [-1, 1]) pec.push(R(barra(V(s * 0.7, 0.32, u), V(s * 0.9, 0.32, u), 0.32, 0x1b1c1e, 0.32, 16)), R(barra(V(s * 0.9, 0.32, u), V(s * 0.915, 0.32, u), 0.18, 0xb9bdc1, 0.18, 10)));
-  for (const s of [-0.6, 0.6]) pec.push(R(caixa(0.34, 0.14, 0.06, [s, 0.72, -2.1], 0xf2efe2)), R(caixa(0.34, 0.14, 0.06, [s, 0.76, 2.13], 0xa82a20)));
-  for (const k of [-1.4, -0.5, 0.5, 1.4]) obst.push([x + Math.sin(giro) * k, z + Math.cos(giro) * k, 1.05]);
-}
-
 export function criarMuseu({ nivel = 0, uTempo = { value: 0 } } = {}) {
   const g = new THREE.Group(), tel = [], tij = [], pec = [], vid = [], C = REDONDO, AC = 0xe2703a, MAD = 0x6a4028, CR = 0xeadfcb;
   // ─── pavilhões: quatro águas, tijolo e janelas altas ───
@@ -74,7 +65,7 @@ export function criarMuseu({ nivel = 0, uTempo = { value: 0 } } = {}) {
   for (const i of GUIAS.flatMap(([a, b]) => Array.from({ length: b - a }, (_, k) => a + k))) { const [a, b] = [PATIO[i], PATIO[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); pec.push(caixa(0.18, 0.13, L, [(a[0] + b[0]) / 2, 0.06, (a[1] + b[1]) / 2], 0xe9e5da, Math.atan2(b[0] - a[0], b[1] - a[1]))); }
   { const a = LAJE[1], b = LAJE[2], m = placa('MUSEU DINÂMICO DE CIÊNCIAS', 8.4, 0.74, { fundo: '#1c4f8a', cor: '#ffffff', px: 96 }), e = V(a[1] - b[1], 0, b[0] - a[0]).normalize(); if (e.x * (a[0] - C.x) < 0) e.negate(); m.position.set((a[0] + b[0]) / 2, 3.5, (a[1] + b[1]) / 2).addScaledVector(e, 0.12); m.lookAt(m.position.clone().add(e)); g.add(m); } // letreiro na beirada da laje, virado para o asfalto
   { const [x, z] = BANCO_BRANCO; pec.push(caixa(2.7, 0.12, 0.8, [x, 0.48, z], 0xf2efe8, 0.2), ...[-0.9, 0.9].map((k) => caixa(0.3, 0.44, 0.7, [x + Math.cos(0.2) * k, 0.22, z - Math.sin(0.2) * k], 0xdcd8ce, 0.2))); for (const k of [-0.9, 0, 0.9]) obst.push([x + Math.cos(0.2) * k, z - Math.sin(0.2) * k, 0.55]); }
-  carro(pec, vid, obst, CARRO, 0x3a3f46);
+  { const [x, z, giro] = CARRO; g.add(estacionar([[x, z, -Math.PI / 2 - giro, 0x3a3f46]])); for (const k of [-1.4, -0.5, 0.5, 1.4]) obst.push([x + Math.sin(giro) * k, z + Math.cos(giro) * k, 1.05]); } // carro parado do pátio
   { const [x, z] = MESA; pec.push(barra(V(x, 0, z), V(x, 0.7, z), 0.16, 0xd9d5ca, 0.13, 8), caixa(1.5, 0.09, 1.1, [x, 0.75, z], 0xf4f2ec, 0.5)); obst.push([x, z, 0.75]); for (const [a, b] of [[1.15, 0.2], [-1.15, -0.2], [0.2, 1.05], [-0.2, -1.05]]) { pec.push(barra(V(x + a, 0, z + b), V(x + a, 0.44, z + b), 0.2, 0xe7e3d8, 0.2, 10)); obst.push([x + a, z + b, 0.3]); } } // mesa branca do gramado
   // ─── aparelhos: berço de bolinhas na entrada e sistema solar no pátio ───
   const B = { x: -625.6, z: -321.2, ang: Math.atan2(LAJE[2][1] - LAJE[1][1], LAJE[2][0] - LAJE[1][0]) }, bc = Math.cos(B.ang), bs = Math.sin(B.ang), bem = (u, v) => [B.x + bc * u - bs * v, B.z + bs * u + bc * v]; { const q = (u0, y0, v0, u1, y1, v1) => { const [a, b] = bem(u0, v0), [d, e] = bem(u1, v1); pec.push(barra(V(a, y0, b), V(d, y1, e), 0.035, 0x3f6f9e, 0.035, 8)); }; for (const v of [-0.36, 0.36]) { q(-0.95, 0.1, v, -0.95, 1.8, v); q(0.95, 0.1, v, 0.95, 1.8, v); q(-0.95, 1.8, v, 0.95, 1.8, v); } for (const u of [-0.95, 0.95]) q(u, 1.8, -0.36, u, 1.8, 0.36); pec.push(caixa(2.3, 0.14, 1.05, [B.x, 0.07, B.z], 0xefe9dc, -B.ang)); for (const u of [-0.7, 0, 0.7]) obst.push([...bem(u, 0), 0.55]); }

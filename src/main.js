@@ -28,6 +28,7 @@ import * as CF from './chaoFoto.js';
 import * as TN from './torcida.js';
 import { criarCidade, baixarCidade, cidadePronta, modoCidade, usaCidadeNova } from './cidade/index.js';
 import { montarFachadas, mapaCalcado, materialDasFachadas } from './cidade/fachadas.js';
+import { CARROS_NOVOS, arquivoDoCarro, vestirCarro } from './carrosNovos.js';
 import { repetirPecas, juntarPecas, soltarPecas, congelar } from './cidade/leve.js';
 import * as CL from './clima.js';
 import { CEUS } from './ceus.js';
@@ -697,18 +698,18 @@ async function carregarAtleta(c, id = 'portal') {
 }
 
 // objetos 3D (carro, mesa de água, barreira): carregados uma vez e clonados para cada uso
+const carroNovo = (nome, o) => ({ arquivo: arquivoDoCarro(nome), comprimento: CARROS_NOVOS[nome].comp, eixo: 'x', giro: 0, preparar: (m) => vestirCarro(m, nome, o) });
+const arquivosLidos = new Map(); // o mesmo arquivo serve a mais de um objeto (sedã, táxi e viatura): lê uma vez e divide a textura
 const PROPS = {
-  carro: { arquivo: 'carro.glb', comprimento: 3.6, eixo: 'x', giro: 0 },
-  // carros do pacote Free Low Poly Vehicles (Rgsdev, CC0): rodas separadas que giram no jogo; a frente vai para +x
-  'carro-sedan': { arquivo: 'carros/sedan.glb', comprimento: 4.4, eixo: 'x', giro: 0 },
-  'carro-hatch': { arquivo: 'carros/hatchback.glb', comprimento: 4.2, eixo: 'x', giro: 0 },
-  'carro-suv': { arquivo: 'carros/suv.glb', comprimento: 4.6, eixo: 'x', giro: 0 },
-  'carro-taxi': { arquivo: 'carros/taxi.glb', comprimento: 4.5, eixo: 'x', giro: 0 },
-  'carro-picape': { arquivo: 'carros/pickup.glb', comprimento: 5.0, eixo: 'x', giro: 0 },
-  'carro-van': { arquivo: 'carros/van.glb', comprimento: 5.0, eixo: 'x', giro: 0 },
-  'carro-classico': { arquivo: 'carros/muscle.glb', comprimento: 4.8, eixo: 'x', giro: 0 },
-  'carro-esporte': { arquivo: 'carros/sports.glb', comprimento: 4.5, eixo: 'x', giro: 0 },
-  'carro-policia': { arquivo: 'carros/police-sedan.glb', comprimento: 4.6, eixo: 'x', giro: 0 },
+  // os seis carros comuns do jogo (carrosNovos.js), sem marca: rodas soltas que giram, a frente vai para +x; táxi e viatura são o sedã com outra pintura e a peça do teto
+  'carro-sedan': carroNovo('seda'),
+  'carro-hatch': carroNovo('hatch'),
+  'carro-suv': carroNovo('suv'),
+  'carro-picape': carroNovo('picape'),
+  'carro-van': carroNovo('minivan'),
+  'carro-classico': carroNovo('antigo'),
+  'carro-taxi': carroNovo('seda', { cor: 0xf2b705, faixa: 0x1b1c1f, teto: 'taxi' }),
+  'carro-policia': carroNovo('seda', { cor: 0xf2f2f2, faixa: 0x1f3f8f, teto: 'policia' }),
   ambulancia: { arquivo: 'carros/ambulance.glb', comprimento: 5.6, eixo: 'z', giro: 0 },
   // carro desgovernado (Meshy): malha única; as rodas são recortadas na carga para poderem girar. Frente para -x
   'carro-festa': { arquivo: 'carros/carro-festa.glb', comprimento: 4.3, eixo: 'x', giro: 0, preparar: (m) => separarRodas(m, RODAS_FESTA) },
@@ -740,8 +741,9 @@ const PROPS = {
 
 async function carregarProp(nome) {
   const cfg = PROPS[nome];
-  const gltf = await gltfLoader.loadAsync(`/modelos/${cfg.arquivo}`);
-  const model = gltf.scene;
+  const lido = arquivosLidos.get(cfg.arquivo), leitura = lido || gltfLoader.loadAsync(`/modelos/${cfg.arquivo}`);
+  if (!lido && /^carros-parque/.test(cfg.arquivo)) { arquivosLidos.set(cfg.arquivo, leitura); leitura.catch(() => arquivosLidos.delete(cfg.arquivo)); }
+  const gltf = await leitura, model = arquivosLidos.has(cfg.arquivo) ? gltf.scene.clone(true) : gltf.scene;
   if (cfg.balanca) model.traverse((o) => { if (o.isMesh) o.material = balancoDeArvore(o.material.clone(), { altura: cfg.altura || 7 }); });
   cfg.preparar?.(model);
   OBJ.ajustarProp(nome, model); // materiais (rodas, vidro, faróis, pintura); não muda o tamanho
@@ -1180,7 +1182,7 @@ function desenharLideres() {
     const suporte = malha(G.caixa, mat(0x222222), -1.2 / m.scale.x, 1.75 / m.scale.x, 0); suporte.scale.set(0.1 / m.scale.x, 0.5 / m.scale.x, 1.6 / m.scale.x); m.add(suporte);
     L.carro.add(m); L.montado = true;
   }
-  if (cidadeNova && L.montado && !L.leve) { L.leve = true; juntarPecas(L.carro, [L.painel]); } // 87 peças da picape: 1 desenho por cor
+  if (cidadeNova && L.montado && !L.leve) { L.leve = true; juntarPecas(L.carro, [L.painel]); } // peças da picape: 1 desenho por material
   const pos = (obj, sAlvo, giro) => {
     const e = emEst(sAlvo), [rx, rz] = direita(e.ang);
     // capivara baterista no meio da rua (elevado da Meia): passam pela direita dela, abrindo aos poucos
@@ -2631,10 +2633,10 @@ function separarRodas(model, cfg) {
   });
 }
 
-const CARROS = ['carro-sedan', 'carro-sedan', 'carro-hatch', 'carro-hatch', 'carro-suv', 'carro-suv', 'carro-picape', 'carro-taxi', 'carro-van', 'carro-classico', 'carro-esporte', 'carro-policia'];
+const CARROS = ['carro-sedan', 'carro-sedan', 'carro-hatch', 'carro-hatch', 'carro-suv', 'carro-suv', 'carro-picape', 'carro-taxi', 'carro-van', 'carro-classico', 'carro-policia'];
 // cores de carro de rua para variar a pintura (táxi e polícia ficam com as cores deles)
 const PINTURAS = [0xf2f2f2, 0xc9ced6, 0x8a929c, 0x2b2f36, 0x1f3f8f, 0xb3202a, 0x2f6b3a, 0xd9c7a1, 0x5a2a7a, 0xe07b24];
-const PINTA = new Set(['carro-sedan', 'carro-hatch', 'carro-suv', 'carro-picape', 'carro-van', 'carro-classico', 'carro-esporte']);
+const PINTA = new Set(['carro-sedan', 'carro-hatch', 'carro-suv', 'carro-picape', 'carro-van', 'carro-classico']);
 function carro(s, lado, incl = 0) {
   const g = new THREE.Group();
   const cor = mat(escolher([0xd9d9d9, 0xe63946, 0x1d4ed8, 0xfacc15, 0x111827]), { roughness: 0.35, metalness: 0.3 });
@@ -2647,7 +2649,7 @@ function carro(s, lado, incl = 0) {
   // sorteia um dos carros que já carregaram (a polícia aparece menos)
   const prontos = CARROS.filter((n) => PROPS[n].modelo);
   const nome = prontos.length ? escolher(prontos) : 'carro';
-  const modelo = prop(nome) || prop('carro');
+  const modelo = prop(nome);
   const rodas = [];
   modelo?.traverse((o) => { if (/^wheel_(front|rear)_(left|right)$/.test(o.name)) rodas.push(o); });
   // raio da roda em metros, já com a escala do carro (sem isso o giro saía ~100× mais lento)
