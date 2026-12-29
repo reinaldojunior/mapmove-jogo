@@ -13,8 +13,9 @@ export const PERTO = [38, 26, 14]; // metros em que o carro usa a malha inteira,
 /** quanto o piso desenhado (asfalto, lote, gramado) fica acima do terreno em cada estacionamento, medido nas malhas do jogo: sem isso o pneu afunda ou flutua */
 export function camada(x, z) {
   const entre = (a, b, x0) => a + (b - a) * Math.min(1, Math.max(0, (x - x0) / 2.6));
+  if (z > 75) return (x > -3 && x < 1.3) || (x > 55.3 && x < 64.1) || (x > 119.6 && x < 128) || (x > 189.5 && x < 197) || (x > 252 && x < 260) || (x > 510 && x < 539) ? 0.025 : 0.16; /* ruas de lado do comércio; pátios */
   if (x > 500) return 0.075; if (x > 400) return x > 476 ? -0.025 : 0.09; // lote da Figueira; rua da alça e o carro que está na grama
-  if (z > 75) return (x > -3 && x < 1.3) || (x > 55.3 && x < 64.1) ? 0.025 : 0.16; /* ruas de lado do comércio; pátios */ if (z < 10) return -0.03; if (x > -20) return 0.022; if (x < -44) return entre(-0.02, 0.03, -51); // gramado junto à trilha; ao lado da quadra; fileira de baixo do barranco
+  if (z < 10) return -0.03; if (x > -20) return 0.022; if (x < -44) return entre(-0.02, 0.03, -51); // gramado junto à trilha; ao lado da quadra; fileira de baixo do barranco
   return entre(z < 34 ? 0.152 : z < 38 ? 0.168 : 0.219, z < 34 ? 0.077 : 0.12, -37.5); // fileira das árvores, onde o asfalto sobe
 }
 

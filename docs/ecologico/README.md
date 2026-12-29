@@ -237,6 +237,15 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Avenida corrigida:** o satélite mostra uma pista só, de uns 11 m, em toda a frente do parque. A segunda pista e o canteiro do meio que o jogo tinha não existem e saíram; o comércio agora fica logo na calçada.
 - **Medido no satélite do Google (aberto em 29/12/2026):** planta do prédio cinza de esquina, do prédio de contêineres, do prédio de vidro em curva e do galpão, ruas de lado, faixas, gramado, vagas e placas solares. Encaixe pelas lojas da esquina (sentido da avenida) e pela guia (outro sentido); erro típico de 1 m.
 - **Visto nas fotos:** lâmina de concreto com triângulos, torre de madeira com marquise, faixa de vidro, totem, palmeiras em floreiras; contêineres vermelhos sobre base preta, escada, gramado inclinado, ponto de ônibus; vidro azul com lâminas brancas, canteiro de flores, motos, calçada cor de tijolo.
-- **Aproximado:** alturas, fundos, o galpão, a casa de trás, a altura do gramado e todo o comércio depois da outra rua (caixas simples, com três ruas de lado).
-- **Relevo:** pátios planos como nas fotos; o morro do satélite começa 55 m depois da ciclovia entre as lojas da esquina e o terreno vazio.
+- **Aproximado:** alturas, fundos, a casa de trás e a altura do gramado.
+- **Relevo:** pátios planos como nas fotos; o morro do satélite começa 55 m depois da ciclovia entre as lojas da esquina e a churrascaria.
+
+### Do galpão até a churrascaria da esquina da alça
+
+`ecologico/comercio-leste.js`, no mesmo teste. Pedido do dono: mais 29 telas do Street View (abril de 2025; a do posto visto da esquina é de março de 2023). Tudo **sem logo, nome, preço ou texto**: letreiros, totens, faixas e bandeiras ficam lisos.
+
+- **Na ordem da avenida:** duas lojas do galpão com a torre de ferro em miniatura; terreno vazio com alambrado; posto; prédio de contêineres com vagas de grama; loja de faixa laranja; terreno murado; clínica azul e loja bege com rampa; prédio de reboco cinza; terreno de capim; bar de dois andares; portal, quadra de areia e centro esportivo; sombrites, tendas e estacionamento; loja azul; prédio de vidro em curva; loja preta de testeira de chapa; imobiliária coral; churrascaria com listras cor de vinho.
+- **Medido no satélite (aberto em 29/12/2026):** plantas, três ruas de lado e a rua da churrascaria com os dois canteiros, faixas, postes e as palmeiras da ciclovia. Erro típico de 1 m.
+- **Encaixe:** a avenida do jogo passa de 0 a 7 m da real neste trecho. Os lotes acompanham a guia do jogo (`AFASTA`); a avenida não foi mexida.
+- **Aproximado:** alturas, fundos, casas de trás, interior das vitrines, luzes da noite e o trecho x 380 a 428 (tendas e estacionamento), sem foto da rua. O prédio cinza estava em obra nas fotos e está pronto no satélite, mais novo: ficou pronto.
 

@@ -100,7 +100,7 @@ test('passeio com cachorro e segredos: caminhos secos, lugares que dá para alca
 test('noite: passagem contínua, sem salto de cor nem de luz, e lâmpadas dentro do parque', async () => {
   const { mistura, lampadas, DURACAO } = await import('../ecologico/noite.js'), { solo } = await import('../ecologico/entorno.js'); assert.ok(DURACAO >= 30, 'rápido demais: o dono pediu aos poucos');
   let antes = null; for (let n = 0; n <= 1.0001; n += 1 / DURACAO / 30) { const m = mistura(n), cor = (c) => [16, 8, 0].map((b) => ((m.a[c] >> b & 255) + ((m.b[c] >> b & 255) - (m.a[c] >> b & 255)) * m.k)), v = [m.v(5), m.v(6), m.v(8), m.v(9), ...[1, 2, 3, 4, 7].flatMap((c) => cor(c).map((q) => q / 255))]; if (antes) v.forEach((q, i) => assert.ok(Math.abs(q - antes[i]) < 0.012, `salto em ${n.toFixed(3)} (${i})`)); antes = v; }
-  const L = lampadas(solo); assert.ok(L.length > 60); for (const [x, y, z, f, r] of L) { assert.ok([x, y, z, f, r].every(Number.isFinite)); assert.ok(x > -70 && x < 660 && z > -200 && z < 160 && y - solo(x, z) > 5, `lâmpada em ${[x, y, z]}`); }
+  const L = lampadas(solo); assert.ok(L.length > 60); for (const [x, y, z, f, r] of L) { assert.ok([x, y, z, f, r].every(Number.isFinite)); assert.ok(x > -70 && x < 660 && z > -200 && z < 160 && y - solo(x, z) > (z > 100 && x > 130 && x < 345 ? 4.6 : 5), `lâmpada em ${[x, y, z]}`); }
 });
 test('academia: uso em cada aparelho, ritmo e série', async () => {
   const { TIPOS, USOS, SERIE, VERDE, criarSerie, perto, criarAcademia } = await import('../ecologico/academia.js'), { APARELHOS, SOLTAS, academia } = await import('../ecologico/pecasEntorno.js'); assert.equal(TIPOS.length, APARELHOS.length);
@@ -111,7 +111,7 @@ test('academia: uso em cada aparelho, ritmo e série', async () => {
 });
 test('relevo: atrás da avenida a cidade sobe o morro como no satélite', async () => {
   const { curvaAv } = await import('../ecologico/entorno.js'), { soloLonge } = await import('../ecologico/relevo.js'), { altoLonge } = await import('../ecologico/alturas.js');
-  for (let x = -40; x <= 600; x += 20) for (const d of [56, 70, 100]) { if (x <= 120 && d < 82) continue; /* lojas e prédios em frente à pista: pátios planos nas fotos, o morro começa atrás deles (lojas.js, comercio.js) */ const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z) - altoLonge(x, z)) < 0.3, `x ${x}, ${d} m depois da ciclovia`); }
+  for (let x = -40; x <= 600; x += 20) for (const d of [56, 70, 100]) { if (x <= 540 && d < 82) continue; /* lojas e prédios em frente à pista: pátios planos nas fotos, o morro começa atrás deles (lojas.js, comercio.js) */ const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z) - altoLonge(x, z)) < 0.3, `x ${x}, ${d} m depois da ciclovia`); }
   for (let x = -40; x <= 600; x += 10) for (let d = 33; d < 90; d += 1) { const z = curvaAv(x) + d; assert.ok(Math.abs(soloLonge(x, z + 1) - soloLonge(x, z)) < 0.55, `degrau em ${x}, ${d}`); }
 });
 test('futebol: chute no canto e forte entra, fraco no meio não, barreira e efeito', async () => {

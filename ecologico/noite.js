@@ -8,6 +8,7 @@ import { POSTES_ALCA } from './alca-lugares.js';
 import { POSTES_LESTE } from './leste.js';
 import { ARCOS, POSTES_TRILHA } from './oeste.js';
 import { LUZES_NORTE } from './norte.js';
+import { LUZES_AV } from './comercio-leste.js';
 import { POSTES_LOTE, PALCO } from './estacionamento.js';
 import { LUZ } from './bicicross.js';
 import { paraMundo } from './leste-lugares.js';
@@ -27,6 +28,7 @@ export function lampadas(solo) {
   for (const [x, z] of [[10.0, 8.7], [21.2, 15.0], [41.7, 14.4], [61.3, 14.4], [9.6, 49.9], [35.7, 50.0], [60.1, 50.0], [-20.8, 24.8], [-15.5, 53.2]]) tres(x, z, 11.2); for (const x of [-14.6, 31.8, 62, 92]) tres(x, curvaAv(x) - 0.9, ALTO_AV + 9);
   for (const [x, z] of POSTES_LOTE) tres(x, z, solo(x, z) + 11.2); for (const [x, z] of POSTES_ALCA) tres(x, z, solo(x, z) + 9); for (const [s, t] of LUZ) { const [x, z] = paraMundo(s, t); L.push([x, solo(x, z) + 12.8, z, 1.3, 15]); }
   POSTES_LESTE.forEach(([x, z], i) => arco(x, solo(x, z), z, 0.3 + (i % 2) * 0.06)); ARCOS.forEach(([x, z], i) => arco(x, solo(x, z), z, [0.25, 0.1, 0.5][i])); for (const [x, y, z, a] of LUZES_NORTE()) arco(x, y, z, a);
+  for (const [x, h, z, f, r] of LUZES_AV) L.push([x, solo(x, z) + h, z, f, r]);
   for (const [x, z] of POSTES_TRILHA) L.push([x, solo(x, z) + 6.47, z - 1.35, 0.7, 7]); return L;
 }
 const brilho = (miolo) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); if (miolo) { q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.09, 'rgba(255,255,255,.95)'); q.addColorStop(0.2, 'rgba(255,255,255,.28)'); q.addColorStop(0.5, 'rgba(255,255,255,.07)'); } else { q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.35, 'rgba(255,255,255,.62)'); q.addColorStop(0.7, 'rgba(255,255,255,.16)'); } q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
