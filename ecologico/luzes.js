@@ -11,7 +11,7 @@ export const TIPOS = ['baliza', 'chao', 'deck'];
 // luminárias pequenas presas por dentro do guarda-corpo do deck, viradas para as tábuas
 export const LUZES_DECK = [...Array.from({ length: 7 }, (_, i) => [DECK.x0 + 2.4 + i * 6.23, DECK.z0 + 0.16, 'deck']), ...Array.from({ length: 5 }, (_, i) => [DECK.x0 + 5.5 + i * 7.8, DECK.z1 - 0.16, 'deck'])];
 export const QUENTE = 0xffc27a; // ~2700 K
-const ALTO = 0.7, FACHO = 4.8, RAIO = { baliza: 2.7, chao: 1.3, deck: 0 }, LAMPADA = { baliza: 0.58, chao: 0.1, deck: 0.62 }, ALCANCE = { baliza: [7.5, 1], chao: [10, 0.8], deck: [5.2, 0.85] };
+const ALTO = 0.7, FACHO = 4.8, RAIO = { baliza: 2.7, chao: 1.3, deck: 0 }, LAMPADA = { baliza: 0.59, chao: 0.1, deck: 0.62 }, ALCANCE = { baliza: [7.5, 1], chao: [10, 0.8], deck: [5.2, 0.85] };
 const passa = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 
 // textura branca com transparência f(u, v), com u e v de 0 a 1 (sem canvas, roda também no node)
@@ -28,12 +28,13 @@ function peca(geo, cor, vidro) {
   geo.setAttribute('color', new THREE.BufferAttribute(C, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); return geo;
 }
 const cil = (cima, baixo, alto, y, lados, aberto = false) => new THREE.CylinderGeometry(cima, baixo, alto, lados, 1, aberto).translate(0, y, 0);
-const GRAFITE = 0x2b2d2f, VIDRO = 0xcfc8ba;
+const GRAFITE = 0x2b2d2f, VIDRO = 0x9c7f58; // vidro âmbar fosco
 const corpoBaliza = (s) => mergeGeometries([
   peca(cil(0.034, 0.038, 0.82, 0.25, s, true), GRAFITE), // haste, enterrada 16 cm para não flutuar na ladeira
   peca(cil(0.062, 0.075, 0.03, 0.015, s), GRAFITE), // pé
-  peca(cil(0.105, 0.125, 0.045, ALTO - 0.0225, s), GRAFITE), // chapéu, que esconde a lâmpada de quem olha de cima
-  peca(cil(0.092, 0.06, 0.022, ALTO - 0.057, s), VIDRO, true)]); // vidro embaixo do chapéu
+  peca(cil(0.105, 0.115, 0.035, ALTO - 0.0175, s), GRAFITE), // chapéu
+  peca(cil(0.078, 0.078, 0.15, ALTO - 0.11, s), VIDRO, true), // anel de vidro em toda a volta: é por ele que se vê de onde vem a luz
+  peca(cil(0.09, 0.06, 0.03, ALTO - 0.2, s), GRAFITE)]); // anel que segura o vidro
 const corpoChao = (s) => mergeGeometries([peca(cil(0.12, 0.14, 0.09, -0.02, s), GRAFITE), peca(new THREE.CircleGeometry(0.088, s).rotateX(-Math.PI / 2).translate(0, 0.029, 0), VIDRO, true)]);
 
 // pontos = [[x, z, 'baliza' | 'chao'], ...]; atualizar(n) com n = 0 dia … 1 noite
@@ -47,7 +48,7 @@ export function criarLuzes({ solo: chao, pontos = [], nivel = 0 }) {
 
   // peças: ficam à vista também de dia, com o vidro apagado
   const so = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255, 255, 255, 255, 255]), 2, 1); so.needsUpdate = true;
-  const corpo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25, emissive: QUENTE, emissiveMap: so, emissiveIntensity: 0 });
+  const corpo = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25, emissive: 0xff7a1c /* mais laranja que a luz, senão o vidro aceso vira branco na tela */, emissiveMap: so, emissiveIntensity: 0 });
   if (B.length) monta(corpoBaliza(lados), corpo, B).name = 'balizas';
   if (C.length) monta(corpoChao(lados), corpo, C, ([x, z]) => deita(x, z, 0.3)).name = 'refletores';
 
@@ -59,7 +60,7 @@ export function criarLuzes({ solo: chao, pontos = [], nivel = 0 }) {
 
   // brilho pequeno em volta da lâmpada
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P.flatMap(([x, z, t]) => [x, solo(x, z) + LAMPADA[t], z]), 3));
-  const halo = new THREE.Points(geo, new THREE.PointsMaterial({ map: redondo((r) => (1 - r) ** 2 * (0.25 + 0.75 * Math.exp(-r * r * 40))), color: QUENTE, size: 1.1, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.material.userData.luz = true; halo.frustumCulled = false; halo.name = 'halos'; if (nivel < 2) halo.layers.enable(ESPELHO); /* brilha também no espelho do lago */ g.add(halo);
+  const halo = new THREE.Points(geo, new THREE.PointsMaterial({ map: redondo((r) => (1 - r) ** 2 * (0.4 + 0.6 * Math.exp(-r * r * 14))), color: QUENTE, size: 1.1, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.material.userData.luz = true; halo.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.z += 0.16; gl_Position = projectionMatrix * mvPosition;'); }; /* o brilho fica na frente do vidro, não dentro dele */ halo.frustumCulled = false; halo.name = 'halos'; if (nivel < 2) halo.layers.enable(ESPELHO); /* brilha também no espelho do lago */ g.add(halo);
 
   // facho dos refletores: uma folha por luz que gira sozinha para a câmera, com beiras macias; some no alto e quando se chega perto, para não tapar a visão
   let facho = null; if (C.length && nivel < 2) {
@@ -70,7 +71,7 @@ export function criarLuzes({ solo: chao, pontos = [], nivel = 0 }) {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vPerto;').replace('#include <opaque_fragment>', 'diffuseColor.a *= vPerto;\n#include <opaque_fragment>'); };
     mat.customProgramCacheKey = () => 'facho-luzes'; facho = monta(new THREE.PlaneGeometry(1.7, FACHO).translate(0, FACHO / 2, 0), mat, C, () => { o.position.y += 0.03; }); facho.name = 'fachos'; }
 
-  let feito = -1; const atualizar = (n) => { if (n === feito) return; feito = n; const acesa = passa(0.52, 0.74, n), ve = acesa > 0.01; corpo.emissiveIntensity = acesa * 2.4; QUENTES.uQ.value = acesa * 1.15;
-    poca.visible = halo.visible = ve; poca.material.opacity = acesa * 0.16; halo.material.opacity = acesa * 0.95; if (facho) { facho.visible = ve; facho.material.opacity = acesa * 0.2; } };
+  let feito = -1; const atualizar = (n) => { if (n === feito) return; feito = n; const acesa = passa(0.52, 0.74, n), ve = acesa > 0.01; corpo.emissiveIntensity = acesa * 0.8; QUENTES.uQ.value = acesa * 1.15;
+    poca.visible = halo.visible = ve; poca.material.opacity = acesa * 0.16; halo.material.opacity = acesa * 0.5; if (facho) { facho.visible = ve; facho.material.opacity = acesa * 0.2; } };
   atualizar(0); return { g, atualizar };
 }
