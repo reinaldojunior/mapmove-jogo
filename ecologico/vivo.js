@@ -43,7 +43,7 @@ export function criarMateriais(nivel = 0) {
   // folha miúda de cerca viva aparada: uma prancha de 0,9 m desenhada aqui, com folhas claras por cima e o escuro de dentro aparecendo nos vãos
   M.sebe = ac(new THREE.MeshStandardMaterial({ ...folhagem([1024, 512, 256][nivel]), vertexColors: true, roughness: 0.8, bumpScale: 2.2, side: THREE.DoubleSide }), 'liso');
   // a foto do asfalto é marrom e a do concreto puxa para o bege: acerto de cor medido contra as fotos do parque
-  M.asfalto.color.setRGB(1.0, 1.31, 1.32); /* mais escuro que a medida das fotos, a pedido do dono */ M.pista.color.setRGB(1.12, 1.17, 1.32); M.concreto.color.setRGB(1.05, 1.1, 1.2);
+  M.grama.color.setRGB(1.17, 0.90, 1.42); M.asfalto.color.setRGB(1.0, 1.31, 1.32); /* mais escuro que a medida das fotos, a pedido do dono */ M.pista.color.setRGB(1.12, 1.17, 1.32); M.concreto.color.setRGB(1.05, 1.1, 1.2);
   M.bloquete = trancar(ac(mat(CAM.concreto, 1.9, { forca: 0.45, relevo: 0.5 }), 'concreto')); M.bloquete.color.copy(M.concreto.color);
   M.mural = (map) => { const m = mat(CAM.concreto, 3.3, { forca: 0.4, relevo: 0.5 }, { map }); m.color.copy(M.pista.color); return ac(m, 'pista'); };
   M.tinta = (map) => { const m = mat(CAM.asfalto, 2.4, { forca: 0.35, relevo: 0.6 }, { map, vertexColors: false, alphaTest: 0.5, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); m.color.setRGB(0.9, 1.02, 1.06); return ac(m, 'pista'); }; return M; // tinta nova: o desenho por cima do mesmo concreto
