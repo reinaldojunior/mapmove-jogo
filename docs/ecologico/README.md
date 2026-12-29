@@ -230,3 +230,13 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Relevo:** as fotos mostram os pátios planos; por isso, só nesse lote, o morro do satélite começa atrás das lojas (58 m depois da ciclovia, e não 40 m).
 - Dá para atravessar a avenida e andar nos pátios. De noite as vitrines acendem. Saiu a loja genérica que ocupava o lugar.
 
+## Comércio em frente à pista (29/12/2026)
+
+`ecologico/comercio.js`, com teste em `test/ecologicoComercio.test.js`. Pedido do dono: 9 telas do Street View (abril de 2025; uma é de abril de 2023). Tudo **sem logo, nome ou texto**.
+
+- **Avenida corrigida:** o satélite mostra uma pista só, de uns 11 m, em toda a frente do parque. A segunda pista e o canteiro do meio que o jogo tinha não existem e saíram; o comércio agora fica logo na calçada.
+- **Medido no satélite do Google (aberto em 29/12/2026):** planta do prédio cinza de esquina, do prédio de contêineres, do prédio de vidro em curva e do galpão, ruas de lado, faixas, gramado, vagas e placas solares. Encaixe pelas lojas da esquina (sentido da avenida) e pela guia (outro sentido); erro típico de 1 m.
+- **Visto nas fotos:** lâmina de concreto com triângulos, torre de madeira com marquise, faixa de vidro, totem, palmeiras em floreiras; contêineres vermelhos sobre base preta, escada, gramado inclinado, ponto de ônibus; vidro azul com lâminas brancas, canteiro de flores, motos, calçada cor de tijolo.
+- **Aproximado:** alturas, fundos, o galpão, a casa de trás, a altura do gramado e todo o comércio depois da outra rua (caixas simples, com três ruas de lado).
+- **Relevo:** pátios planos como nas fotos; o morro do satélite começa 55 m depois da ciclovia entre as lojas da esquina e o terreno vazio.
+

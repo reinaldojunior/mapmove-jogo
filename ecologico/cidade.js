@@ -6,6 +6,7 @@ import { curvaAv, HORIZ } from './entorno.js';
 import { copaPintada, TONS_COPA } from './horizonte.js';
 import { eixoOeste } from './oeste.js';
 import { ARBUSTOS_LOJAS } from './lojas.js';
+import { ARBUSTOS_COMERCIO, calcadas } from './comercio.js';
 import { fimNorte, soloLonge, solo } from './relevo.js';
 
 const rnd = (i, k) => { const v = Math.sin((i + 1) * 78.23 + k * 37.7) * 43758.5453; return v - Math.floor(v); };
@@ -22,6 +23,7 @@ export function criarCidade(nivel = 0) {
   { const F = [], N = [], n = [90, 60, 36][nivel] ?? 36, v = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3(); for (let i = 0; i < n; i++) { const a = rnd(i, 1) * 6.283, y = rnd(i, 2), h = Math.sqrt(1 - y * y), k = 0.7 + rnd(i, 3) * 0.3; v.set(Math.cos(a) * h, y, Math.sin(a) * h); u.set(rnd(i, 4) - 0.5, rnd(i, 5) - 0.5, rnd(i, 6) - 0.5).cross(v).normalize(); w.crossVectors(v, u).addScaledVector(v, 0.4); for (const [s, t] of [[-1, -1], [1, -1], [0, 1.3]]) { F.push(v.x * k + (u.x * s + w.x * t) * 0.2, Math.max(0, v.y * k + (u.y * s + w.y * t) * 0.2), v.z * k + (u.z * s + w.z * t) * 0.2); N.push(v.x, v.y + 0.3, v.z); } }
     const b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(F, 3)); b.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); const L = []; let i = 0; for (const [a, z1, c] of TRECHOS) for (let z = a; z < z1; z += 1.15, i++) { const x = eixoOeste(Math.min(42, z)) - 15.9 + (rnd(i, 7) - 0.5) * 0.5, r = 0.62 + rnd(i, 8) * 0.3; L.push({ x, y: solo(x, z) + 0.1, z, a: i, w: r, h: r * (1.1 + rnd(i, 9) * 0.5), d: r, c: i % 6 ? c : 0x56703a, t: 0.8 + rnd(i, 10) * 0.45 }); }
     for (const [x, z, r, c] of ARBUSTOS_LOJAS) L.push({ x, y: solo(x, z) + 0.24, z, a: i++, w: r, h: r * 1.15, d: r, c, t: 0.85 + rnd(i, 10) * 0.35 });
+    for (const [x, z, r, c] of ARBUSTOS_COMERCIO) L.push({ x, y: solo(x, z) + calcadas(x, z, curvaAv) + 0.1, z, a: i++, w: r, h: r * 1.15, d: r, c, t: 0.85 + rnd(i, 10) * 0.35 });
     inst(b, new THREE.MeshStandardMaterial({ roughness: 0.9, side: THREE.DoubleSide }), L, true); }
   // ── bairros: quadras de casas em fileiras ao longo do morro, uma rua a cada duas fileiras
   const casas = [], telhas = [], lajes = [], perto = (x, z) => Math.hypot(x - HORIZ[0], z - HORIZ[1]) < 415, CL = [0xefe9dc, 0xe6dcc8, 0xf4f1ea, 0xd9c4a2, 0xe9d3b4, 0xcfd3d2], TE = [0xb5573a, 0xa84e34, 0xc26a45, 0x9c5a44]; let n = 0;
