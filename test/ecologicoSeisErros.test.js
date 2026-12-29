@@ -19,3 +19,10 @@ test('a passarela sai da rampa do deck com a mesma largura e no mesmo lugar', ()
 test('na avenida do oeste se pisa em cima do canteiro, e no asfalto não há degrau', () => {
   criarEntorno({}); const z = 0, e = eixoOeste(z), meio = ([a, b]) => e + (a + b) / 2; for (const k of ['canteiroL', 'meio', 'canteiroO']) assert.equal(altoDaIlha(meio(NA_AVENIDA[k]), z, eixoOeste), 0.15); for (const k of ['ida', 'volta', 'marginalO']) assert.equal(altoDaIlha(meio(NA_AVENIDA[k]), z, eixoOeste), 0); assert.equal(altoDaIlha(30, 30, eixoOeste), 0);
 });
+
+test('ponte: mureta paralela à ciclovia, à mesma distância dela nas duas pontas, sem parede invisível antes', async () => {
+  const { MURETA } = await import('../ecologico/norte.js'), { EIXO } = await import('../ecologico/oeste.js'), { BEIRA } = await import('../ecologico/lago.js');
+  const longe = ([x, z]) => Math.min(...EIXO.slice(1).map(([bx, bz], i) => { const [ax, az] = EIXO[i], dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - t * dx, z - az - t * dz); }));
+  const [a, b] = MURETA.map(longe); assert.ok(Math.abs(a - b) < 0.25 && a > 3.4 && a < 4, 'mureta torta: ' + [a, b]);
+  for (const [x, z] of BEIRA) if (z < -53 && z > -63) assert.ok(x > -51 + 1.6 * (-53 - z) / 10, 'barreira na calçada da ponte em ' + [x, z]);
+});

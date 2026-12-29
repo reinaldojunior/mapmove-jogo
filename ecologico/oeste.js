@@ -25,8 +25,11 @@ export const ARCOS = [[-57.9, 7.6], [-59.4, 42.4], [-55.2, 57.4]];
 export const TOCOS_OESTE = [...POSTES_TRILHA.map(([x, z]) => [x, z, 0.3]), ...ARCOS.map(([x, z]) => [x, z, 0.35]), [-54.6, -9.6, 0.4], [-37.2, -15.6, 0.9]];
 
 const curva = (pts, n) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => V(x, 0, z))).getPoints(n).map((p) => [p.x, p.z]);
+// quem anda na calçada da ponte fica no nível da ciclovia ao lado, sem descer no barranco: x do piso a usar
+export const xDaPonte = (x, z) => { const [a, b] = MURETA; if (z > a[1] || z < b[1] || x < -54) return x; const m = a[0] + (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]); return x < m + 0.2 ? Math.min(x, m - 2) : x; };
 // meio da faixa escura da ciclovia, da avenida do sul até depois da ponte
-export const EIXO = [...curva([[-42, 64.17], [-46, 64.2], [-51, 62.4], [-55.6, 59.2], [-59.3, 54.9], [-61.6, 49.4], [-62.4, 42]], 30), ...Array.from({ length: 25 }, (_, i) => [eixoOeste(42 - (i + 1) * 4), 42 - (i + 1) * 4]), ...curva([[eixoOeste(-58), -58], ...CICLO_N], 127).slice(8)];
+const semVao = (P) => P.flatMap((p, i) => { const a = P[i - 1], d = i ? Math.hypot(p[0] - a[0], p[1] - a[1]) : 0; return d < 9 ? [p] : [...[1, 2, 3, 4, 5, 6].map((k) => [a[0] + (p[0] - a[0]) * k / 7, a[1] + (p[1] - a[1]) * k / 7]), p]; }); // vão comprido passava reto por cima do chão
+export const EIXO = semVao([...curva([[-42, 64.17], [-46, 64.2], [-51, 62.4], [-55.6, 59.2], [-59.3, 54.9], [-61.6, 49.4], [-62.4, 42]], 30), ...Array.from({ length: 25 }, (_, i) => [eixoOeste(42 - (i + 1) * 4), 42 - (i + 1) * 4]), ...curva([[eixoOeste(-58), -58], ...CICLO_N], 127).slice(8)]);
 const normais = (E) => E.map((p, i) => { const a = E[Math.max(0, i - 1)], b = E[Math.min(E.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / d, (b[0] - a[0]) / d]; });
 export const NORMAL = normais(EIXO);
 // na emenda com a ciclovia da avenida (x = -42) as linhas de dentro saem da beira e vão até o meio em 8 m; a calçada nasce estreita
@@ -57,9 +60,16 @@ export function oeste(L, { CORES, marca, curvaAv }) {
   { const P = [], q = (i, s, dy) => [EIXO[i][0] + NORMAL[i][0] * s, alturaOeste(EIXO[i][1]) + dy, EIXO[i][1] + NORMAL[i][1] * s]; for (let i = 1; i < EIXO.length; i++) if (EIXO[i][0] < -51.6 && EIXO[i - 1][0] > -57.4 && EIXO[i][1] > 50) for (const [s0, h0, s1, h1] of [[-1.9, 0.024, -2.0, 0.136], [-2.0, 0.136, -2.35, 0.136], [-2.35, 0.136, -3.3, 0.012]]) P.push(...q(i - 1, s0, h0), ...q(i, s0, h0), ...q(i, s1, h1), ...q(i - 1, s0, h0), ...q(i, s1, h1), ...q(i - 1, s1, h1)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); if (g.attributes.normal.getY(7) < 0) throw new Error('rampa virada'); const r = pinta(g, 0xd8d3c6); r.userData.piso = true; L.push(con(r)); }
   // ── avenida do oeste e cruzamento, pelo satélite de 2026
   L.push(asf(faixa(-6, -1.9, -0.004, CORES.asfalto, -90, 58, (z, x) => x > -32)), marca(faixaReta(-60, -32.4, 0.03, CORES.grama, -160, 50), CORES.grama)); cruzamento(L, { CORES, marca, curvaAv, eixo: eixoOeste, alto: alturaOeste });
-  // a calçada da ponte acaba na mureta, que não é paralela à ciclovia
-  const [mA, mB] = MURETA, naMureta = (i) => { const t = (EIXO[i][1] - mA[1]) / (mB[1] - mA[1]); return Math.max(1.95, Math.min(3.7, (mA[0] + (mB[0] - mA[0]) * t - EIXO[i][0]) / NORMAL[i][0])); };
-  norte(L, { CORES, marca, faixa, naMureta, arcoAzul, alturaOeste });
+  // calçada da ponte: vai da ciclovia até a mureta e fecha 3 m depois de cada ponta
+  const [mA, mB] = MURETA, EM = Array.from({ length: 65 }, (_, i) => { const z = mA[1] + 3 - i * 0.27, k = EIXO.findIndex((e, j) => j > 40 && e[1] <= z), [a, b] = [EIXO[k - 1], EIXO[k]], t = (z - a[1]) / (b[1] - a[1]); return [a[0] + (b[0] - a[0]) * t, z]; }), NM = normais(EM);
+  const ateMureta = (i) => { const z = EM[i][1], t = (z - mA[1]) / (mB[1] - mA[1]), fora = Math.max(0, z - mA[1], mB[1] - z) / 3, d = (mA[0] + (mB[0] - mA[0]) * t - EM[i][0]) / NM[i][0]; return 1.9 + (d - 1.9) * (1 - sv(fora)); };
+  const calcadaPonte = (dy, cor, corBorda) => {
+    const B = EM.map(([x, z], i) => { const s = ateMureta(i); return [x + NM[i][0] * s, alturaOeste(z), z + NM[i][1] * s]; }), T = [];
+    for (let i = 1; i < B.length; i++) { const q = (p, d) => [p[0], p[1] + d, p[2]], [a, b] = [B[i - 1], B[i]]; T.push(...q(a, dy - 0.7), ...q(b, dy), ...q(a, dy), ...q(a, dy - 0.7), ...q(b, dy - 0.7), ...q(b, dy)); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(T.length / 3 * 2), 2)); g.computeVertexNormals();
+    return [faixa(1.9, ateMureta, dy, cor, -70, -48, null, EM, NM), pinta(g, corBorda)].map((c) => { c.userData.nivelEm = (x, z) => [eixoOeste(z), z]; return c; });
+  };
+  norte(L, { CORES, marca, faixa, calcadaPonte, arcoAzul, alturaOeste });
   for (let i = 0; i < EIXO.length; i++) if (EIXO[i][0] > 52 && EIXO[i][1] < -60 && i % 2 && EIXO[i + 1]) L.push(risco([EIXO[i][0], EIXO[i][1]], [(EIXO[i][0] + EIXO[i + 1][0]) / 2, (EIXO[i][1] + EIXO[i + 1][1]) / 2], 0.12, 0.125, 0xe6b63a));
   // ── estacionamento: asfalto, ilha de terra com árvores, guias e vagas
   const N0 = [[-59.4, -3.4], [-57.4, -3.4], [-53, -2], [-50.4, 0.25]], S0 = [[-59.4, 3.2], [-57.4, 3.2], [-53.2, 5.2], [-51.2, 8.6], [-50.4, 12.8]], em = (P, x) => { let i = 1; while (i < P.length - 1 && x > P[i][0]) i++; return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); }, malha = (cor, sul, dy) => { const P = [], nx = 18, nz = 10, p = (i, j) => { const x = -59.4 + i * 0.5, n = em(N0, x), t = sul(x), z = n + (t - n) * j / nz; return [x, Math.max(0.022, soloOeste(x, z) + dy), z]; }; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) P.push(...p(i, j), ...p(i, j + 1), ...p(i + 1, j + 1), ...p(i, j), ...p(i + 1, j + 1), ...p(i + 1, j)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); return pinta(g, cor); };

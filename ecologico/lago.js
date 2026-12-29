@@ -3,7 +3,7 @@
 import { DIA } from './dia.js';
 import * as THREE from 'three';
 import { V } from '../taquaral/pecas.js';
-import { zCiclo } from './norte.js';
+import { MURETA, zCiclo } from './norte.js';
 import { NIVEL_LAGO } from './alturas.js';
 import { CALCADA, EIXO_ALCA, MEIA, naRua } from './alca-lugares.js';
 import { ARVORES_LESTE } from './leste-lugares.js';
@@ -15,7 +15,9 @@ export const MARGEM = liso(perto, 170), AGUA = [...MARGEM, ...liso(longe, 150)] 
 const fora = (pts, d) => pts.map((p, i) => { const a = pts[(i + pts.length - 1) % pts.length], b = pts[(i + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; const e = p[0] < -40 ? Math.min(d, 1.3) : d; return [p[0] - (b[1] - a[1]) / l * e, p[1] + (b[0] - a[0]) / l * e]; });
 // na ponta do lago a barreira é a mureta da ponte: a calçada da alça fica livre
 const naPonta = (x, z) => { if (x < 530) return [x, z]; const [d, a, b] = naRua(EIXO_ALCA, x, z), R = MEIA + CALCADA + 0.1; return d >= R ? [x, z] : [a + (x - a) / d * R, b + (z - b) / d * R]; };
-export const BARRANCO = fora(AGUA, 4.5), BEIRA = fora(AGUA, 4.9).map(([x, z]) => naPonta(Math.max(x, -51), z));
+// na ponte a barreira do lago fica na linha da mureta
+const naPonte = (z) => { const [a, b] = MURETA; return a[0] + (b[0] - a[0]) * Math.min(1, Math.max(0, (z - a[1]) / (b[1] - a[1]))); };
+export const BARRANCO = fora(AGUA, 4.5), BEIRA = fora(AGUA, 4.9).map(([x, z]) => naPonta(Math.max(x, naPonte(z)), z));
 const PLANTAS_SUL = [[248.6, 4.6], [252.4, 3.4], [257, 6.4], [262, 8.4], [267.4, 13.4], [271, 20], [269.6, 24], [263, 21.4], [256.4, 17], [250.4, 11.4]];
 const PLANTAS = [[94.5, -28.6], [98, -24], [103.5, -21], [110, -19.8], [118, -21.4], [128, -23.6], [139, -25], [150, -25.4], [150, -28.4], [139, -32], [126, -30.4], [113, -29.4], [104, -29.8]];
 
