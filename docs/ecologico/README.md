@@ -271,5 +271,6 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 - **Acertos:** lascas de casca assentadas no tronco de verdade; avenida do oeste atravessável até a ciclovia de lá (antes a pessoa parava na guia da ponte); folha entre a câmera e quem joga some (`LIMPA`, em `vegetacao.js`); cerca viva com folha miúda; manchas de terra com beira irregular; passarelas saindo das rampas do deck com a largura delas.
 - **Asfalto** mais escuro e com menos brita clara, a pedido do dono (vale para ruas, ciclovia e caminho; não é a cor medida nas fotos).
+- **Grama** meio queimada de sol: escolha do dono, comparada com as fotos de 2020 e de abril de 2025 (nelas o verde é um pouco mais vivo).
 - **Mureta da ponte** (apontada pelo dono): estava 13° torta em relação à ciclovia; agora paralela, a 3,7 m do meio dela (satélite de 2026), com cinco vãos de doze balaústres, base e topo brancos, pilares da altura do corrimão e guia de concreto no pé (vídeo de abril de 2025).
 - **Texturas feitas no código, sem foto de fora:** barro na beira do lago, pela altura acima da água; reboco nas paredes das lojas e casas (`parede`, em `acabamento.js`); veio e desgaste na madeira do deck. São **aproximadas**: nenhuma mancha foi copiada de foto.
