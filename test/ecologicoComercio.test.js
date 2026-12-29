@@ -25,7 +25,7 @@ test('comércio: dá para atravessar a avenida e chegar às portas', () => {
   for (const P of PREDIOS) for (const k of visto) { const [x, z] = k.split(',').map(Number); assert.ok(!(dentro(P, x, z) && z > 90 && z < 108 && x > 10), `entrou na parede em ${k}`); }
 });
 test('comércio até a churrascaria: paredes atrás da guia, carros e árvores fora delas e dos troncos', () => {
-  const L = Object.entries(PREDIOS_LESTE); assert.equal(L.length, 16);
+  const L = Object.entries(PREDIOS_LESTE); assert.equal(L.length, 18);
   for (const [n, P] of L) for (const [x, z] of P) { assert.ok(Number.isFinite(x + z), n); assert.ok(z > curvaAv(x) + 16.2 + 4, `${n} em cima da calçada em ${x.toFixed(1)}, ${z.toFixed(1)}`); }
   for (const [x, z] of [...CARROS_COMERCIO, ...ARVORES_COMERCIO]) for (const [n, P] of L) assert.ok(!dentro(P, x, z), `${n}: ${x}, ${z}`);
   for (const [i, c] of CARROS_COMERCIO.entries()) { for (const d of CARROS_COMERCIO.slice(i + 1)) assert.ok(Math.hypot(c[0] - d[0], c[1] - d[1]) > 1.9, `carros juntos em ${c}`); for (const a of [...ARVORES_COMERCIO.map(([x, z]) => [x, z, 0.2]), ...TOCOS_COMERCIO]) for (const k of [-1.7, 0, 1.7]) assert.ok(Math.hypot(c[0] + k * Math.cos(c[3]) - a[0], c[1] - k * Math.sin(c[3]) - a[1]) > 0.8 + Math.min(a[2], 0.4), `carro em cima de algo: ${c} e ${a}`); }

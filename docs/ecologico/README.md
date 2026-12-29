@@ -242,10 +242,10 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 ### Do galpão até a churrascaria da esquina da alça
 
-`ecologico/comercio-leste.js`, no mesmo teste. Pedido do dono: mais 29 telas do Street View (abril de 2025; a do posto visto da esquina é de março de 2023). Tudo **sem logo, nome, preço ou texto**: letreiros, totens, faixas e bandeiras ficam lisos.
+`ecologico/comercio-leste.js`, no mesmo teste. Pedido do dono: mais 36 telas do Street View (abril de 2025; a do posto visto da esquina é de março de 2023). Tudo **sem logo, nome, preço ou texto**: letreiros, totens, faixas e bandeiras ficam lisos.
 
-- **Na ordem da avenida:** duas lojas do galpão com a torre de ferro em miniatura; terreno vazio com alambrado; posto; prédio de contêineres com vagas de grama; loja de faixa laranja; terreno murado; clínica azul e loja bege com rampa; prédio de reboco cinza; terreno de capim; bar de dois andares; portal, quadra de areia e centro esportivo; sombrites, tendas e estacionamento; loja azul; prédio de vidro em curva; loja preta de testeira de chapa; imobiliária coral; churrascaria com listras cor de vinho.
+- **Na ordem da avenida:** duas lojas do galpão com a torre de ferro em miniatura; terreno vazio com alambrado; posto; prédio de contêineres com vagas de grama; loja de faixa laranja; terreno murado; clínica azul e loja bege com rampa; prédio de reboco cinza; terreno de capim; bar de dois andares; portal, quadra de areia e centro esportivo; lava-rápido de coberturas azuis; loja de carros de coberturas rosadas; conjunto de lojas de tijolinho em L; loja azul; prédio de vidro em curva; loja preta de testeira de chapa; imobiliária coral; churrascaria com listras cor de vinho.
 - **Medido no satélite (aberto em 29/12/2026):** plantas, três ruas de lado e a rua da churrascaria com os dois canteiros, faixas, postes e as palmeiras da ciclovia. Erro típico de 1 m.
 - **Encaixe:** a avenida do jogo passa de 0 a 7 m da real neste trecho. Os lotes acompanham a guia do jogo (`AFASTA`); a avenida não foi mexida.
-- **Aproximado:** alturas, fundos, casas de trás, interior das vitrines, luzes da noite e o trecho x 380 a 428 (tendas e estacionamento), sem foto da rua. O prédio cinza estava em obra nas fotos e está pronto no satélite, mais novo: ficou pronto.
+- **Aproximado:** alturas, fundos, casas de trás, interior das vitrines e luzes da noite. Numa das vistas de satélite as coberturas da loja de carros não aparecem; valem as fotos da rua. O prédio cinza estava em obra nas fotos e está pronto no satélite, mais novo: ficou pronto.
 
