@@ -250,3 +250,13 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Encaixe:** a avenida do jogo passa de 0 a 7 m da real neste trecho. Os lotes acompanham a guia do jogo (`AFASTA`); a avenida não foi mexida.
 - **Aproximado:** alturas, fundos, casas de trás, interior das vitrines e luzes da noite. Numa das vistas de satélite as coberturas da loja de carros não aparecem; valem as fotos da rua. O prédio cinza estava em obra nas fotos e está pronto no satélite, mais novo: ficou pronto.
 
+### O bairro atrás das lojas
+
+`ecologico/bairro.js` e `ecologico/bairroDados.js`. Pedido do dono: arrumar a parte de trás seguindo o satélite. Entrou no lugar das casas sorteadas do lado sul.
+
+- **Medido no satélite (aberto em 29/12/2026, erro típico de 1 a 2 m):** doze ruas com curvas e largura, 280 lotes, 55 terrenos vazios, recuo e cor de cada telhado, 31 piscinas, placas solares, árvores de calçada, a mata, a escola e os outros prédios grandes. Só entram os números; a imagem não.
+- **Altura do chão:** satélite (`alturas.js`), como no resto do parque.
+- **Aproximado:** alturas das casas, paredes, janelas, portões, carros na rua e luzes da noite. Não há foto da rua destas casas.
+- **Saíram** dois prédios altos ao sul que eram nossos: no satélite não há nenhum ali.
+- **Falta:** o prédio grande e o estacionamento a leste da rua dos canteiros, e casas sorteadas a oeste da avenida.
+

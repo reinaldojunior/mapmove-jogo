@@ -10,6 +10,7 @@ import { SOLAR_P, CAIXA_SOLAR } from './solar.js';
 import { criarLago, BEIRA, AGUA } from './lago.js';
 import { criarTerreno, terrenoSul } from './relevo.js';
 import { criarCidade } from './cidade.js';
+import { criarBairro } from './bairro.js';
 import { PATIO, TOCOS_OESTE, eixoOeste, GUIA } from './oeste.js';
 import { CANTOS_RUINA, GUAPURUVUS } from './ruina.js';
 import { TOCOS_NORTE, MURETA, CICLO_N, CAMINHO_N, CAMINHO_N2, guiaSul, zCiclo } from './norte.js';
@@ -91,7 +92,7 @@ const mats = criarMateriais(NIVEL), a = {}, b = {}; cena.add(criarPista(mats.pis
 const extras = [detalhesPista, detalhesArvores, detalhesQuadra].map((f) => f({ nivel: NIVEL, mats })); cena.add(...extras);
 const gramaLonge = mats.grama.clone(); gramaLonge.vertexColors = false; gramaLonge.color.set(CORES.grama); gramaLonge.onBeforeCompile = mats.grama.onBeforeCompile; gramaLonge.customProgramCacheKey = mats.grama.customProgramCacheKey;
 const bmx = criarBicicross({ nivel: NIVEL, mats }); cena.add(bmx);
-const lago = criarLago(uTempo, cena.environment, NIVEL); extras.push(lago); cena.add(lago, criarTerreno(mats.grama), criarHorizonte(NIVEL)); const cidade = criarCidade(NIVEL); cena.add(terrenoSul(gramaLonge), cidade, criarDeck({ solo, agua: NIVEL_LAGO }), criarPredios(), criarTorres(NIVEL));
+const lago = criarLago(uTempo, cena.environment, NIVEL); extras.push(lago); cena.add(lago, criarTerreno(mats.grama), criarHorizonte(NIVEL)); const cidade = criarCidade(NIVEL), bairro = criarBairro(mats); cena.add(terrenoSul(gramaLonge, bairro.userData.pontos), cidade, bairro, criarDeck({ solo, agua: NIVEL_LAGO }), criarPredios(), criarTorres(NIVEL));
 const deCa = (x, z) => z > -12 - Math.max(0, x - 400) * 0.3; // de que lado do lago se está
 const pisos = [...a.pecas, ...b.pecas, ...extras.flatMap((e) => e.userData.terras ?? [])], M1 = criarMascara(pisos), M2 = criarMascara(pisos, { X0: 122, Z0: -205, LADO: 290, extra: bmx.userData.semGrama }), M3 = criarMascara(pisos, { X0: 140, Z0: -62, LADO: 434, extra: (g) => { semGrama(g); g.beginPath(); g.ellipse(463, 23, 10, 9, 0, 0, 7); g.fill(); /* pé da centenária */ } }), M4 = criarMascara(pisos, { X0: 400, Z0: -205, LADO: 366 }), aLeste = (x, z) => x > (deCa(x, z) ? 540 : 408), { mascara } = M1, naGrama = (x, z) => (aLeste(x, z) ? M4 : x > 142 ? deCa(x, z) ? M3 : M2 : M1).naGrama(x, z), P1 = mascara.uP.value.clone(), gramado = gramadoNoBarranco(mascara, uTempo, NIVEL); cena.add(gramado.grupo); const LUZES = [...LUZES_OESTE, ...LUZES_LESTE].filter(([x, z, t]) => t === 'chao' || naGrama(x, z)); // luz quente baixa: desenho nosso, não existe no parque de verdade
 const COM_PALCO = temPalco(new Date(), Q.get('palco')), CARROS_LOTE = [...vagasDoLote(COM_PALCO), ...CARROS_ALCA]; if (COM_PALCO) cena.add(criarPalcoRua(solo));
