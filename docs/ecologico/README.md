@@ -202,3 +202,11 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Entrada de carros** do estacionamento da Figueira pela rua da alça, medida no satélite de 2026 mandado pelo dono: rampa na calçada de z = 0,6 a 15,8 (a calçada desce até a rua e até o estacionamento, com abas de 1,5 m), trecho de asfalto até o canto do estacionamento, e o caminho do lago chegando nela. O fim do caminho estava de 2 a 3 m fora e duas árvores também; foram para o lugar do satélite. A guia do estacionamento agora se abre nas quatro passagens.
 - **Caminhos de pedestres da margem de cá**: um piso só, asfalto cinza, do começo ao fim (antes ficavam bege a partir de x = 77).
 - **Rampa na cor da calçada** (pedido do dono): no satélite o trecho rebaixado é mais claro; no jogo ele fica com o mesmo piso da calçada, só com o desnível.
+
+## Carros comuns com cores trocadas no jogo (pedido do dono, 29/12/2026)
+
+- **O que é:** seis modelos genéricos (sedã, hatch, SUV, picape pequena, minivan e um hatch antigo quadradinho) no lugar dos carros em bloco das 41 a 46 vagas do parque. Imagens do Higgsfield, modelos do Meshy; sem marca, emblema ou texto, placa lisa. Os carros antigos (`public/modelos/carros/`) continuam nas corridas e não foram mexidos.
+- **Cor:** `scripts/ecologico/carros.py` troca a pintura verde do modelo por cinza neutro e guarda no canal alfa o que é lataria. `ecologico/carros.js` aplica uma das 17 tintas (`TINTAS`) só nela. Mudar ou somar cor não gasta crédito.
+- **Leveza:** 2.200 triângulos de perto e 700 de longe (`PERTO`: 38, 26 ou 14 m, conforme o aparelho); os antigos tinham cerca de 1.500 sempre. Textura de 1024 (512 no celular simples). Os seis arquivos somam menos de 1 MB.
+- **Apoio:** `camada()` tem a altura do asfalto e do gramado em cada estacionamento, medida nas malhas do jogo, para o pneu não afundar nem flutuar.
+- **Aproximado:** quais carros e cores estão em cada vaga é escolha nossa. Não testado em celular de verdade.

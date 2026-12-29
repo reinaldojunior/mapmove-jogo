@@ -1,0 +1,4 @@
+hatch.glb, seda.glb, suv.glb, picape.glb, antigo.glb e minivan.glb: imagens de referência criadas no Higgsfield e modelos 3D gerados no Meshy (dez/2026), na conta do dono do jogo.
+Carros genéricos, sem marca, sem emblema, sem texto e com placa lisa.
+Preparados por scripts/ecologico/carros.py: a pintura verde do modelo virou cinza neutro com máscara no canal alfa (0,5 = nada, 1 = lataria), o fundo do carro saiu, a malha foi reduzida em dois níveis e a textura ficou em 1024.
+A cor de cada carro é escolhida no jogo (ecologico/carros.js).
