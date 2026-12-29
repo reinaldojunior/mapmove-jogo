@@ -8,7 +8,7 @@ import { V, pinta, caixa, barra } from '../taquaral/pecas.js';
 import { conjunto } from './alturas.js';
 import { entre, passos, nas } from './lojas.js';
 import { motos } from './pecasEntorno.js';
-import { detalhesLeste, junipero, moita, pedraPortuguesa, rebater } from './fachadasLeste.js';
+import { detalhesLeste, junipero, moita, pedraPortuguesa, rebater, separarMiudas } from './fachadasLeste.js';
 
 const Y = 2.5, PISO = 0.14, GUIA = 16.2, T = PISO + 0.018, BRANCO = 0xe9e8e4, PRETO = 0x1b1c1f, AMARELO = 0xe0b02e, CONCRETO = 0xb9b3a8, LARANJA = 0xe8642c, AZUL = 0x24479a, VINHO = 0x5a2a35, CREME = 0xe2d3b8, MARINHO = 0x2a2e40, MADEIRA = 0x7b4a30;
 // satélite → jogo: quanto somar ao z de cada x
@@ -202,5 +202,5 @@ export function comercioLeste(L, VID, { CORES, marca, curvaAv }) {
     bl(491.8, 492.9, 0.8, 8.4, 164.9, 165.4, 0x742440); 
     bl(485.6, 488.9, 2.35, 2.45, 164.4, 167.5, 0x2a2c30); bl(485.4, 485.7, -0.6, 2.2, 160.6, 167.5, VINHO); const f = fc([485.5, 167.5], [489, 167.5]); f.poe(1.75, 3.4, -0.4, 2.3, 0xd6cbb6, 0.09, 0.06); f.jan(2.3, 1.7, 1, 2, 1, PRETO, 0, 'escuro', 0.14); f.poe(0.7, 0.9, -0.1, 2.05, 0x7f8a96, 0.14); o.fim(); }
   L.push(chao(485.7, 499, 159.6, 167.4, 0x4a4d52, T)); L.push(entre(ate(499, 509.8, Q4, 1.5), (x) => c0(x) + nas(Q4)(x) + 0.35, (x) => Math.max(c0(x) + nas(Q4)(x) + 0.4, A(x) + (x < 502 ? 171 : x < 503.8 ? 177 : x < 505 ? 188 : 200)), T, 0x4a4d52));
-  detalhesLeste(L, { lote, chao, gr, bloq, risca }); rebater(L, nLeste, 262, gr);
+  detalhesLeste(L, { lote, chao, gr, bloq, risca }); rebater(L, nLeste, 262, gr); separarMiudas(L, nLeste, 262);
 }
