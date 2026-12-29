@@ -210,3 +210,12 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Leveza:** 2.200 triângulos de perto e 700 de longe (`PERTO`: 38, 26 ou 14 m, conforme o aparelho); os antigos tinham cerca de 1.500 sempre. Textura de 1024 (512 no celular simples). Os seis arquivos somam menos de 1 MB.
 - **Apoio:** `camada()` tem a altura do asfalto e do gramado em cada estacionamento, medida nas malhas do jogo, para o pneu não afundar nem flutuar.
 - **Aproximado:** quais carros e cores estão em cada vaga é escolha nossa. Não testado em celular de verdade.
+
+## Cruzamento da esquina da quadra, ponte e luz do bosque (pedidos do dono, 29/12/2026)
+
+- **O que é:** o cruzamento das duas avenidas e a avenida do oeste inteira foram refeitos em `ecologico/cruzamento.js`: marginais, canteiros, ilhas, faixas de pedestres, ilhas pintadas, espera de bicicletas, faixa vermelha da ciclovia, ciclovia e praça do outro lado, postes com fios, semáforos e placa sem nome.
+- **Medido:** satélite mandado pelo dono em 29/12/2026, encaixado nas ciclovias (erro típico de 1 m, até 2 m longe da esquina). **Visto** no Street View de abril de 2025: faixa vermelha encostada na faixa de pedestres e por cima da ilha, grama na ponta, postes, pedra e placas redondas no canteiro do meio. **Só em março de 2020:** a peça em forma de vela na praça redonda.
+- **Aproximado:** altura das peças, lugar exato dos postes, fios e semáforos, letras do bloco gasto na pista do sul, a rua do sul e a calçada depois de z = 105, tudo a oeste de x = -160. O cruzamento do norte (outra margem) ainda não tem esse detalhe.
+- **Emenda da ciclovia:** os dois trechos perto da quadra agora se encontram, e há rampa para a faixa vermelha.
+- **Ponte do oeste:** a terra ficava em pé na frente do muro; agora aparece o muro de concreto (`sobPonte` em `relevo.js`, só a malha).
+- **Bosque à noite:** cada refletor ilumina só a árvore dele, do lado dele (`quenteArvore` em `quentes.js`). A mancha do pé das árvores acompanha o terreno, o que tirou a faixa amarela reta ao lado do caminho.

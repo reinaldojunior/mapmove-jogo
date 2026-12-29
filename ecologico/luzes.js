@@ -38,7 +38,8 @@ const corpoBaliza = (s) => mergeGeometries([
 const corpoChao = (s) => mergeGeometries([peca(cil(0.12, 0.14, 0.09, -0.02, s), GRAFITE), peca(new THREE.CircleGeometry(0.088, s).rotateX(-Math.PI / 2).translate(0, 0.029, 0), VIDRO, true)]);
 
 // pontos = [[x, z, 'baliza' | 'chao', força (1 se faltar)], ...]; atualizar(n) com n = 0 dia … 1 noite
-export function criarLuzes({ solo: chao, pontos = [], nivel = 0 }) {
+// arvores = [[x, z], ...]: o refletor de força inteira a menos de 3 m de um tronco ilumina só aquela árvore, do lado dele
+export function criarLuzes({ solo: chao, pontos = [], nivel = 0, arvores = [] }) {
   const solo = (x, z) => (x > DECK.x0 && x < DECK.x1 && z > DECK.z0 && z < DECK.z1 ? DECK.y : chao(x, z));
   const g = new THREE.Group(); g.name = 'luzes'; const P = pontos.filter((p) => TIPOS.includes(p[2])); if (!P.length) return { g, atualizar() {} };
   const B = P.filter((p) => p[2] === 'baliza'), C = P.filter((p) => p[2] === 'chao'), K = P.filter((p) => p[2] === 'deck'), N = P.filter((p) => p[2] !== 'deck'), o = new THREE.Object3D(), cima = new THREE.Vector3(0, 1, 0), nn = new THREE.Vector3(), lados = nivel === 2 ? 8 : 12;
@@ -53,7 +54,8 @@ export function criarLuzes({ solo: chao, pontos = [], nivel = 0 }) {
   if (C.length) monta(corpoChao(lados), corpo, C, ([x, z]) => deita(x, z, 0.3)).name = 'refletores';
 
   if (K.length) monta(mergeGeometries([peca(new THREE.BoxGeometry(0.2, 0.05, 0.09).translate(0, 0.665, 0), GRAFITE), peca(new THREE.BoxGeometry(0.17, 0.02, 0.07).translate(0, 0.635, 0), VIDRO, true)]), corpo, K).name = 'luzes do deck';
-  assarQuentes(P.map(([x, z, t, f = 1]) => [x, z, solo(x, z), ALCANCE[t][0], ALCANCE[t][1] * f, t === 'chao']));
+  const dela = (x, z, t, f) => (t === 'chao' && f === 1 ? arvores.filter(([a, b]) => Math.hypot(a - x, b - z) < 3).sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z))[0] : null);
+  assarQuentes(P.map(([x, z, t, f = 1]) => { const a = dela(x, z, t, f); return a ? [x, z, solo(x, z), 3.4, 0.5, false, a] : [x, z, solo(x, z), ALCANCE[t][0], ALCANCE[t][1] * f, t === 'chao']; }));
 
   // poça de luz macia, deitada na inclinação do terreno
   const poca = monta(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), clarao(redondo((r) => (1 - r * r) ** 2 * (0.35 + 0.65 * Math.exp(-r * r * 5))), { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -12 }), N, ([x, z, t]) => { deita(x, z, RAIO[t] * 0.6); o.position.y += 0.06; o.scale.set(RAIO[t], 1, RAIO[t]); }); poca.name = 'pocas';
