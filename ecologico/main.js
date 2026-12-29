@@ -240,12 +240,17 @@ const nado = criarNado({ J, eu, uTempo, piso, sons, nivel: NIVEL }), pe = V(0, 0
 
 // ─── cada quadro ───
 const alvo = V(0, 0, 0), des = V(0, 0, 0); let conta = 0;
+const PAREDE_CAM = [9.8, 48.6];
 // tronco entre a pessoa e a câmera: ela encosta antes dele, em vez de entrar na árvore
 const TRONCOS = [...ARVORES.map(([x, z, r]) => [x, z, (r > 12 ? 5.2 : r > 4 ? 0.65 : 0.4) + 0.45]), ...GUAPURUVUS.map(([x, z]) => [x, z, 0.85])];
 function semTronco(a, b) { const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz); let k = 1; if (l < 0.5) return k; for (const [x, z, r] of TRONCOS) { const u = x - a.x, v = z - a.z; if (u * u + v * v > (l + r) ** 2) continue; const p = (u * dx + v * dz) / l, f = r * r - (u * u + v * v - p * p); if (p <= 0 || f <= 0) continue; const e = (p - Math.sqrt(f)) / l; if (e < k) k = e; } return Math.max(0.24, k); }
+// salas de material e banheiros: a lente não entra na parede nem fica em cima do telhadinho; ela para rente à parede e escorrega para o lado
+let ladoP = 1;
+function semParede(b) { const [z0, z1] = PAREDE_CAM, X = (z) => (z > 29.4 ? SALAS.x - 0.2 : 1.2); if (J.p.x > X(J.p.z) || J.p.z < z0 - 2 || J.p.z > z1 + 2 || b.z < z0 || b.z > z1) return; const d = b.z - J.p.z, passa = b.x - X(b.z); if (Math.abs(d) > 0.5) ladoP = Math.sign(d); if (passa > 0) { if (b.z + ladoP * 2.6 > z1) ladoP = -1; else if (b.z + ladoP * 2.6 < z0) ladoP = 1; b.z += ladoP * Math.min(2.6, passa * 0.9); b.x = X(b.z); } if ((b.z > 29.4 && b.x > -1.3) || (b.z > 19.9 && b.z < 25.7 && b.x > -1.8)) b.y = Math.min(b.y, J.p.y + 1.85); /* debaixo do telhadinho */ }
 let perto_ = 1;
 function camera(dt) {
   alvo.copy(J.p); alvo.y += J.modo ? 1.05 : 1.45; alvo.x += Math.max(-4, Math.min(4, ((HALF.x0 + HALF.x1) / 2 - alvo.x) * 0.62)) * (J.meio || 0); /* no half a câmera fica perto do meio */ const ci = Math.cos(J.incl), d = J.dist; des.set(alvo.x - Math.sin(J.giro) * ci * d, alvo.y + Math.sin(J.incl) * d + 0.25, alvo.z + Math.cos(J.giro) * ci * d); const livre = J.modo === 'fundo' ? 1 : semTronco(alvo, des); /* debaixo d'água quem cuida da lente é o fundo.lente */ perto_ = dt < 1 && livre > perto_ ? perto_ + (livre - perto_) * Math.min(1, dt * 2.5) : livre; if (perto_ < 0.999) des.lerpVectors(alvo, des, perto_); if (J.modo !== 'fundo') des.y = Math.max(des.y, piso(des.x, des.z) + 0.5, NIVEL_LAGO + 0.4);
+  if (!J.modo && J.p.y < 1) semParede(des);
   if (J.modo === 'motorhome') motor.lente(des); if (J.modo === 'fundo') fundo.lente(des, alvo);
   if (dt < 1) cam.position.lerp(des, Math.min(1, dt * 9)); else cam.position.copy(des); cam.lookAt(alvo);
 }
