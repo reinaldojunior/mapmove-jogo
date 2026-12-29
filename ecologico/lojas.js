@@ -37,7 +37,7 @@ export function lojas(L, { CORES, marca, curvaAv, P }) {
   const F = FRENTE.map(P), conc = (g) => marca(g, CORES.concreto), asf = (g) => marca(g, CORES.asfalto);
   const ord = F.filter(([x], i) => !i || x > F[i - 1][0] + 0.01), frente = nas(ord), x0 = ord[0][0], x1 = ord[ord.length - 1][0], fundo = 113.6, plano = (x0, z0, x1, z1, dy, cor) => entre(passos(x0, x1), () => z0, () => z1, dy, cor);
   // ── lote: calçada e pátios de concreto, com a guia na frente; a loja tem bloquete; atrás é campo
-  const xs = [...new Set([...passos(x0, x1), ...ord.map((p) => p[0])])].sort((a, b) => a - b); L.push(conc(entre(xs, frente, (x) => Math.max(frente(x) + 0.3, x < -60 ? 126 : fundo), PISO, CORES.concreto)));
+  const xs = [...new Set([...passos(x0, x1), ...ord.map((p) => p[0])])].sort((a, b) => a - b); L.push(conc(entre(xs, frente, (x) => Math.max(frente(x) + 0.3, x < -60 ? 126 : x > -9 ? Math.min(fundo, 100 + (-7.4 - x) * 8.5) : fundo), PISO, CORES.concreto)));
   { const T = []; for (let i = 1; i < F.length; i++) { const [a, b] = [F[i - 1], F[i]], A = [a[0], Y + PISO, a[1]], B = [b[0], Y + PISO, b[1]], C = [b[0], Y - 0.1, b[1]], D = [a[0], Y - 0.1, a[1]]; T.push(...A, ...B, ...C, ...A, ...C, ...D); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(T.length / 3 * 2), 2)); g.computeVertexNormals(); const q = pinta(g, 0xb9b6ac); q.userData.piso = true; L.push(conc(q)); }
   const linhaLote = (x) => frente(x) + 3.4, bloq = 0xb3a98f, D = PISO + 0.02; L.push(entre(passos(X(915), X(345)), linhaLote, () => LOJA.z0 + 0.1, D, bloq)); // bloquete
   { const [a, b] = [X(915), X(345)]; for (let z = 88; z < LOJA.z0; z += 1.2) L.push(entre(passos(a, b), (x) => Math.max(z, linhaLote(x)), (x) => Math.max(z, linhaLote(x)) + 0.05, D + 0.006, 0x988e76)); } // juntas do bloquete
@@ -89,7 +89,7 @@ export function lojas(L, { CORES, marca, curvaAv, P }) {
   // asfalto que faltava entre a avenida e a guia do lote
   L.push(asf(entre(passos(-52, F[F.length - 1][0] + 0.2), (x) => curvaAv(x) + 19.6, (x) => Math.max(curvaAv(x) + 20.2, frente(x) + 1), 0.004, CORES.asfalto, 4)));
   // ── rua ao lado da loja: asfalto, faixa de pedestres e linha de parada
-  { const a = -6.9, b = 1.6; L.push(asf(entre(passos(a - 2, b), (x) => curvaAv(x) + 21, () => 152, 0.006, CORES.asfalto, 1.5))); for (let i = 0; i < 10; i++) L.push(plano(a - 0.6 + i * 0.92, 82.0, a - 0.15 + i * 0.92, 86.5, 0.03, BRANCO)); L.push(plano(a + 0.6, 87.6, b - 0.4, 88.0, 0.03, BRANCO)); for (let z = 92; z < 128; z += 6) L.push(plano(-1.3, z, -1.18, z + 2.4, 0.03, BRANCO)); }
+  { const a = -6.9, b = 1.6; L.push(asf(entre(passos(a - 5, b), (x) => Math.max(curvaAv(x) + 21, x < a - 2 ? 99 : 0), () => 141, 0.006, CORES.asfalto, 1.5))); for (let i = 0; i < 10; i++) L.push(plano(a - 0.6 + i * 0.92, 82.0, a - 0.15 + i * 0.92, 86.5, 0.03, BRANCO)); L.push(plano(a + 0.6, 87.6, b - 0.4, 88.0, 0.03, BRANCO)); for (let z = 92; z < 128; z += 6) { const m = -1.24 - 0.0645 * Math.max(0, z - 72); L.push(plano(m - 0.06, z, m + 0.06, z + 2.4, 0.03, BRANCO)); } }
 }
 
 // o vidro das vitrines, com um interior pintado aqui mesmo (prateleiras desfocadas): de noite as lojas ficam acesas

@@ -255,6 +255,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 `ecologico/bairro.js` e `ecologico/bairroDados.js`. Pedido do dono: arrumar a parte de trás seguindo o satélite. Entrou no lugar das casas sorteadas do lado sul.
 
 - **Medido no satélite (aberto em 29/12/2026, erro típico de 1 a 2 m):** doze ruas com curvas e largura, 280 lotes, 55 terrenos vazios, recuo e cor de cada telhado, 31 piscinas, placas solares, árvores de calçada, a mata, a escola e os outros prédios grandes. Só entram os números; a imagem não.
+- **Traçado das ruas:** conferido por cima do satélite. As quatro primeiras são retas e pendem 3,7° em relação à avenida; a guia do trecho das lojas (`comercio.js`, `comercio-leste.js`, `lojas.js`) pende igual, para não fazer cotovelo. As divisas dos lotes são em esquadro com a rua.
 - **Altura do chão:** satélite (`alturas.js`), como no resto do parque.
 - **Aproximado:** alturas das casas, paredes, janelas, portões, carros na rua e luzes da noite. Não há foto da rua destas casas.
 - **Saíram** dois prédios altos ao sul que eram nossos: no satélite não há nenhum ali.

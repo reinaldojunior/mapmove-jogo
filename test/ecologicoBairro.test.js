@@ -24,3 +24,7 @@ test('bairro: a grama não cobre as ruas nem os lotes', async () => {
   const { anotaPisos, terrenoSul } = await import('../ecologico/relevo.js'); anotaPisos([]); const T = terrenoSul(new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), g.userData.pontos), P = g.userData.pontos, R = new THREE.Raycaster(), pe = new THREE.Vector3(0, -1, 0); T.updateMatrixWorld(); let ruins = 0, n = 0;
   for (let i = 0; i < P.length; i += 3 * 23) { R.set(new THREE.Vector3(P[i] + 0.01, 200, P[i + 2] + 0.01), pe); const [q] = R.intersectObject(T); if (!q) continue; n++; if (q.point.y > P[i + 1] + 0.01) ruins++; } assert.ok(n > 800, `só ${n}`); assert.ok(ruins < n * 0.01, `${ruins} de ${n} cobertos`);
 });
+test('bairro: ruas sem cotovelo', async () => {
+  const { RITA, MASCHIETTO, DONDA } = await import('../ecologico/bairroDados.js'); const vira = (P) => { let m = 0; for (let i = 2; i < P.length; i++) { const a = Math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0]), b = Math.atan2(P[i - 1][1] - P[i - 2][1], P[i - 1][0] - P[i - 2][0]); m = Math.max(m, Math.abs(a - b)); } return m * 180 / Math.PI; };
+  RUAS_B.forEach(([P], i) => assert.ok(vira(P) < (i < 3 ? 0.5 : i === 3 ? 14 : 5), `rua ${i} vira ${vira(P)}° num ponto só`)); for (const P of [RITA, MASCHIETTO, ...[1, 2, 3, 4].map((k) => DONDA.map((r) => [r[0], r[k]]))]) assert.ok(vira(P) < 6, `${vira(P)}°`);
+});
