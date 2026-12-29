@@ -10,6 +10,7 @@ import { DIA } from './dia.js';
 import { entre, passos, nas, fio } from './lojas.js';
 import { motos } from './pecasEntorno.js';
 import { andaLeste, ARBUSTOS_AV, ARVORES_AV, calcadaLeste, CARROS_AV, comercioLeste, MUROS_LESTE_AV, PALMEIRAS_AV, POSTES_LESTE, TOCOS_AV } from './comercio-leste.js';
+import { texturasLeste } from './fachadasLeste.js';
 
 const Y = 2.5, PISO = 0.14, sv = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, GUIA = 16.2; // a guia do comércio: metros depois do eixo da curva da avenida
 const CONCRETO = 0xb9b3a8, MADEIRA = 0x7b4a30, PRETO = 0x1b1c1f, VERMELHO = 0xc0202e, BRANCO = 0xe9e8e4, AMARELO = 0xe0b02e, TIJOLO = 0xa8705a, CHUMBO = 0x3a3e44;
@@ -120,6 +121,6 @@ export function vidracas(desnivel) {
   const { x0, x1, lado, z0 } = CINZA, bc = [(x0 + x1) / 2, z0]; pano(azul, [x0 + 0.3, z0 - 0.03], [x1 - 0.3, z0 - 0.03], 5, 7, bc); for (const [a, b] of [[1, 6.2], [7.2, 12.6]]) pano(escuro, [x0 + a, z0 + 1.46], [x0 + b, z0 + 1.46], 0.7, 3.25, bc); const s = (a, w, h0, h1, l) => pano(l, [lado - 0.03, CINZA.z1 - a + w / 2], [lado - 0.03, CINZA.z1 - a - w / 2], h0, h1, bc); s(14.2, 1.9, 2.5, 6.4, escuro); s(9, 5, 4.1, 6.3, azul); s(9.4, 5.6, 0.3, 2.9, escuro);
   { const { x0, x1, z0, base, andar } = ACADEMIA_V, b = [41.8, z0], m = (x1 - x0) / 6, h1 = base + andar; pano(escuro, [x0, z0 + 0.02], [47, z0 + 0.02], base, h1, b); pano(escuro, [x0 + 2 * m, z0 + 0.02], [x1, z0 + 0.02], h1, h1 + andar, b); pano(escuro, [47, z0], [47, 95.5], base, h1, b); }
   { const P = linhaVidro(); for (let i = 1; i < P.length; i++) { const l = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]), n = [(P[i][1] - P[i - 1][1]) / l * 0.05, -(P[i][0] - P[i - 1][0]) / l * 0.05]; pano(azul, [P[i - 1][0] + n[0], P[i - 1][1] + n[1]], [P[i][0] + n[0], P[i][1] + n[1]], i < 6 ? 3.6 : 0.45, 7, [72.6, 90.4]); } }
-  for (const [tipo, a, b, h0, h1, base] of VIDROS_L) pano(tipo === 'azul' ? azul : escuro, a, b, h0, h1, base);
-  const M = (cor, metal) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.05, metalness: metal, emissiveIntensity: 0 }), ma = M(0x5f9ccc, 0.92), me = M(0x343c43, 0.85); ma.emissive.set(0x9fc4e8); me.emissive.set(0xffe2b4); const a = juntar(azul, ma), e = juntar(escuro, me); a.castShadow = e.castShadow = false; a.onBeforeRender = () => { ma.emissiveIntensity = 0.16 * (1 - DIA.value); }; e.onBeforeRender = () => { me.emissiveIntensity = 0.42 * (1 - DIA.value); }; g.add(a, e); return g;
+  for (const [tipo, a, b, h0, h1, base] of VIDROS_L) if (tipo === 'azul' || tipo === 'escuro') pano(tipo === 'azul' ? azul : escuro, a, b, h0, h1, base);
+  const M = (cor, metal) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.05, metalness: metal, emissiveIntensity: 0 }), ma = M(0x5f9ccc, 0.92), me = M(0x343c43, 0.85); ma.emissive.set(0x9fc4e8); me.emissive.set(0xffe2b4); const a = juntar(azul, ma), e = juntar(escuro, me); a.castShadow = e.castShadow = false; a.onBeforeRender = () => { ma.emissiveIntensity = 0.16 * (1 - DIA.value); }; e.onBeforeRender = () => { me.emissiveIntensity = 0.42 * (1 - DIA.value); }; g.add(a, e, ...texturasLeste(desnivel, VIDROS_L)); return g;
 }
