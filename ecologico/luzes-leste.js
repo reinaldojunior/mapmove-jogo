@@ -18,7 +18,7 @@ export const LUZES_LESTE = [
   [461.6, 131.7, 'baliza'], [476.5, 133.6, 'baliza'], [491.3, 137.2, 'baliza'],
   // gramado na frente dos motorhomes
   [434.2, -126.6, 'baliza'], [448.4, -129.4, 'baliza'], [462.6, -132.3, 'baliza'],
-  [468, 23, 'chao'], [458.6, 19.4, 'chao'], [457.8, 26.4, 'chao'], [464.4, 29.4, 'chao'], // Figueira centenária, em volta do tronco
+  [468, 23, 'chao', 0.3], [458.6, 19.4, 'chao', 0.3], [457.8, 26.4, 'chao', 0.3], [464.4, 29.4, 'chao', 0.3], // Figueira centenária, em volta do tronco; o quarto número é a força (fracos: os quatro se somam)
   [391.3, -150.2, 'chao'], // chorão verde-claro ao lado da escada da pista
   [551.3, 56.5, 'chao'], // árvore do estacionamento
   [251.8, -41.4, 'chao'], // árvore da margem de lá, perto do campo

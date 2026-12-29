@@ -10,6 +10,7 @@ test('vagão: no fundo do lago, perto da ruína, todo debaixo d’água e longe 
 });
 test('vagão: dá para atravessar de ponta a ponta e entrar pelo rombo, mas não pelas paredes', () => {
   assert.equal(anda([0, 1.3, 7], [0, 1.3, -7]), true, 'porta a porta'); assert.equal(anda([3, 1.2, 0], [0, 1.2, 0]), true, 'rombo');
+  assert.equal(anda([-3, 1.3, -1.8], [0, 1.3, -1.8]), true, 'chapa que caiu'); assert.equal(anda([0.62, 4, 1.2], [0.62, 1.3, 1.2]), true, 'teto que cedeu');
   for (const z of [-3, 3]) for (const s of [-1, 1]) assert.notEqual(anda([s * 3, 1.3, z], [0, 1.3, z]), true, 'parede'); assert.notEqual(anda([-3, 1.2, 0], [0, 1.2, 0]), true, 'lado fechado'); assert.notEqual(anda([0, 4, 2], [0, 1.2, 2]), true, 'teto');
   const m = doVagao(0, 1.2, 0), f = doVagao(0, 1.2, 6); assert.ok(dentroDoVagao(m.x, m.y, m.z)); assert.ok(!dentroDoVagao(f.x, f.y, f.z));
 });

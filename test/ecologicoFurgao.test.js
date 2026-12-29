@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
-import { CARROS_ALCA, CASAL, FURGAO, MOTORHOMES, TOCOS_ALCA, noFurgao, noLoteN } from '../ecologico/alca-lugares.js';
+import { CACHORRA, CARROS_ALCA, CASAL, FURGAO, MESINHA, MOTORHOMES, TOCOS_ALCA, noFurgao, noLoteN } from '../ecologico/alca-lugares.js';
 import { COLCHAO, CONFORTO, COZINHEIRO, PORTAS, TABUA, giraPorta } from '../ecologico/furgao.js';
 import { BOCA, CABO, OMBRO, PANELA, PRATO, comer, cozinha } from '../ecologico/orquestra-poses.js';
 
@@ -20,8 +20,8 @@ test('furgão: colchão onde cabe uma pessoa, compartimento embaixo e janta na t
   for (const g of ['m', 'f']) for (let t = 0; t < 6.3; t += 0.2) { const q = cozinha(g, t); assert.ok(Math.hypot(q.ponta[0] - PANELA[0], q.ponta[2] - PANELA[2]) < 0.1, 'a colher não sai da panela'); }
   const j = JSON.parse(readFileSync(new URL('../public/ecologico/orquestra.json', import.meta.url))); assert.ok(j.m_cozinha?.n === 46 && j.f_cozinha?.n === 46);
 });
-test('furgão: traseira virada para o lago e casal comendo nas cadeiras, no asfalto', () => {
+test('furgão: traseira virada para o lago e cadeiras na grama, viradas para o carro, com mesinha e cachorra', () => {
   const [x, z] = noFurgao(0, 0), [u, v] = noFurgao(0, -1); assert.ok(v - z > 0.95 && Math.abs(u - x) < 0.2, 'a traseira olha para o sul, onde fica o lago');
-  const L = CASAL.map(([a, b]) => noFurgao(a, b)); for (const [a, b] of L) assert.ok(noLoteN(a, b)); assert.ok(Math.hypot(L[0][0] - L[1][0], L[0][1] - L[1][1]) > 0.95); for (const [a, b] of CASAL) assert.ok(Math.hypot(a - COZINHEIRO[0], b - COZINHEIRO[1]) > 1.2 && b < -3.6, 'longe das portas');
+  const L = CASAL.map(([a, b]) => noFurgao(a, b)); for (const [a, b] of [...L, noFurgao(...MESINHA), noFurgao(...CACHORRA)]) assert.ok(!noLoteN(a, b), 'na grama, fora do asfalto'); assert.ok(noLoteN(...noFurgao(0.8, -2.1)) && noLoteN(...noFurgao(-0.8, -2.1)), 'o carro fica no asfalto'); for (const [a, b, vira] of CASAL) { assert.ok(Math.abs(vira) < 0.5 && b < -4, 'olha para a traseira do carro'); assert.ok(Math.abs(a - MESINHA[0]) > 0.75, 'a mesinha cabe entre as cadeiras'); assert.ok(Math.hypot(a - CACHORRA[0], b - CACHORRA[1]) > 1.1, 'ninguém pisa na cachorra'); } assert.ok(Math.hypot(L[0][0] - L[1][0], L[0][1] - L[1][1]) > 0.95); for (const [a, b] of CASAL) assert.ok(Math.hypot(a - COZINHEIRO[0], b - COZINHEIRO[1]) > 1.2 && b < -3.6, 'longe das portas');
   for (const g of ['m', 'f']) { const boca = [0, OMBRO[g] + BOCA[g][1], BOCA[g][2]], P = Array.from({ length: 76 }, (_, k) => comer(g, k / 75 * 6.28318).ponta), d = (p, q) => Math.hypot(...p.map((w, i) => w - q[i])); assert.ok(Math.min(...P.map((p) => d(p, boca))) < 0.04, 'chega na boca'); assert.ok(Math.min(...P.map((p) => d(p, PRATO))) < 0.05, 'chega no prato'); assert.ok(d(P[0], P[75]) < 0.01, 'o movimento emenda'); }
 });

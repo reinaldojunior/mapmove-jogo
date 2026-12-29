@@ -37,7 +37,7 @@ const corpoBaliza = (s) => mergeGeometries([
   peca(cil(0.09, 0.06, 0.03, ALTO - 0.2, s), GRAFITE)]); // anel que segura o vidro
 const corpoChao = (s) => mergeGeometries([peca(cil(0.12, 0.14, 0.09, -0.02, s), GRAFITE), peca(new THREE.CircleGeometry(0.088, s).rotateX(-Math.PI / 2).translate(0, 0.029, 0), VIDRO, true)]);
 
-// pontos = [[x, z, 'baliza' | 'chao'], ...]; atualizar(n) com n = 0 dia … 1 noite
+// pontos = [[x, z, 'baliza' | 'chao', força (1 se faltar)], ...]; atualizar(n) com n = 0 dia … 1 noite
 export function criarLuzes({ solo: chao, pontos = [], nivel = 0 }) {
   const solo = (x, z) => (x > DECK.x0 && x < DECK.x1 && z > DECK.z0 && z < DECK.z1 ? DECK.y : chao(x, z));
   const g = new THREE.Group(); g.name = 'luzes'; const P = pontos.filter((p) => TIPOS.includes(p[2])); if (!P.length) return { g, atualizar() {} };
@@ -53,7 +53,7 @@ export function criarLuzes({ solo: chao, pontos = [], nivel = 0 }) {
   if (C.length) monta(corpoChao(lados), corpo, C, ([x, z]) => deita(x, z, 0.3)).name = 'refletores';
 
   if (K.length) monta(mergeGeometries([peca(new THREE.BoxGeometry(0.2, 0.05, 0.09).translate(0, 0.665, 0), GRAFITE), peca(new THREE.BoxGeometry(0.17, 0.02, 0.07).translate(0, 0.635, 0), VIDRO, true)]), corpo, K).name = 'luzes do deck';
-  assarQuentes(P.map(([x, z, t]) => [x, z, solo(x, z), ...ALCANCE[t], t === 'chao']));
+  assarQuentes(P.map(([x, z, t, f = 1]) => [x, z, solo(x, z), ALCANCE[t][0], ALCANCE[t][1] * f, t === 'chao']));
 
   // poça de luz macia, deitada na inclinação do terreno
   const poca = monta(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), clarao(redondo((r) => (1 - r * r) ** 2 * (0.35 + 0.65 * Math.exp(-r * r * 5))), { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -12 }), N, ([x, z, t]) => { deita(x, z, RAIO[t] * 0.6); o.position.y += 0.06; o.scale.set(RAIO[t], 1, RAIO[t]); }); poca.name = 'pocas';
