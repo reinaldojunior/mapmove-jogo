@@ -246,6 +246,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 - **Na ordem da avenida:** duas lojas do galpão com a torre de ferro em miniatura; terreno vazio com alambrado; posto; prédio de contêineres com vagas de grama; loja de faixa laranja; terreno murado; clínica azul e loja bege com rampa; prédio de reboco cinza; terreno de capim; bar de dois andares; portal, quadra de areia e centro esportivo; lava-rápido de coberturas azuis; loja de carros de coberturas rosadas; conjunto de lojas de tijolinho em L; loja azul; prédio de vidro em curva; loja preta de testeira de chapa; imobiliária coral; churrascaria com listras cor de vinho.
 - **Medido no satélite (aberto em 29/12/2026):** plantas, três ruas de lado e a rua da churrascaria com os dois canteiros, faixas, postes e as palmeiras da ciclovia. Erro típico de 1 m.
+- **Bloquinhos:** piso de 10 × 20 cm em espinha de peixe, desenhado por conta (`trancar`, em `vivo.js`), nas lojas de tijolinho, na loja de faixa laranja, na imobiliária, no galpão e no caminho da quadra de areia.
 - **Encaixe:** a avenida do jogo passa de 0 a 7 m da real neste trecho. Os lotes acompanham a guia do jogo (`AFASTA`); a avenida não foi mexida.
 - **Aproximado:** alturas, fundos, casas de trás, interior das vitrines e luzes da noite. Numa das vistas de satélite as coberturas da loja de carros não aparecem; valem as fotos da rua. O prédio cinza estava em obra nas fotos e está pronto no satélite, mais novo: ficou pronto.
 

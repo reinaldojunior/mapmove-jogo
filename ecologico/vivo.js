@@ -23,10 +23,20 @@ import { QUENTES, QUENTES_GLSL } from './quentes.js';
 
 // ─── superfícies: a cor medida nas fotos continua mandando; a foto da superfície só dá o grão, as manchas e o relevo ───
 const mat = (cam, metros, o = {}, m = {}) => vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide, ...m }), cam, metros, o);
+// piso de bloquinhos de 10 × 20 cm em espinha de peixe, com a junta escura e cada bloco num tom; de longe o desenho some aos poucos, sem cintilar
+function trancar(m) {
+  const antes = m.onBeforeCompile, chave = m.customProgramCacheKey.bind(m); m.onBeforeCompile = function (s, r) { antes.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', `{
+    vec2 b = vec2(vMu.x * 0.993 - vMu.z * 0.12, vMu.x * 0.12 + vMu.z * 0.993) / 0.105, c = floor(b), f = b - c; float k = mod(c.x - c.y, 4.0), d; vec2 id = c;
+    if (k < 0.5) d = min(f.x, min(f.y, 1.0 - f.y)); else if (k < 1.5) { d = min(1.0 - f.x, min(f.y, 1.0 - f.y)); id.x -= 1.0; } else if (k < 2.5) { d = min(1.0 - f.y, min(f.x, 1.0 - f.x)); id.y -= 1.0; } else d = min(f.y, min(f.x, 1.0 - f.x));
+    float fw = max(length(dFdx(b)), length(dFdy(b))), perto = 1.0 - smoothstep(0.3, 1.1, fw), junta = 1.0 - smoothstep(0.03, 0.09 + fw, d), tom = fract(sin(dot(mod(id, 289.0), vec2(12.99, 78.23))) * 437.58);
+    diffuseColor.rgb *= mix(0.9, (0.88 + 0.24 * tom) * (1.0 - 0.52 * junta), perto); }
+    #include <alphatest_fragment>`); }; m.customProgramCacheKey = () => chave() + '|bloquete'; return m;
+}
 export function criarMateriais(nivel = 0) {
   const ac = (m, tipo) => acabar(m, tipo, nivel), M = { grama: ac(mat(CAM.grama, 2.6, { forca: 0.8 }), 'grama'), asfalto: ac(mat(CAM.asfalto, 1.7, { forca: 0.55, relevo: 0.8 }), 'asfalto'), concreto: ac(mat(CAM.concreto, 2.7, { forca: 0.6 }), 'concreto'), terra: ac(mat(CAM.terra, 2.4, { forca: 0.85 }), 'terra'), pista: ac(mat(CAM.concreto, 3.3, { forca: 0.4, relevo: 0.5 }), 'pista'), liso: ac(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.52, side: THREE.DoubleSide }), 'liso') }; // o grão do asfalto diminuiu: com 3,1 m por foto a brita ficava do tamanho de um punho
   // a foto do asfalto é marrom e a do concreto puxa para o bege: acerto de cor medido contra as fotos do parque
   M.asfalto.color.setRGB(1.6, 2.35, 2.6); M.pista.color.setRGB(1.12, 1.17, 1.32); M.concreto.color.setRGB(1.05, 1.1, 1.2);
+  M.bloquete = trancar(ac(mat(CAM.concreto, 1.9, { forca: 0.45, relevo: 0.5 }), 'concreto')); M.bloquete.color.copy(M.concreto.color);
   M.mural = (map) => { const m = mat(CAM.concreto, 3.3, { forca: 0.4, relevo: 0.5 }, { map }); m.color.copy(M.pista.color); return ac(m, 'pista'); };
   M.tinta = (map) => { const m = mat(CAM.asfalto, 2.4, { forca: 0.35, relevo: 0.6 }, { map, vertexColors: false, alphaTest: 0.5, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }); m.color.setRGB(0.9, 1.02, 1.06); return ac(m, 'pista'); }; return M; // tinta nova: o desenho por cima do mesmo concreto
 }

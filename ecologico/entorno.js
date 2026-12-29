@@ -25,7 +25,7 @@ import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
 import { COR } from './skatepark.js';
 import { QUADRA_P, quadra, academia, banheiros, salas, motos, placaAlongue, nomeNaQuadra } from './pecasEntorno.js';
 
-export const CORES = { grama: 0x5d6a42, asfalto: 0x55565a, trilha: 0x77716e, ciclo: 0x4a4a4d, vermelho: 0xb9524a, quadra: 0x3d93d6, linha: 0xeaf2fb, muro: 0x4aa5e2, verde: 0x2e6b46, pisoVerde: 0x4d9a62, amarelo: 0xe9b32c, terra: 0x9a6a4a, concreto: 0xb5b3aa };
+export const CORES = { grama: 0x5d6a42, asfalto: 0x55565a, trilha: 0x77716e, ciclo: 0x4a4a4d, vermelho: 0xb9524a, quadra: 0x3d93d6, linha: 0xeaf2fb, muro: 0x4aa5e2, verde: 0x2e6b46, pisoVerde: 0x4d9a62, amarelo: 0xe9b32c, terra: 0x9a6a4a, concreto: 0xb5b3aa, bloquete: 0x93796a };
 const rect = (x0, z0, x1, z1) => ({ x0, z0, x1, z1 });
 // superfície de foto de cada cor (vivo.js): grama, asfalto, concreto ou terra; o resto é liso
 const SUPERFICIE = new Map(); const marca = (g, cor) => { g.userData.m = SUPERFICIE.get(cor) || 'liso'; return g; };
@@ -66,7 +66,7 @@ function poste(L, x, z, alt, y0 = 0, cor = 0xc9ced2) { L.push(barra(V(x, y0, z),
 export const BANCOS = [[7.6, 6.4, 0], [10.2, 6.4, 0], [12.7, 6.5, 0], [27.6, 11.2, 0], [30.4, 10.9, 0], [34.3, 10.9, 0], [38.4, 10.8, 0], [46.6, 12.4, 0.35], [50.6, 13.8, 0.25], [54.2, 14.2, 0.05], [59.8, 14.2, 0]];
 // carros: [x, z, modelo] (aprox.)
 export const VAGAS = [[-14.4, 21.4, 2], ...CARROS_OESTE];
-for (const [m, L] of Object.entries({ grama: [CORES.grama], asfalto: [CORES.asfalto, CORES.trilha, CORES.ciclo], concreto: [CORES.concreto, COR.caminho, 0xaaa79d, 0x5db0dc, CORES.muro, CORES.quadra, CORES.pisoVerde, 0x4c97dc], terra: [CORES.terra] })) for (const c of L) SUPERFICIE.set(c, m);
+for (const [m, L] of Object.entries({ grama: [CORES.grama], asfalto: [CORES.asfalto, CORES.trilha, CORES.ciclo], concreto: [CORES.concreto, COR.caminho, 0xaaa79d, 0x5db0dc, CORES.muro, CORES.quadra, CORES.pisoVerde, 0x4c97dc], terra: [CORES.terra], bloquete: [CORES.bloquete] })) for (const c of L) SUPERFICIE.set(c, m);
 
 // `mats` = superfícies de foto; `sai.pecas` recebe tudo que não é grama, para a imagem de onde a grama nasce
 export function criarEntorno(mats, sai = {}) {
