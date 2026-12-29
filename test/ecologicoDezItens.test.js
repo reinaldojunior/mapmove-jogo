@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
 const ctx = new Proxy({}, { get: (o, k) => (/Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 100 }) : /ImageData/.test(k) ? (w, h) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => {}), set: () => true });
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
-const { lixeira } = await import('../ecologico/lixeira.js'), { criarPalco, PALCO } = await import('../ecologico/estacionamento.js'), { criarEntorno, ARQUIB_PEQ } = await import('../ecologico/entorno.js'), { guapuruvus, GUAPURUVUS } = await import('../ecologico/ruina.js'), { detalhesArvores } = await import('../ecologico/detalhesArvores.js'), { fitasDosFios, forcaDaSombra } = await import('../ecologico/sombraFios.js');
+const { lixeira } = await import('../ecologico/lixeira.js'), { criarPalco, PALCO } = await import('../ecologico/estacionamento.js'), { criarEntorno, ARQUIB_PEQ } = await import('../ecologico/entorno.js'), { guapuruvus, GUAPURUVUS } = await import('../ecologico/ruina.js'), { detalhesArvores } = await import('../ecologico/detalhesArvores.js'), { fitasDosFios, forcaDaSombra } = await import('../ecologico/sombraFios.js'), { linhasDosCabos } = await import('../ecologico/fachadasOeste.js');
 const nomes = ['grama', 'asfalto', 'concreto', 'terra', 'terraSolta', 'velho', 'liso', 'parede', 'bloquete'], mats = Object.fromEntries(nomes.map((n) => [n, Object.assign(new THREE.MeshStandardMaterial(), { name: n })]));
 
 test('lixeira: tambor redondo ao lado do pilarete, com a boca na altura da mão', () => {
@@ -28,6 +28,9 @@ test('a sombra do fio cai no chão, no lugar que o sol manda, fina e sem degrau'
   const sai = {}; criarEntorno(mats, sai); assert.ok(sai.fios.length > 300, `${sai.fios.length} pedaços de fio`); for (const [a, b] of sai.fios) assert.ok(a.concat(b).every(Number.isFinite));
   const sol = new THREE.Vector3(-33, 72, 83).normalize(), g = fitasDosFios([[[0, 10, 0], [8, 10, 0], 0.018]], sol, (x) => (x > 8 ? 0.15 : 0)), p = g.attributes.position, z = -10 * 83 / 72; assert.ok(Math.abs(p.getX(1) - 10 * 33 / 72) < 0.05 && Math.abs(p.getZ(1) - z) < 0.05); // fio de 8 m a 10 m de altura
   for (let i = 0; i < p.count; i += 3) { const l = Math.hypot(p.getX(i) - p.getX(i + 2), p.getZ(i) - p.getZ(i + 2)); assert.ok(l > 0.1 && l < 0.25, `largura ${l}`); assert.ok(p.getY(i) < 0.2 && p.getY(i) > 0); }
+});
+test('os cabos baixos das lojas também entram na conta da sombra', () => {
+  const sai = {}; criarEntorno(mats, sai); const L = linhasDosCabos(() => 0); assert.equal(L.length, 12 * 5 * 6); for (const [a, b, r] of L) { assert.ok(a.concat(b).every(Number.isFinite)); assert.ok(r > 0.01 && r < 0.03); assert.ok(sai.fios.some((f) => Math.abs(f[0][0] - a[0]) < 1e-6 && Math.abs(f[0][2] - a[2]) < 1e-6 && f[2] === r)); }
 });
 test('de noite a Lua também faz a sombra dos fios', async () => {
   const { mistura } = await import('../ecologico/noite.js'), f = (n) => { const m = mistura(n); return forcaDaSombra(m.v(5), m.v(6)); }; assert.ok(Math.abs(f(0) - 1) < 0.001); assert.ok(f(1) > 0.75, `noite ${f(1)}`); for (let n = 0; n <= 1; n += 0.05) assert.ok(f(n) > 0.6 && f(n) <= 1, `${n} ${f(n)}`);
