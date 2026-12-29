@@ -35,7 +35,7 @@ export const nas = (Q) => (x) => { for (let i = 1; i < Q.length; i++) if (x <= Q
 // fio entre dois postes, com a barriga no meio
 // vareta fina (arame, treliça): três lados e sem tampa, um quarto dos triângulos de uma barra comum
 export const vara = (a, b, r, cor) => { const d = b.clone().sub(a), l = d.length(), g = new THREE.CylinderGeometry(r, r, l, 3, 1, true).translate(0, l / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize())).translate(a.x, a.y, a.z); return pinta(g, cor); };
-export const fio = (L, a, b, h, d, r) => { const N = 7, q = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return V(a[0] + (b[0] - a[0]) * t, Y + h - 2.2 * t * (1 - t), a[1] + (b[1] - a[1]) * t + d); }); for (let i = 1; i < q.length; i++) { const f = barra(q[i - 1], q[i], r, 0x26282a, r, 3); f.userData.piso = true; L.push(f); } };
+export const fio = (L, a, b, h, d, r) => { const N = 7, q = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return V(a[0] + (b[0] - a[0]) * t, Y + h - 2.2 * t * (1 - t), a[1] + (b[1] - a[1]) * t + d); }); for (let i = 1; i < q.length; i++) { const f = barra(q[i - 1], q[i], r, 0x26282a, r, 3); f.userData.piso = f.userData.semSombra = true; L.push(f); } };
 
 export function lojas(L, { CORES, marca, curvaAv, P }) {
   const inicio = L.length, F = FRENTE.map(P), conc = (g) => marca(g, CORES.concreto), asf = (g) => marca(g, CORES.asfalto);

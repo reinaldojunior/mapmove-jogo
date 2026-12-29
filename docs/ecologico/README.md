@@ -274,3 +274,16 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Grama** meio queimada de sol: escolha do dono, comparada com as fotos de 2020 e de abril de 2025 (nelas o verde é um pouco mais vivo).
 - **Mureta da ponte** (apontada pelo dono): estava 13° torta em relação à ciclovia; agora paralela, a 3,7 m do meio dela (satélite de 2026), com cinco vãos de doze balaústres, base e topo brancos, pilares da altura do corrimão e guia de concreto no pé (vídeo de abril de 2025).
 - **Texturas feitas no código, sem foto de fora:** barro na beira do lago, pela altura acima da água; reboco nas paredes das lojas e casas (`parede`, em `acabamento.js`); veio e desgaste na madeira do deck. São **aproximadas**: nenhuma mancha foi copiada de foto.
+
+## Os dez itens que faltavam (29/12/2026)
+
+- **Palco:** embaixo do piso há mais quatro fileiras de andaime com escoras em X, como na foto do palco montado, e o pano dos fundos fecha a vista por dentro. O número de fileiras é aproximado.
+- **Lixeiras:** `lixeira.js`, no modelo visto no Street View de abril de 2025 (tambor verde com dois frisos, preso ao lado de um pilarete quadrado). Vale para o deck, a margem de lá, a entrada da alça e as duas do oeste; só a da margem de lá aparece na foto, nas outras o modelo é suposição. A do canteiro da quadra tem foto própria e não mudou.
+- **Fios da rua** não entram mais no mapa de sombras (`semSombra`): a 10 m de altura a sombra real é um borrão, e no jogo virava linha serrilhada.
+- **Poste da arquibancada pequena:** conferido, fica a 39 cm dela. Não foi mexido.
+- **Barranco e pés das árvores:** ganharam a superfície de terra e luz contínua (antes, cor lisa e luz por triângulo).
+- **Terra ao lado da pista:** menos laranja, pela proporção de cor da foto de drone (feita no fim da tarde, então a cor é aproximada).
+- **Estacionamento do oeste:** asfalto antigo (`velho`, em `acabamento.js`), mais quente que o da avenida como no satélite de 2026. Manchas, trincas e óleo das vagas são nossos.
+- **Guapuruvus:** tronco com anéis finos, limo e pé mais largo. Aproximado.
+- **Tenda do palco:** panos de 1,9 m com costura, barra e poeira no pé. Aproximado.
+- **Madeira do prédio cinza:** réguas de uns 20 cm (eram 34) e tons mais próximos entre si, medidos no Street View de abril de 2025; madeira escura deixou de brilhar.

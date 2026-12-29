@@ -3,6 +3,7 @@
 // Cruzamento e avenida do oeste: cruzamento.js. APROXIMADO: desenho fino dos postes.
 import * as THREE from 'three';
 import { V, pinta, caixa, barra } from '../taquaral/pecas.js';
+import { lixeira } from './lixeira.js';
 import { CICLO_N, MURETA, norte } from './norte.js';
 import { cruzamento } from './cruzamento.js';
 import { conjunto } from './alturas.js';
@@ -73,7 +74,7 @@ export function oeste(L, { CORES, marca, curvaAv }) {
   for (let i = 0; i < EIXO.length; i++) if (EIXO[i][0] > 52 && EIXO[i][1] < -60 && i % 2 && EIXO[i + 1]) L.push(risco([EIXO[i][0], EIXO[i][1]], [(EIXO[i][0] + EIXO[i + 1][0]) / 2, (EIXO[i][1] + EIXO[i + 1][1]) / 2], 0.12, 0.125, 0xe6b63a));
   // ── estacionamento: asfalto, ilha de terra com árvores, guias e vagas
   const N0 = [[-59.4, -3.4], [-57.4, -3.4], [-53, -2], [-50.4, 0.25]], S0 = [[-59.4, 3.2], [-57.4, 3.2], [-53.2, 5.2], [-51.2, 8.6], [-50.4, 12.8]], em = (P, x) => { let i = 1; while (i < P.length - 1 && x > P[i][0]) i++; return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (x - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); }, malha = (cor, sul, dy) => { const P = [], nx = 18, nz = 10, p = (i, j) => { const x = -59.4 + i * 0.5, n = em(N0, x), t = sul(x), z = n + (t - n) * j / nz; return [x, Math.max(0.022, soloOeste(x, z) + dy), z]; }; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) P.push(...p(i, j), ...p(i, j + 1), ...p(i + 1, j + 1), ...p(i, j), ...p(i + 1, j + 1), ...p(i + 1, j)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); return pinta(g, cor); };
-  L.push(marca(chapa([[-50.4, 0.25], ...PATIO.slice(2, 14), [-50.4, 12.8]], 0.022, CORES.trilha, [[...ILHA].reverse()]), CORES.trilha), marca(malha(CORES.trilha, (x) => em(S0, x), 0.03), CORES.trilha), malha(0x4c4b4d, (x) => Math.min(em(S0, x) - 0.3, 2.9 + (x + 57) * 0.12), 0.04)); // a boca da entrada tem asfalto mais novo
+  L.push(marca(chapa([[-50.4, 0.25], ...PATIO.slice(2, 14), [-50.4, 12.8]], 0.022, CORES.velho, [[...ILHA].reverse()]), CORES.velho), marca(malha(CORES.velho, (x) => em(S0, x), 0.03), CORES.velho), malha(0x4c4b4d, (x) => Math.min(em(S0, x) - 0.3, 2.9 + (x + 57) * 0.12), 0.04)); // a boca da entrada tem asfalto mais novo
   const guia = (pts) => { for (let i = 1; i < pts.length; i++) for (let k = 0; k < 4; k++) { const p = (t) => [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t], q = p(k / 4), r = p((k + 1) / 4), y = (o) => Math.max(0.05, soloOeste(...o) + 0.07); L.push(risco(q, r, 0.16, y(q), 0xd9d9d2, y(r))); } }; guia([[-55, -2.65], ...PATIO.slice(1, 9)]); guia(S0.slice(1));
   for (let i = 0; i < 5; i++) L.push(risco([-50.9 + i * 0.1, 7.6 + i * 1.2], [-49.6 + i * 1.0, 8.4 + i * 1.1], 0.12, 0.034, BR)); L.push(risco([-52.4, 6], [-45.6, 13], 0.12, 0.034, BR), risco([-50.8, 13], [-45.6, 13], 0.12, 0.034, BR));
   for (let z = 15.6; z < 43; z += 2.55) L.push(risco([-50.4, z], [-45.8, z], 0.1, 0.034, BR)); for (let z = 18.3; z < 45; z += 2.6) L.push(risco([-38.6, z], [-33.7, z], 0.1, 0.034, BR));
@@ -81,9 +82,9 @@ export function oeste(L, { CORES, marca, curvaAv }) {
   // ── postes: arcos azuis na calçada e os baixos, de luz branca, ao longo da trilha
   ARCOS.forEach(([x, z], i) => { const n = L.length; arcoAzul(L, x, z, z > 52 ? 2.5 : alturaOeste(z) + 0.05, [0.25, 0.1, 0.5][i]); conjunto(L, n, x, z); });
   for (const [x, z] of POSTES_TRILHA) { const n = L.length, y = soloOeste(x, z), c = 0xaeb4b8; L.push(barra(V(x, y, z), V(x, y + 6.2, z), 0.075, c, 0.045, 8), barra(V(x, y + 6.15, z), V(x, y + 6.45, z - 0.9), 0.035, c), caixa(0.26, 0.09, 0.75, [x, y + 6.52, z - 1.35], 0x43494e)); conjunto(L, n, x, z); }
-  const nl = L.length; L.push(barra(V(61.3, 0, -0.1), V(61.3, 1.15, -0.1), 0.035, 0x1d6b3a), caixa(0.46, 0.55, 0.32, [61.3, 0.9, 0.04], 0x1c7a40)); conjunto(L, nl, 61.3, 0); // lixeira da trilha
+  const nl = L.length; L.push(...lixeira(61.3, -0.1, 0, -1.3)); conjunto(L, nl, 61.3, 0); // lixeira da trilha
   // ── entrada da trilha: lixeira verde, painel escuro e placa de sentido
-  { const y = 0.3; L.push(barra(V(-54.6, y, -9.6), V(-54.6, y + 1.15, -9.6), 0.035, 0x1d6b3a)); const b = new THREE.CylinderGeometry(0.24, 0.2, 0.55, 12); b.translate(-54.6, y + 0.95, -9.95); L.push(pinta(b, 0x1c7a40)); const np = L.length; L.push(caixa(0.12, 1.7, 1.9, [-37.2, 1.7, -15.6], 0x20232a, 0.12), caixa(0.1, 0.9, 0.12, [-37.2, 0.45, -16.3], 0x20232a), caixa(0.1, 0.9, 0.12, [-37.2, 0.45, -14.9], 0x20232a)); conjunto(L, np, -37.2, -15.6);
+  { const y = 0.3; L.push(...lixeira(-54.6, -9.6, y, 1.4)); const np = L.length; L.push(caixa(0.12, 1.7, 1.9, [-37.2, 1.7, -15.6], 0x20232a, 0.12), caixa(0.1, 0.9, 0.12, [-37.2, 0.45, -16.3], 0x20232a), caixa(0.1, 0.9, 0.12, [-37.2, 0.45, -14.9], 0x20232a)); conjunto(L, np, -37.2, -15.6);
     const px = eixoOeste(-5) + 3.2, pz = -5; L.push(barra(V(px, y, pz), V(px, y + 3, pz), 0.035, 0xb4babd)); for (const [r, c, d] of [[0.34, 0xb03a34, 0], [0.27, 0xeef0f0, 0.012]]) { const k = new THREE.CylinderGeometry(r, r, 0.02, 20); k.rotateZ(PI / 2); k.translate(px - 0.05 - d, y + 2.75, pz); L.push(pinta(k, c)); } L.push(caixa(0.012, 0.05, 0.34, [px - 0.08, y + 2.75, pz], 0x20232a), caixa(0.012, 0.16, 0.06, [px - 0.08, y + 2.75, pz + 0.14], 0x20232a)); }
 }
 function faixaCurta(z0, z1, s, l, dy, cor) { const a = [eixoOeste(z0) + s, z0], b = [eixoOeste(z1) + s, z1]; return risco(a, b, l, alturaOeste(z0) + dy, cor, alturaOeste(z1) + dy); }

@@ -3,6 +3,7 @@
 // APROXIMADO: altura do chão, desenho e altura dos prédios (sem nomes nem marcas), semáforos e placas de rua ficaram de fora.
 import * as THREE from 'three';
 import { V, pinta, caixa, barra } from '../taquaral/pecas.js';
+import { lixeira } from './lixeira.js';
 import { altoNorte, conjunto } from './alturas.js';
 
 // meio da faixa escura da ciclovia, da ponte para o leste
@@ -49,7 +50,7 @@ export function norte(L, { CORES, marca, faixa, calcadaPonte, arcoAzul, alturaOe
       for (let k = 0; k < m; k++) { const h = new THREE.LatheGeometry([[0.062, 0.32], [0.04, 0.36], [0.066, 0.46], [0.06, 0.53], [0.034, 0.66], [0.034, 0.71], [0.058, 0.79]].map(([r, v]) => new THREE.Vector2(r, v)), 6); h.translate(0, 0, c - vao / 2 + (k + 0.5) / m * vao); L.push(T(pinta(h, W))); } } conjunto(L, nm, -54, -57); }
   // ── postes: arcos azuis no canteiro e no gramado da esquina, poste de concreto e lixeiras verdes
   { const n = L.length; arcoAzul(L, -46.6, -65.6, 0, 0.9); conjunto(L, n, -46.6, -65.6); } for (const x of ARCOS_N) { const n = L.length, z = liga(GUIA_B, x) - 0.6; arcoAzul(L, x, z, Y + 0.1, 0.05); conjunto(L, n, x, z); } L.push(barra(V(-44, 0, -70.4), V(-44, 8.6, -70.4), 0.17, 0xb4b1a8, 0.12, 4));
-  for (const [x, z] of TOCOS_NORTE.slice(2)) { const n = L.length; L.push(barra(V(x, 0, z), V(x, 1.15, z), 0.035, 0x1d6b3a), caixa(0.5, 0.55, 0.32, [x, 0.95, z + 0.1], 0x1c7a40)); conjunto(L, n, x, z); }
+  for (const [x, z] of TOCOS_NORTE.slice(2)) { const n = L.length; L.push(...lixeira(x, z, 0, 2.6)); conjunto(L, n, x, z); }
   // ── frente de prédios: casas de telha, comércio de dois andares e os prédios claros atrás
   const jan = 0x33404b, pred = (x, w, h, prof, cor, recuo = 5, fx = 0) => { const z = liga(GUIA_D, x) - recuo - prof / 2, f = z + prof / 2 + 0.03, n = Math.max(2, Math.round(w / 3)), a = Math.max(1, Math.round(h / 3.2)), n0 = L.length; L.push(caixa(w, h + 1.2, prof, [x, h / 2 - 0.6, z], cor)); for (let j = 0; j < a; j++) for (let i = 0; i < n; i++) L.push(caixa(w / n * (j ? 0.55 : 0.8), j ? 1.3 : 2.2, 0.08, [x - w / 2 + (i + 0.5) * w / n, j * h / a + (j ? 1.75 : 1.25), f], jan)); if (fx) L.push(caixa(w + 0.3, 0.7, 0.5, [x, 3.1, f + 0.2], fx)); conjunto(L, n0, x, z); return z; };
   const telha = (x, w, prof, h, z) => { const g = new THREE.ConeGeometry(0.7071, 1, 4, 1); g.rotateY(Math.PI / 4); g.scale(w + 1.2, 2.2, prof + 1.2); g.translate(x, h + 1.1, z); L.push(pinta(g, 0xb0623c)); conjunto(L, L.length - 1, x, z); };

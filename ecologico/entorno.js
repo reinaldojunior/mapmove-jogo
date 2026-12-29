@@ -25,7 +25,7 @@ import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
 import { COR } from './skatepark.js';
 import { QUADRA_P, quadra, academia, banheiros, salas, motos, placaAlongue, nomeNaQuadra } from './pecasEntorno.js';
 
-export const CORES = { grama: 0x5d6a42, asfalto: 0x55565a, trilha: 0x77716e, ciclo: 0x4a4a4d, vermelho: 0xb9524a, quadra: 0x3d93d6, linha: 0xeaf2fb, muro: 0x4aa5e2, verde: 0x2e6b46, pisoVerde: 0x4d9a62, amarelo: 0xe9b32c, terra: 0x9a6a4a, concreto: 0xb5b3aa, bloquete: 0x93796a };
+export const CORES = { grama: 0x5d6a42, asfalto: 0x55565a, trilha: 0x77716e, ciclo: 0x4a4a4d, vermelho: 0xb9524a, quadra: 0x3d93d6, linha: 0xeaf2fb, muro: 0x4aa5e2, verde: 0x2e6b46, pisoVerde: 0x4d9a62, amarelo: 0xe9b32c, terra: 0x9a6a4a, terraPista: 0x6a6f71 /* a foto da terra já é vermelha: esta cor só segura o laranja (medido na foto de drone) */, velho: 0x6c6763, concreto: 0xb5b3aa, bloquete: 0x93796a };
 const rect = (x0, z0, x1, z1) => ({ x0, z0, x1, z1 });
 // superfície de foto de cada cor (vivo.js): grama, asfalto, concreto ou terra; o resto é liso
 const SUPERFICIE = new Map(); const marca = (g, cor) => { g.userData.m = SUPERFICIE.get(cor) || 'liso'; return g; };
@@ -66,7 +66,7 @@ function poste(L, x, z, alt, y0 = 0, cor = 0xc9ced2) { L.push(barra(V(x, y0, z),
 export const BANCOS = [[7.6, 6.4, 0], [10.2, 6.4, 0], [12.7, 6.5, 0], [27.6, 11.2, 0], [30.4, 10.9, 0], [34.3, 10.9, 0], [38.4, 10.8, 0], [46.6, 12.4, 0.35], [50.6, 13.8, 0.25], [54.2, 14.2, 0.05], [59.8, 14.2, 0]];
 // carros: [x, z, modelo] (aprox.)
 export const VAGAS = [[-14.4, 21.4, 2], ...CARROS_OESTE];
-for (const [m, L] of Object.entries({ grama: [CORES.grama], asfalto: [CORES.asfalto, CORES.trilha, CORES.ciclo], concreto: [CORES.concreto, COR.caminho, 0xaaa79d, 0x5db0dc, CORES.muro, CORES.quadra, CORES.pisoVerde, 0x4c97dc], terra: [CORES.terra], bloquete: [CORES.bloquete] })) for (const c of L) SUPERFICIE.set(c, m);
+for (const [m, L] of Object.entries({ grama: [CORES.grama], asfalto: [CORES.asfalto, CORES.trilha, CORES.ciclo], concreto: [CORES.concreto, COR.caminho, 0xaaa79d, 0x5db0dc, CORES.muro, CORES.quadra, CORES.pisoVerde, 0x4c97dc], terra: [CORES.terra, CORES.terraPista], velho: [CORES.velho], bloquete: [CORES.bloquete] })) for (const c of L) SUPERFICIE.set(c, m);
 
 // `mats` = superfícies de foto; `sai.pecas` recebe tudo que não é grama, para a imagem de onde a grama nasce
 export function criarEntorno(mats, sai = {}) {
@@ -94,7 +94,7 @@ export function criarEntorno(mats, sai = {}) {
   alambrado([...CERCA, CERCA[0]], 2.0, 2.5, 0xf1f3f2, L, telas, 'b');
   // ── jardim ao norte: caminho de concreto, terra vermelha, bancos
   L.push(fita(suave([[-1.2, 29], [-1.2, 12], [-0.4, 7.6], [6, 7.2], [15, 7.7], [20, 8.5], [24.6, 11.6], [32, 12.3], [42, 12.2], [48, 14.2], [52, 15.4], [60, 15.6], [67.2, 15.6]], 90), 1.9, 0.02, COR.caminho));
-  L.push(cax(rect(-2.9, 11, 1.5, 47), 0.015, 0xaaa79d), cax(rect(31, 13.6, 48, 17.35), 0.015, CORES.terra), cax(rect(48, 16.6, 66.5, 17.35), 0.012, CORES.terra));
+  L.push(cax(rect(-2.9, 11, 1.5, 47), 0.015, 0xaaa79d), cax(rect(31, 13.6, 48, 17.35), 0.015, CORES.terraPista), cax(rect(48, 16.6, 66.5, 17.35), 0.012, CORES.terraPista));
   for (const [x, z, a] of BANCOS) { const c = Math.cos(a), s = Math.sin(a), q = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c]; const [bx, bz] = q(0, -0.25); L.push(caixa(1.7, 0.09, 0.45, [x, 0.45, z], 0xa9ada0, a), caixa(1.7, 0.42, 0.07, [bx, 0.72, bz], 0xa9ada0, a)); for (const k of [-0.6, 0.6]) { const [px, pz] = q(k, 0); L.push(caixa(0.1, 0.42, 0.4, [px, 0.21, pz], 0x9a9d92, a)); } }
   // ── salas de material, banheiros, academia, quadra e motos (pecasEntorno.js)
   { const tipo = (g) => marca(g, CORES.concreto), cerca = (pts, h, passo, cor, y0) => alambrado(pts, h, passo, cor, L, telas, 'v', y0); L.push(cax(rect(-2.75, 47, -1.3, 49.6), 0.02, 0xaaa79d)); salas(L); banheiros(L, 1.44); academia(L, { alambrado: cerca, concreto: tipo }); quadra(L, { alambrado: cerca, concreto: tipo, azul: tipo }); motos(L); g.add(placaAlongue(), nomeNaQuadra()); }
@@ -116,8 +116,8 @@ export function criarEntorno(mats, sai = {}) {
   for (const q of L) if (q.userData.terreno) { const { X, Z, nx, nz } = q.userData.terreno, p = q.attributes.position, n = nx + 1, Y = new Float32Array(n * (nz + 1)), V = [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]], cada = (f) => { for (let i = 0, k = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, b] of V) f(k++, (j + b) * n + i + a); }; cada((k, m) => { Y[m] = p.getY(k); }); cede(X, nz + 1, Z, Y); cada((k, m) => p.setY(k, Y[m])); q.computeVertexNormals(); } // o gramado da frente da pista também cede debaixo do piso
   // parede de loja e de casa da avenida: peça grande e clara do lado de lá da guia ganha reboco; `aPe` = altura acima do chão, para o pó no pé da parede
   if (mats.parede) for (const q of L) if (!q.userData.m || q.userData.m === 'liso') { q.computeBoundingBox(); const b = q.boundingBox, l = b.max.clone().sub(b.min), x = (b.min.x + b.max.x) / 2, z = (b.min.z + b.max.z) / 2; if (l.y > 1.2 && Math.max(l.x, l.z) > 1.5 && z > (x < -42 ? 78 : curvaAv(x) + 15.5)) q.userData.m = 'parede'; }
-  const por = {}; for (const q of L) (por[q.userData.m || 'liso'] ||= []).push(q); sai.pecas = L.filter((q) => q.userData.m !== 'grama');
-  for (const [m, l] of Object.entries(por)) { const o = juntar(l.map((q) => (q.index ? q.toNonIndexed() : q)), mats[m]); o.userData.reflete = m === 'liso' || m === 'parede'; if (m === 'parede') { const p = o.geometry.attributes.position, a = new Float32Array(p.count); for (let i = 0; i < p.count; i++) a[i] = p.getY(i) - solo(p.getX(i), p.getZ(i)); o.geometry.setAttribute('aPe', new THREE.BufferAttribute(a, 1)); o.name = 'paredes rebocadas'; } g.add(o); }
+  const por = {}; for (const q of L) (por[q.userData.semSombra ? 'fios' : q.userData.m || 'liso'] ||= []).push(q); /* fio a 10 m de altura não desenha sombra nítida no chão: o sol borra; no mapa de sombras ele virava uma linha serrilhada */ sai.pecas = L.filter((q) => q.userData.m !== 'grama');
+  for (const [m, l] of Object.entries(por)) { const o = juntar(l.map((q) => (q.index ? q.toNonIndexed() : q)), mats[m] ?? mats.liso); if (m === 'fios') { o.castShadow = false; o.name = 'fios da rua'; } o.userData.reflete = m === 'liso' || m === 'parede'; if (m === 'parede') { const p = o.geometry.attributes.position, a = new Float32Array(p.count); for (let i = 0; i < p.count; i++) a[i] = p.getY(i) - solo(p.getX(i), p.getZ(i)); o.geometry.setAttribute('aPe', new THREE.BufferAttribute(a, 1)); o.name = 'paredes rebocadas'; } g.add(o); }
   const redes = { b: telaDe('rgba(243,245,244,1)', true), v: telaDe('rgba(38,82,58,1)', false) }; for (const [geo, k] of telas) g.add(new THREE.Mesh(geo, redes[k]));
   return g;
 }

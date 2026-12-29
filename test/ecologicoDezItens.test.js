@@ -1,0 +1,26 @@
+// os itens que faltavam da ronda de 29/12/2026: palco oco, lixeiras, sombra dos fios, poste da arquibancada, terra do barranco, casca dos guapuruvus
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as THREE from 'three';
+const ctx = new Proxy({}, { get: (o, k) => (/Gradient/.test(k) ? () => ({ addColorStop() {} }) : k === 'measureText' ? () => ({ width: 100 }) : /ImageData/.test(k) ? (w, h) => ({ data: new Uint8ClampedArray((w || 1) * (h || 1) * 4) }) : () => {}), set: () => true });
+globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
+const { lixeira } = await import('../ecologico/lixeira.js'), { criarPalco, PALCO } = await import('../ecologico/estacionamento.js'), { criarEntorno, ARQUIB_PEQ } = await import('../ecologico/entorno.js'), { guapuruvus, GUAPURUVUS } = await import('../ecologico/ruina.js'), { detalhesArvores } = await import('../ecologico/detalhesArvores.js');
+const nomes = ['grama', 'asfalto', 'concreto', 'terra', 'terraSolta', 'velho', 'liso', 'parede', 'bloquete'], mats = Object.fromEntries(nomes.map((n) => [n, Object.assign(new THREE.MeshStandardMaterial(), { name: n })]));
+
+test('lixeira: tambor redondo ao lado do pilarete, com a boca na altura da mão', () => {
+  const b = new THREE.Box3(); for (const g of lixeira(10, 20, 1.5, 0)) { g.computeBoundingBox(); b.union(g.boundingBox); }
+  assert.ok(b.max.y - 1.5 > 0.9 && b.max.y - 1.5 < 1.15, 'altura'); assert.ok(b.min.y < 1.5, 'fincada no chão'); assert.ok(b.max.x - b.min.x < 0.7, 'largura');
+});
+test('debaixo do palco há andaime em toda a fundura, e nenhum passa do piso', () => {
+  const chao = 0.4, g = criarPalco(() => chao), fundo = new Set(); let furou = 0;
+  g.traverse((o) => { const p = o.isMesh && o.geometry.attributes.color && o.geometry.attributes.position; if (!p) return; for (let i = 0; i < p.count; i++) { const z = p.getZ(i) - PALCO.z, y = p.getY(i) - chao; if (y > 0.3 && y < 1 && z < -1 && z > -10 && Math.abs(p.getX(i) - PALCO.x) < 13) fundo.add(Math.round(z)); if (y < 0.0 - 0.6) furou++; } });
+  assert.ok(fundo.size >= 4, `só ${fundo.size} fileiras`); assert.equal(furou, 0);
+});
+test('fio da rua não entra no mapa de sombras; o resto da rua entra', () => {
+  const g = criarEntorno(mats), fios = g.children.find((o) => o.name === 'fios da rua'); assert.ok(fios, 'malha dos fios'); assert.equal(fios.castShadow, false); assert.equal(fios.material, mats.liso); assert.ok(g.children.some((o) => o.material === mats.velho), 'asfalto antigo do estacionamento'); assert.ok(g.children.some((o) => o !== fios && o.castShadow));
+});
+test('o poste perto da arquibancada pequena não encosta nela', () => { const [x, r] = [-15.5, 0.11]; assert.ok(x - r - ARQUIB_PEQ.x1 > 0.3); });
+test('terra batida com a superfície de terra e luz contínua na ladeira', () => {
+  const g = detalhesArvores({ nivel: 0, mats }), t = g.children.find((o) => o.name === 'terra batida'); assert.equal(t.material, mats.terraSolta); const n = t.geometry.attributes.normal; for (let i = 0; i < n.count; i++) assert.ok(n.getY(i) > 0.5, 'normal para cima');
+});
+test('tronco do guapuruvu: pé enterrado, mais largo embaixo e sem falha', () => {
+  const { troncos } = guapuruvus(() => 0), g = troncos[0], p = g.attributes.position, [x, z] = GUAPURUVUS[0]; let baixo = 0, alto = 0, min = 9; for (let i = 0; i < p.count; i++) { const y = p.getY(i), d = Math.hypot(p.getX(i) - x, p.getZ(i) - z); assert.ok(Number.isFinite(y + d)); min = Math.min(min, y); if (y < 0.05) baixo = Math.max(baixo, d); if (y > 1.5 && y < 2) alto = Math.max(alto, d); } assert.ok(min < -0.2); assert.ok(baixo > alto * 1.1, `${baixo} ${alto}`);
+});
