@@ -270,4 +270,5 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 ## Seis acertos e três texturas (29/12/2026)
 
 - **Acertos:** lascas de casca assentadas no tronco de verdade; avenida do oeste atravessável até a ciclovia de lá (antes a pessoa parava na guia da ponte); folha entre a câmera e quem joga some (`LIMPA`, em `vegetacao.js`); cerca viva com folha miúda; manchas de terra com beira irregular; passarelas saindo das rampas do deck com a largura delas.
+- **Asfalto** mais escuro e com menos brita clara, a pedido do dono (vale para ruas, ciclovia e caminho; não é a cor medida nas fotos).
 - **Texturas feitas no código, sem foto de fora:** barro na beira do lago, pela altura acima da água; reboco nas paredes das lojas e casas (`parede`, em `acabamento.js`); veio e desgaste na madeira do deck. São **aproximadas**: nenhuma mancha foi copiada de foto.
