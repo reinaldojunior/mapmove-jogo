@@ -115,6 +115,8 @@ export function plantio(arvores, vias = []) {
     return { n, x, z, r, h }; });
 }
 
+// folha entre a câmera e quem joga encolhe até sumir: xyz = quem joga (mundo), w = 1 com a câmera atrás dele
+export const LIMPA = { value: new THREE.Vector4(0, 0, 0, 0) };
 const DIST = [[58, 135, 1500], [40, 95, 1100], [26, 64, 800]], QTD = [1.15, 0.8, 0.5];
 export async function criarVegetacao({ arvores, moitas = [], altura, uTempo, nivel = 0, casca, renderer, semPe, vias, sol }) {
   const N = Math.min(2, nivel), grupo = new THREE.Group(); grupo.name = 'vegetação';
@@ -123,11 +125,13 @@ export async function criarVegetacao({ arvores, moitas = [], altura, uTempo, niv
   // de noite os refletores do chão (luzes.js) acendem o tronco e a copa de baixo para cima
   const aquece = (s, onde, pe = '(modelMatrix * instanceMatrix[3]).xyz') => { Object.assign(s.uniforms, QUENTES); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMq; varying vec3 vPeq;').replace('#include <project_vertex>', `#include <project_vertex>\nvMq = ${onde}; vPeq = ${pe};`); s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMq; varying vec3 vPeq; ${QUENTES_GLSL} ${QUENTE_ARVORE_GLSL}`).replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directDiffuse += diffuseColor.rgb * quenteArvore(vMq, vPeq);'); }, NO_LUGAR = '(modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz';
   { const antes = casca.onBeforeCompile, chave = casca.customProgramCacheKey.bind(casca); casca.onBeforeCompile = (s, r) => { antes.call(casca, s, r); aquece(s, NO_LUGAR); }; casca.customProgramCacheKey = () => chave() + 'quente'; }
-  mat.onBeforeCompile = (s) => { s.uniforms.uTempo = uTempo; s.uniforms.uDia = DIA; aquece(s, NO_LUGAR);
+  mat.onBeforeCompile = (s) => { s.uniforms.uTempo = uTempo; s.uniforms.uDia = DIA; s.uniforms.uLimpa = LIMPA; aquece(s, NO_LUGAR);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTempo;').replace('#include <begin_vertex>', `#include <begin_vertex>\n#ifdef USE_INSTANCING\n { vec3 o = instanceMatrix[3].xyz; float a = smoothstep(1.0, 9.0, position.y) * 0.5 + 0.12 * step(uv.y, 0.75), f = uTempo * 1.3 + o.x * 0.7 + o.z * 0.5; if (uv.x < 0.75 || uv.y < 0.75) transformed += vec3(sin(f + position.y * 0.3) * 0.09, sin(f * 2.1 + position.x * 2.0) * 0.03, cos(f * 0.9 + position.x) * 0.07) * a; }\n#endif`)
       .replace('#include <color_vertex>', '#include <color_vertex>\n#ifdef USE_INSTANCING_COLOR\n if (uv.x > 0.75 && uv.y > 0.75) vColor.rgb = color.rgb;\n#endif'); // a cor da copa não tinge o tronco
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDia;').replace('#include <map_fragment>', `vec4 px = texture2D(map, vMapUv); vec2 dx = dFdx(vMapUv) * 2048.0, dy = dFdy(vMapUv) * 2048.0; float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); px.a *= 1.0 + mip * 0.16;
-      vec3 face = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); if (vMapUv.x < 0.75 || vMapUv.y < 0.75) px.a *= smoothstep(0.04, 0.3, abs(dot(face, normalize(vViewPosition)))); diffuseColor *= px;`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDia; uniform vec4 uLimpa;').replace('#include <map_fragment>', `vec4 px = texture2D(map, vMapUv); vec2 dx = dFdx(vMapUv) * 2048.0, dy = dFdy(vMapUv) * 2048.0; float mip = max(0.0, 0.5 * log2(max(dot(dx, dx), dot(dy, dy)))); px.a *= 1.0 + mip * 0.16;
+      vec3 face = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); if (vMapUv.x < 0.75 || vMapUv.y < 0.75) px.a *= smoothstep(0.04, 0.3, abs(dot(face, normalize(vViewPosition))));
+      if (uLimpa.w > 0.5) { vec3 q = -vViewPosition, e = (viewMatrix * vec4(uLimpa.xyz, 1.0)).xyz; float t = clamp(dot(q, e) / max(dot(e, e), 0.01), 0.0, 1.0), r = mix(1.5, 0.7, t); if (dot(e, e) < 200.0) px.a *= smoothstep(r * 0.55, r, length(q - e * t)); }
+      diffuseColor *= px;`)
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;').replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor *= 0.25; material.specularF90 = 0.15;')
       .replace('#include <emissivemap_fragment>', 'if (vMapUv.x < 0.75 || vMapUv.y < 0.75) totalEmissiveRadiance += uDia * diffuseColor.rgb * vec3(0.17, 0.2, 0.08); // a luz atravessa a folha'); }; mat.customProgramCacheKey = () => 'vegetacao-ecologico';
 
@@ -189,7 +193,7 @@ export async function criarVegetacao({ arvores, moitas = [], altura, uTempo, niv
 
   const enche = (m, L) => { const a = m.instanceMatrix.array, b = m.instanceColor?.array; for (let i = 0; i < L.length; i++) { a.set(L[i].m, i * 16); if (b) b.set(L[i].c, i * 3); } m.count = L.length; m.visible = L.length > 0; for (const [t, k] of [[m.instanceMatrix, 16], [m.instanceColor, 3]]) if (t) { t.clearUpdateRanges(); t.addUpdateRange(0, L.length * k); t.needsUpdate = true; } };
   const fr = new THREE.Frustum(), mv = new THREE.Matrix4(), bola = new THREE.Sphere(), ult = { x: 1e9, y: 0, z: 0, f: 0, d: V(0, 0, 0) }, dir = V(0, 0, 0);
-  const api = { aperto: 1, grupo, copas, material: mat, refaz() { ult.x = 1e9; }, contagem: () => Object.fromEntries(Object.entries(MOLDES).map(([n, L]) => [n, L.reduce((s, M) => s + M.L.length, 0)])),
+  const api = { aperto: 1, tronco(x, z) { for (const M of TODOS) for (const o of M.L) if (Math.abs(o.x - x) < 0.01 && Math.abs(o.z - z) < 0.01 && M.perto[1].attributes.position.count) return { geo: M.perto[1], m: new THREE.Matrix4().fromArray(o.m) }; return null; }, grupo, copas, material: mat, refaz() { ult.x = 1e9; }, contagem: () => Object.fromEntries(Object.entries(MOLDES).map(([n, L]) => [n, L.reduce((s, M) => s + M.L.length, 0)])),
     atualizar(cam) { // só refaz a escolha quando a câmera anda 1,5 m ou gira uns 3°
       cam.updateMatrixWorld(); cam.getWorldDirection(dir); const C = cam.position; if (Math.hypot(C.x - ult.x, C.z - ult.z) < 1.5 && Math.abs(C.y - ult.y) < 1.5 && dir.dot(ult.d) > 0.9986 && Math.abs(cam.fov - ult.f) < 1) return; Object.assign(ult, { x: C.x, y: C.y, z: C.z, f: cam.fov }); ult.d.copy(dir);
       fr.setFromProjectionMatrix(mv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const [d0, d1, d2] = DIST[N].map((v, i) => (i < 2 ? v * api.aperto : v)); let n = 0;

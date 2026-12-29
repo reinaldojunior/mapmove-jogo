@@ -3,6 +3,7 @@
 import { QUENTES, QUENTES_GLSL } from './quentes.js';
 import * as THREE from 'three';
 import { ARVORES } from './entorno.js';
+import { NIVEL_LAGO } from './alturas.js';
 
 // ─── névoa de distância: o verde e os prédios de longe azulam aos poucos, como numa foto; perto (até uns 60 m) nada muda. Vale para tudo que já tinha névoa, sem conta nova por textura ───
 export const NEVOA = { value: 1 };
@@ -65,7 +66,18 @@ const PELE = {
       vec2 ce = floor(p / vec2(13.0, 9.0)); float so = fract(sin(dot(ce, vec2(12.9898, 78.233))) * 43758.5453); if (so > 0.87) { vec2 q = abs(fract(p / vec2(13.0, 9.0)) - 0.3 - 0.4 * fract(so * 57.0)) * vec2(13.0, 9.0) - vec2(0.5 + 1.1 * fract(so * 91.0), 0.4 + 0.7 * fract(so * 33.0)); float b = max(q.x, q.y) + (miudo - 0.5) * 0.08; c *= mix(1.0, 0.89, seco * (1.0 - smoothstep(-0.02, 0.02, b))); c *= 1.0 - 0.16 * seco * (1.0 - smoothstep(0.0, 0.035, abs(b))); } }`}`,
   concreto: (n) => `c *= mix(1.0, 0.86 + 0.28 * largo, seco); c *= mix(vec3(1.0), mix(vec3(0.88, 0.865, 0.82), vec3(1.0), smoothstep(0.24, 0.46, miudo * 0.6 + largo * 0.4)), seco); ${n > 1 ? '' : 'c *= 1.0 - 0.3 * seco * smoothstep(0.52, 0.6, largo2) * (1.0 - smoothstep(0.0, 0.07, texture2D(tRu, p / 6.1).b));'}`,
   terra: () => 'c *= 0.80 + 0.42 * largo; c = mix(c, c * vec3(1.12, 1.02, 0.88), miudo); c *= 0.90 + 0.2 * miudo;',
-  grama: (n) => `c *= mix(vec3(0.82, 0.90, 0.80), vec3(1.16, 1.09, 0.98), largo); c = mix(c, c * vec3(1.26, 1.05, 0.74), smoothstep(0.55, 0.78, miudo * 0.55 + largo2 * 0.45) * 0.6); ${n > 1 ? '' : 'c *= 0.90 + 0.2 * texture2D(tRu, p / 1.7).g;'}`,
+  grama: (n) => `c *= mix(vec3(0.82, 0.90, 0.80), vec3(1.16, 1.09, 0.98), largo); c = mix(c, c * vec3(1.26, 1.05, 0.74), smoothstep(0.55, 0.78, miudo * 0.55 + largo2 * 0.45) * 0.6); ${n > 1 ? '' : 'c *= 0.90 + 0.2 * texture2D(tRu, p / 1.7).g;'}
+      { float h = vMu.y - ${NIVEL_LAGO.toFixed(3)}; if (h < 0.8 && h > -0.55) { float b = 0.16 + 0.44 * largo2 + 0.22 * (miudo - 0.5), lama = (1.0 - smoothstep(b * 0.55, b, h)) * smoothstep(-0.55, -0.05, h), claro = clamp(dot(c, vec3(0.3, 0.6, 0.1)) / max(dot(tt, vec3(0.3, 0.6, 0.1)), 0.004), 0.55, 1.5); gMolhado = lama * (1.0 - smoothstep(0.05, 0.32, h));
+        c = mix(c, mix(vec3(0.150, 0.104, 0.064), vec3(0.070, 0.048, 0.030), gMolhado) * claro * (0.8 + 0.4 * miudo), lama * 0.92); } } /* beira do lago: barro que o vaivém da água deixa sem grama, escuro e brilhante onde está molhado */`,
+  // parede rebocada e pintada: manchas largas, escorrido de chuva em pé, areia miúda e pó no pé da parede. Vidro, preto e peça deitada ficam como estavam
+  parede: (n) => `{ vec3 nP = normalize(cross(dFdx(vMu), dFdy(vMu))); float emPe = smoothstep(0.75, 0.55, abs(nP.y)) * smoothstep(0.10, 0.2, mx), longe = 1.0 - smoothstep(25.0, 90.0, length(vViewPosition)); vec2 w = vec2(abs(nP.x) > abs(nP.z) ? vMu.z : vMu.x, vMu.y);
+      vec4 a = texture2D(tRu, w / vec2(7.0, 5.0)), e = texture2D(tRu, vec2(w.x / 2.3, w.y / 21.0)); float mancha = a.r * 0.6 + a.g * 0.4 - 0.5, risco = smoothstep(0.56, 0.8, e.g);
+      c *= 1.0 + emPe * mancha * 0.44; c *= mix(vec3(1.0), vec3(0.80, 0.78, 0.74), emPe * risco * 0.72);
+      ${n > 1 ? '' : 'float gr = texture2D(tRu, w / 0.62).a * 0.5 + texture2D(tRu, w / 0.23).g * 0.5; c *= 1.0 + emPe * longe * (gr - 0.5) * 0.30; gReboco = emPe * longe;'}
+      #ifdef COM_PE
+        c = mix(c, c * vec3(0.66, 0.58, 0.48), emPe * (1.0 - smoothstep(0.04, 0.34 + 0.5 * a.g, vPe)) * 0.75);
+      #endif
+      gFosco = emPe; }`,
   pista: () => '', liso: () => '', carro: () => '', vidro: () => ''
 };
 export function acabar(m, tipo = 'liso', nivel = 0) {
@@ -73,7 +85,7 @@ export function acabar(m, tipo = 'liso', nivel = 0) {
   m.onBeforeCompile = function (s, r) {
     antes.call(m, s, r); Object.assign(s.uniforms, OCLUSAO, QUENTES, { tRu: { value: texRuido(nivel) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMu;').replace('#include <project_vertex>', `#include <project_vertex>\n${MUNDO('vMu')}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMu; uniform sampler2D tRu; ${OCLUSAO_GLSL} ${QUENTES_GLSL}`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMu; uniform sampler2D tRu; ${tipo === 'grama' ? 'float gMolhado = 0.0;' : tipo === 'parede' ? 'float gFosco = 0.0, gReboco = 0.0;\n#ifdef COM_PE\nvarying float vPe;\n#endif\n' : ''} ${OCLUSAO_GLSL} ${QUENTES_GLSL}`)
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         { float oc = oclusao(vMu); reflectedLight.indirectDiffuse *= oc; reflectedLight.indirectSpecular *= oc; reflectedLight.directDiffuse *= mix(1.0, oc, 0.42); reflectedLight.directDiffuse += diffuseColor.rgb * quente(vMu); }`);
     if (pele) s.fragmentShader = s.fragmentShader.replace('#include <alphamap_fragment>', `{ vec3 c = diffuseColor.rgb;
@@ -87,11 +99,17 @@ export function acabar(m, tipo = 'liso', nivel = 0) {
         #include <alphamap_fragment>`);
     // pintura e metal do mobiliário: o brilho varia um pouco, como tinta de verdade, em vez de um plástico só
     if (tipo === 'liso' && cru && nivel < 2) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor * (0.72 + 0.5 * texture2D(tRu, vMu.xz * 0.9 + vMu.y * 1.3).g), 0.05, 1.0);');
+    if (tipo === 'grama') s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.34, gMolhado);');
+    if (tipo === 'parede') { if (m.defines?.COM_PE !== undefined) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aPe; varying float vPe;').replace('#include <project_vertex>', '#include <project_vertex>\nvPe = aPe;');
+      s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.93, gFosco);');
+      // a areia do reboco aparece na luz rasante: a normal inclina de leve com o grão
+      if (nivel < 2) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (gReboco > 0.01) { vec3 nW = normalize(cross(dFdx(vMu), dFdy(vMu))); vec2 w = vec2(abs(nW.x) > abs(nW.z) ? vMu.z : vMu.x, vMu.y); vec2 g = vec2(texture2D(tRu, w / 0.62).a, texture2D(tRu, w / 0.62 + 0.41).a) - 0.5; vec3 lado = abs(nW.x) > abs(nW.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0); normal = normalize(normal + (viewMatrix * vec4(lado * g.x + vec3(0.0, g.y, 0.0), 0.0)).xyz * 0.42 * gReboco); }`); }
     // peças do carro: o vidro é a cor puxada para o azul (espelha o céu), a roda é cinza neutra (metal) e o resto, borracha e lanterna
     if (tipo === 'vidro') s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
       { float vd = step(vColor.r * 1.2, vColor.b), me = step(0.2, vColor.r) * step(vColor.r, 0.6) * (1.0 - vd); roughnessFactor = mix(mix(0.72, 0.34, me), 0.06, vd); metalnessFactor = max(vd, me * 0.8); }`);
   };
-  m.customProgramCacheKey = () => `${cru ? '' : chave?.() ?? ''}|acaba-${tipo}-${nivel}`; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => `${cru ? '' : chave?.() ?? ''}|acaba-${tipo}-${nivel}${m.defines?.COM_PE !== undefined ? '-pe' : ''}`; m.needsUpdate = true; return m;
 }
 // tudo que ficou com o material comum (mobiliário, deck, prédios, carros) recebe a sombra de contato também
 export function acabarCena(cena, nivel) { const L = new Set(); cena.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) for (const m of [].concat(o.material)) if (m?.isMeshStandardMaterial && m.onBeforeCompile === CRU) L.add(m); }); for (const m of L) acabar(m, 'liso', nivel); return L.size; }

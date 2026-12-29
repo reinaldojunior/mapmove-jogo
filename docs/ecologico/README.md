@@ -266,3 +266,8 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Saíram** dois prédios altos ao sul que eram nossos: no satélite não há nenhum ali.
 - **Falta:** o prédio grande e o estacionamento a leste da rua dos canteiros, e casas sorteadas a oeste da avenida.
 
+
+## Seis acertos e três texturas (29/12/2026)
+
+- **Acertos:** lascas de casca assentadas no tronco de verdade; avenida do oeste atravessável até a ciclovia de lá (antes a pessoa parava na guia da ponte); folha entre a câmera e quem joga some (`LIMPA`, em `vegetacao.js`); cerca viva com folha miúda; manchas de terra com beira irregular; passarelas saindo das rampas do deck com a largura delas.
+- **Texturas feitas no código, sem foto de fora:** barro na beira do lago, pela altura acima da água; reboco nas paredes das lojas e casas (`parede`, em `acabamento.js`); veio e desgaste na madeira do deck. São **aproximadas**: nenhuma mancha foi copiada de foto.

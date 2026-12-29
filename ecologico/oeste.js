@@ -31,8 +31,6 @@ const normais = (E) => E.map((p, i) => { const a = E[Math.max(0, i - 1)], b = E[
 export const NORMAL = normais(EIXO);
 // na emenda com a ciclovia da avenida (x = -42) as linhas de dentro saem da beira e vão até o meio em 8 m; a calçada nasce estreita
 const ANDOU = EIXO.reduce((L, p, i) => { L.push(i ? L[i - 1] + Math.hypot(p[0] - EIXO[i - 1][0], p[1] - EIXO[i - 1][1]) : 0); return L; }, []), abre = (de, ate, m = 8) => (i) => (i ? de + (ate - de) * sv(ANDOU[i] / m) : de);
-// beira de fora da ciclovia: até onde o jogador vai
-export const GUIA = EIXO.map(([x, z], i) => [x - NORMAL[i][0] * 2.3, z - NORMAL[i][1] * 2.3]);
 // faixa paralela ao eixo: s0..s1 = distância para o lado do parque; vale onde z está em [zmin, zmax]
 function faixa(s0, s1, dy, cor, zmin = -190, zmax = 99, corte = null, E = EIXO, N = NORMAL) {
   const P = [], em = (i, r) => { const [x, z] = E[i], s = typeof r === 'function' ? r(i) : r; return [x + N[i][0] * s, alturaOeste(z) + dy, z + N[i][1] * s]; };

@@ -7,6 +7,7 @@ import { RUAS_B, RITA, MASCHIETTO, DONDA, LOTES, ARVORES_B } from './bairroDados
 import { AFASTA } from './comercio-leste.js';
 import { soloLonge } from './relevo.js';
 import { CORES } from './entorno.js';
+import { acabar } from './acabamento.js';
 
 const rnd = (i, k) => { const v = Math.sin((i + 1) * 78.23 + k * 37.7) * 43758.5453; return v - Math.floor(v); };
 const interp = (P) => (q) => { if (q <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (q <= P[i][0]) { const [a, b] = P[i - 1], [c, d] = P[i]; return b + (d - b) * (q - a) / (c - a); } return P[P.length - 1][1]; };
@@ -32,7 +33,7 @@ const PATIOS = [[264, 164, 315, 193, 0xbdb6a9, 0], [315.8, 174.6, 336.2, 195, 0x
 const MATA = (() => { const L = [], T = interp(RUAS_B[3][0]), M = interp(RUAS_B[4][0]); for (let z = 303, i = 0; z < 428; z += 6.4) for (let x = 140; x < 262; x += 6.4, i++) { const X = x + rnd(i, 1) * 4, Z = z + rnd(i, 2) * 4; if (Z < 376 ? X < Math.max(T(Z) + 7, Z < 323 ? 221 : 0) : X < 150) continue; if (X > M(Z) - 6) continue; L.push([X, Z, 3.6 + rnd(i, 3) * 2]); } for (let x = 316, i = 900; x < 392; x += 5.4, i++) L.push([x, zRita(x) - 7.4, 2 + rnd(i, 3)]); for (const [x, z, r] of [[487, 210, 3.2], [492, 213, 3], [498, 214.5, 3], [504, 211, 3], [271, 200, 2.2], [251, 219, 4.4]]) L.push([x, z, r]); return L; })();
 export const ARVORES_BAIRRO = [...ARVORES_B, ...MATA].map(([x, z, r]) => [x, z + A(x), r]).filter(([x, z]) => dentroDoVale(x, z));
 
-export function criarBairro(mats) {
+export function criarBairro(mats, nivel = 0) {
   const ASFALTO = CORES.asfalto, CALCADA = CORES.concreto; // o mesmo tom do trecho da avenida: a emenda não aparece
   const g = new THREE.Group(), cx = [], acesas = [], quatro = [], luzes = [], pisos = { asfalto: [], concreto: [], liso: [] }, pontos = []; g.name = 'bairro'; const C = new THREE.Color();
   // chapa de chão sobre o morro, em quadros de uns 3 m: f(s, t) → [x, z], s e t de 0 a 1
@@ -87,6 +88,6 @@ export function criarBairro(mats) {
   // ── malhas: uma por material no chão, uma para todas as caixas, uma para os telhados
   for (const [m, T] of Object.entries(pisos)) { const b = new THREE.BufferGeometry(), p = new Float32Array(T.length * 3), k = new Float32Array(T.length * 3); T.forEach((t, i) => { p.set(t.slice(0, 3), i * 3); k.set(t.slice(3), i * 3); }); b.setAttribute('position', new THREE.BufferAttribute(p, 3)); b.setAttribute('color', new THREE.BufferAttribute(k, 3)); b.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(T.length * 2), 2)); b.computeVertexNormals(); const o = new THREE.Mesh(b, mats?.[m] ?? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 })); o.receiveShadow = true; o.name = `chão do bairro: ${m}`; g.add(o); }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), E = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), inst = (geo, L, nome, janela) => { const o = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial(janela ? { roughness: 0.92, emissive: 0xffb866, emissiveIntensity: 0, userData: { janela } } : { roughness: 0.92 }), L.length); L.forEach(([x, y, z, w, h, d, a, c, t], i) => { o.setMatrixAt(i, M.compose(V.set(x, y, z), Q.setFromAxisAngle(UP, a), E.set(w, h, d))); o.setColorAt(i, C.set(c).multiplyScalar(t)); }); o.receiveShadow = true; o.computeBoundingSphere(); o.name = nome; g.add(o); };
-  inst(new THREE.BoxGeometry(1, 1, 1), cx, 'casas do bairro'); inst(new THREE.BoxGeometry(1, 1, 1), acesas, 'janelas do bairro', 0.9); { const r = 0.17, F = [[-.5, 0, .5], [.5, 0, .5], [r, 1, 0], [-.5, 0, .5], [r, 1, 0], [-r, 1, 0], [.5, 0, -.5], [-.5, 0, -.5], [-r, 1, 0], [.5, 0, -.5], [-r, 1, 0], [r, 1, 0], [.5, 0, .5], [.5, 0, -.5], [r, 1, 0], [-.5, 0, -.5], [-.5, 0, .5], [-r, 1, 0]], b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(F.flat(), 3)); b.computeVertexNormals(); inst(b, quatro, 'telhados do bairro'); }
+  inst(new THREE.BoxGeometry(1, 1, 1), cx, 'casas do bairro'); if (nivel < 2) acabar(g.getObjectByName('casas do bairro').material, 'parede', nivel); inst(new THREE.BoxGeometry(1, 1, 1), acesas, 'janelas do bairro', 0.9); { const r = 0.17, F = [[-.5, 0, .5], [.5, 0, .5], [r, 1, 0], [-.5, 0, .5], [r, 1, 0], [-r, 1, 0], [.5, 0, -.5], [-.5, 0, -.5], [-r, 1, 0], [.5, 0, -.5], [-r, 1, 0], [r, 1, 0], [.5, 0, .5], [.5, 0, -.5], [r, 1, 0], [-.5, 0, -.5], [-.5, 0, .5], [-r, 1, 0]], b = new THREE.BufferGeometry(); b.setAttribute('position', new THREE.Float32BufferAttribute(F.flat(), 3)); b.computeVertexNormals(); inst(b, quatro, 'telhados do bairro'); }
   g.userData.casas = luzes; g.userData.pontos = new Float32Array(pontos); return g;
 }
