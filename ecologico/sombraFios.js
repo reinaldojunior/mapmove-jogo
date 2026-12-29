@@ -1,7 +1,6 @@
 // Sombra dos fios da rua. O fio tem 4 cm e o mapa de sombras tem pontos de 3 a 6 cm: a linha saía serrilhada. Aqui cada fio vira uma fita macia no chão, no lugar exato em que o sol a põe.
-// A largura e a força vêm da conta do sol de verdade: ele tem meio grau de largura, então a sombra borra 9 mm por metro de distância. Fio alto = sombra mais larga e mais clara.
+// A largura e a força vêm da conta do sol de verdade: ele tem meio grau de largura, então a sombra borra 9 mm por metro de distância. Fio alto = sombra mais larga e mais clara. De noite é a Lua que faz a sombra: ela fica no mesmo rumo e tem o mesmo meio grau.
 import * as THREE from 'three';
-import { DIA } from './dia.js';
 
 // fios = [[ax, ay, az], [bx, by, bz], raio], já na altura final; `sol` = direção do sol; `piso(x, z)` = altura do chão
 export function fitasDosFios(fios, sol, piso) {
@@ -11,10 +10,13 @@ export function fitasDosFios(fios, sol, piso) {
     for (let i = 0; i < n; i++) for (const s of [0, 1]) { const o = de + i * 3 + s; I.push(o, o + 1, o + 3, o + 1, o + 4, o + 3); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setAttribute('fio', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(I); return g;
 }
-export function criarSombraDosFios(fios, sol, piso) {
+// quanto da luz do chão vem do sol (ou da Lua) em relação ao meio-dia: 1 de dia, um pouco menos no fim da tarde, quando o céu clareia a sombra
+export const forcaDaSombra = (luz, ceu) => { const f = (q) => q / (q + 0.5); return Math.min(1, f(luz / Math.max(0.01, ceu)) / f(3.8 / 1.4)); };
+export function criarSombraDosFios(fios, sol, piso, luz) {
+  const uLuz = { value: 1 };
   const m = new THREE.ShadowMaterial({ color: 0x0a0d14, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -6 });
-  m.onBeforeCompile = (s) => { s.uniforms.uDia = DIA; s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec2 fio; varying vec2 vFio; varying float vLonge;\nvoid main() {\n vFio = fio;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vLonge = length(mvPosition.xyz);');
+  m.onBeforeCompile = (s) => { s.uniforms.uLuz = uLuz; s.vertexShader = s.vertexShader.replace('void main() {', 'attribute vec2 fio; varying vec2 vFio; varying float vLonge;\nvoid main() {\n vFio = fio;').replace('#include <fog_vertex>', '#include <fog_vertex>\n vLonge = length(mvPosition.xyz);');
     // onde já há sombra de poste ou de árvore a do fio some (não escurece duas vezes); de longe ela se desfaz antes de cintilar
-    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uDia; varying vec2 vFio; varying float vLonge;\nvoid main() {').replace('( 1.0 - getShadowMask() )', 'getShadowMask() * vFio.y * smoothstep(1.0, 0.15, abs(vFio.x)) * uDia * (1.0 - smoothstep(45.0, 110.0, vLonge))'); };
-  const o = new THREE.Mesh(fitasDosFios(fios, sol, piso), m); o.name = 'sombra dos fios'; o.receiveShadow = true; o.castShadow = false; o.renderOrder = 1; return o;
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'uniform float uLuz; varying vec2 vFio; varying float vLonge;\nvoid main() {').replace('( 1.0 - getShadowMask() )', 'getShadowMask() * vFio.y * smoothstep(1.0, 0.15, abs(vFio.x)) * uLuz * (1.0 - smoothstep(45.0, 110.0, vLonge))'); };
+  const o = new THREE.Mesh(fitasDosFios(fios, sol, piso), m); o.name = 'sombra dos fios'; o.receiveShadow = true; o.castShadow = false; o.renderOrder = 1; if (luz) o.onBeforeRender = (_, cena) => { uLuz.value = forcaDaSombra(luz.intensity, cena.environmentIntensity); }; return o;
 }
