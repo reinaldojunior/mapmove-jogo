@@ -279,7 +279,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 - **Palco:** embaixo do piso há mais quatro fileiras de andaime com escoras em X, como na foto do palco montado, e o pano dos fundos fecha a vista por dentro. O número de fileiras é aproximado.
 - **Lixeiras:** `lixeira.js`, no modelo visto no Street View de abril de 2025 (tambor verde com dois frisos, preso ao lado de um pilarete quadrado). Vale para o deck, a margem de lá, a entrada da alça e as duas do oeste; só a da margem de lá aparece na foto, nas outras o modelo é suposição. A do canteiro da quadra tem foto própria e não mudou.
-- **Fios da rua** não entram mais no mapa de sombras (`semSombra`): a 10 m de altura a sombra real é um borrão, e no jogo virava linha serrilhada.
+- **Sombra dos fios da rua** (`sombraFios.js`): continua no chão, no lugar que o sol manda, mas é desenhada à parte, macia. No mapa de sombras o fio tinha a largura de um ponto e saía serrilhado. O feixe de cabos mais baixo (`cabos`, em `fachadasOeste.js`) segue sem sombra.
 - **Poste da arquibancada pequena:** conferido, fica a 39 cm dela. Não foi mexido.
 - **Barranco e pés das árvores:** ganharam a superfície de terra e luz contínua (antes, cor lisa e luz por triângulo).
 - **Terra ao lado da pista:** menos laranja, pela proporção de cor da foto de drone (feita no fim da tarde, então a cor é aproximada).
