@@ -24,20 +24,22 @@ def limpa(im, P, U, I, caixa):
         q = np.linalg.inv(M) @ np.stack([X.ravel() + 0.5 - u[2, 0], Y.ravel() + 0.5 - u[2, 1]]); k = np.stack([q[0], q[1], 1 - q.sum(0)]); f = k.min(0) > -0.02; pos = k.T @ p
         f &= (pos[:, 0] > caixa[0]) & (pos[:, 0] < caixa[1]) & (pos[:, 1] > caixa[2]) & (pos[:, 1] < caixa[3]); alvo[Y.ravel()[f], X.ravel()[f]] = True
     cor = np.median(A[alvo][:, :3], 0); A[alvo, :3] = cor; print('  limpos', alvo.sum(), 'pontos', cor); return Image.fromarray(A)
-for nome in ('menor', 'media', 'maior'):
-    j, b = le(f'{sys.argv[1]}/{nome}.glb'); pr = j['meshes'][0]['primitives'][0]; assert len(j['meshes']) == 1 and len(j['meshes'][0]['primitives']) == 1
-    P, N, U, I = (dados(j, b, k) for k in (pr['attributes']['POSITION'], pr['attributes']['NORMAL'], pr['attributes']['TEXCOORD_0'], pr['indices'])); I = I.ravel()
-    m = j['materials'][pr['material']]; tx = j['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]; iv = j['bufferViews'][j['images'][tx['source']]['bufferView']]; im = Image.open(io.BytesIO(bytes(b[iv.get('byteOffset', 0):iv.get('byteOffset', 0) + iv['byteLength']]))).convert('RGB')
-    print(nome, im.size, len(I) // 3, 'triângulos', [n.get('matrix') or n.get('rotation') or n.get('scale') for n in j['nodes']])
-    if nome == 'maior': im = limpa(im, P, U, I, (-0.112, 0.112, -0.129, -0.022))
-    s = io.BytesIO(); im.resize((LADO, LADO), Image.LANCZOS).save(s, 'WEBP', quality=84, method=6)
-    # frente +z, chão em y = 0, comprimento 1; posições e normais em inteiros curtos
-    c = (P.min(0) + P.max(0)) / 2; P = (P - [c[0], P[:, 1].min(), c[2]]) / (P[:, 2].max() - P[:, 2].min()); NN = np.clip(np.round(N * 127), -127, 127).astype('i1')
-    partes = [P.astype('<f4').tobytes(), np.pad(NN, ((0, 0), (0, 1))).tobytes(), np.clip(np.round(U * 65535), 0, 65535).astype('<u2').tobytes(), I.astype('<u2').tobytes(), s.getvalue()]; assert P.shape[0] < 65536
-    bv, o, B = [], 0, b''
-    for i, p in enumerate(partes): bv.append({'buffer': 0, 'byteOffset': o, 'byteLength': len(p), **({'target': 34963 if i == 3 else 34962} if i < 4 else {}), **({'byteStride': 4} if i == 1 else {})}); p += b'\0' * (-len(p) % 4); B += p; o += len(p)
-    n = len(P); g = {'asset': {'version': '2.0'}, 'extensionsUsed': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'extensionsRequired': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0, 'name': 'motorhome ' + nome}], 'meshes': [{'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2}, 'indices': 3, 'material': 0}]}],
-         'accessors': [{'bufferView': 0, 'componentType': 5126, 'count': n, 'type': 'VEC3', 'min': P.min(0).tolist(), 'max': P.max(0).tolist()}, {'bufferView': 1, 'componentType': 5120, 'normalized': True, 'count': n, 'type': 'VEC3'}, {'bufferView': 2, 'componentType': 5123, 'normalized': True, 'count': n, 'type': 'VEC2'}, {'bufferView': 3, 'componentType': 5123, 'count': len(I), 'type': 'SCALAR'}],
-         'bufferViews': bv, 'images': [{'bufferView': 4, 'mimeType': 'image/webp'}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}], 'textures': [{'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': 0}}}], 'materials': [{'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0, 'roughnessFactor': 0.4}}], 'buffers': [{'byteLength': len(B)}]}
-    J = json.dumps(g, separators=(',', ':')).encode(); J += b' ' * (-len(J) % 4); out = f'public/modelos/motorhomes/{nome}.glb'
-    open(out, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(J) + len(B)) + struct.pack('<I4s', len(J), b'JSON') + J + struct.pack('<I4s', len(B), b'BIN\0') + B); print('  ', out, (28 + len(J) + len(B)) // 1024, 'KB', P.min(0), P.max(0))
+def principal():
+    for nome in ('menor', 'media', 'maior'):
+        j, b = le(f'{sys.argv[1]}/{nome}.glb'); pr = j['meshes'][0]['primitives'][0]; assert len(j['meshes']) == 1 and len(j['meshes'][0]['primitives']) == 1
+        P, N, U, I = (dados(j, b, k) for k in (pr['attributes']['POSITION'], pr['attributes']['NORMAL'], pr['attributes']['TEXCOORD_0'], pr['indices'])); I = I.ravel()
+        m = j['materials'][pr['material']]; tx = j['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]; iv = j['bufferViews'][j['images'][tx['source']]['bufferView']]; im = Image.open(io.BytesIO(bytes(b[iv.get('byteOffset', 0):iv.get('byteOffset', 0) + iv['byteLength']]))).convert('RGB')
+        print(nome, im.size, len(I) // 3, 'triângulos', [n.get('matrix') or n.get('rotation') or n.get('scale') for n in j['nodes']])
+        if nome == 'maior': im = limpa(im, P, U, I, (-0.112, 0.112, -0.129, -0.022))
+        s = io.BytesIO(); im.resize((LADO, LADO), Image.LANCZOS).save(s, 'WEBP', quality=84, method=6)
+        # frente +z, chão em y = 0, comprimento 1; posições e normais em inteiros curtos
+        c = (P.min(0) + P.max(0)) / 2; P = (P - [c[0], P[:, 1].min(), c[2]]) / (P[:, 2].max() - P[:, 2].min()); NN = np.clip(np.round(N * 127), -127, 127).astype('i1')
+        partes = [P.astype('<f4').tobytes(), np.pad(NN, ((0, 0), (0, 1))).tobytes(), np.clip(np.round(U * 65535), 0, 65535).astype('<u2').tobytes(), I.astype('<u2').tobytes(), s.getvalue()]; assert P.shape[0] < 65536
+        bv, o, B = [], 0, b''
+        for i, p in enumerate(partes): bv.append({'buffer': 0, 'byteOffset': o, 'byteLength': len(p), **({'target': 34963 if i == 3 else 34962} if i < 4 else {}), **({'byteStride': 4} if i == 1 else {})}); p += b'\0' * (-len(p) % 4); B += p; o += len(p)
+        n = len(P); g = {'asset': {'version': '2.0'}, 'extensionsUsed': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'extensionsRequired': ['KHR_mesh_quantization', 'EXT_texture_webp'], 'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'mesh': 0, 'name': 'motorhome ' + nome}], 'meshes': [{'primitives': [{'attributes': {'POSITION': 0, 'NORMAL': 1, 'TEXCOORD_0': 2}, 'indices': 3, 'material': 0}]}],
+             'accessors': [{'bufferView': 0, 'componentType': 5126, 'count': n, 'type': 'VEC3', 'min': P.min(0).tolist(), 'max': P.max(0).tolist()}, {'bufferView': 1, 'componentType': 5120, 'normalized': True, 'count': n, 'type': 'VEC3'}, {'bufferView': 2, 'componentType': 5123, 'normalized': True, 'count': n, 'type': 'VEC2'}, {'bufferView': 3, 'componentType': 5123, 'count': len(I), 'type': 'SCALAR'}],
+             'bufferViews': bv, 'images': [{'bufferView': 4, 'mimeType': 'image/webp'}], 'samplers': [{'magFilter': 9729, 'minFilter': 9987, 'wrapS': 10497, 'wrapT': 10497}], 'textures': [{'sampler': 0, 'extensions': {'EXT_texture_webp': {'source': 0}}}], 'materials': [{'pbrMetallicRoughness': {'baseColorTexture': {'index': 0}, 'metallicFactor': 0, 'roughnessFactor': 0.4}}], 'buffers': [{'byteLength': len(B)}]}
+        J = json.dumps(g, separators=(',', ':')).encode(); J += b' ' * (-len(J) % 4); out = f'public/modelos/motorhomes/{nome}.glb'
+        open(out, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(J) + len(B)) + struct.pack('<I4s', len(J), b'JSON') + J + struct.pack('<I4s', len(B), b'BIN\0') + B); print('  ', out, (28 + len(J) + len(B)) // 1024, 'KB', P.min(0), P.max(0))
+if __name__ == '__main__': principal()

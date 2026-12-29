@@ -18,5 +18,8 @@ export function trompete(g, t) { const b = [0, OMBRO[g] + BOCA[g][1], BOCA[g][2]
 export const ALTO_TIMPANO = 0.86;
 export function timpano(g, t) { const L = {}; for (const [n, l, f] of [['esq', 1, 0], ['dir', -1, Math.PI]]) { const k = Math.max(0, Math.sin(t * 2 + f)); L[n] = [l * 0.17, ALTO_TIMPANO + 0.15 + k * 0.17, 0.36]; L['mao' + (l > 0 ? 'Esq' : 'Dir')] = norma([-l * 0.12, -0.22 + k * 0.5, 0.9]); } return L; }
 export function regente(g, t) { return { esq: [0.27 + 0.09 * Math.cos(t + 0.5), 1.2 + 0.09 * Math.sin(2 * t + 0.4), 0.4], maoEsq: norma([-0.1, 0.35, 0.9]), dir: [-0.27 - 0.15 * Math.cos(t), 1.24 + 0.13 * Math.sin(2 * t), 0.42], maoDir: norma([0.12, 0.25, 0.95]) }; }
+// quem faz a janta na traseira do furgão: mão esquerda no cabo da frigideira, direita mexendo com a colher de pau
+export const PANELA = [0.04, 0.995, 0.56], CABO = [0.2, 0.05, -0.98];
+export function cozinha(g, t) { const ponta = [PANELA[0] + 0.055 * Math.cos(2 * t), PANELA[1] + 0.03, PANELA[2] + 0.045 * Math.sin(2 * t)], haste = norma([-0.42, 0.86, -0.42]), mao = norma([0.3, -0.35, 0.88]), maoE = norma([-0.35, -0.12, 0.9]); return { ponta, haste, dir: mais(mais(ponta, haste, 0.23), mao, -0.085), maoDir: mao, esq: mais(mais(PANELA, CABO, 0.29), maoE, -0.085), maoEsq: maoE }; }
 export const COLEIRA = [-0.27, 0.86, 0.24]; // mão de quem leva o cachorro
-export const POSES = { violino, violoncelo, clarinete, trompete, timpano, regente }, QUADROS = { violino: 30, violoncelo: 30, clarinete: 45, trompete: 45, timpano: 15, regente: 30 };
+export const POSES = { violino, violoncelo, clarinete, trompete, timpano, regente, cozinha }, QUADROS = { violino: 30, violoncelo: 30, clarinete: 45, trompete: 45, timpano: 15, regente: 30, cozinha: 45 };

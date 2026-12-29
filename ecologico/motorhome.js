@@ -71,7 +71,7 @@ function interior() {
 const LUZES = [-3.0, -0.35, 1.72, 3.05], VOLANTE = { x: 0.62, y: 0.93, z: 3.62, tomba: 0.5 };
 
 // madeira, tábua, tecido, pedra e luz das luminárias, tudo na conta: uma malha, um material e nenhuma imagem
-function peleInterior(uLuz, uCam) {
+export function peleInterior(uLuz, uCam) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.62, shadowSide: THREE.DoubleSide }); m.userData.acabado = 'interior';
   m.onBeforeCompile = (s) => { s.uniforms.uLuz = uLuz; s.uniforms.uCam = uCam; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tipo; varying float vT; varying vec3 vL, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = tipo; vL = position; vN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
@@ -83,6 +83,7 @@ function peleInterior(uLuz, uCam) {
         if (eh(1.0) > 0.5) { vec2 q = abs(vN.y) > 0.6 ? f : f.yx; float v = nn(vec2(q.x * 2.2, q.y * 26.0) + 3.0), w = nn(vec2(q.x * 9.0, q.y * 120.0)); c *= 0.80 + 0.26 * v + 0.12 * w * perto; }
         else if (eh(2.0) > 0.5 && vN.y > 0.5) { float k = floor(vL.x / 0.16), z = vL.z + hh(vec2(k, 2.0)) * 3.0, j = floor(z / 1.2), t = hh(vec2(k, j)); c *= 0.78 + 0.3 * t; c *= 0.84 + 0.2 * nn(vec2(z * 3.0 + t * 9.0, vL.x * 60.0)) + 0.1 * nn(vec2(z * 14.0, vL.x * 210.0)) * perto; float r = min(abs(fract(vL.x / 0.16) - 0.5) * -2.0 + 1.0, (abs(fract(z / 1.2) - 0.5) * -2.0 + 1.0) * 7.5); c *= mix(0.55, 1.0, smoothstep(0.0, 0.05, r)); }
         else if (eh(3.0) > 0.5) { c *= 0.9 + 0.14 * nn(f * 9.0); c *= 1.0 - 0.13 * perto * (0.5 + 0.5 * sin(f.x * 900.0) * sin(f.y * 900.0)); }
+        else if (eh(7.0) > 0.5) { vec2 q = vec2(f.x + f.y, f.x - f.y) * 11.0, d = abs(fract(q) - 0.5); float l = smoothstep(0.5, 0.36, max(d.x, d.y)); c *= (0.78 + 0.26 * l) * (0.94 + 0.12 * nn(f * 40.0)); } // colchão costurado em losangos
         else if (eh(4.0) > 0.5) c *= 0.82 + 0.2 * nn(f * 30.0) + 0.16 * hh(floor(f * 420.0)) * perto;
         // canto escuro: rente ao piso, às paredes e debaixo dos armários
         float canto = min(min(vL.y, ${MEIO.toFixed(2)} - abs(vL.x)), min(vL.z + ${(-TRAS).toFixed(2)}, ${FRENTE.toFixed(2)} - vL.z)); c *= mix(0.7, 1.0, smoothstep(-0.02, 0.3, max(canto, 0.0))); diffuseColor.rgb = c; }`)
