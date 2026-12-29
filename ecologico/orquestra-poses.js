@@ -21,5 +21,9 @@ export function regente(g, t) { return { esq: [0.27 + 0.09 * Math.cos(t + 0.5), 
 // quem faz a janta na traseira do furgão: mão esquerda no cabo da frigideira, direita mexendo com a colher de pau
 export const PANELA = [0.04, 0.995, 0.56], CABO = [0.2, 0.05, -0.98];
 export function cozinha(g, t) { const ponta = [PANELA[0] + 0.055 * Math.cos(2 * t), PANELA[1] + 0.03, PANELA[2] + 0.045 * Math.sin(2 * t)], haste = norma([-0.42, 0.86, -0.42]), mao = norma([0.3, -0.35, 0.88]), maoE = norma([-0.35, -0.12, 0.9]); return { ponta, haste, dir: mais(mais(ponta, haste, 0.23), mao, -0.085), maoDir: mao, esq: mais(mais(PANELA, CABO, 0.29), maoE, -0.085), maoEsq: maoE }; }
+// sentado na cadeira de pesca, comendo: prato na mão esquerda, garfo do prato à boca e de volta
+export const PRATO = [0.05, 0.745, 0.34];
+export function comer(g, t) { const f = t / 6.28318, m = (a, b) => { const x = Math.max(0, Math.min(1, (f - a) / (b - a))); return x * x * (3 - 2 * x); }, k = m(0.3, 0.46) - m(0.58, 0.74), l = (a, b) => a.map((v, i) => v + (b[i] - v) * k), r = 0.026 * (1 - k), ponta = l([PRATO[0] - 0.01 + r * Math.cos(4 * t), PRATO[1] + 0.022, PRATO[2] + r * Math.sin(4 * t)], [0, OMBRO[g] + BOCA[g][1], BOCA[g][2] + 0.025]); ponta[2] += 0.07 * Math.sin(Math.PI * k);
+  const haste = norma(l([-0.5, 0.62, -0.1], [-0.66, -0.26, 0.55])), mao = norma(l([0.45, -0.5, 0.6], [0.74, 0.16, -0.5])), maoE = norma([-0.55, 0.05, 0.62]); return { ponta, haste, dir: mais(mais(ponta, haste, 0.16), mao, -0.085), maoDir: mao, esq: mais([PRATO[0] + 0.085, PRATO[1] - 0.022, PRATO[2] - 0.045], maoE, -0.085), maoEsq: maoE, cabeca: 0.3 - 0.2 * k }; }
 export const COLEIRA = [-0.27, 0.86, 0.24]; // mão de quem leva o cachorro
-export const POSES = { violino, violoncelo, clarinete, trompete, timpano, regente, cozinha }, QUADROS = { violino: 30, violoncelo: 30, clarinete: 45, trompete: 45, timpano: 15, regente: 30, cozinha: 45 };
+export const POSES = { violino, violoncelo, clarinete, trompete, timpano, regente, cozinha, comer }, QUADROS = { violino: 30, violoncelo: 30, clarinete: 45, trompete: 45, timpano: 15, regente: 30, cozinha: 45, comer: 75 };
