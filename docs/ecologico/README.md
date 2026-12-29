@@ -161,6 +161,8 @@ Pedido do dono: a pista real passa por reforma direto, então aqui ela aparece r
 
 - **Palco** (`estacionamento.js`): no arco ficou só "INDAIATUBA"; a guirlanda da foto virou um sol e as bolas vermelhas ficaram douradas. Sai da réplica de propósito.
 - **Orquestra** (`orquestra.js`, `orquestra-poses.js`): 14 pessoas (regente, 5 violinos, 3 violoncelos, 2 clarinetes, 2 trompetes, tímpanos) e 96 cadeiras. Gente do Rocketbox (MIT); movimentos feitos na conta por `scripts/ecologico/orquestra.mjs`, que grava `public/ecologico/orquestra.json`. Instrumentos feitos no código. O arco e as baquetas usam a mesma conta e o mesmo relógio da mão.
+- **Quem está sentado** (`sentados.js`, `sentados.json`): 8 jeitos além do parado do modelo (conversa e ouve, para os dois lados; cotovelos nos joelhos; olha em volta; palmas; mãos para trás), feitos na conta (`scripts/ecologico/orquestra.mjs sentados`). Quem senta onde é escolha nossa.
+- **Voltar onde parou** (`lugar.js`): posição guardada só no aparelho (`ecologico-lugar`); `?x=` e `?z=` valem mais.
 - **Música**: sintetizada na hora, nota por nota, sem gravação. Obras em domínio público: tema da "Ode à Alegria" (Beethoven, 1824) e "Cânone em Ré" (Pachelbel). Arranjo nosso. Ouve-se até 130 m; obedece ao botão de som.
 - **Cachorros** (`passeio.js`): 6 duplas no computador, 5 e 3 nos níveis mais leves. Cães que já eram do jogo; o modelo só é baixado quando alguém chega a 130 m. Chegando perto aparece "Fazer carinho".
 - **Segredos** (`segredos.js`): ficaram dois, invenção nossa: garrafa com bilhete (deck) e skate dourado (ruína, achado pela margem de lá). O dono tirou a capivara de óculos na boia, a portinha da Figueira e o desenho dos vaga-lumes.

@@ -1,12 +1,12 @@
 // Movimentos da orquestra e de quem leva o cachorro (24 ossos do Rocketbox), feitos na conta. As contas de esqueleto são as de
 // scripts/taquaral/movimentos-pagina.js. Roda no navegador (scripts/ecologico/orquestra.mjs) e grava public/ecologico/orquestra.json.
 import * as THREE from 'three';
-import { COLEIRA, POSES, QUADRIL, QUADROS } from '/ecologico/orquestra-poses.js';
+import { COLEIRA, POSES, QUADRIL, QUADROS, SENTADOS } from '/ecologico/orquestra-poses.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), Qt = () => new THREE.Quaternion(), N = 24;
 const FILHO = { 1: 2, 2: 3, 3: 4, 4: 5, 6: 7, 7: 8, 8: 9, 9: 10, 11: 12, 12: 13, 13: 14, 14: 15, 16: 17, 17: 18, 18: 19, 20: 21, 21: 22, 22: 23 };
 
-export async function gerar() {
+export async function gerar(qual = 'orquestra') {
   const j = await (await fetch('/modelos/torcida/gente.json')).json(), buf = await (await fetch('/modelos/torcida/gente.bin')).arrayBuffer(), saida = {}, info = [], and = await (await fetch('/taquaral/movimentos.json')).json();
   const corpo = (id) => { const p = j.pessoas.find((q) => q.id === id), b = new Float32Array(buf, p.bind, N * 12), pos = [], B = [];
     for (let i = 0; i < N; i++) { const o = i * 12; pos.push(V(b[o + 3], b[o + 7], b[o + 11])); B.push(Qt().setFromRotationMatrix(new THREE.Matrix4().set(b[o], b[o + 1], b[o + 2], 0, b[o + 4], b[o + 5], b[o + 6], 0, b[o + 8], b[o + 9], b[o + 10], 0, 0, 0, 0, 1))); }
@@ -25,6 +25,8 @@ export async function gerar() {
     const perna = (D, raiz, l, alvo, polo, pe = 0, vira = 0) => { const a = l > 0 ? 16 : 20; membro(D, raiz, a, alvo, polo, Z); D[a + 2] = gira(Y, vira).multiply(gira(X, pe)); D[a + 3] = D[a + 2].clone(); };
     const dq = Math.abs(C.pos[16].x), H = C.pos[0].y, faz = (nome, n, f) => guardar(g + '_' + nome, C, Array.from({ length: n + 1 }, (_, k) => f(k / n * 6.28318)));
     const v3 = (a) => V(...a);
+    if (qual === 'sentados') { for (const [nome, pose] of Object.entries(SENTADOS)) faz('senta_' + nome, 60, (t) => { const p = pose(g, t), T = (k, x = 1) => gira(Y, (p.torce || 0) * k).multiply(gira(X, p.frente * x)), D = base([gira(X, p.frente < 0 ? p.frente * 0.4 : p.frente * 0.15), T(0.35, 0.6), T(0.7), T(1), T(1, 0.8)]), raiz = V(0, QUADRIL, 0); D[4] = gira(Y, (p.torce || 0) + p.olha[0] * 0.4).multiply(gira(X, p.frente * 0.8 + p.olha[1] * 0.4)); D[5] = gira(Y, (p.torce || 0) + p.olha[0]).multiply(gira(X, p.frente * 0.8 + p.olha[1] + 0.06));
+      for (const l of [1, -1]) { perna(D, raiz, l, V(l * 0.15, C.pos[18].y, 0.4 + l * 0.03 + (p.pes || 0)), V(l * 0.15, 0.8, 1), 0, l * 0.12); braco(D, raiz, l, v3(l > 0 ? p.esq : p.dir), nome === 'largado' ? V(l * 0.4, -0.1, -1) : V(l * 0.6, -1, -0.15), v3(l > 0 ? p.maoEsq : p.maoDir)); } return { D, raiz }; }); continue; }
     for (const [nome, pose] of Object.entries(POSES)) { const emPe = nome === 'timpano' || nome === 'regente' || nome === 'cozinha', cello = nome === 'violoncelo';
       faz(nome, QUADROS[nome], (t) => { const p = pose(g, t), s = Math.sin(t) * 0.02, inclina = cello ? 0.1 : nome === 'cozinha' ? 0.1 : emPe ? 0.03 : 0.02, D = base([gira(X, 0), gira(X, inclina / 2 + s / 2), gira(X, inclina + s), gira(X, inclina + s), gira(X, 0.08)], p.cabeca ?? (nome === 'cozinha' ? 0.42 : nome === 'timpano' ? 0.25 : 0.1)), raiz = V(0, emPe ? H - 0.012 : QUADRIL, 0); if (nome === 'violino') D[5] = gira(Y, 0.42).multiply(gira(X, 0.18)).multiply(gira(Z, -0.12));
         for (const l of [1, -1]) { if (emPe) perna(D, raiz, l, V(l * (dq + 0.05), C.pos[18].y, l * 0.05), V(l * 0.2, 0, 1), 0, l * 0.2); else perna(D, raiz, l, V(l * (cello ? 0.3 : 0.15), C.pos[18].y, cello ? 0.36 : 0.4 + l * 0.03), V(l * (cello ? 1.1 : 0.15), 0.8, 1), 0, l * (cello ? 0.5 : 0.12)); }

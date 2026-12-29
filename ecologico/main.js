@@ -22,6 +22,7 @@ import { CALCADA_ALCA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, CARROS_ALCA, EIXO_ALCA,
 import { NIVEL_LAGO } from './alturas.js';
 import { carregarGente } from '../src/gente.js';
 import { criarNoite } from './noite.js';
+import { LUGAR_K, lerLugar } from './lugar.js';
 import { CARROS_LOJAS, MUROS_LOJAS, TOCOS_LOJAS, noLoteDasLojas, FARMACIA, LOJA } from './lojas.js';
 import { PREDIOS_LESTE } from './comercio-leste.js';
 import { ACADEMIA_V, CARROS_COMERCIO, CINZA, GALPAO, MUROS_COMERCIO, TOCOS_COMERCIO, VIDRO, calcadas, noComercio } from './comercio.js';
@@ -166,7 +167,7 @@ const noite = criarNoite({ cena, ceu, sol, renderer, solo, nivel: NIVEL, SOL, ca
 // músicos e quem passeia com cachorro: segunda leva de gente, com os movimentos próprios deste parque
 let casal_ = null; const CASAL_ = vestirCasal(NIVEL).then((G) => { casal_ = G; cena.add(G.grupo); }).catch((e) => console.warn('casal', e));
 let gente2 = null; const GENTE2 = carregarGente('/modelos/torcida/', { ids: ['m002', 'm012', 'm019', 'm026', 'f001', 'f006', 'f014', 'f022'], max: 6, aniso: NIVEL > 1 ? 2 : 4, sombraLonge: NIVEL < 2, extras: '/ecologico/orquestra.json', so: ['violino', 'violoncelo', 'clarinete', 'trompete', 'timpano', 'regente', 'guia', 'idle_neutral_01'] }).then((G) => { gente2 = G; cena.add(G.grupo); }).catch((e) => console.warn('orquestra', e));
-povo.some = (p) => Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < 1.5; // quem passa colado na lente some, em vez de tapar a tela
+const SENTADOS = povo.variar(); povo.some = (p) => Math.hypot(p.x - cam.position.x, p.z - cam.position.z) < 1.5; // quem passa colado na lente some, em vez de tapar a tela
 function maisGente(dt) { const L = [...passeio.atualizar(dt, J, cam), ...(orquestra?.atualizar(uTempo.value, dt, J, cam) || []), ...futebol.barreira(), ...furgao.atualizar(uTempo.value, cam)].filter((p) => Math.hypot(p.m.elements[12] - cam.position.x, p.m.elements[14] - cam.position.z) > 1.3); /* ninguém atravessa a lente */ casal_?.mostrar(L.filter((p) => p.casal)); if (!gente2) return; gente2.mostrar(L.filter((p) => !p.casal), (p) => (Math.hypot(p.m.elements[12] - cam.position.x, p.m.elements[14] - cam.position.z) < [16, 9, 5][NIVEL] ? 0 : 1)); for (const p of Object.values(gente2.pessoas)) for (const l of p.lods) l.visible = l.count > 0; }
 function acaoNaTela(dt) {
   if (escuro) { escuro.t += dt; pisca.style.opacity = Math.max(0, 1 - Math.abs(escuro.t - 0.3) / 0.3) * 1.4; if (escuro.t > 0.3 && escuro.faz) { escuro.faz(); escuro.faz = null; camera(9); } if (escuro.t > 0.6) { escuro = null; pisca.style.opacity = 0; } }
@@ -278,8 +279,11 @@ function aperta(p, avisa) { const o = Object.assign(Q_, PASSOS[p]); renderer.set
 if (AUTO) aperta(QUAL.p);
 const eco = window.__eco = { sons, arv, mirarSol, cam, cena, renderer, povo, skatistas, arv, J, T, eu, skate, entrarSkate, levar, vaiPara, passo, piso, nado, pular, agir, bola: bola_, agua: agua_, orquestra, passeio, segredos, noite, vagalumes, capivaras, saiba, painel, academia, entrarAcademia, futebol, entrarFutebol, corrida, entrarBmx, motor, furgao, carros, entrarMotorhome, fundo, entrarFundo, camera, tela, medidor, acao: () => acao?.[0], desenha: () => renderer.render(cena, cam), pronto: false };
 if (PRE[FOTO]) { // foto de conferência: câmera parada no ponto medido
-  const p = PRE[FOTO], [r, d, f] = p.R.map((v) => new THREE.Vector3(...v)); cam.position.set(...p.c); cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, d.negate(), f.negate())); cam.updateMatrixWorld(); eu.f.visible = false; uTempo.value = 4; J.p.copy(cam.position).setY(20); mirarSol(33, 28); await GENTE2; if (Q.has('t')) uTempo.value = +Q.get('t'); for (let i = 0; i < 3; i++) { vivo(0.016); renderer.render(cena, cam); } eco.pronto = true;
+  const p = PRE[FOTO], [r, d, f] = p.R.map((v) => new THREE.Vector3(...v)); cam.position.set(...p.c); cam.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(r, d.negate(), f.negate())); cam.updateMatrixWorld(); eu.f.visible = false; uTempo.value = 4; J.p.copy(cam.position).setY(20); mirarSol(33, 28); await GENTE2; await SENTADOS; if (Q.has('t')) uTempo.value = +Q.get('t'); for (let i = 0; i < 3; i++) { vivo(0.016); renderer.render(cena, cam); } eco.pronto = true;
 } else {
+  // quem recarrega ou volta outro dia começa onde parou; endereço com ?x= e ?z= vale mais
+  if (!Q.has('x') && !Q.has('z')) { const l = lerLugar(guarda(LUGAR_K), (x, z) => firme(x, z) && !nado.funda(x, z)); if (l) { J.p.set(l.x, 0, l.z); empurra(J.p); J.ang = J.giro = l.giro; } }
+  const guardaLugar = () => { if (Q.has('x') || J.modo || J.noAr || J.nada || escuro) return; try { localStorage.setItem(LUGAR_K, JSON.stringify({ x: +J.p.x.toFixed(2), z: +J.p.z.toFixed(2), giro: +J.giro.toFixed(3) })); } catch { /* sem armazenamento */ } }; setInterval(guardaLugar, 4000); addEventListener('pagehide', guardaLugar); document.addEventListener('visibilitychange', () => { if (document.hidden) guardaLugar(); });
   J.p.y = piso(J.p.x, J.p.z); camera(9); let t0 = performance.now(); const quadro = (t) => { requestAnimationFrame(quadro); if (eco.parado) return; const real = (t - t0) / 1000; t0 = t; if (AUTO && !document.hidden) { const de = medidor.passo, p = medidor.quadro(real); if (p !== null) aperta(p, p > de); } if (!renderer.shadowMap.autoUpdate && vez++ % 2) renderer.shadowMap.needsUpdate = true; passo(Math.max(0, Math.min(0.05, real))); renderer.render(cena, cam); }; requestAnimationFrame(quadro); eco.pronto = true;
 }
 $('#carregando').style.opacity = 0; setTimeout(() => $('#carregando').remove(), 600);
