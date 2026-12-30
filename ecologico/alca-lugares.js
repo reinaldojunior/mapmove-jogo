@@ -30,7 +30,9 @@ export const AVENIDA_N = [[466, -184.2], [474, -186], [482, -187.8], [490, -189.
 export const TRAVESSIA = [[573, -3.6], [600, -4.6]]; // faixa de pedestres nas duas ruas, com a passagem no meio
 // canteiros em forma de folha: contorno das duas metades de cada uma
 const FOLHA = [[[543.6, -172.6], [541.3, -166], [540.2, -157], [540.4, -147], [540.8, -138], [541.6, -131], [542.4, -131.4], [543.6, -140], [544.5, -150], [544.5, -172]], [[546, -172.6], [548.6, -167], [550, -158], [550.4, -151], [549.5, -143], [547.4, -136], [545.4, -132.6], [544.9, -138], [545.4, -150], [545.4, -172]]], FOLHA_S = [[[572.4, 104], [573.6, 109], [570.4, 117], [564.4, 126], [557, 131.4], [556.2, 130.6], [563, 122], [568.6, 112], [571, 104.6]], [[567, 106], [562, 114.6], [557, 121.4], [552, 129.4], [553.4, 129.8], [560, 122.4], [565.6, 114], [568.4, 106.6]]];
-export const FOLHAS = [...FOLHA, ...FOLHA.map((Q) => Q.map(([x, z]) => [x + 40 + (z + 172) * 0.13, z + 5])), ...FOLHA_S];
+export const FOLHAS = [...FOLHA, ...FOLHA.map((Q) => Q.map(([x, z]) => [x + 40 + (z + 172) * 0.13, z + 5])), ...FOLHA_S,
+  // as duas fileiras compridas a leste do jardim, no meio do caminho para a área do gelo: contorno medido na foto de drone de 2026
+  [[614.6, 92.4], [614.6, 101.6], [616, 113.6], [617.8, 126.4], [616.2, 126.4], [614.9, 119.1], [613.3, 107.2], [612.6, 96.4]], [[620.2, 97.6], [621.2, 106], [622.2, 119.4], [622.4, 126.4], [620.8, 126.6], [619.9, 118.6], [618.6, 107.2], [618.5, 98]]];
 export const CANTEIROS = [[566.2, -149.6, 3.2, 1], [552.6, -123.6, 3.2, 1], [587.4, -127, 2.9, 0], [605.4, 86.4, 3, 0]]; // redondos: [x, z, raio, pedra branca no meio]
 export const BARRACAS = [[509.5, 105.8, 4.2, 3.2, 0.3], [503.6, 119.2, 2.4, 2, 0.1], [499.4, 133, 2, 2.6, 0.1]], AGUA_GRATIS = [507.6, 82.6];
 // [x, z, giro, modelo, comprimento (m)]: o médio e o grande onde o satélite mostra dois; o pequeno foi pedido do dono do jogo
@@ -46,7 +48,8 @@ export const ARVORES_ALCA = [
   ...[[509.4, 99.6, 3.2, 7], [507.6, 118.4, 2, 5.4], [503.6, 128.6, 2.8, 6.4], [519.4, 103.4, 1.9, 5.2], [499, 105.6, 1.6, 4.6, 'moca'], [501, 138.4, 1.3, 4, 'moca'], [564.4, 77, 1.8, 5], [555, 83, 1.4, 4.2, 'moca'], [574, 48.6, 2.8, 6.4], [573.6, 58.4, 1.8, 5], [563.4, 53.8, 2.4, 5.6], [572.6, 38, 1.4, 4.2, 'moca'], [570, 18.6, 2.6, 6.2]],
 ].map(([x, z, r, h, n], i) => [x, z, r, h, i % 3, verde(i), ...(n ? [n] : [])]).concat(PALMAS.map(([x, z, h]) => [x, z, 2.7, h, 4, undefined, 'palmeira']),
   // moitas redondas e fileiras de arbusto escuro do jardim
-  [[590.2, 118.6, 3.6, 2.6], [594.2, 93.6, 3.2, 2.4], [605.6, 122.6, 1.6, 1.5], [606, 125.8, 1.7, 1.5], ...[-148.6, -146, -143.4, -140.8].map((z) => [553, z, 1.5, 1.9]), ...[-123.6, -120.8, -118].map((z) => [543.4 + (z + 120) * 0.1, z, 1.4, 1.8]), [538.6, -123.4, 1.2, 1.6], [538.8, -119.6, 1.1, 1.5], ...[597.6, 600, 602.6, 605.4].map((x) => [x, 137, 1, 1])].map(([x, z, r, h]) => [x, z, r, h, 0, ESCURO, 'arbusto']));
+  // (o que parecia moita em 590,118, 594,93, 605,124 e na fila de z 137 são os enfeites de fim de ano montados no dia do satélite: boasFestas-lugares.js)
+  [[625.4, 119.2, 2.2, 3], [612.3, 123.2, 1.4, 2.4], [611.6, 126.4, 1, 1], [613.4, 126.6, 0.8, 0.9], [610.9, 117.6, 1, 1.1], [615.2, 135.7, 1.1, 1.3], [624.1, 137, 0.8, 0.8], ...[-148.6, -146, -143.4, -140.8].map((z) => [553, z, 1.5, 1.9]), ...[-123.6, -120.8, -118].map((z) => [543.4 + (z + 120) * 0.1, z, 1.4, 1.8]), [538.6, -123.4, 1.2, 1.6], [538.8, -119.6, 1.1, 1.5]].map(([x, z, r, h]) => [x, z, r, h, 0, ESCURO, 'arbusto']));
 // furgão camper de traseira aberta, com alguém fazendo a janta: [x, z, giro, comprimento]; a traseira aberta olha para o lago (pedido do dono do jogo). Vaga escolhida por nós
 export const FURGAO = [441.2, -133, 1.55 + Math.PI, 4.4];
 // PEDIDO do dono do jogo: o carro para mais para trás, com a traseira na beira do gramado, e o casal fica sentado na grama, virado para o carro, com uma mesinha no meio e a cachorra deitada na frente

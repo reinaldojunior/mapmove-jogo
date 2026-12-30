@@ -287,3 +287,14 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Guapuruvus:** tronco com anéis finos, limo e pé mais largo. Aproximado.
 - **Tenda do palco:** panos de 1,9 m com costura, barra e poeira no pé. Aproximado.
 - **Madeira do prédio cinza:** réguas de uns 20 cm (eram 34) e tons mais próximos entre si, medidos no Street View de abril de 2025; madeira escura deixou de brilhar.
+
+## Jardim iluminado de fim de ano, em frente à Prefeitura (30/12/2026)
+
+- **Quando:** de 1º de dezembro a 6 de janeiro, como o palco. `?festas=0` ou `1` força. De noite acende; de dia é a mangueira apagada.
+- **Arquivos:** `boasFestas-lugares.js` (posições), `boasFestas.js` (o desenho de cada peça), `fioDeLuz.js` (a mangueira de luz: um retângulo por pedaço, virado para a câmera, um desenho por região).
+- **Fontes:** 24 fotos de 2026 enviadas pelo dono (drone e vídeo a pé); nenhuma entrou no repositório. Posição, altura e direção medidas na foto de drone com a câmera calibrada no satélite: erro de uns 2 m no meio, maior na área do gelo.
+- **Trocado a pedido do dono (nada de Natal no jogo):** o letreiro diz BOAS FESTAS; no pedestal há uma estrela; as bengalas são colunas listradas com estrela; os pinheiros são flocos de gelo num mastro; a bola oca é um aro com estrela; as renas são cervos; os painéis dos postes têm estrela no lugar da bola. **Não é erro da réplica.**
+- **Aproximado:** o avesso das peças, o lugar da caixa dourada, os desenhos menores das barracas, o ritmo em que as gôndolas e cadeirinhas acendem, e o trem do canteiro (nove vagões contados de través; começa na ponta sul porque a palmeira fica dentro dele).
+- **Corrigido por estas fotos:** entraram as duas cercas vivas compridas a leste do jardim e as moitas em volta delas (contorno medido, altura de 0,8 m aproximada); as moitas em (590, 118), (594, 93), (605, 124) e na fila de z 137 eram os brinquedos vistos do satélite, e saíram; o canteiro entre as ruas da alça não tem cerca viva da travessia para o sul.
+- **Grama flutuando:** a tabela de alturas que a grama usa acabava em x = 578; vai até 680.
+- **Ainda falta:** o quarteirão da Prefeitura, com as letras EU ♥ INDAIATUBA e as borboletas, e a rotatória do outro lado do lago.

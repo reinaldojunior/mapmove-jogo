@@ -65,7 +65,7 @@ function parque(x, z) {
   const [d, sul] = agua(x, z); if (d <= 0) return W - Math.min(0.9, -0.35 * d) - base; return (sul ? barranco(d, Math.min(zt - ACOST - z, folga), yt + base) : leste(x, z, barranco(d, Math.min(z - zc, folga), Math.max(margemLa(x), base - 0.6)), zc)) - base;
 }
 // grade de 2 m com o desnível já calculado: serve ao jogador, à gente, à malha do chão e à grama em lâminas
-export const G = { x0: -64, z0: -202, p: 2, nx: 322, nz: 178 }; let grade = null;
+export const G = { x0: -64, z0: -202, p: 2, nx: 373, nz: 178 }; let grade = null;
 const nos = () => { if (!grade) { grade = new Float32Array(G.nx * G.nz); for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) grade[j * G.nx + i] = desnivel(G.x0 + i * G.p, G.z0 + j * G.p); } return grade; };
 export function sobe(x, z) { if (x < -30 || z > 47 || x > 574 || (x > 540 && z < -40)) return desnivel(x, z); /* encosta das ruas: conta exata */ const D = nos(), u = Math.max(0, Math.min(G.nx - 1.001, (x - G.x0) / G.p)), v = Math.max(0, Math.min(G.nz - 1.001, (z - G.z0) / G.p)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * G.nx + i; return (D[k] * (1 - a) + D[k + 1] * a) * (1 - b) + (D[k + G.nx] * (1 - a) + D[k + G.nx + 1] * a) * b; }
 export const solo = (x, z) => soloBase(x, z) + sobe(x, z);
