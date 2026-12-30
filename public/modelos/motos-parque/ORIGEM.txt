@@ -2,3 +2,4 @@ rua.glb e scooter.glb: modelos 3D gerados no Meshy a partir de texto (dez/2026),
 Motos genéricas, sem marca, sem emblema, sem texto e com placa lisa. O emblema, as letras e os borrões que o gerador inventou foram apagados.
 Preparados por scripts/ecologico/motos.py: a pintura verde do modelo virou cinza neutro com máscara no canal alfa, as faces foram suavizadas, a malha foi reduzida em dois níveis e a textura ficou em 1024.
 A cor e o lugar de cada moto são escolhidos no jogo (ecologico/motos.js).
+eletrica.glb: a mesma scooter, sem motor, escapamento e cavalete e com as rodas à parte, para andar na rua (ecologico/eletricas.js).

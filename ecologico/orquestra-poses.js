@@ -28,6 +28,13 @@ export function comer(g, t) { const f = t / 6.28318, m = (a, b) => { const x = M
 export const COLEIRA = [-0.27, 0.86, 0.24]; // mão de quem leva o cachorro
 export const POSES = { violino, violoncelo, clarinete, trompete, timpano, regente, cozinha, comer }, QUADROS = { violino: 30, violoncelo: 30, clarinete: 45, trompete: 45, timpano: 15, regente: 30, cozinha: 45, comer: 75 };
 
+// quem pilota (origem = chão, no meio da moto): quadril no banco, pés no piso, punhos atrás das manoplas, olhando a rua. pilota = scooter da rua; eletrica = a da ciclovia
+export const GUIAR = {
+  pilota: { quadril: [0, 0.855, -0.27], pe: [0.095, 0.338, 0], frente: 0, esq: [0.275, 1.012, 0.068], dir: [-0.275, 1.034, 0.162] },
+  eletrica: { quadril: [0, 0.822, -0.26], pe: [0.07, 0.345, 0.05], frente: 0.03, esq: [0.31, 1.055, 0.085], dir: [-0.31, 1.055, 0.085] },
+};
+export const guiar = (n, t) => { const p = GUIAR[n]; return { ...p, maoEsq: norma([-0.08, -0.22, 0.95]), maoDir: norma([0.08, -0.22, 0.95]), olha: 0.16 * Math.sin(t) + 0.08 * Math.sin(2 * t + 1), sobe: 0.004 * Math.sin(3 * t) }; };
+
 // ─── quem está sentado assistindo ou conversando: 8 jeitos além do parado do modelo ───
 // frente/torce = tronco (rad), olha = cabeça [para os lados, para baixo]; punhos e direção das mãos no mesmo espaço (x = esquerda)
 const S1 = Math.sin, C1 = Math.cos, janela = (t, a, b, d = 0.5) => { const m = (x) => { const k = Math.max(0, Math.min(1, x / d)); return k * k * (3 - 2 * k); }; return m(t - a) * (1 - m(t - b)); }, entre = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);

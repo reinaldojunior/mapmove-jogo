@@ -1,7 +1,7 @@
 // Movimentos da orquestra e de quem leva o cachorro (24 ossos do Rocketbox), feitos na conta. As contas de esqueleto são as de
 // scripts/taquaral/movimentos-pagina.js. Roda no navegador (scripts/ecologico/orquestra.mjs) e grava public/ecologico/orquestra.json.
 import * as THREE from 'three';
-import { COLEIRA, POSES, QUADRIL, QUADROS, SENTADOS } from '/ecologico/orquestra-poses.js';
+import { COLEIRA, GUIAR, POSES, QUADRIL, QUADROS, SENTADOS, guiar } from '/ecologico/orquestra-poses.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), Qt = () => new THREE.Quaternion(), N = 24;
 const FILHO = { 1: 2, 2: 3, 3: 4, 4: 5, 6: 7, 7: 8, 8: 9, 9: 10, 11: 12, 12: 13, 13: 14, 14: 15, 16: 17, 17: 18, 18: 19, 20: 21, 21: 22, 22: 23 };
@@ -38,6 +38,8 @@ export async function gerar(qual = 'orquestra') {
       faz(nome, QUADROS[nome], (t) => { const p = pose(g, t), s = Math.sin(t) * 0.02, inclina = cello ? 0.1 : nome === 'cozinha' ? 0.1 : emPe ? 0.03 : 0.02, D = base([gira(X, 0), gira(X, inclina / 2 + s / 2), gira(X, inclina + s), gira(X, inclina + s), gira(X, 0.08)], p.cabeca ?? (nome === 'cozinha' ? 0.42 : nome === 'timpano' ? 0.25 : 0.1)), raiz = V(0, emPe ? H - 0.012 : QUADRIL, 0); if (nome === 'violino') D[5] = gira(Y, 0.42).multiply(gira(X, 0.18)).multiply(gira(Z, -0.12));
         for (const l of [1, -1]) { if (emPe) perna(D, raiz, l, V(l * (dq + 0.05), C.pos[18].y, l * 0.05), V(l * 0.2, 0, 1), 0, l * 0.2); else perna(D, raiz, l, V(l * (cello ? 0.3 : 0.15), C.pos[18].y, cello ? 0.36 : 0.4 + l * 0.03), V(l * (cello ? 1.1 : 0.15), 0.8, 1), 0, l * (cello ? 0.5 : 0.12)); }
         braco(D, raiz, 1, v3(p.esq), nome === 'violoncelo' ? V(1, -0.25, 0.3) : V(0.55, -1, -0.1), v3(p.maoEsq)); braco(D, raiz, -1, v3(p.dir), cello ? V(-1, -0.2, 0) : V(-0.75, -0.8, -0.2), v3(p.maoDir)); return { D, raiz }; }); }
+    for (const nome in GUIAR) faz(nome, 60, (t) => { const p = guiar(nome, t), q = p.frente, D = base([gira(X, 0.02 + q), gira(X, 0.05 + q), gira(X, 0.1 + q), gira(X, 0.13 - q), gira(X, 0.08 - q)], 0), raiz = V(p.quadril[0], p.quadril[1] + p.sobe, p.quadril[2]); D[5] = gira(Y, p.olha).multiply(gira(X, 0.05));
+      for (const l of [1, -1]) { perna(D, raiz, l, V(l * p.pe[0], C.pos[18].y + p.pe[1], p.pe[2]), V(l * 0.3, 0.7, 1), 0, l * 0.1); braco(D, raiz, l, v3(l > 0 ? p.esq : p.dir), V(l * 0.7, -1, -0.2), v3(l > 0 ? p.maoEsq : p.maoDir)); } if (!t) info.push([nome, g, ...fk(C, D, raiz)[5].toArray().map((v) => +v.toFixed(3))]); return { D, raiz }; });
     // levar o cachorro: o andar do parque com a mão direita à frente, na guia
     { const c = and[g + '_andar'], R = new Int16Array(Uint8Array.from(atob(c.r), (x) => x.charCodeAt(0)).buffer), L = []; for (let k = 0; k < c.n; k++) { const D = [], raiz = V(c.q[k * 3], c.q[k * 3 + 1], c.q[k * 3 + 2]).multiplyScalar(C.perna); for (let i = 0; i < N; i++) { const o = (k * N + i) * 4; D.push(new THREE.Quaternion(R[o], R[o + 1], R[o + 2], R[o + 3]).normalize().multiply(C.B[i].clone().invert())); } braco(D, raiz, -1, v3(COLEIRA).add(V(0, Math.sin(k / (c.n - 1) * 12.566) * 0.012, 0)), V(-0.5, -0.4, -1), V(0.1, -0.35, 1)); L.push({ D, raiz }); } guardar(g + '_guia', C, L); }
   }

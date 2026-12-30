@@ -230,6 +230,15 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Lugares:** as da quadra atravessavam o banco e tinham a roda de trás na grama; agora ficam todas no asfalto. As do prédio de vidro saíram de dentro das plantas. Rodas conferidas nas malhas do jogo: até 1,4 cm do piso.
 - **Aproximado:** quantas motos, quais modelos e quais cores é escolha nossa. A moto da polícia das corridas é outra e não mudou.
 
+## Motinhas andando: elétrica na ciclovia e scooter na rua (pedido do dono, 30/12/2026)
+
+- **Ciclovia:** elétrica de cestinha, feita no código a partir de uma foto que o dono mandou só como referência (`ecologico/eletrica-modelo.js`), sem marca nem letra. Cores: preta, branca, vermelha e azul. Anda na ciclovia inteira (1,35 km), pela direita, de 23 a 27 km/h: mais rápida que as bicicletas (13 a 19 km/h), que ela ultrapassa com a outra mão livre. Freia e contorna quem está a pé.
+- **Rua:** a scooter das motos paradas, sem escapamento e cavalete e com as rodas à parte (`scripts/ecologico/motos.py`, "eletrica"), a 36 a 40 km/h. Dá a volta fechada no lago (avenida do norte, ponte, avenida da pista, rua do fundo: 2 km) e sobe do sul pela ponte. Só passa onde quem joga não alcança. No cruzamento uma espera a outra; os semáforos não mandam nelas.
+- **Quantas:** 6, 4 ou 2 na ciclovia e 4, 3 ou 1 na rua, conforme o aparelho, sempre em volta de quem joga (`ecologico/eletricas.js`). De noite acendem farol e lanterna.
+- **Medido no jogo:** as duas rotas inteiras, a cada 2 m, sem nada no caminho; onde o asfalto desenhado passa da conta do piso, a tabela `SOBRA` acerta a roda.
+- **Lido no satélite:** o sentido das pistas (boxes de bicicleta, linhas de parada e a seta da marginal). Uma das três setas do cruzamento aponta ao contrário das outras: conferir quando houver foto.
+- **Nosso e aproximado:** medidas da elétrica (não há ficha), quantidade, cores, quem pilota e a pose (feita na conta, `guiar` em `orquestra-poses.js`). Não conferimos a regra da cidade para elétricas na ciclovia. Não gastou crédito.
+
 ## Cruzamento da esquina da quadra, ponte e luz do bosque (pedidos do dono, 29/12/2026)
 
 - **O que é:** o cruzamento das duas avenidas e a avenida do oeste inteira foram refeitos em `ecologico/cruzamento.js`: marginais, canteiros, ilhas, faixas de pedestres, ilhas pintadas, espera de bicicletas, faixa vermelha da ciclovia, ciclovia e praça do outro lado, postes com fios, semáforos e placa sem nome.
