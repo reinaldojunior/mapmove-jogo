@@ -5,6 +5,7 @@ import * as E from '../ecologico/skatista.js'; import * as T from '../taquaral/s
 const PI = Math.PI, semente = (s = 7) => () => (s = (s * 16807) % 2147483647) / 2147483647, PISTAS = [['Indaiatuba', E, { u: 60, v: 31.5, a: -PI / 2, s: 6 }], ['Campinas', T, { u: 15.6, v: 34, a: 0, s: 6 }]];
 const novo = (M, o) => { const k = M.criarSkatista({ tempo: 0, sorte: semente() }); Object.assign(k.S, o); k.S.y = o.y ?? M.relevo(o.u, o.v)[0]; return k; };
 const roda = (k, t, c) => { const nomes = new Set(); for (let i = 0; i < t * 60; i++) k.anda(1 / 60, c(i / 60, k.S)).combo.forEach((n) => nomes.add(n)); return nomes; };
+const eq0 = (S) => Math.max(-1, Math.min(1, -(S.eq * 3 + S.eqv * 0.9)));
 const entre = (t, a, b) => t > a && t < b;
 
 test('jeitos de pular: o toque na alavanca escolhe, e quem já vinha com ela para a frente dá o pulo comum', () => {
@@ -32,6 +33,11 @@ test('de uma rampa para a outra só com altura: o voo não atravessa deck nem gr
   for (const s of [7.6, 8, 8.5, 9, 9.5, 10]) for (const p of [0, 0.3, 0.6]) { const k = novo(E, { u: 10, v: 18.5, a: PI / 2, s }); let ant = null, tf = false; roda(k, 3, (t, S) => { if (S.transf) { tf = true; assert.ok(S.y > E.relevo(S.u, S.v)[0] - 0.06); if (ant && (ant[0] - 18) * (S.u - 18) <= 0 && ant[0] !== S.u) assert.ok(S.y > 5.45, 'grade do half: ' + S.y); ant = [S.u]; } return { x: 0, y: S.vert && entre(S.tAr, 0.05, 0.15) ? 1 : 0, ollie: t < p }; }); if (tf) assert.equal(k.S.caiu || 0, 0, `s ${s} p ${p}`); }
 });
 test('segurar Desliza na ponta de um trilho não repete a manobra', () => { for (const [M, o] of [[E, { u: 24.35, v: 31.9, a: -PI / 2, s: 5 }], [T, { u: 18.2, v: 31, a: 0, s: 5 }]]) { const k = novo(M, o); let mult = 0; roda(k, 4, (t, S) => { mult = Math.max(mult, S.combo.filter((n) => n === '50-50').length); return { x: S.grind ? Math.max(-1, Math.min(1, -(S.eq * 3 + S.eqv * 0.9))) : 0, y: 0, ollie: t < 0.12, grind: t > 0.1 }; }); assert.ok(mult >= 1 && mult <= 2, String(mult)); } });
+
+test('segurar Desliza na boca das rampas não prende ninguém: sai da ponta, e a mesma manobra no mesmo lugar conta uma vez só', () => {
+  for (const [onde, M] of PISTAS) { let n = 0; for (const t of M.TRILHOS.filter((q) => q.tipo === 'lip')) for (const sen of [1, -1]) { const [a, b] = t.p, du = (b[0] - a[0]) / t.L * sen, dv = (b[2] - a[2]) / t.L * sen; if (t.L < 1.2) continue; const k = novo(M, { u: (a[0] + b[0]) / 2, v: (a[2] + b[2]) / 2, y: a[1] + 0.2, a: Math.atan2(du, -dv), s: 3 }); Object.assign(k.S, { modo: 'ar', vu: du * 3, vv: dv * 3, vy: -0.5, tAr: 0.2 });
+    let parado = 0, pior = 0, mult = 0; const N = roda(k, 14, (_, S) => { const q = S.combo.filter((c, i) => S.combo.indexOf(c) !== i && c === '50-50').length; mult = Math.max(mult, q); const perto = Math.min(...[a, b].map((e) => Math.hypot(S.u - e[0], S.v - e[2]))) < 0.4 && S.modo !== 'queda'; parado = perto ? parado + 1 / 60 : 0; pior = Math.max(pior, parado); return { x: S.grind || S.para ? eq0(S) : 0, y: 0, grind: true }; }); if (N.has('50-50')) n++; assert.ok(mult <= 1 && pior < 7, `${onde} ${JSON.stringify(t.p[0])}: ${mult} repetidas, ${pior.toFixed(1)} s na ponta`); assert.ok(k.S.mult <= 50); } assert.ok(n >= 2, `${onde}: ${n}`); }
+});
 
 // ─── powerslide, manobras paradas e metas escondidas ───
 const eq = (S) => Math.max(-1, Math.min(1, -(S.eq * 3 + S.eqv * 0.9)));
