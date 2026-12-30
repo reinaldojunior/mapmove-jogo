@@ -16,7 +16,7 @@ import { eletricaDaCiclovia, so, tinge, RAIO_E, FRENTE_E, TRAS_E, FAROL_E, LANTE
 export const MAO = 0.95, QUANTAS = { ciclovia: [6, 4, 2], rua: [4, 3, 1] }, LONGE = { ciclovia: [150, 115, 85], rua: [190, 140, 100] }, PERTO_E = [22, 14, 8], SCOOTER = 1.65;
 /** meio da ciclovia inteira: do leste da avenida do sul até a esquina, e dali pela ponte até a margem norte */
 export const CAMINHO_E = () => [...Array.from({ length: 160 }, (_, i) => { const x = 594 - i * 4; return [x, curvaAv(x) + 1.95]; }), ...EIXO];
-const QUEM = { ciclovia: [['m012', 0x1c1d20, 0xf1f1ef], ['f001', 0xe9e9e6, null], ['m026', 0x1c1d20, 0xd93434], ['f006', 0xc23630, null], ['m002', 0x33506e, 0x1b1c1f], ['f022', 0x1c1d20, 0x2a78cf]], rua: [['m019', 0xf1f1ef, 0x1b1c1f], ['f014', 0x3aa6a0, 0xf1f1ef], ['m002', 0xc9362f, 0x1b1c1f], ['f001', 0x1b1c1f, 0xd93434]] };
+const QUEM = { ciclovia: [['m012', 0x1c1d20, 0xf1f1ef], ['f001', 0xe9e9e6, null], ['m026', 0x1c1d20, 0xd93434], ['f006', 0xc23630, null], ['m002', 0x33506e, 0x1b1c1f], ['f013', 0x1c1d20, 0x2a78cf]], rua: [['m019', 0xf1f1ef, 0x1b1c1f], ['f012', 0x3aa6a0, 0xf1f1ef], ['m002', 0xc9362f, 0x1b1c1f], ['f001', 0x1b1c1f, 0xd93434]] };
 const CAMISA = [0x2a78cf, 0xe0588f, 0x39424e, 0xf0b428, 0x2a9d62, 0xf4f1ea, 0x8a8f96, 0xf1f1ef, 0x24405f, 0xc9566a];
 const volta = (a) => Math.atan2(Math.sin(a), Math.cos(a)), lim = (v, a, b) => Math.max(a, Math.min(b, v));
 

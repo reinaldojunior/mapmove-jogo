@@ -49,15 +49,16 @@ const CSS = `#jt { position: fixed; right: calc(14px + var(--sr)); top: max(14px
 #jtA.on { display: grid; justify-items: center; align-content: center; gap: 1px; font: 800 11px system-ui, sans-serif; position: fixed; z-index: 3; right: calc(100px + var(--sr)); bottom: max(26px, var(--sb)); width: 74px; height: 74px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(11,29,58,.55); color: #fff; touch-action: manipulation; } html.empe #jtA.on { bottom: max(55px, var(--sb)); } html.deitada #jtA.on { right: calc(92px + var(--sr)); width: 66px; height: 66px; font-size: 10px; } #jtA.perto { border-color: #ffd21f; }
 #jt button:focus-visible, #jtA:focus-visible { outline: 3px solid #ffd21f; outline-offset: 2px; } body.noSkate #jt, body.noJogo #jt, body.foto #jt, body.noSkate #jtA, body.noJogo #jtA, body.foto #jtA { display: none; }`;
 
-export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTempo, nivel, aviso, estado, modo = null, motinhas = [] }) {
+export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTempo, nivel, aviso, estado, modo = null, motinhas = [], duelo = {} }) {
   const VEMOS = [8, 6, 4][nivel], catalogo = { pers: PERSONAGENS, itens: (p) => itensDoCorpo(PERSONAGENS[p].padrao) }, meu = { id: quem.id, itens: quem.itens }, corpos = new Map(); let grupo = 1, entrou = 0, quieto = 0, junto = 9, dorme = null, lotado = false, via = null, on = false, conectado = false, pedido = null, meuGesto = null, tentando = false, fila = Promise.resolve(), oculta = 0;
   const S = document.createElement('style'); S.textContent = CSS; document.head.append(S); const caixa = document.createElement('div'); caixa.id = 'jt'; caixa.innerHTML = `<button id="jtQ"></button><button id="bLargada" aria-label="Ir para a largada">${figura('largada', 20)}<span>Largada</span></button>`; const bA = document.createElement('button'); bA.id = 'jtA'; document.body.append(caixa, bA); const bQ = caixa.querySelector('#jtQ'), bL = caixa.querySelector('#bLargada');
   bL.addEventListener('click', () => { location.href = '/?largada=' + PROVA; }); // volta para a prova que abre este parque, como no Taquaral
   const frase = () => { const n = roda.G.size; return dorme ? 'Em pausa: ande para voltar' : !on ? (lotado ? 'Parque cheio: passeio sozinho' : 'Passeio sozinho') : !conectado ? 'Procurando gente no parque…' : n ? `${n + 1} pessoas no parque` : 'Só você no parque agora'; };
   const texto = () => { const vivo = on && conectado; bQ.classList.toggle('vivo', vivo); bQ.innerHTML = `${figura('gente', 22)}<span>${vivo ? roda.G.size + 1 : '–'}</span><i></i>`; bQ.setAttribute('aria-label', frase() + (on ? '. Toque para passear sozinho' : '. Toque para ver quem está no parque')); bA.classList.toggle('on', on); };
   const roda = criarRoda({ limites, catalogo, corpo: meu, manda: (t, d) => via?.manda(t, d), ouve: {
+    duelo: (i, d) => duelo.recebe?.(i, d),
     chegou: (p) => { aviso('Chegou alguém no parque'); texto(); const c = corpos.get(p.i) ?? { p }; corpos.set(p.i, c); fila = fila.then(() => nasce(p)).catch((e) => console.warn('juntos', e)); },
-    saiu: (p) => { const c = corpos.get(p.i); corpos.delete(p.i); some(c); if (pedido?.p === p) pedido = null; texto(); },
+    saiu: (p) => { duelo.saiu?.(p.i); const c = corpos.get(p.i); corpos.delete(p.i); some(c); if (pedido?.p === p) pedido = null; texto(); },
     gesto: (p) => { const c = corpos.get(p.i), g = p.gesto; if (c) c.gesto = { g: g.g, t: 0, com: g.p }; if (g.g === 'toca' && g.p === roda.id) pedido = { p, t: 0 }; if (g.g === 'bate' && g.p === roda.id && meuGesto?.g === 'toca') bate(p, false); else if (g.g === 'bate' && g.p && corpos.get(g.p)?.gesto) corpos.get(g.p).gesto = { g: 'bate', t: 0, com: p.i }; },
   } });
   // um corpo por vez, para o jogo não engasgar quando chega muita gente
@@ -71,6 +72,7 @@ export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTe
   // ponto em que as duas mãos se encontram: no meio dos dois, na altura do rosto do mais baixo
   const encontro = (a, b) => M.set((a.x + b.x) / 2, Math.min(a.y, b.y) + 1.52, (a.z + b.z) / 2), daPessoa = (i) => (i === roda.id ? J.p : corpos.get(i)?.j?.p);
   function mexe(c, dt) {
+    if (c.preso) { c.j.p.copy(c.o.f.position); c.j.noAr = c.j.nada = false; c.gesto = null; guardaMoto(c); if (c.tab) c.tab.visible = false; enfeite(c); return; } // na disputa quem mexe o corpo é o futebol
     const { p, j, o } = c, t = roda.agora - p.t, [x, y, z] = previsto(p.e, t), m = p.e[5], longe = Math.hypot(x - j.p.x, z - j.p.z), k = longe > 14 ? 1 : Math.min(1, dt * 7), vai = t < 2.5 && m !== MODO.parado ? p.e[4] : 0; j.p.x += (x - j.p.x) * k; j.p.z += (z - j.p.z) * k; j.v += (vai - j.v) * Math.min(1, dt * 8); j.ang += giroCerto(p.e[3] - j.ang) * Math.min(1, dt * 9);
     const chao = piso(j.p.x, j.p.z); j.nada = m === MODO.agua; if (m === MODO.ar && !j.noAr && !c.voou) { j.noAr = c.voou = true; j.vy = 6.6; j.tAr = 0; j.y0 = j.p.y; } if (m !== MODO.ar) c.voou = false; j.pousa += dt;
     if (j.noAr) { j.tAr += dt; j.vy -= 17 * dt; j.p.y += j.vy * dt; if (j.vy < 0 && (j.p.y <= chao || m === MODO.agua || j.tAr > 3)) { j.noAr = false; j.pousa = 0; } } else { const a = m === MODO.agua || m === MODO.skate ? y : chao; j.p.y += (a - j.p.y) * (Math.abs(a - j.p.y) > 3 ? 1 : Math.min(1, dt * 14)); }
@@ -100,7 +102,7 @@ export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTe
   if (podia && modo !== '0') { caixa.classList.add('on'); texto(); if (guardou !== '0') liga(); }
   // tela apagada ou outra aba por mais de 40 s: sai da roda e volta sozinho
   let dormia = false; document.addEventListener('visibilitychange', () => { clearTimeout(oculta); if (document.hidden) { if (on) oculta = setTimeout(() => { dormia = true; desliga(); }, 40000); } else if (dormia) { dormia = false; if (!dorme) liga(); } }); addEventListener('pagehide', () => { if (conectado) roda.sai(); }); addEventListener('pageshow', (e) => { if (e.persisted && conectado) roda.entra(curto(estado())); });
-  return { roda, corpos, faz, liga, desliga, get on() { return on; }, get conectado() { return conectado; }, get pedido() { return pedido; },
+  return { prende(i, v) { const c = corpos.get(i); if (c?.o) { c.preso = v; if (!v) { esquece(c.o); c.o.corpo.rotation.set(0, 0, 0); c.o.f.rotation.set(0, 0, 0); } } return c?.o ?? null; }, roda, corpos, faz, liga, desliga, get on() { return on; }, get conectado() { return conectado; }, get pedido() { return pedido; },
     // botão de ação: alguém aqui do lado está com a mão levantada
     acao: () => (pedido && Math.hypot(pedido.p.e[0] - J.p.x, pedido.p.e[2] - J.p.z) < PERTO + 1 ? ['Toca aqui!', () => { if (pedido) bate(pedido.p, true); }] : null),
     atualizar(dt) {

@@ -48,7 +48,9 @@ export function criarRoda({ id = novoId(), limites, catalogo, corpo, manda, ouve
       if (!p) { if (agora - perguntou > 3) { perguntou = agora; ola(1); } return; } // chegou notícia de quem não se apresentou
       if (tipo === 'a') { const e = lerEstado(d.e, limites); if (e) { p.e = e; p.t = agora; } }
       else if (tipo === 'g' && typeof d.g === 'string' && Object.hasOwn(GESTOS, d.g)) { p.t0 = agora; p.gesto = { g: d.g, t: agora, p: idBom(d.p) ? d.p : null }; const e = lerEstado(d.e, limites); if (e) { p.e = e; p.t = agora; } ouve.gesto?.(p); }
+      else if (tipo === 'd') ouve.duelo?.(d.i, d); // disputa: quem confere o que veio é duelo.js
     },
+    fala(d) { if (ligada && G.size) manda('d', { i: id, ...d }); },
     gesto(g, p = null) { if (ligada && estado && G.size) { manda('g', { i: id, g, p, e: curto(estado) }); envio.mandou(agora, estado); batida = agora; } },
     anda(dt, e) {
       agora += dt; if (!ligada) return; estado = e; for (const [i, p] of G) if (agora - p.t > sumiu(n())) tira(i);
@@ -63,6 +65,6 @@ export function porAbas(recebe, pronto, grupo = 1) { const c = new BroadcastChan
 export async function porInternet({ url, chave, canal = 'parque' }, recebe, pronto, grupo = 1) {
   const { createClient } = await import('@supabase/supabase-js'); // só baixa quando liga; projeto separado, sem login nem dados do jogo
   const sb = createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'parque-juntos' } }), c = sb.channel(`eco-${canal}-${grupo}`, { config: { broadcast: { self: false, ack: false } } }); let vale = false;
-  for (const t of ['oi', 'a', 'g', 'x']) c.on('broadcast', { event: t }, ({ payload }) => recebe(t, payload)); c.subscribe((s) => { const v = s === 'SUBSCRIBED'; if (v !== vale) { vale = v; pronto(v); } });
+  for (const t of ['oi', 'a', 'g', 'd', 'x']) c.on('broadcast', { event: t }, ({ payload }) => recebe(t, payload)); c.subscribe((s) => { const v = s === 'SUBSCRIBED'; if (v !== vale) { vale = v; pronto(v); } });
   return { manda: (t, d) => { if (vale) c.send({ type: 'broadcast', event: t, payload: d }); }, fecha: () => { vale = false; sb.removeAllChannels(); sb.realtime.disconnect(); } };
 }

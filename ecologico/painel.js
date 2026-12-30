@@ -20,6 +20,7 @@ export function criarPainel() {
     fecha() { usa = null; api.aperta = {}; document.body.classList.remove('noJogo', 'semAlav'); },
     nome(k, t) { const b = botoes[k]; if (b && b.dataset.t !== (t || '')) { b.dataset.t = t || ''; b.style.display = t ? '' : 'none'; if (t) b.textContent = t; } }, // troca o texto de um botão, ou o esconde
     placar(b, s) { txt('#pjT b', b); if (s !== undefined) txt('#pjT small', s); },
+    dica(t) { $('#pjD').innerHTML = t; },
     avisa(t, s = 1.4, tipo = '') { const a = $('#pjA'); a.textContent = t; a.className = tipo; a.style.opacity = 1; tAviso = s; },
     anel(k, v, verde) { const a = aneis[k]; if (a) { a.setAttribute('stroke-dasharray', `${Math.max(0, Math.min(1, v)) * VOLTA} ${VOLTA}`); a.setAttribute('stroke', verde ? '#5dff8f' : '#ffd21f'); } },
     forca(v, de = 0, ate = 0) { const f = $('#pjF'); f.style.display = v === null ? 'none' : 'block'; if (v !== null) { f.querySelector('.z').style.cssText = `left:${de * 100}%;width:${(ate - de) * 100}%`; f.querySelector('.v').style.width = v * 100 + '%'; f.querySelector('.v').style.opacity = 0.85; } },

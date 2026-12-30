@@ -21,6 +21,7 @@ export const MISSOES = [
   ['agua', 'Água fresca', 'Refresque-se na estação de hidratação.', 'Estação de Hidratação', 507.6, 84.6, 'M16 4c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15M12.5 20a4 4 0 0 0 3 4'],
   ['folhas', 'Jardim das Folhas', 'Encontre o jardim no fim do lago.', 'Jardim das Folhas', 536, -152, 'M7 26C4 12 14 5 27 5c0 13-7 22-17 19M7 27c3-8 8-13 14-16'],
   ['eletrica', 'Volta de elétrica', 'Pegue uma elétrica ao lado da ciclovia e ande 100 metros.', null, null, null, 'M7.5 19a4 4 0 1 0 .1 0M25 19a4 4 0 1 0 .1 0M11.500 23h9.5L18 9h-3M20 15l5 6M6 14h7M9 14v5'],
+  ['milha', 'Uma milha a pé', 'Corra a volta inteira do parque, da largada até a chegada.', 'Largada da Milha', 300, 107.6, 'M20 4.500a2.500 2.500 0 1 0 .1 0M8 13l6-4 5 3-3 7 5 3-1 6M16 19l-3 4H6M19 12l3 4h5'],
   ['carinho', 'Amigo de quatro patas', 'Faça carinho num cachorro que passeia.', null, null, null, 'M16 16c4 0 8 5 8 8 0 4-5 2-8 2s-8 2-8-2c0-3 4-8 8-8M7 12a2 2.5 0 1 0 .1 0M13 6a2 2.5 0 1 0 .1 0M19 6a2 2.5 0 1 0 .1 0M25 12a2 2.5 0 1 0 .1 0'],
   ['noite', 'Noite no parque', 'Toque em “Anoitecer” e veja as luzes se acenderem.', null, null, null, 'M21 4a12 12 0 1 0 7 17A11 11 0 0 1 21 4M8 5v4M6 7h4'],
 ].map(([k, nome, como, lugar, x, z, fig, vezes = 1]) => ({ k, nome, como, lugar, x, z, fig, vezes }));

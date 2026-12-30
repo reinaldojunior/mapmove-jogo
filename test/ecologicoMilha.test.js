@@ -1,0 +1,11 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { percurso, MILHA, corre, criarVolta, RITMO, tempo, FORA } from '../ecologico/milha.js'; import { passouDoLimite } from '../ecologico/limite.js';
+const R = percurso(); function vai(dt, quer, desvio = () => 0, max = 700) { const S = criarVolta(), E = []; let s = 0; while (S.fase !== 'fim' && S.t < max) { if (S.fase === 'corre') s += S.v * dt; const [x, z] = R.em(s), a = R.rumo(s), d = desvio(s); E.push(...corre(S, dt, x + Math.cos(a) * d, z + Math.sin(a) * d, quer(S))); } return { S, E }; }
+test('milha: a volta tem uma milha, com a chegada logo depois da largada, e não sai do parque', () => {
+  assert.ok(Math.abs(R.total - MILHA) < 25, `volta de ${R.total.toFixed(0)} m`); const [a, b] = R.em(0), [c, d] = R.em(MILHA); assert.ok(Math.hypot(a - c, b - d) < 25); for (let s = 0; s < R.total; s += 2) { const [x, z] = R.em(s), [u, v] = R.em(s + 2); assert.ok(!passouDoLimite(x, z), `${x.toFixed(0)},${z.toFixed(0)}`); assert.ok(Math.hypot(u - x, v - z) > 1.5, 'sem dobra'); } assert.ok(R.em(40)[0] > R.em(0)[0], 'sentido do print: primeiro para o lado da Prefeitura');
+});
+test('milha: o tempo sai do ritmo, com 4 parciais, e saber usar o fôlego ganha', () => {
+  const reto = vai(0.05, () => false), bom = vai(0.05, (S) => S.folego > 0.3 || (S.acelera && S.folego > 0.03)), afoito = vai(0.05, () => true); assert.ok(Math.abs(reto.S.t - MILHA / RITMO.corre) < 2); assert.equal(reto.S.parciais.length, 5); assert.equal(reto.E.filter((e) => e === 'parcial').length, 4); assert.equal(reto.E.at(-1), 'chegou'); assert.ok(bom.S.t < reto.S.t - 8, `${bom.S.t} ${reto.S.t}`); assert.ok(bom.S.t < afoito.S.t); assert.ok(Math.abs(vai(0.016, () => false).S.t - reto.S.t) < 1, 'igual em aparelho lento e rápido');
+});
+test('milha: cortar caminho não conta', () => { const S = criarVolta(); S.fase = 'corre'; const [x, z] = R.em(900); for (let i = 0; i < 100; i++) corre(S, 0.05, x, z, false); assert.ok(S.s < 15); assert.ok(S.longe > FORA); assert.equal(S.fase, 'corre'); const [u, v] = R.em(5); corre(S, 0.05, u, v, false); assert.ok(S.s >= 4, 'voltou, conta de novo'); });
+test('milha: tempo escrito', () => { assert.equal(tempo(260.33), '4:20,3'); assert.equal(tempo(59.97), '1:00,0'); assert.equal(tempo(5), '0:05,0'); });
