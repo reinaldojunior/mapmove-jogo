@@ -348,5 +348,8 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
   - **Nosso:** seis postes baixos de luz, iguais aos da trilha da pista; dois pontos no mapa.
   - Anda-se até x = -232; dali para o oeste o lago é só vista. Nesse lago não se nada nem mergulha.
   - **Dúvida:** pelo encaixe novo, a avenida de cima (`AVENIDA_O`) está de 8 a 14 m ao sul da verdadeira entre x = -100 e -200. Não foi mexida (o encaixe da noite anterior dava o contrário); a trilha do norte foi puxada 3 a 6 m para o sul perto da ponte para não encostar nela.
+- **Trilha do lado do lago, corrigida em 30/12/2026** (`CORREGO`): meio da faixa de terra lido no satélite de 2026 (dois prints do dono, encaixados pela arquibancada, a quadra e a pista). Entre a ponte e x = 150 ela estava de 0,5 a 3,6 m fora; agora a diferença é menor que 0,75 m (`test/ecologicoTrilhaLago.test.js`). Postes, balizas, placa, lixeira e a fila de carros da grama, que tinham sido medidos pela trilha, foram junto.
+  - **Painéis solares conferidos** no mesmo encaixe: cerca e placas caem em cima das reais, com diferença de até 1,5 m. Não foram mexidos; a suspeita de 10 m era engano.
+  - **Falta:** a leste de x = 150 a margem do lago do jogo também está fora do satélite (uns 3 m em x = 140, 5 m em x = 200, 8 m em x = 300), sempre para o sul. A trilha acompanha a margem do jogo ali; para acertar é preciso mover margem, trilha, árvores e deck juntos.
 - **Calçadas de lá:** a guia pulava 2,3 m na emenda em x = 480 e o poste de x = -52 estava meio no asfalto; corrigidos.
 - **Falta:** confirmar a posição das torres amarelas e a da avenida de cima a oeste da ponte; fotos de baixo do lago de cima.

@@ -3,7 +3,7 @@
 // Escolha nossa, onde os postes de noite.js não chegam (mais de 9 m); não é medida do parque de verdade.
 export const LUZES_OESTE = [
   // trilha do lago
-  [-45.8, -15, 'baliza'], [154.2, 12.7, 'baliza'], [167.3, 15.3, 'baliza'], [180.5, 17.9, 'baliza'], [193.5, 20.7, 'baliza'],
+  [-45.8, -11.9, 'baliza'], [154.2, 10.4, 'baliza'], [167.3, 13.9, 'baliza'], [180.5, 17.3, 'baliza'], [193.5, 20.6, 'baliza'],
   // caminho do bosque
   [-48.6, 47.7, 'baliza'], [-35.6, 46.6, 'baliza'], [69.4, 50.7, 'baliza'], [82.7, 50.8, 'baliza'], [95.8, 51.6, 'baliza'], [109.1, 53.3, 'baliza'], [122.1, 55.6, 'baliza'], [135.2, 57.8, 'baliza'], [148.3, 60.3, 'baliza'], [161.3, 62.3, 'baliza'], [174.3, 64.1, 'baliza'], [187.6, 66.4, 'baliza'],
   // ciclovia oeste e ponte
