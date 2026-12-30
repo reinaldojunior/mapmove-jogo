@@ -70,7 +70,7 @@ Refeitos em `ecologico/solar.js`. Medidos na foto de cima mais aberta, que é an
 
 - **Referências** (só medida e aparência; nada delas entra no jogo): imagem de satélite do dono (sem data), foto aérea recente (sem data), três imagens do Street View (abril de 2025) da esquina, do estacionamento e da entrada da trilha, e um vídeo do Street View (abril de 2025) que passa pela ponte, pela esquina da margem de lá e pelo Bosque dos Ipês.
 - **Medido** (erro típico de 1 a 4 m, maior longe da pista): eixo da Av. Fábio Ferraz Bicudo e das ciclovias, contorno do lago, estacionamento e ilha de árvores, lugares dos carros, ponte, trilha, limites do bosque e da mata.
-- **Pelas fotos**: ciclovia escura com beiras vermelhas e linha branca, tracejado amarelo, DEVAGAR e PEDESTRE no asfalto, mureta azul-acinzentada com balaústres brancos, postes com arco azul, lixeiras verdes, placa de sentido, painel escuro da trilha (sem nada escrito), travessia com faixa vermelha, trilha de terra ao lado da ciclovia no bosque.
+- **Pelas fotos**: ciclovia escura com beiras vermelhas e linha branca, tracejado amarelo, DEVAGAR e PEDESTRE no asfalto, mureta azul-acinzentada com balaústres brancos, postes com arco azul, lixeiras verdes, placa de sentido, painel escuro da trilha (desde 30/12/2026 com desenho nosso, ver o fim), travessia com faixa vermelha, trilha de terra ao lado da ciclovia no bosque.
 - **Aproximado**: barranco, prédios e comércio (desenho simples, sem nomes), espécie e lugar exato das árvores dentro da mata, lugar de cada símbolo de bicicleta e seta, pistas do outro lado da avenida.
 - **Peso**: os carros viraram malhas repetidas (o quadro caiu de cerca de 1.900 para 130 a 190 desenhos). Triângulos no pior ponto medido: cerca de 550 mil na qualidade média. Não testado em celular de verdade.
 - Arquivos: `oeste.js`, `norte.js`, `lago.js`, `ruina.js`. A conta do terreno existe duas vezes: `soloOeste` e `SOLO_GLSL`; mudou uma, mude a outra.
@@ -278,7 +278,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 ## Seis acertos e três texturas (29/12/2026)
 
-- **Acertos:** lascas de casca assentadas no tronco de verdade; avenida do oeste atravessável até a ciclovia de lá (antes a pessoa parava na guia da ponte); folha entre a câmera e quem joga some (`LIMPA`, em `vegetacao.js`); cerca viva com folha miúda; manchas de terra com beira irregular; passarelas saindo das rampas do deck com a largura delas.
+- **Acertos:** lascas de casca assentadas no tronco de verdade; avenida do oeste atravessável até a ciclovia de lá (mudou em 30/12/2026: agora o limite é a guia, ver o fim); folha entre a câmera e quem joga some (`LIMPA`, em `vegetacao.js`); cerca viva com folha miúda; manchas de terra com beira irregular; passarelas saindo das rampas do deck com a largura delas.
 - **Asfalto** mais escuro e com menos brita clara, a pedido do dono (vale para ruas, ciclovia e caminho; não é a cor medida nas fotos).
 - **Grama** meio queimada de sol: escolha do dono, comparada com as fotos de 2020 e de abril de 2025 (nelas o verde é um pouco mais vivo).
 - **Mureta da ponte** (apontada pelo dono): estava 13° torta em relação à ciclovia; agora paralela, a 3,7 m do meio dela (satélite de 2026), com cinco vãos de doze balaústres, base e topo brancos, pilares da altura do corrimão e guia de concreto no pé (vídeo de abril de 2025).
@@ -370,3 +370,14 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Medido** com gente andando sem parar: 12 mensagens por segundo com 2 pessoas, 36 com 6 (o plano grátis passa 100 por segundo).
 - **Teste sem internet:** `/ecologico/?juntos=aba` em duas abas do mesmo aparelho. `?juntos=0` desliga.
 - **Falta:** testar em dois celulares; manobras de skate, bicicross, mergulho e motorhome do outro não aparecem (no skate ele aparece em pé na prancha; nos outros três some enquanto está lá).
+
+## Lista de acertos do dono, 30/12/2026
+- **Limite** (`limite.js`): dá para andar no parque inteiro, até a guia das avenidas e das ruas em volta. Ao encostar, aparece "Em construção: em breve você vai poder explorar este lado!". O lado de lá continua desenhado. Lugares fora do limite saíram da lista "Ir para".
+- **Portões da quadra**: abertos, sem botão de atravessar. A cerca branca da pista ainda tem o botão: o portão dela não aparece em nenhuma foto.
+- **Pé e roda no piso** (`camadasDoPiso.js`, medida em `scripts/ecologico/camadas-do-piso.md`): tabela com a altura do asfalto e das calçadas por metro quadrado.
+- **Grade do bicicross** (`GRADE_BMX`, `leste.js`): **visto** na foto da rua (Street View, sem data na tela): mourões brancos e tela entre o caminho dos pedestres e o prédio, passando na frente dos chorões. **Aproximado:** altura (1,5 m), o fecho do lado leste e o portão (portão escuro de duas folhas numa foto antiga da entrada).
+- **Muros em chão alto**: só valiam abaixo de 1,9 m de altura, por isso a cerca do bicicross não segurava ninguém. Agora valem a leste de x = 255.
+- **Chorões** (`gomos` e `ramosQueCaem`, `vegetacao.js`): os dois existem na foto. Ramos finos, cada um com o seu comprimento, copa em gomos redondos.
+- **Placas** (`placas.js`): a bege traz o mapa (o mesmo desenho do mapa do jogo) e "Você está aqui"; na foto antiga há um desenho do parque que não dá para ler. A preta é desenho nosso: boas-vindas de um lado, Meia de Indaiatuba do outro.
+- **Mergulho** (`poseMergulho.js`), **carinho no cachorro** (`carinho.js`), **câmera do motorhome** (nunca sai do veículo e esconde a pessoa quando chega perto demais), **surfe da academia** (de frente para o poste, prancha para os lados), **cintura no skate** (giro repartido em três ossos), **som do deck** (batida oca de madeira) e **sombra da noite** mais cinza.
+- **"Árvore Centenária"**: em três buscas na internet (30/12/2026) não apareceu fonte com espécie, idade ou tombamento. As páginas não foram abertas por inteiro (rede bloqueada). O nome continua até o dono decidir.
