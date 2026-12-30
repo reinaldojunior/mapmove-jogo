@@ -3,7 +3,8 @@
 // O fundo é um lugar à parte, 60 m abaixo do parque e no mesmo x e z: o terreno medido pelo satélite não muda. Só é montado no primeiro mergulho.
 import * as THREE from 'three';
 import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
-import { nadarGravado } from '../taquaral/nado.js';
+import { nadarNoFundo } from './poseMergulho.js';
+import { animar, esquece } from './corpo.js';
 import { AGUA } from './lago.js';
 import { RUINA, ILHOTA } from './ruina.js';
 import { preso } from './nadar.js';
@@ -114,7 +115,7 @@ export function criarFundo({ cena, eu, uTempo, nivel = 0, som = () => {} }) {
     entra(J, cam) { if (!M) { cena.add(g); monta(); } S.x = J.p.x; S.z = J.p.z; S.y = TONA - 0.95; S.vy = -1.6; S.t = 0; S.incl = 0.9; S.deita = 1.6; S.sobe = S.desce = 0; S.dentro = false; g.visible = true; volta(); som(0.6);
       // o parque de cima some enquanto isso (as luzes ficam, para nada engasgar na volta)
       some = []; const tira = (o) => { if (o.visible && o !== g && o !== eu.f && !o.isLight) { let luz = false; o.traverse((c) => { luz ||= c.isLight || c === eu.f; }); if (luz) o.children.forEach(tira); else { o.visible = false; some.push(o); } } }; cena.children.forEach(tira); guarda = { near: cena.fog.near, far: cena.fog.far, longe: cam.far, fundo: cena.background }; cena.fog.near = 1; cena.fog.far = 23; cam.far = 60; cam.updateProjectionMatrix(); fora.copy(cena.fog.color); cena.background = minha; api.noite(S.n); J.p.set(S.x, S.y - 0.95, S.z); },
-    sai(J, cam) { for (const o of some) o.visible = true; some = []; g.visible = false; cena.fog.near = guarda.near; cena.fog.far = guarda.far; cena.fog.color.copy(fora); cena.background = guarda.fundo; cam.far = guarda.longe; cam.updateProjectionMatrix(); eu.corpo.position.set(0, 0, 0); eu.corpo.rotation.set(0, 0, 0); J.p.set(S.x, 0, S.z); som(0.35); },
+    sai(J, cam) { for (const o of some) o.visible = true; some = []; g.visible = false; cena.fog.near = guarda.near; cena.fog.far = guarda.far; cena.fog.color.copy(fora); cena.background = guarda.fundo; cam.far = guarda.longe; cam.updateProjectionMatrix(); esquece(eu); eu.corpo.position.set(0, 0, 0); eu.corpo.rotation.set(0, 0, 0); J.p.set(S.x, 0, S.z); som(0.35); },
     noite(n) { S.n = n; if (!g.visible) return; for (const o of some) o.visible = false; if (!cena.fog.color.equals(minha)) fora.copy(cena.fog.color); const k = sv((n - 0.3) / 0.55); minha.copy(DIA_).lerp(NOITE, k); cena.fog.color.copy(minha); uLuz.value = 1 - k * 0.72; uFacho.value.w = k; },
     // devolve verdadeiro quando a pessoa chega à tona
     anda(dt, fx, fy, J, livre, anguloCerto, corre) {
@@ -125,7 +126,7 @@ export function criarFundo({ cena, eu, uTempo, nivel = 0, som = () => {} }) {
       if (J.v > 0.3 && dentroDoVagao(S.x, S.y, S.z)) { const q = noVagao(S.x, S.y, S.z, ajuda), k = Math.min(1, dt * 2.4), p = doVagao(q.x * (1 - k), q.y + (S.sobe || S.desce ? 0 : (1.25 - q.y) * k), q.z, ajuda); if (pode(p.x, p.y, p.z)) { S.x = p.x; S.y = p.y; S.z = p.z; } }
       S.dentro = dentroDoVagao(S.x, S.y, S.z); M.casca.visible = !S.dentro; M.forro.visible = S.dentro; J.p.set(S.x, S.y - 0.95, S.z); uFacho.value.x = S.x + Math.sin(J.ang) * 1.4; uFacho.value.y = S.y; uFacho.value.z = S.z - Math.cos(J.ang) * 1.4;
       // corpo: nado de peito, inclinado para onde vai; parado, quase em pé
-      const anda = J.v > 0.35; S.deita += ((anda ? 1.42 : Math.abs(S.vy) > 0.4 ? 0.9 : 0.35) - S.deita) * Math.min(1, dt * 3.5); S.incl += ((anda || S.vy < -0.4 ? Math.atan2(-S.vy, Math.max(0.6, J.v)) : 0) - S.incl) * Math.min(1, dt * 3.5); const a = S.deita + S.incl * 0.75, cy = 0.95; S.fase += dt * (anda ? 0.5 + J.v * 0.22 : 0.42); eu.toca('Parado'); eu.f.position.copy(J.p); eu.f.rotation.set(0, Math.PI - J.ang, 0); eu.corpo.rotation.x = a; eu.corpo.position.set(0, cy - cy * Math.cos(a) + Math.sin(uTempo.value * 1.3) * 0.03, -cy * Math.sin(a)); eu.mix.update(dt); nadarGravado(eu, S.fase, 'peito', 'peito', 1, 0, 1); return S.y > TONA - 0.42 && S.sobe > 0 && S.t > 1.2; },
+      const anda = J.v > 0.35; S.deita += ((anda ? 1.42 : Math.abs(S.vy) > 0.4 ? 0.9 : 0.35) - S.deita) * Math.min(1, dt * 3.5); S.incl += ((anda || S.vy < -0.4 ? Math.atan2(-S.vy, Math.max(0.6, J.v)) : 0) - S.incl) * Math.min(1, dt * 3.5); const a = S.deita + S.incl * 0.75, cy = 0.95; S.fase += dt * (anda ? 0.26 + J.v * 0.13 : 0.3); eu.toca('Parado'); eu.f.position.copy(J.p); eu.f.rotation.set(0, Math.PI - J.ang, 0); eu.corpo.rotation.x = a; eu.corpo.position.set(0, cy - cy * Math.cos(a) + Math.sin(uTempo.value * 1.3) * 0.03, -cy * Math.sin(a)); animar(eu, dt); S.nada = (S.nada || 0) + ((anda ? 1 : 0) - (S.nada || 0)) * Math.min(1, dt * 3.5); nadarNoFundo(eu, S.fase, S.nada, uTempo.value); return S.y > TONA - 0.42 && S.sobe > 0 && S.t > 1.2; },
     // perto do vagão ou da ruína a lente dá a volta para o lado que tiver mais espaço, em vez de colar em quem nada
     // a lente fica entre o chão e a superfície e não entra no vagão sem a pessoa
     lente(des, alvo) { if (S.dentro) { noVagao(des.x, des.y, des.z); doVagao(Math.max(-0.95, Math.min(0.95, tmp.x)), Math.max(0.55, Math.min(1.78, tmp.y)), tmp.z, des); return; } livra(des, alvo); des.y = Math.max(altoDoFundo(des.x, des.z) + 0.3, Math.min(TONA - 0.12, des.y)); },

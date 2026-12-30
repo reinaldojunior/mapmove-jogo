@@ -52,9 +52,15 @@ function virar(o, osso, de, ate, dir, esq, cima, lado, k) {
   o.corpo.updateWorldMatrix(true, true); const O = o.ossos[osso]; if (!O) return; onde(o, ate, a).sub(onde(o, de, b)); onde(o, esq, d).sub(onde(o, dir, b)); base(a, d, qa).invert(); base(cima, lado, qb); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(qa); if (k < 1) q.slerp(qw.identity(), 1 - k);
   O.getWorldQuaternion(qw); O.parent.getWorldQuaternion(qp); O.quaternion.copy(qp.invert().multiply(q.multiply(qw)));
 }
+// ombros virados em relação à bacia: a torção é repartida pelos três ossos da coluna (de baixo para cima); num osso só a cintura afinava e a roupa saía torcida
+const COLUNA = ['Spine02', 'Spine01', 'Spine'], qt = new THREE.Quaternion(), qi = new THREE.Quaternion();
+export function virarColuna(o, cima, lado) {
+  const L = COLUNA.filter((n) => o.ossos[n]); o.coluna0 ||= L.map((n) => o.ossos[n].quaternion.clone()); L.forEach((n, i) => o.ossos[n].quaternion.copy(o.coluna0[i])); /* parte sempre da coluna reta: nada se soma de um quadro para o outro */ o.corpo.updateWorldMatrix(true, true); const S = o.ossos.Spine; if (!S) return; onde(o, 'neck', a).sub(onde(o, 'Spine', b)); onde(o, 'LeftArm', d).sub(onde(o, 'RightArm', b)); base(a, d, qa).invert(); base(cima, lado, qb); o.corpo.getWorldQuaternion(qc); qt.copy(qc).multiply(qb).multiply(qa); if (qt.w < 0) qt.set(-qt.x, -qt.y, -qt.z, -qt.w); qi.identity().slerp(qt, 1 / L.length);
+  for (const n of L) { const O = o.ossos[n]; O.updateWorldMatrix(true, false); O.getWorldQuaternion(qw); O.parent.getWorldQuaternion(qp); O.quaternion.copy(qp.invert().multiply(q.copy(qi).multiply(qw))); }
+}
 // tronco, cabeça e braços a partir de direções no espaço do corpo: [tronco, bacia, ombros, pescoço, rosto, braço e antebraço esquerdos, direitos]
 export function vestirPose(o, P) {
-  virar(o, 'Hips', 'Hips', 'neck', 'RightUpLeg', 'LeftUpLeg', P[0], P[1], 1); virar(o, 'Spine', 'Spine', 'neck', 'RightArm', 'LeftArm', P[0], P[2], 1); o.corpo.updateWorldMatrix(true, true); const H = o.ossos.Head; if (H && o.cabeca0) { ez.copy(P[4]).normalize(); ex.crossVectors(P[3], ez).normalize(); ey.crossVectors(ez, ex); qb.setFromRotationMatrix(mA.makeBasis(ex, ey, ez)); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(o.cabeca0); H.parent.getWorldQuaternion(qp); H.quaternion.copy(qp.invert().multiply(q)); }
+  virar(o, 'Hips', 'Hips', 'neck', 'RightUpLeg', 'LeftUpLeg', P[0], P[1], 1); virarColuna(o, P[0], P[2]); o.corpo.updateWorldMatrix(true, true); const H = o.ossos.Head; if (H && o.cabeca0) { ez.copy(P[4]).normalize(); ex.crossVectors(P[3], ez).normalize(); ey.crossVectors(ez, ex); qb.setFromRotationMatrix(mA.makeBasis(ex, ey, ez)); o.corpo.getWorldQuaternion(qc); q.copy(qc).multiply(qb).multiply(o.cabeca0); H.parent.getWorldQuaternion(qp); H.quaternion.copy(qp.invert().multiply(q)); }
   for (const [n, j] of [['Left', 5], ['Right', 7]]) { apontar(o, n + 'Arm', n + 'ForeArm', P[j].x, P[j].y, P[j].z); apontar(o, n + 'ForeArm', n + 'Hand', P[j + 1].x, P[j + 1].y, P[j + 1].z); }
 }
 export const ESTILOS = ['crawl', 'costas', 'peito', 'borboleta'];

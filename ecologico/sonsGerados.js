@@ -66,7 +66,10 @@ export const RECEITAS = {
   perereca: () => { const d = vazio(0.62); [0, 0.13, 0.26, 0.36, 0.45].forEach((e, i) => { const n = 0.055 * SR | 0, s = Math.round(e * SR), f = 2350 + i * 60; for (let k = 0; k < n; k++) { const x = k / SR; d[s + k] += Math.sin(Math.PI * k / n) ** 2 * (0.6 + i * 0.1) * Math.sin(TAU * f * x) * (0.65 + 0.35 * Math.sin(TAU * 170 * x)); } }); return batida(d, 0.7); },
   grilo: () => { const d = vazio(0.42); for (let p = 0; p < 5; p++) { const s = Math.round(p * 0.062 * SR), n = 0.042 * SR | 0; for (let k = 0; k < n; k++) d[s + k] += Math.sin(Math.PI * k / n) ** 2 * (0.6 + p * 0.1) * Math.sin(TAU * 4480 * k / SR); } return batida(d, 0.6); },
   // ── a pé ──
-  passoMadeira: () => { const d = vazio(0.26); modo(d, 0, 158, 0.03, 0.6, false, 0.85); modo(d, 0.001, 331, 0.024, 0.75); modo(d, 0.002, 720, 0.013, 0.5); estouro(d, 0, 0.012, 0.8, 241, 'faixa', 900, 0.6); return batida(d, 0.8); },
+  // toc surdo de tábua com o vão do lago embaixo: grave e curto, sem nada na faixa de 500 a 1500 Hz, que dava som de grasnado (o dono do jogo ouviu um pato)
+  passoMadeira: () => { const d = vazio(0.34); modo(d, 0, 104, 0.05, 0.9); modo(d, 0.001, 186, 0.042, 1); modo(d, 0.002, 288, 0.024, 0.45); modo(d, 0.002, 415, 0.01, 0.16); estouro(d, 0, 0.006, 0.34, 241, 'baixo', 420, 0.7); return batida(d, 0.8); },
+  // tábua que cede: estalinhos secos cada vez mais juntos, bem baixo
+  rangido: () => { const d = vazio(0.5), r = dado(243); let e = 0.02, v = 0.055; while (e < 0.38) { modo(d, e, 205 + r() * 30, 0.012, 0.35 + r() * 0.5); estouro(d, e, 0.003, 0.2, 244 + (e * 999 | 0), 'baixo', 1900, 0.6); e += v * (0.75 + r() * 0.5); v = Math.max(0.017, v * 0.86); } return batida(d, 0.5); },
   tenis: () => { const d = vazio(0.22); estouro(d, 0, 0.018, 0.9, 251, 'faixa', 1050, 0.6); estouro(d, 0.03, 0.03, 0.35, 252, 'faixa', 2300, 0.6); modo(d, 0, 140, 0.02, 0.22, false, 0.7); return batida(d, 0.7); },
 };
 export const LACOS = ['rodasPiso', 'rodasRampa', 'rodasAr', 'raspaMetal', 'raspaMadeira', 'raspaConcreto', 'freada', 'pneu', 'corrente', 'catraca', 'folhas', 'folhas2', 'marola', 'cigarra'];

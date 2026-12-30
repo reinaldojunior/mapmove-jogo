@@ -1,5 +1,6 @@
 // Mundo Vivo no Parque Ecológico: superfícies de foto (Poly Haven, CC0), grama em lâminas, árvores de folha de foto e gente animada
 // (Microsoft Rocketbox, MIT). São as peças do parque do Taquaral, usadas daqui sem mudar nada lá: este arquivo só entrega a elas os lugares deste parque.
+import { camadaDoPiso } from './camadasDoPiso.js';
 import { variarSentados } from './sentados.js';
 import { DECK, PASSARELAS } from './deck.js';
 import { CALCADA_ALCA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, TRAVESSIA } from './alca-lugares.js';
@@ -80,7 +81,7 @@ export async function plantar(uTempo, nivel, renderer, sol) {
 export async function povoar(uTempo, nivel, naGrama, mais = []) { // mais = outros parados com lugar marcado (a plateia do palco)
   const P = parque({ linha: [{ p: CAMINHO, t: { highway: 'footway', surface: 'asphalt' } }, { p: CORREGO, t: { highway: 'footway', surface: 'asphalt' } }, { p: Array.from({ length: 48 }, (_, i) => [-42 + i * 4, curvaAv(-42 + i * 4) + 1.95]), t: { highway: 'cycleway' } }, { p: CICLO_N, t: { highway: 'cycleway' } }] });
   P.bancos = BANCOS.map(([x, z, a]) => [x, z, a + Math.PI]);
-  const livre = (x, z) => soloBase(x, z) < 0.02 && Math.abs(solo(x, z)) < 0.04 && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(([u, v]) => naGrama(x + u, z + v)) && !ARVORES.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6), chao = (x, z) => pisoDoEntorno(x, z) ?? solo(x, z) + 0.03;
+  const livre = (x, z) => soloBase(x, z) < 0.02 && Math.abs(solo(x, z)) < 0.04 && [[0, 0], [0.9, 0], [-0.9, 0], [0, 0.9], [0, -0.9]].every(([u, v]) => naGrama(x + u, z + v)) && !ARVORES.some(([a, b]) => Math.hypot(a - x, b - z) < 1.6), chao = (x, z) => pisoDoEntorno(x, z) ?? solo(x, z) + Math.max(0.03, camadaDoPiso(x, z));
   const povo = await criarPovo(P, { nivel, uTempo, chao, livre, livrePiso: () => true, desvia: () => {}, criancas: [[-21.5, 42.6]] });
   povo.grupos.splice(povo.grupos.findIndex((o) => o.bike) - (nivel ? 3 : 10), nivel ? 3 : 10); // o trecho é curto: menos gente que no parque inteiro
   for (const o of povo.grupos) { const f = o.bike ? 0.9 : 0.55; Object.defineProperty(o, 'fora', { get: () => f, set() {} }); } // o caminho tem 3,4 m e a ciclovia 3,9 m: ninguém anda fora deles

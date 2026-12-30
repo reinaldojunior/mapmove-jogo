@@ -17,7 +17,7 @@ export const USOS = {
   giro: { nome: 'Giro Alto', diz: 'Usar o giro alto', base: [0, 0.8], olha: [0, -1], T: 1.4 },
   bici: { nome: 'Bicicleta', diz: 'Pedalar', base: [-0.29, 0], olha: [1, 0], quadril: 0.74, T: 0.95 },
   anda: { nome: 'Caminhada no Ar', diz: 'Caminhar no aparelho', base: [0, 0.5], olha: [1, 0], cam: -0.95, T: 1.25 },
-  surfe: { nome: 'Surfe', diz: 'Surfar no aparelho', base: [0.36, 0], olha: [1, 0], cam: 0.95, T: 1.4 },
+  surfe: { nome: 'Surfe', diz: 'Surfar no aparelho', base: [0.5, 0], olha: [-1, 0], cam: 0.95, T: 1.5 },
 };
 export const SERIE = 12, VERDE = 0.68, GUARDA = 'eco-academia';
 export const perto = (x, z) => { let m = null, dm = 9; APARELHOS.forEach(([, a, b, , , r], i) => { const d = Math.hypot(x - a, z - b) - r; if (TIPOS[i] && d < 0.85 && d < dm) { dm = d; m = i; } }); return m; };
@@ -52,6 +52,6 @@ export function criarAcademia({ nivel = 0 } = {}) {
       else if (k === 'giro') { const o = p.roda; o.rotation.z = Math.sin(t) * 0.55 * mexe; for (const [n, l] of L) { const a = -PI / 2 - l * 0.5; braco(n, l, naPeca(o, Math.cos(a) * 0.44, Math.sin(a) * 0.44, 0, B), lado(l).addScaledVector(P1.set(0, -1, 0), 1)); } }
       else if (k === 'bici') { p.pedais.rotation.z = -t * 2; poe(...local(-0.29, u.quadril, 0, B).toArray()); tronco(0.3); for (const [n, l] of L) { naPeca(p.pedais, l * 0.13, 0, -l * 0.17, B).y += 0.09; perna(n, l, B); braco(n, l, local(0.12, 1.0, -l * 0.17, B), lado(l).addScaledVector(P1.set(0, -1, 0), 1.2)); } }
       else if (k === 'anda') { const a = Math.sin(t) * 0.42 * mexe; p.pe0.rotation.z = a; p.pe1.rotation.z = -a; poe(H.x, H.y + 0.27 + Math.abs(a) * -0.05, H.z); tronco(0.06); for (const [n, l] of L) { const o = l > 0 ? p.pe0 : p.pe1; naPeca(o, l > 0 ? -0.24 : 0.1, -0.93, 0, B); perna(n, l, B); braco(n, l, local(0.06, 1.4, l > 0 ? 0.03 : 0.97, B), lado(l).addScaledVector(P1.set(0, -1, 0), 1)); } }
-      else if (k === 'surfe') { const a = 0.06 + Math.sin(t) * 0.22 * mexe + 0.05 * mexe; p.prancha1.rotation.z = a; const c = naPeca(p.prancha1, 0.24, -0.78, 0, B); poe(c.x, H.y + (c.y - 0.04 - 0) * 0.8, c.z); tronco(0.04 - a * 0.3); for (const [n, l] of L) { naPeca(p.prancha1, 0.2, -0.79, -l * 0.09, B); perna(n, l, B); braco(n, l, local(0.5, 1.31, -l * 0.16, B), lado(l).addScaledVector(P1.set(0, -1, 0), 1)); } } } };
+      else if (k === 'surfe') { /* de frente para o poste, mãos no apoio: a prancha balança para os lados, as pernas e o quadril vão junto e o tronco quase não sai do lugar */ const a = Math.sin(t) * 0.36 * mexe; p.prancha1.rotation.x = a; local(0.47, 0, -a * 0.2, B); poe(B.x, H.y + 0.19 + 0.05 * Math.abs(a), B.z); apontar(eu, 'Spine', 'neck', a * 0.24, 1, 0.1); for (const [n, l] of L) { naPeca(p.prancha1, 0.35, -0.79, l * 0.09, B); perna(n, l, B); apontar(eu, n + 'Foot', n + 'ToeBase', l * 0.1 + Math.sin(a) * 0.4, -0.42, 1); braco(n, l, local(0.2, 1.33, l * 0.2, B), lado(l).addScaledVector(P1.set(0, -1, 0), 1)); } } } };
   return api;
 }

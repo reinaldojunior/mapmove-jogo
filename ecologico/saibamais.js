@@ -8,12 +8,11 @@ export const HISTORIAS = { ruina: { em: [RUINA.x, RUINA.z], raio: 29, rotulo: '�
   ['1892', 'A Ytuana se une à Companhia Sorocabana.'],
   ['1911', 'A Sorocabana constrói a estação que hoje é o Museu Ferroviário.'],
   ['1990', 'Os trilhos são retirados da cidade.'],
-  ['1992', 'É inaugurado o Parque Ecológico, em volta do Córrego do Barnabé.'],
-  ['', 'Ainda falta descobrir: em que ano a ponte foi feita e quando deixou de ser usada. Sabe a história? Conte para o Museu Ferroviário.']] } };
+  ['1992', 'É inaugurado o Parque Ecológico, em volta do Córrego do Barnabé.']] } };
 export const historiaPerto = (x, z) => Object.keys(HISTORIAS).find((n) => Math.hypot(x - HISTORIAS[n].em[0], z - HISTORIAS[n].em[1]) < HISTORIAS[n].raio) || null;
 const CSS = `#saiba { display: none; position: fixed; inset: 0; z-index: 6; align-items: center; justify-content: center; padding: 14px; box-sizing: border-box; background: rgba(8,18,34,.45); } #saiba.abre { display: flex; }
 #saiba > div { position: relative; width: min(520px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box; padding: 22px 24px 20px; border-radius: 18px; background: #fbf6ea; color: #2b2620; font: 500 15px/1.5 system-ui, sans-serif; box-shadow: 0 14px 44px rgba(0,0,0,.45); }
-#saiba h2 { margin: 0 44px 10px 0; font: 800 22px/1.2 system-ui, sans-serif; color: #7a3b1e; } #saiba p { margin: 0 0 8px; } #saiba p.ano { display: grid; grid-template-columns: 58px 1fr; } #saiba b { color: #b0532a; font-variant-numeric: tabular-nums; } #saiba p:last-of-type { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid #ddd0b8; font-size: 13.5px; }
+#saiba h2 { margin: 0 44px 10px 0; font: 800 22px/1.2 system-ui, sans-serif; color: #7a3b1e; } #saiba p { margin: 0 0 8px; } #saiba p.ano { display: grid; grid-template-columns: 58px 1fr; } #saiba b { color: #b0532a; font-variant-numeric: tabular-nums; } #saiba p:last-of-type { margin-bottom: 0; }
 #saiba button { position: absolute; right: 12px; top: 12px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eadfca; color: #2b2620; font-size: 18px; cursor: pointer; }`;
 export function criarSaibaMais() {
   const st = document.createElement('style'), el = document.createElement('div'); st.textContent = CSS; document.head.append(st); el.id = 'saiba'; el.innerHTML = '<div role="dialog" aria-modal="true" aria-labelledby="saibaT"><h2 id="saibaT"></h2><section></section><button aria-label="Fechar">✕</button></div>'; document.body.append(el); const x = el.querySelector('button');

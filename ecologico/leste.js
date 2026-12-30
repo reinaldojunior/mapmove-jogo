@@ -12,7 +12,7 @@ export const POSTES_LESTE = [[148, 3.1], [184, 3.1], [219, 3.1], [252, 3.1], [29
 export const CERCA_BMX = [[-22.5, -36.4], [-41, -33.4], [-54.6, -20.6], [-56.4, 2], [-55.4, 16], [-50, 25]].map((p) => paraMundo(...p));
 export { GOLS };
 // muros para quem anda: as telas do fundo e do lado do lago; o lado da ciclovia é aberto
-export const MUROS_LESTE = [[mix(SO, NO, 0.93), SO, 'a tela do campo'], [SO, SE, 'a tela do campo'], [SE, mix(SE, NE, 0.93), 'a tela do campo'], ...CERCA_BMX.slice(1).map((b, i) => [CERCA_BMX[i], b, 'a cerca'])], TOCOS_LESTE = [...POSTES_LESTE.map(([x, z]) => [x, z, 0.3]), [...PLACA, 0.2], [...PAINEL, 1], ...GOLS.flatMap(({ p, d }) => [-1, 1].map((k) => [p[0] - d[1] * 2.6 * k, p[1] + d[0] * 2.6 * k, 0.2]))];
+export const MUROS_LESTE = [[mix(SO, NO, 0.93), SO, ''], [SO, SE, ''], [SE, mix(SE, NE, 0.93), ''], ...CERCA_BMX.slice(1).map((b, i) => [CERCA_BMX[i], b, ''])], TOCOS_LESTE = [...POSTES_LESTE.map(([x, z]) => [x, z, 0.3]), [...PLACA, 0.2], [...PAINEL, 1], ...GOLS.flatMap(({ p, d }) => [-1, 1].map((k) => [p[0] - d[1] * 2.6 * k, p[1] + d[0] * 2.6 * k, 0.2]))];
 
 export function leste(L, telas, { CORES, marca, fita, arcoAzul, solo }) {
   const verde = 0x2d5f45, fixa = (g) => { g.userData.fixo = true; L.push(g); return g; }, b = (p, q, r, cor) => fixa(barra(V(...p), V(...q), r, cor, r, 5));
