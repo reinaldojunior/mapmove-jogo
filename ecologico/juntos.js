@@ -6,7 +6,8 @@ import { apontar, alcancar } from '../taquaral/nado.js';
 import { posarPulo } from '../taquaral/pulo.js';
 import { prancha, DECK } from '../taquaral/skate.js';
 import { criarNado } from './nadar.js';
-import { som } from './corpo.js';
+import { esquece, som } from './corpo.js';
+import { matrizE, sentarNaEletrica } from './pilotar.js';
 import { LIGACAO } from './juntos-ligacao.js';
 import { criarRoda, porAbas, porInternet, previsto, curto, GESTOS, GRUPOS, LOTA, MODO, PARADO, PERTO } from './juntos-rede.js';
 
@@ -48,7 +49,7 @@ const CSS = `#jt { position: fixed; right: calc(14px + var(--sr)); top: max(14px
 #jtA.on { display: grid; justify-items: center; align-content: center; gap: 1px; font: 800 11px system-ui, sans-serif; position: fixed; z-index: 3; right: calc(100px + var(--sr)); bottom: max(26px, var(--sb)); width: 74px; height: 74px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(11,29,58,.55); color: #fff; touch-action: manipulation; } html.empe #jtA.on { bottom: max(55px, var(--sb)); } html.deitada #jtA.on { right: calc(92px + var(--sr)); width: 66px; height: 66px; font-size: 10px; } #jtA.perto { border-color: #ffd21f; }
 #jt button:focus-visible, #jtA:focus-visible { outline: 3px solid #ffd21f; outline-offset: 2px; } body.noSkate #jt, body.noJogo #jt, body.foto #jt, body.noSkate #jtA, body.noJogo #jtA, body.foto #jtA { display: none; }`;
 
-export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTempo, nivel, aviso, estado, modo = null }) {
+export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTempo, nivel, aviso, estado, modo = null, motinhas = [] }) {
   const VEMOS = [8, 6, 4][nivel], catalogo = { pers: PERSONAGENS, itens: (p) => itensDoCorpo(PERSONAGENS[p].padrao) }, meu = { id: quem.id, itens: quem.itens }, corpos = new Map(); let grupo = 1, entrou = 0, quieto = 0, junto = 9, dorme = null, lotado = false, via = null, on = false, conectado = false, pedido = null, meuGesto = null, tentando = false, fila = Promise.resolve(), oculta = 0;
   const S = document.createElement('style'); S.textContent = CSS; document.head.append(S); const caixa = document.createElement('div'); caixa.id = 'jt'; caixa.innerHTML = `<button id="jtQ"></button><button id="bLargada" aria-label="Ir para a largada">${figura('largada', 20)}<span>Largada</span></button>`; const bA = document.createElement('button'); bA.id = 'jtA'; document.body.append(caixa, bA); const bQ = caixa.querySelector('#jtQ'), bL = caixa.querySelector('#bLargada');
   bL.addEventListener('click', () => { location.href = '/?largada=' + PROVA; }); // volta para a prova que abre este parque, como no Taquaral
@@ -64,7 +65,8 @@ export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTe
     if (!roda.G.has(p.i)) return; const c = corpos.get(p.i), o = await pessoa({ id: p.corpo.id, pers: PERSONAGENS[p.corpo.id], capacete: PERSONAGENS[p.corpo.id].humano !== false, itens: p.corpo.itens }, 1.78); if (corpos.get(p.i) !== c || !roda.G.has(p.i)) { some({ o }); return; }
     cena.add(o.f); const [x, , z] = p.e, j = { p: new THREE.Vector3(x, piso(x, z), z), vy: 0, ang: p.e[3], v: 0, noAr: false, nada: false, salta: false, pousa: 9 }; Object.assign(c, { o, j, nado: criarNado({ J: j, eu: o, uTempo, piso, sons: null, nivel: 2 }), marca: marca(corDe(p.i)) }); cena.add(c.marca);
   }
-  function some(c) { if (!c) return; if (c.o) { c.o.f.removeFromParent(); c.o.mix.stopAllAction(); c.o.f.traverse((m) => { if (!m.isMesh) return; m.geometry.dispose(); for (const t of [].concat(m.material)) { t.map?.dispose(); t.dispose(); } m.skeleton?.dispose(); }); } if (c.marca) { c.marca.removeFromParent(); c.marca.material.map.dispose(); c.marca.material.dispose(); } if (c.tab) { c.tab.removeFromParent(); c.tab.traverse((m) => { m.geometry?.dispose(); }); } }
+  const guardaMoto = (c) => { if (!c.moto) return; motinhas.splice(motinhas.indexOf(c.moto), 1); c.moto = null; if (c.o) esquece(c.o); };
+  function some(c) { if (!c) return; guardaMoto(c); if (c.o) { c.o.f.removeFromParent(); c.o.mix.stopAllAction(); c.o.f.traverse((m) => { if (!m.isMesh) return; m.geometry.dispose(); for (const t of [].concat(m.material)) { t.map?.dispose(); t.dispose(); } m.skeleton?.dispose(); }); } if (c.marca) { c.marca.removeFromParent(); c.marca.material.map.dispose(); c.marca.material.dispose(); } if (c.tab) { c.tab.removeFromParent(); c.tab.traverse((m) => { m.geometry?.dispose(); }); } }
   const pe = new THREE.Vector3(), M = new THREE.Vector3();
   // ponto em que as duas mãos se encontram: no meio dos dois, na altura do rosto do mais baixo
   const encontro = (a, b) => M.set((a.x + b.x) / 2, Math.min(a.y, b.y) + 1.52, (a.z + b.z) / 2), daPessoa = (i) => (i === roda.id ? J.p : corpos.get(i)?.j?.p);
@@ -73,11 +75,14 @@ export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTe
     const chao = piso(j.p.x, j.p.z); j.nada = m === MODO.agua; if (m === MODO.ar && !j.noAr && !c.voou) { j.noAr = c.voou = true; j.vy = 6.6; j.tAr = 0; j.y0 = j.p.y; } if (m !== MODO.ar) c.voou = false; j.pousa += dt;
     if (j.noAr) { j.tAr += dt; j.vy -= 17 * dt; j.p.y += j.vy * dt; if (j.vy < 0 && (j.p.y <= chao || m === MODO.agua || j.tAr > 3)) { j.noAr = false; j.pousa = 0; } } else { const a = m === MODO.agua || m === MODO.skate ? y : chao; j.p.y += (a - j.p.y) * (Math.abs(a - j.p.y) > 3 ? 1 : Math.min(1, dt * 14)); }
     if (m === MODO.skate) { if (!c.tab) { c.tab = prancha(); cena.add(c.tab); } c.tab.visible = true; c.tab.position.copy(j.p); c.tab.rotation.set(0, Math.PI - j.ang, 0); } else if (c.tab) c.tab.visible = false;
+    if (m === MODO.eletrica) { if (!c.moto) motinhas.push(c.moto = { m: new THREE.Matrix4(), tinta: 0xe9e9e6, roda: 0, farol: true }); c.moto.roda += j.v * dt / 0.215; c.giro = j.ang; matrizE(c.moto.m, j.p.x, j.p.y, j.p.z, j.ang, 0, 0); sentarNaEletrica(o, c.moto.m, dt); c.gesto = null; enfeite(c); return; } guardaMoto(c);
     if (j.noAr || j.nada || m === MODO.skate) o.toca('Parado', 1, 0.1); else if (j.v > 3.4) o.toca('Run_02', j.v / 6); else if (j.v > 0.25) o.toca('Walking', j.v / 1.7); else o.toca('Parado');
     let lado = j.ang; const G = c.gesto, com = G?.com && daPessoa(G.com); if (com && j.v < 0.5) lado = Math.atan2(com.x - j.p.x, -(com.z - j.p.z)); c.giro = (c.giro ?? lado) + giroCerto(lado - (c.giro ?? lado)) * Math.min(1, dt * 10);
     o.f.position.copy(j.p); o.f.rotation.set(0, Math.PI - (com ? c.giro : j.ang) + (m === MODO.skate ? Math.PI / 2 : 0), 0); c.nado.postura(dt, pe); if (!j.nada) { if (m === MODO.skate) deSkate(o); else posarPulo(o, j); }
     if (G) { G.t += dt; if (G.t > GESTOS[G.g].dura || j.nada || (G.g !== 'aceno' && j.v > 0.8)) c.gesto = null; else posarGesto(o, G.g, G.t, G.g === 'bate' && com ? encontro(j.p, com) : null); }
-    c.marca.desenha(c.gesto?.g ?? null); c.marca.position.set(j.p.x, j.p.y + (j.nada ? 1.75 : 2.3), j.p.z); const d = cam.position.distanceTo(c.marca.position); c.marca.scale.setScalar((c.gesto ? 0.52 : 0.36) * Math.max(1, d / 14));
+    enfeite(c);
+  }
+  function enfeite(c) { const { j } = c; c.marca.desenha(c.gesto?.g ?? null); c.marca.position.set(j.p.x, j.p.y + (j.nada ? 1.75 : 2.3), j.p.z); const d = cam.position.distanceTo(c.marca.position); c.marca.scale.setScalar((c.gesto ? 0.52 : 0.36) * Math.max(1, d / 14));
   }
   function deSkate(o) { o.f.position.y += DECK - 0.17; o.f.updateMatrixWorld(true); for (const [n, l] of [['Left', 1], ['Right', -1]]) { apontar(o, n + 'UpLeg', n + 'Leg', l * 0.42, -0.85, 0.5); apontar(o, n + 'Leg', n + 'Foot', l * 0.12, -1, -0.42); apontar(o, n + 'Foot', n + 'ToeBase', 0, -0.35, 1); apontar(o, n + 'Arm', n + 'ForeArm', l * 0.9, -0.45, 0.2); apontar(o, n + 'ForeArm', n + 'Hand', l * 0.6, -0.3, 0.6); } o.ossos.Spine?.rotateX(0.25); }
   function meuGestoAgora(g, com = null) { meuGesto = { g, t: 0, com }; }
@@ -108,7 +113,7 @@ export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTe
       roda.anda(dt, estado()); if (pedido && (pedido.t += dt) > GESTOS.toca.dura) pedido = null;
       if ((junto += dt) > 0.3) { junto = 0; mostra(vizinho() ? 'toca' : 'aceno'); }
       const L = [...corpos.values()].filter((c) => c.j).map((c) => [Math.hypot(c.p.e[0] - J.p.x, c.p.e[2] - J.p.z), c]).sort((a, b) => a[0] - b[0]);
-      L.forEach(([d, c], i) => { const v = i < VEMOS && d < 160 && c.p.e[5] !== MODO.oculto && J.modo !== 'fundo' && J.modo !== 'motorhome'; if (v || c.o.f.visible) { if (v) mexe(c, dt); else if (c.tab) c.tab.visible = false; } c.o.f.visible = v && c.o.f.position.distanceTo(cam.position) > 1.3; c.marca.visible = v; });
+      L.forEach(([d, c], i) => { const v = i < VEMOS && d < 160 && c.p.e[5] !== MODO.oculto && J.modo !== 'fundo' && J.modo !== 'motorhome'; if (v || c.o.f.visible) { if (v) mexe(c, dt); else { if (c.tab) c.tab.visible = false; guardaMoto(c); } } c.o.f.visible = v && c.o.f.position.distanceTo(cam.position) > 1.3; c.marca.visible = v; });
     },
     // o gesto de quem joga: chamar depois da pose do corpo
     posarEu(dt) { if (!meuGesto) return; const G = meuGesto; G.t += dt; if (G.t > GESTOS[G.g].dura || J.modo || J.noAr || J.nada || (G.g !== 'aceno' && J.v > 0.8)) { meuGesto = null; return; } const com = G.com && daPessoa(G.com); if (com && J.v < 0.5) { J.ang += giroCerto(Math.atan2(com.x - J.p.x, -(com.z - J.p.z)) - J.ang) * Math.min(1, dt * 10); eu.f.rotation.y = Math.PI - J.ang; } posarGesto(eu, G.g, G.t, G.g === 'bate' && com ? encontro(J.p, com) : null); },

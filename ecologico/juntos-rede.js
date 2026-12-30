@@ -1,6 +1,6 @@
 // Quem está no parque ao mesmo tempo: o que um aparelho conta ao outro. Só contas, sem tela (testado em test/ecologicoJuntos.test.js).
 // Viaja: um número sorteado na hora, o personagem com os itens, onde está, para onde anda e o gesto. Nunca nome, conta, e-mail ou texto livre.
-export const MODO = { solto: 0, ar: 1, agua: 2, skate: 3, parado: 4, oculto: 5 };
+export const MODO = { solto: 0, ar: 1, agua: 2, skate: 3, parado: 4, oculto: 5, eletrica: 6 };
 export const GESTOS = { aceno: { t: 'Acenar', dura: 2.6 }, toca: { t: 'Toca aqui', dura: 6 }, bate: { t: '', dura: 1.1 } };
 export const PERTO = 2.6, MAIOR = 24, LOTA = 6, GRUPOS = 1, PARADO = 120; // m para o "toca aqui"; quantas pessoas se guarda no máximo; gente por grupo e grupos (freio: o limite grátis é dividido com o Portal); segundos parado até desligar sozinho
 export const novoId = (sorte = Math.random) => Array.from({ length: 10 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(sorte() * 32)]).join('');
@@ -10,7 +10,7 @@ export const novoId = (sorte = Math.random) => Array.from({ length: 10 }, () => 
 export const intervalo = (n) => Math.max(0.25, n * n / 20), sinal = (n) => (n < 2 ? 30 : Math.max(12, n * n / 3)), sumiu = (n) => sinal(n) * 2.5 + 3;
 // onde a pessoa deve estar t segundos depois da última notícia; quem manda e quem recebe fazem a mesma conta
 export const PREVE = 2.5;
-export function previsto([x, y, z, ang, v, m], t) { const d = m === MODO.solto || m === MODO.ar || m === MODO.skate || m === MODO.agua ? v * Math.max(0, Math.min(PREVE, t)) : 0; return [x + Math.sin(ang) * d, y, z - Math.cos(ang) * d]; }
+export function previsto([x, y, z, ang, v, m], t) { const d = m === MODO.solto || m === MODO.ar || m === MODO.skate || m === MODO.agua || m === MODO.eletrica ? v * Math.max(0, Math.min(PREVE, t)) : 0; return [x + Math.sin(ang) * d, y, z - Math.cos(ang) * d]; }
 const volta = (a) => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 export const curto = (e) => e.map((k, i) => (i === 5 ? k : Math.round(k * 100) / 100));
 // só manda quando o que os outros estão vendo já não serve
