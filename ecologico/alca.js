@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { V, barra, caixa, pinta } from '../taquaral/pecas.js';
 import { conjunto } from './alturas.js';
 import { chapa } from './estacionamento.js';
-import { AVENIDA_N, BARRACAS, CALCADA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, CANTEIROS, FOLHAS, LOTE_N, MEIA, POSTES_ALCA, RAMAL, RAMPA_CARROS, altoCalcada, RUA1, RUA2, paralela } from './alca-lugares.js';
+import { AVENIDA_N, BARRACAS, CALCADA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, CANTEIROS, FOLHAS, LOTE_N, MEIA, POSTES_ALCA, POSTES_MEIO, RAMAL, RAMPA_CARROS, altoCalcada, RUA1, RUA2, paralela } from './alca-lugares.js';
 
 const dado = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 // cerca viva aparada no contorno Q: o alto ondula um pouco, o canto é gasto e a folha vem da prancha de mats.sebe, assentada em metros
@@ -73,5 +73,5 @@ export function alca(L, { CORES, marca, fita, poste, solo, curvaAv, agua }) {
   larga(denso([[507.5, 93], [503, 104], [498.6, 116], [495, 128], [493.4, 135]]), 5.4, 0.04, 0x8fa6ac, CORES.terra);
   const sobeTudo = (n, x, z) => { for (let i = n; i < L.length; i++) { L[i].userData.fixo = true; L[i].translate(0, solo(x, z), 0); } };
   BARRACAS.forEach(([x, z, w, d, a], i) => { const n = L.length, leva = (g) => L.push(g.rotateY(a).translate(x, 0, z)); if (!i) { for (const s of [-1, 1]) for (const k of [-1, 1]) leva(barra(V(s * w * 0.47, 0, k * d * 0.47), V(s * w * 0.47, 2.35, k * d * 0.47), 0.035, 0xd8dadb)); leva(caixa(w, 0.32, d, [0, 2.46, 0], 0xf3f3f0)); leva(pinta(new THREE.ConeGeometry(0.7071, 1, 4).rotateY(Math.PI / 4).scale(w, 0.95, d).translate(0, 3.05, 0), 0xf6f6f3)); leva(caixa(2.6, 0.9, 0.7, [0, 0.45, 0], 0xb9bcbd)); leva(caixa(2.7, 0.05, 0.8, [0, 0.92, 0], 0xe2e2de)); } else { leva(caixa(w, 1.75, d, [0, 1.3, 0], 0xf0efeb)); leva(caixa(w * 0.8, 0.85, 0.04, [0, 1.6, -d / 2 - 0.02], 0x3a4248)); leva(caixa(w * 0.9, 0.06, 0.9, [0, 2.28, -d / 2 - 0.42], 0xdfe3e5)); leva(caixa(w + 0.08, 0.1, d + 0.08, [0, 2.22, 0], 0xc9cdce)); for (const s of [-1, 1]) leva(pinta(new THREE.CylinderGeometry(0.3, 0.3, 0.16, 12).rotateZ(Math.PI / 2).translate(s * (w / 2 - 0.1), 0.3, 0), 0x222426)); } sobeTudo(n, x, z); });
-  for (const [x, z] of POSTES_ALCA) { const n = L.length; poste(L, x, z, 9); sobeTudo(n, x, z); }
+  for (const [x, z] of [...POSTES_ALCA, ...POSTES_MEIO]) { const n = L.length; poste(L, x, z, 9); sobeTudo(n, x, z); }
 }
