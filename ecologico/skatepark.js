@@ -98,7 +98,10 @@ export function alturaPista(x, z) {
 export function criarPista(mat = matDuplo, sai = {}, { tema, veste, leve } = {}) {
   const L = [], g = new THREE.Group(), T = TEMAS[tema], LX = LAJE.x1 - LAJE.x0, LZ = LAJE.z1 - LAJE.z0; let n = 0; mural = T ? {} : null; troca = (c) => c;
   if (T) troca = (c, tubo) => (c === AZ || c === COR.azulHalf ? T.acentos[n % T.acentos.length] : c === PT && !tubo ? T.lado : c === COR.deck ? T.deck : c === COR.predio ? T.acentos[0] : c);
-  L.push(caixa(LX, 0.2, LZ, [(LAJE.x0 + LAJE.x1) / 2, T ? -0.102 : -0.1, (LAJE.z0 + LAJE.z1) / 2], COR.piso));
+  { // com tema, a chapa pintada (y = 0) cobre a laje: a 2 mm uma da outra a placa de vídeo trocava as duas perto da lente e a pintura sumia. A laje fica 4 cm abaixo e só a beirada (12 cm) chega em cima
+    const cx = (LAJE.x0 + LAJE.x1) / 2, cz = (LAJE.z0 + LAJE.z1) / 2, B = 0.12; L.push(caixa(LX, T ? 0.16 : 0.2, LZ, [cx, T ? -0.12 : -0.1, cz], COR.piso));
+    if (T) for (const s of [-1, 1]) L.push(caixa(LX, 0.198, B, [cx, -0.101, cz + s * (LZ - B) / 2], COR.piso), caixa(B, 0.198, LZ - 2 * B, [cx + s * (LX - B) / 2, -0.101, cz], COR.piso));
+  }
   if (T) quadMural('piso', [LAJE.x0, 0, LAJE.z0], [LAJE.x0, 0, LAJE.z1], [LAJE.x1, 0, LAJE.z1], [LAJE.x1, 0, LAJE.z0], [[0, 1], [0, 0], [1, 0], [1, 1]]);
   L.push(caixa(HALF.deckD - HALF.deckE, 0.2, 17.4 - HALF.z0, [(HALF.deckE + HALF.deckD) / 2, -0.1, (17.4 + HALF.z0) / 2], COR.piso));
   for (const p of PECAS) { n++; solido(p, L); }
