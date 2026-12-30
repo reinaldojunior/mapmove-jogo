@@ -1,5 +1,5 @@
 // Melhor milha a pé (pedido do dono, 30/12/2026): a volta do treino de terça, que o dono mandou desenhada num mapa. O print só diz o trajeto: encaixado no mapa do jogo ele mede 1.617 m,
-// e aqui passa pelas calçadas que já existem: caminho do bosque, calçada da alça, ciclovia de lá, ponte e pista de skate. A chegada fica onde fecha uma milha certa.
+// e aqui passa pelas calçadas que já existem: caminho do bosque, calçada da alça, ciclovia de lá, ponte e pista de skate. A chegada fica nos 1.600 m redondos.
 // O tempo fica só no aparelho (localStorage 'eco-milha'): não vai para ranking nem para conta. O fôlego e as marcas pintadas no chão são nossos.
 import * as THREE from 'three';
 import { CAMINHO } from './entorno.js';
@@ -9,9 +9,9 @@ import { eixoOeste } from './oeste.js';
 import { guarda, guardado } from './painel.js';
 import { som } from './corpo.js';
 
-export const MILHA = 1609.344, K = 'eco-milha', PARCIAL = 400, FORA = 8; // m; de 400 em 400 sai a parcial; mais longe que isto do percurso a distância não conta
+export const MILHA = 1600, /* redonda, a pedido do dono (a milha exata tem 1.609 m) */ K = 'eco-milha', PARCIAL = 400, FORA = 8; // m; de 400 em 400 sai a parcial; mais longe que isto do percurso a distância não conta
 export const RITMO = { corre: 5.6, acelera: 7.4, cansado: 4.3 }, FOLEGO = { gasta: 13, volta: 30, castigo: 5 }; // m/s; s para gastar tudo, para recuperar tudo e de cansaço quando zera
-const LARGADA = [300, 107.6];
+const LARGADA = [337.5, 115.5]; // em frente ao bar de dois andares, de onde o treino sai (dito pelo dono, 30/12/2026); no print, a saída e a chegada ficam uma de cada lado dele
 const dens = (P, p = 1) => { const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1])); const n = Math.round(S.at(-1) / p), o = []; let i = 1; for (let k = 0; k <= n; k++) { const s = S.at(-1) * k / n; while (i < P.length - 1 && S[i] < s) i++; const t = (s - S[i - 1]) / (S[i] - S[i - 1] || 1); o.push([P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t]); } return o; };
 const macio = (P, n) => { for (let v = 0; v < n; v++) P = P.map((q, i) => { const a = P[(i + P.length - 1) % P.length], b = P[(i + 1) % P.length]; return [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4]; }); return P; };
 let feito = null;
