@@ -1,7 +1,7 @@
 // Quem está no parque ao mesmo tempo: o que um aparelho conta ao outro. Só contas, sem tela (testado em test/ecologicoJuntos.test.js).
 // Viaja: um número sorteado na hora, o personagem com os itens, onde está, para onde anda e o gesto. Nunca nome, conta, e-mail ou texto livre.
 export const MODO = { solto: 0, ar: 1, agua: 2, skate: 3, parado: 4, oculto: 5 };
-export const GESTOS = { aceno: { t: 'Acenar', e: '👋', dura: 2.6 }, palmas: { t: 'Palmas', e: '👏', dura: 2.6 }, danca: { t: 'Dançar', e: '🕺', dura: 6 }, toca: { t: 'Toca aqui', e: '🙌', dura: 6 }, bate: { t: '', e: '🙌', dura: 1.1 } };
+export const GESTOS = { aceno: { t: 'Acenar', dura: 2.6 }, toca: { t: 'Toca aqui', dura: 6 }, bate: { t: '', dura: 1.1 } };
 export const PERTO = 2.6, MAIOR = 24, LOTA = 6, GRUPOS = 1, PARADO = 120; // m para o "toca aqui"; quantas pessoas se guarda no máximo; gente por grupo e grupos (freio: o limite grátis é dividido com o Portal); segundos parado até desligar sozinho
 export const novoId = (sorte = Math.random) => Array.from({ length: 10 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(sorte() * 32)]).join('');
 

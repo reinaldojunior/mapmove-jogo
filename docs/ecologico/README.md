@@ -361,7 +361,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 ## Pessoas juntas no parque (teste, 30/12/2026, aprovado pelo dono)
 
-- **O que é:** quem está no Parque Ecológico ao mesmo tempo se vê andando, correndo, pulando, nadando e de skate. Gestos: acenar, palmas, dançar e "toca aqui" (os dois batem as mãos). Sem sala, link, chat ou nome. Só neste parque; corridas, ranking e Taquaral não mudaram.
+- **O que é:** quem está no Parque Ecológico ao mesmo tempo se vê andando, correndo, pulando, nadando e de skate. Um botão só: acena, e perto de alguém vira "toca aqui" (os dois batem as mãos). Sem sala, link, chat ou nome. Só neste parque; corridas, ranking e Taquaral não mudaram.
 - **Arquivos:** `juntos-rede.js` (conversa, economia e filtro do que chega), `juntos.js` (corpos, gestos, botões), `juntos-ligacao.js` (endereço e chave pública). **Ligação vazia = tudo desligado**, sem botão e sem baixar nada.
 - **Ligação (autorizada pelo dono):** a conexão ao vivo do projeto do Portal, na prévia e na versão oficial, em canais separados; nenhuma tabela é lida ou gravada. Desligar: esvaziar `LIGACAO`.
 - **Freio:** o limite grátis (2 milhões de mensagens por mês) é dividido com o Portal. Até 6 pessoas; quem chega depois passeia sozinho; dois minutos parado desliga sozinho e volta ao andar. Isso diminui o gasto, mas não garante que o limite nunca estoure: acompanhar o uso no painel do Supabase.
