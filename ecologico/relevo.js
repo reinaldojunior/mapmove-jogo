@@ -4,6 +4,7 @@
 // APROXIMADO: a forma de cada barranco entre uma rua e outra (o satélite tem um ponto a cada 30 m); erro de 1 a 2 m na altura.
 import * as THREE from 'three';
 import { AGUA, MARGEM, NIVEL_LAGO } from './lago.js';
+import { beiraDoMorro, FUNDO_PATIO, patioMercado } from './avenida-norte-lugares.js';
 import { abaixo, CAMINHO_N, CAMINHO_N2, zCiclo, guiaNorte } from './norte.js';
 import { AREA, ARQ, CAMPO, GOLS, paraPista } from './leste-lugares.js';
 import { noDegrau } from './bicicross-tracado.js';
@@ -57,7 +58,7 @@ function leste(x, z, y, zc) {
 }
 const TRILHA_L = () => CORREGO; // a trilha dá a volta no lago (caminhos.js)
 function parque(x, z) {
-  const folga = x - eixoOeste(Math.min(z, 42)) - 3.6; if (folga <= 0) return 0; const zc = zCiclo(x) + 4 - 1.7 * (sv((x - 100) / 12) * (1 - sv((x - 262) / 12)) + sv((x - 342) / 10)); if (z <= zc) return margemLa(x);
+  const folga = x - eixoOeste(Math.max(-104, Math.min(z, 42))) - 3.6 /* depois da esquina da ponte a rua não conta: dava um degrau de 25 cm na calçada */; if (folga <= 0) return 0; const zc = zCiclo(x) + 4 - 1.7 * (sv((x - 100) / 12) * (1 - sv((x - 262) / 12)) + sv((x - 342) / 10)); if (z <= zc) return margemLa(x);
   const base = soloBase(x, z), zt = liga(TRILHA_L(), x), yt = altoTrilha(x); if (Math.abs(z - zt) <= ACOST) return yt;
   if (z > zt) { const za = curvaAv(x) - 0.4; if (z >= za) return 0; const s = z - zt - ACOST, zp = x < CERCA[0][0] ? zt + 9 : liga(CERCA.slice(0, 4), x) - 0.5, plano = yt * (1 - meio(s / Math.max(0.1, zp - zt - ACOST))), m = sv((x - 91) / 24); if (!m) return plano;
     // Bosque dos Ipês: o gramado sobe direto da trilha até a avenida, com um patamar no caminho de concreto
@@ -74,8 +75,8 @@ export const solo = (x, z) => soloBase(x, z) + sobe(x, z);
 // chapas grandes têm só os cantos: divide os triângulos para o piso acompanhar o chão
 function divide(g, max = 2) { const T = [], q = g.index ? g.toNonIndexed() : g, p = q.attributes.position, V3 = (i) => [p.getX(i), p.getY(i), p.getZ(i)], l = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]), corta = (a, b, c, n) => { const A = l(a, b), B = l(b, c), C = l(c, a), M = Math.max(A, B, C); if (M <= max || !n) return T.push(...a, ...b, ...c); if (M !== A) return M === B ? corta(b, c, a, n) : corta(c, a, b, n); /* dois lados iguais: corta o primeiro, sem ficar rodando */ const m = a.map((v, i) => (v + b[i]) / 2); corta(a, m, c, n - 1); corta(m, b, c, n - 1); }; for (let i = 0; i < p.count; i += 3) corta(V3(i), V3(i + 1), V3(i + 2), 16);
   const c = q.attributes.color, k = [c.getX(0), c.getY(0), c.getZ(0)], n = T.length / 3, uv = !!g.attributes.uv; g.setIndex(null); for (const a of Object.keys(g.attributes)) g.deleteAttribute(a); g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => k).flat(), 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2)); g.computeVertexNormals(); }
-// ao norte de z = -112 o chão desenhado já sobe para os morros (soloLonge): a peça sobe junto, senão a avenida do oeste some debaixo da grama
-const cota = (x, z) => (z < -112 ? soloLonge(x, z) - soloBase(x, z) : sobe(x, z));
+// depois da calçada de lá o chão desenhado já sobe para os morros (soloLonge): a peça sobe junto, senão a avenida do oeste some debaixo da grama
+const cota = (x, z) => (z < -84 || x < -66 && z < -40 ? soloLonge(x, z) - soloBase(x, z) : sobe(x, z));
 export function assenta(L) { for (const g of L) { if (g.userData.fixo) continue; if (g.userData.nivelEm) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + cota(...g.userData.nivelEm(p.getX(i), p.getZ(i)))); g.computeVertexNormals(); continue; } /* no nível de outro lugar, ponto a ponto */ if (g.userData.chapa) divide(g); g.computeBoundingBox(); const b = g.boundingBox, p = g.attributes.position, q = g.userData.base, raso = !q && (g.userData.piso || g.userData.chapa) || !q && Array.from({ length: p.count }, (_, i) => p.getY(i) - soloBase(p.getX(i), p.getZ(i))).every((h) => h > -0.3 && h < 0.3); if (raso) { let mexeu = false; for (let i = 0; i < p.count; i++) { const d = cota(p.getX(i), p.getZ(i)); if (d) { p.setY(i, p.getY(i) + d); mexeu = true; } } if (mexeu) g.computeVertexNormals(); } else { const d = q ? cota(...q) : cota((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2); if (d) g.translate(0, d, 0); } g.boundingBox = null; } }
 
 // ── o chão cede debaixo do piso ──
@@ -93,7 +94,13 @@ export function cede(X, nz, Zde, Y, folga = FOLGA) { if (!pisos) return 0; const
 const dentro = (Q, x, z) => { let d = false; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) { const [a, b] = [Q[i], Q[j]]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; };
 // fundo do cenário: o chão do parque emenda nos morros da cidade, também do satélite
 export const fimNorte = (x) => Math.min(-112, guiaNorte(x) - 6);
-export const soloLonge = (x, z) => { const k = z < 0 ? sv((fimNorte(x) - z) / 26) : sv((z - curvaAv(x) - 62) / 50); return k ? solo(x, z) * (1 - k) + altoLonge(x, z) * k : solo(x, z); };
+// a subida começa na beira da calçada de lá e em 14 m (26 m no oeste, onde a diferença é maior) já está na altura do satélite; antes ficava plano por 6 a 20 m e o supermercado parecia no nível da avenida (visto pelo dono em 30/12/2026)
+const subida = (x, z) => meio((beiraDoMorro(x) - z) / (26 - 12 * sv((x - 40) / 260)));
+export const soloLonge = (x, z) => { const q = z < -84 ? noPatio(x, z) : 0, y = longeSolo(x, z); return q ? y * (1 - q) + (q > 0 ? patio(x, z) : 0) * q : y; };
+// supermercado: barranco de grama de 3,7 m, pátio no plano do satélite e, atrás dele, o morro
+const noPatio = (x, z) => (x < 566 || x > 713 || z > beiraDoMorro(x) ? 0 : sv((x - 566) / 9) * (1 - sv((x - 705) / 8)));
+const patio = (x, z) => { const b = beiraDoMorro(x), topo = Math.min(-207.3, b - 0.7), t = li((b - z) / (b - topo)), y = solo(x, b) * (1 - t) + patioMercado(x) * t, m = sv((FUNDO_PATIO - z) / 9); return y + (altoLonge(x, z) - y) * m; };
+const longeSolo = (x, z) => { const k = z < 0 ? (z < -84 || x < -66 ? subida(x, z) : 0) : sv((z - curvaAv(x) - 62) / 50); return k ? solo(x, z) * (1 - k) + altoLonge(x, z) * k : solo(x, z); };
 // malha do gramado, com o fundo do lago; perto da água a terra aparece. Duas partes: a oeste de x = 200 e a leste, onde ficam o campo e a pista de bicicross
 const furo = (x, z) => { if (x < 250) return 0; const [s, t] = paraPista(x, z); return s > AREA.s0 + 2.9 && s < AREA.s1 - 2.9 && t > AREA.t0 + 2.9 && t < AREA.t1 - 2.9 ? 0.5 : 0; }; // por baixo da malha da pista
 // a arquibancada encosta na ciclovia: por baixo dos degraus a terra sai do caminho
@@ -115,7 +122,7 @@ const FOLHA = new THREE.Color(0x8a6c48), noBosque = (x, z) => { const pe = Math.
 export function tomDoRelevo(c, x, z) { const k = Math.max(-1, Math.min(1, altoOuBaixo(x, z) * 1.3 + (manchas(x / 27, z / 27) * 0.55 + manchas(x / 8 + 40, z / 8) * 0.45 - 0.5) * 2.3)), i = Math.min(1, Math.hypot(solo(x + 2, z) - solo(x - 2, z), solo(x, z + 2) - solo(x, z - 2)) / 4 / 0.22); if (k > 0) c.lerp(SECA, k * 0.62); else c.lerp(UMIDA, -k * 0.45); c.multiplyScalar(1.05 - 0.2 * i); const f = noBosque(x, z); if (f) c.lerp(FOLHA, f); }
 function malha(X, Z, material) {
   const P = [], K = [], I = [], n = X.length, v = new THREE.Color(CORES.grama), t = new THREE.Color(0x57493a), BR = new THREE.Color(0x86705c) /* barranco de terra (fotos de drone) */, CID = new THREE.Color(0xa99aa0), c = new THREE.Color(), Y = new Float32Array(n * Z.length); let o = 0;
-  for (const z of Z) for (const x of X) Y[o++] = (z < -112 ? soloLonge(x, z) : solo(x, z)) - sobArquibancada(x, z) - sobPonte(x, z) - furo(x, z) - 0.03; const alto = Float32Array.from(Y); cede(X, Z.length, (i, j) => Z[j], Y); o = 0;
+  for (const z of Z) for (const x of X) Y[o++] = (z < -84 || x < -66 && z < -40 ? soloLonge(x, z) : solo(x, z)) - sobArquibancada(x, z) - sobPonte(x, z) - furo(x, z) - 0.03; const alto = Float32Array.from(Y); cede(X, Z.length, (i, j) => Z[j], Y); o = 0;
   for (const z of Z) for (const x of X) { const y = alto[o] + 0.03, cid = x > 316 && x < 440 && z > -262 ? 0 : sv((fimNorte(x) - 13 - z) / 30); P.push(x, Y[o++], z); c.copy(v); if (z > -112) tomDoRelevo(c, x, z); c.lerp(t, sv((W + 0.42 - y) / 0.42)); if (z > -130 && z < 20 && y < W + 2.4) c.lerp(BR, 0.6 * sv((W + 2.4 - y) / 0.9) * sv((y - W - 0.2) / 0.5) * sv(Math.sin(x * 0.21) + Math.sin(x * 0.083 + 2) * 0.9 + (agua(x, z)[1] ? -1.1 : 0.25))); if (cid) c.lerp(CID, cid); K.push(c.r, c.g, c.b); }
   for (let j = 0; j + 1 < Z.length; j++) for (let i = 0; i + 1 < n; i++) { const a = j * n + i; I.push(a, a + n, a + n + 1, a, a + n + 1, a + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, material); m.receiveShadow = true; return m;

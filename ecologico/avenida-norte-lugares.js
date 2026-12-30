@@ -18,9 +18,11 @@ export const CASA_ARCOS = { x0: -97, x1: -80.6, z0: -120, z1: -106.4 }; // dois 
 export const BOCAS = [[-77, -68], [-13.2, -4.8], [49.4, 57.8], [106.2, 115.8]]; // onde a calçada da avenida se abre
 // avenida de lado que sobe entre a caixa d'água e o terreno vazio: beira de cá, beira de lá e o canteiro
 export const LADO_A = [[487, -200.6], [503.7, -208.6], [515, -219], [531.8, -231.5], [548.6, -243.9], [566, -256]], LADO_B = [[541, -200.8], [547, -214], [559, -226], [583, -241.6], [599.6, -255], [612.6, -267]], CANTEIRO_LADO = [[517, -208], [525.7, -214.3], [541.4, -224.6], [552.5, -231.8], [568.2, -243.1], [577.3, -252.6]];
-export const CAIXA_DAGUA = [563, -215], MERCADO = { x0: 575, x1: 707, z: -209, fundo: 27, patio: 0.6 /* pátio mais alto que a calçada */, rampa: [661, 672] };
+export const CAIXA_DAGUA = [563, -215], MERCADO = { x0: 575, x1: 707, z: -209, fundo: 27, rampa: [661, 672] };
+// pátio do supermercado: a reta que melhor passa pelas alturas do satélite entre z = -206 e -218 (Copernicus GLO-30, mesmo zero do parque; erro de 0,3 m). Junto da caixa d'água fica 1,7 m acima da avenida e desce até quase o nível dela no leste
+export const patioMercado = (x) => Math.max(1.42, 3 - 0.0155 * (x - 577)), FUNDO_PATIO = -222;
 // carros parados de frente para a avenida, no pátio do supermercado: [x, z, modelo, giro]; a ordem e os claros são das telas de abril de 2025
-export const CARROS_MERCADO = [578.4, 581.6, 584.8, 588.2, 601.6, 609.6, 618, 620.9, 623.8, 626.7, 632, 634.9, 637.8, 640.7, 643.6, 654.4, 676.6, 679.6, 685.4, 688.4, 696].map((x, i) => [x, i === 3 ? -214.6 : (x > 664 ? -208.9 - (x - 664) * 0.13 : -208.9) - (i % 3) * 0.12, [1, 1, 4, 0, 3, 2, 1, 0, 2, 4][i % 10], Math.PI / 2 + ((i * 7) % 5 - 2) * 0.012]);
+export const CARROS_MERCADO = [578.4, 581.6, 584.8, 588.2, 601.6, 609.6, 618, 620.9, 623.8, 626.7, 632, 634.9, 637.8, 640.7, 643.6, 654.4, 676.6, 679.6, 685.4, 688.4, 696].map((x, i) => [x, i === 3 ? -214.6 : (x > 664 ? -209.6 - (x - 664) * 0.13 : -209.6) - (i % 3) * 0.12, [1, 1, 4, 0, 3, 2, 1, 0, 2, 4][i % 10], Math.PI / 2 + ((i * 7) % 5 - 2) * 0.012]);
 const g = guiaNorte;
 // muro do condomínio: alto e reto junto da calçada a oeste; depois, mureta, barranco de grama e muro atrás, até a curva da escadaria
 export const MURO_RETO = [117.5, 158], MURO_RECUO = [158, 246], ESCADA = [257, g(257) - 3.4, 0.36];
@@ -57,6 +59,8 @@ export const MURO_LADEIRA = [[574, -227], [597, -245]];
 const beiraAv = (x) => { let i = 1; while (i < AVENIDA_N.length - 1 && AVENIDA_N[i][0] < x) i++; const [a, b] = [AVENIDA_N[i - 1], AVENIDA_N[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
 /** até onde se vai para o norte, em cada x */
 export const limiteNorte = (x) => (x < -66 ? -87 : x < -36 ? -106.8 : x < 108 ? g(x) - 3.4 : x < 478 ? g(x) - 2.8 : x < 490 ? g(478) - 2.8 + (beiraAv(490) - 17 - g(478) + 2.8) * (x - 478) / 12 : x < 543 ? beiraAv(x) - 17 : beiraAv(x) - 16.9);
+/** onde a calçada de lá acaba e o morro começa a subir (relevo.js); a oeste da ponte, a beira da calçada da avenida que segue */
+export const beiraDoMorro = (x) => { if (x >= -66) return limiteNorte(x) - 0.4; let i = 1; while (i < AVENIDA_O.length - 1 && AVENIDA_O[i][0] > x) i++; const [a, b] = [AVENIDA_O[i - 1], AVENIDA_O[i]], t = Math.min(1, Math.max(-0.2, (x - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t - (MEIA_O[i - 1] + (MEIA_O[i] - MEIA_O[i - 1]) * t) * 1.06 - 3.2; };
 /** na avenida ou na calçada de lá, também a leste da alça, onde o resto do lado de lá é fechado */
 export const naAvenidaNorte = (x, z) => x > 470 && z < beiraAv(x) + 1.2 && z > limiteNorte(x);
 /** quanto o piso pintado fica acima do terreno: asfalto e calçada */

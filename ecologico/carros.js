@@ -3,6 +3,7 @@
 // Cada modelo é uma malha repetida; de perto usa a versão inteira (2.200 triângulos) e de longe a simples (700), então o estacionamento todo sai mais leve que antes.
 import * as THREE from 'three';
 import { acabar } from './acabamento.js';
+import { soloLonge } from './relevo.js';
 
 // arquivo, comprimento real aproximado (m) e altura em que começam os vidros (com o carro medindo 1 de comprimento)
 export const MODELOS = [['seda', 4.4, 0.205], ['hatch', 4, 0.225], ['suv', 4.3, 0.235], ['picape', 4.5, 0.215], ['minivan', 4.4, 0.225], ['antigo', 3.7, 0.225]];
@@ -13,7 +14,6 @@ export const PERTO = [38, 26, 14]; // metros em que o carro usa a malha inteira,
 /** quanto o piso desenhado (asfalto, lote, gramado) fica acima do terreno em cada estacionamento, medido nas malhas do jogo: sem isso o pneu afunda ou flutua */
 export function camada(x, z) {
   const entre = (a, b, x0) => a + (b - a) * Math.min(1, Math.max(0, (x - x0) / 2.6));
-  if (z < -200) return 0.67; // pátio do supermercado, mais alto que a calçada
   if (z > 75) return (x > -3 && x < 1.3) || (x > 55.3 && x < 64.1) || (x > 119.6 && x < 128) || (x > 189.5 && x < 197) || (x > 252 && x < 260) || (x > 510 && x < 539) ? 0.025 : 0.16; /* ruas de lado do comércio; pátios */
   if (x > 500) return 0.075; if (x > 400) return x > 476 ? -0.025 : 0.09; // lote da Figueira; rua da alça e o carro que está na grama
   if (z < 10) return -0.03; if (x > -20) return 0.022; if (x < -44) return entre(-0.02, 0.03, -51); // gramado junto à trilha; ao lado da quadra; fileira de baixo do barranco
@@ -42,7 +42,7 @@ async function encolher(t, lado) { // celular simples: metade do lado, um quarto
 }
 
 export async function estacionar({ loader, solo, nivel = 0, vagas }) {
-  const chao = (x, z) => solo(x, z) + camada(x, z), g = new THREE.Group(), lista = sortear(vagas), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), inc = new THREE.Quaternion(), n = new THREE.Vector3(), cor = new THREE.Color(); g.name = 'carros parados';
+  const chao = (x, z) => (z < -200 ? soloLonge(x, z) + 0.05 /* pátio do supermercado */ : solo(x, z) + camada(x, z)), g = new THREE.Group(), lista = sortear(vagas), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), inc = new THREE.Quaternion(), n = new THREE.Vector3(), cor = new THREE.Color(); g.name = 'carros parados';
   const usados = MODELOS.map((m, i) => i).filter((i) => lista.some((c) => c.modelo === i)), cenas = await Promise.all(usados.map((i) => loader.loadAsync(`/modelos/carros-parque/${MODELOS[i][0]}.glb`)));
   const grupos = await Promise.all(usados.map(async (i, k) => {
     const [nome, comp, cinto] = MODELOS[i], malhas = ['perto', 'longe'].map((o) => cenas[k].scene.getObjectByName(o)), mat = pintura(nivel > 1 ? await encolher(malhas[0].material.map, 512) : malhas[0].material.map, cinto, nivel);

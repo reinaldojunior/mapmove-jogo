@@ -41,3 +41,9 @@ test('supermercado: carros no pátio, fora da calçada e da rampa, sem encostar 
 test('quem senta com o cotovelo no joelho apoia o braço na coxa', async () => {
   const { SENTADOS } = await import('../ecologico/orquestra-poses.js'); for (const g of ['m', 'f']) for (let t = 0; t < 6.3; t += 0.7) { const p = SENTADOS.apoiado(g, t); assert.ok(p.cotovelo.coxa > 0.7 && p.cotovelo.coxa < 0.9 && p.cotovelo.alto < 0.12); }
 });
+test('o terreno do lado de lá segue o satélite: sobe logo depois da calçada e o pátio do supermercado fica acima da avenida', async () => {
+  const { altoLonge, altoNorte } = await import('../ecologico/alturas.js');
+  for (let x = 60; x <= 540; x += 10) { const z = N.beiraDoMorro(x) - 15; assert.ok(Math.abs(soloLonge(x, z) - altoLonge(x, z)) < 0.9, `longe do satélite em ${x}: ${soloLonge(x, z).toFixed(1)} e ${altoLonge(x, z).toFixed(1)}`); }
+  for (let x = -230; x <= 700; x += 5) { const b = N.beiraDoMorro(x); if (x > -66 && x < 700) assert.ok(Math.abs(soloLonge(x, b + 0.5) - soloLonge(x, b + 2)) < 0.2, 'calçada torta em ' + x); for (let d = 0; d < 30; d++) assert.ok(Math.abs(soloLonge(x, b - d) - soloLonge(x, b - d - 1)) < 0.75, `degrau em ${x}, ${d}`); }
+  assert.ok(soloLonge(580, -210) - altoNorte(580) > 1.4 && soloLonge(640, -210) - altoNorte(640) > 0.5); for (const [x, z] of N.CARROS_MERCADO) assert.ok(Math.abs(soloLonge(x, z - 2) - soloLonge(x, z + 2)) < 0.25, 'carro no barranco: ' + x);
+});
