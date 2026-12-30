@@ -24,9 +24,15 @@ O azul é a pintura antiga. O dono pediu uma repaginada: `ecologico/pintura.js`,
 `?pintura=grafite` é a oficial e a padrão (ver grafite.md). As propostas antigas continuam para consulta: `?pintura=cidade` (clara, com a locomotiva nº 10, o Casarão Pau Preto com 12 janelas e 2 portas, palmeira indaiá, ipês, lago, capivaras, sol e skate), `ipe`, `lago`, `rua` e `antiga` (cores reais). As fotos de comparação (`?foto=`) usam sempre a real, a não ser que `pintura` venha junto. Falta o dono escolher.
 Os desenhos da locomotiva e do casarão são simplificados; as cores deles são escolha nossa.
 
-## Jogo (igual ao skate do Taquaral, que não foi alterado)
+## Jogo (igual ao skate do Taquaral)
 - A pé: personagem do jogador com os itens da loja, mapa, "Ir para…", correr, pular, som, em pé e deitado. O pulo comum (`taquaral/pulo.js`, o mesmo nos dois parques) sobe com os braços e recolhe os joelhos; correndo, é uma passada. O mergulho de cabeça só sai para quem vai na direção do lago e alcança a água (`nadar.js`); dali se nada e se volta andando pelo barranco ou pelo botão "Sair da água". Não há polichinelo (pedido do dono, 28/12/2026). Dá para subir as escadas do half.
 - Skate: 2 minutos ou treino livre, ollie, flips, agarrar, deslizar, manual, combos, quedas, letras I-N-D-A-I-Á, metas e recorde só no aparelho (nada vai para o ranking). Botão "Ir:" troca de área (rua, half, mini half, mini rampa).
+- Manobras novas, iguais nas duas pistas a pedido do dono (`taquaral/manobras.js`; corpo em `taquaral/skate.js`; tela de ajuda em `taquaral/ajudaSkate.js`). O botão "Manobras" explica cada uma e pausa a volta:
+  - **Jeitos de pular**, com a alavanca enquanto segura Pular: No Comply (um toque ↑), Boneless (dois toques ↑, sobe cerca de 0,5 m a mais) e Nollie (puxar ↓).
+  - **Parede**, com Desliza no ar: de lado é Wallride, de frente ou em parede curta é Wallplant. Vale em qualquer degrau reto de 0,5 m ou mais acima da prancha, lido do próprio relevo; nenhuma parede foi criada.
+  - **De uma rampa à outra**: subir reto na curva e tocar ↑ no ar. Só voa se houver altura para passar do deck e da grade.
+  - **Vãos com nome**: Do half para o mini half 1500, Do mini half para a mini rampa 900, Da mini rampa para a cunha 700, Por cima do vão 600, Por cima do telhadinho 500, Escada abaixo 300, De caixote em caixote 250. Nomes e pontos são nossos. "Por cima do vão" é o mais difícil.
+  - Movimentos feitos por código nosso; nada foi copiado de outro jogo. Provas em `test/skateManobras.test.js`.
 - Basquete: arremessos na meia quadra.
 - Aproximado: não achamos o portão da pista nas fotos; por enquanto há um botão para passar pela cerca.
 - Ainda não trazido: aquecimento e "ir para a largada" (dependem da corrida confirmada), bichos. Não se aplicam: kart, tirolesa, pedalinho, planetário, piscinas.

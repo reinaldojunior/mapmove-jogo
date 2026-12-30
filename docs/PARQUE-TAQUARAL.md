@@ -30,7 +30,7 @@ está em `docs/taquaral/README.md`.
 | Taquaralzinho | Brincar, pular na cama elástica | `parquinho.js` |
 | Bondinho | Dirigir, tocar o sino, descer onde quiser | `trilho.js`, `bonde.js` |
 | Antigo Kartódromo | Pista de caminhada e ciclovia, como é hoje; o botão "Correr de kart" faz aparecer a bateria de 3 voltas com 10 pilotos | `pista-lazer.js`, `bateria.js`, `kart.js` |
-| Pista de skate | Manobras, transfer e pontos em 2 minutos | `skatista.js`, `skate.js` |
+| Pista de skate | Manobras, transfer e pontos em 2 minutos. No Comply, Boneless, Nollie, Wallride, Wallplant e vãos com nome (Por cima da mesa 500, Rampa lateral inteira 500, Escada abaixo 400, De um caixote ao outro 250; nomes nossos). Botão "Manobras" ensina cada uma | `skatista.js`, `skate.js`, `manobras.js`, `ajudaSkate.js` |
 | Quadras | Chutar, arremessar na cesta | `quadras.js` |
 | Piscinas | Nadar na grande, andar na redonda | `piscinas.js` |
 | Ginásio de Esportes | Assistir ao vôlei e sacar | `ginasio.js`, `volei.js` |

@@ -39,7 +39,7 @@ export function criarSomSkate() {
   return { liga, cala() { if (V) for (const v of Object.values(V)) vai(v.g, 0, 0.04); }, toca(S, { freia = false, onde = '' } = {}) {
     if (!V) return; const t = c.currentTime, s = S.s, m = S.modo, chao = m === 'chao', g = S.grind, treme = 1 + 0.05 * Math.sin(t * 5.3) * Math.sin(t * 2.1 + 1), R = Math.random();
     // rodas: mais depressa = mais agudo, mais cheio e mais alto. O piso de concreto tem grão; a rampa pintada é lisa
-    const liso = onde ? 1 : 0, v = chao && s > 0.12 ? (0.05 * Math.min(1, s) + 0.056 * Math.min(9, s)) * (S.manual ? 0.62 : 1) * treme : 0, taxa = 0.62 + Math.min(11, s) * 0.066 + (S.manual ? 0.08 : 0); vai(V.piso.g, v * (1 - liso * 0.85), 0.035); vai(V.rampa.g, v * liso * 1.05, 0.035); for (const q of [V.piso, V.rampa]) { vai(q.r, taxa, 0.06); vai(q.f, 900 + s * 780, 0.06); }
+    const liso = onde ? 1 : 0, v = (chao || (m === 'parede' && !S.parede.planta)) && s > 0.12 ? (0.05 * Math.min(1, s) + 0.056 * Math.min(9, s)) * (S.manual ? 0.62 : 1) * treme : 0, taxa = 0.62 + Math.min(11, s) * 0.066 + (S.manual ? 0.08 : 0); vai(V.piso.g, v * (1 - liso * 0.85), 0.035); vai(V.rampa.g, v * liso * 1.05, 0.035); for (const q of [V.piso, V.rampa]) { vai(q.r, taxa, 0.06); vai(q.f, 900 + s * 780, 0.06); }
     voo = m === 'ar' ? voo + lim(0, 0.1, t - t0) : 0; t0 = t; vai(V.ar.g, m === 'ar' ? 0.1 * Math.min(1, 0.3 + s / 6) * Math.exp(-voo * 0.55) : 0, 0.05); vai(V.ar.r, 0.75 + Math.min(1, s / 9) * 0.5 * Math.exp(-voo * 0.7), 0.08); // no ar as rodas seguem girando, cada vez mais devagar
     // deslizando: eixo de aço no cano (zune), prancha de lado no cano (madeira) ou borda de concreto (surda)
     const deLado = !!g && /slide/i.test(g.nome), cano = g?.tr.tipo === 'cano', f = g ? Math.min(1, 0.55 + s * 0.07) * treme : 0, k0 = g ? 0.012 : 0.05; vai(V.metal.g, cano ? f * (deLado ? 0.2 : 0.62) : 0, k0); vai(V.madeira.g, deLado ? f * (cano ? 0.55 : 0.2) : 0, k0); vai(V.concreto.g, g && !cano ? f * 0.55 : 0, k0); if (g) { vai(V.metal.r, 0.8 + s * 0.045 + S.eq * 0.05, 0.05); vai(V.concreto.r, 0.72 + s * 0.055, 0.05); vai(V.madeira.r, 0.8 + s * 0.045, 0.05); }
@@ -52,6 +52,7 @@ export function criarSomSkate() {
       if (m === 'ar') { if (ant === 'grind') um(tr === 'cano' ? 'bateMetal' : 'emenda', { vol: 0.2, taxa: 1.12 }); if (S.estalo > 0.5) um('estalo', { vol: 0.62 + 0.18 * R, taxa: 0.96 + R * 0.08 }); else if (ant === 'chao') um('emenda', { vol: 0.32, taxa: 1.1 }); }
       else if (m === 'chao' && ant === 'ar') { const b = Math.min(1, Math.abs(vy) / 8); um('pousa', { vol: 0.4 + b * 0.45, taxa: 1.06 - b * 0.12 + R * 0.05 }); }
       else if (m === 'grind') { if (cano) um('bateMetal', { vol: 0.55, taxa: 0.95 + R * 0.12 }); else { um('emenda', { vol: 0.6, taxa: 0.9 }); um('estalo', { vol: 0.2, taxa: 0.8 }); } }
+      else if (m === 'parede') { um('emenda', { vol: 0.6, taxa: 0.92 }); if (S.parede.planta) um('tenis', { vol: 0.4, taxa: 0.9 }); }
       else if (m === 'para') { um('estalo', { vol: 0.42, taxa: 0.86 }); um('emenda', { vol: 0.5, taxa: 0.9, em: 0.03 }); } else if (m === 'chao' && ant === 'para') um('pousa', { vol: 0.35, taxa: 1.08 });
       ant = m; }
     if (g) tr = g.tr.tipo; if ((S.caiu || 0) > caiu) um('tombo', { vol: 0.8, taxa: 0.96 + R * 0.08 }); caiu = S.caiu || 0;
