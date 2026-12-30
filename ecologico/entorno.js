@@ -38,6 +38,9 @@ const cax = (r, h, cor, y0 = 0) => marca(caixa(r.x1 - r.x0, h - y0, r.z1 - r.z0,
 const rnd = (i, k = 0) => { const v = Math.sin((i + 1) * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 export const CERCA = [[-3.1, 5.0], [16.5, 5.6], [43.1, 7.7], [68.2, 8.9], [67.8, 49.5], [-2.8, 49.7]];
+// portão da pista, sempre aberto: no vão entre a traseira do half e as salas de material (lugar dito pelo dono; a abertura de 1,1 m entre dois mourões aparece no Street View de abril de 2025, aqui com 1,5 m para passar sem enroscar)
+const naCerca = (z) => [CERCA[0][0] + (CERCA[5][0] - CERCA[0][0]) * (z - CERCA[0][1]) / (CERCA[5][1] - CERCA[0][1]), z];
+export const PORTAO_PISTA = [naCerca(27.4), naCerca(28.9)], CERCA_ABERTA = [PORTAO_PISTA[0], ...CERCA, PORTAO_PISTA[1]];
 export const ARQUIB = rect(12.2, 55.55, 55.9, 60.95), QUADRA = rect(-31, 32.4, -13.1, 47.1), ACADEMIA = rect(-10.9, 38.05, -3.7, 47.6), ARQUIB_PEQ = rect(-24.9, 52.4, -16.0, 55.5), SOLAR = rect(75.1, 17.4, 88.8, 39.2);
 export const ALTO_AV = 2.5;
 // a ciclovia e a avenida fazem uma curva leve: z da borda em função de x
@@ -96,7 +99,8 @@ export function criarEntorno(mats, sai = {}) {
     for (const x of [a.x0 + 0.05, a.x1 - 0.05]) { for (const h of [0.5, 0.95]) L.push(barra(V(x, 2.45 + h, a.z1 + 0.1), V(x, 0.45 + h, a.z0 + 0.3), 0.032, cinza)); L.push(barra(V(x, 0.4, a.z0 + 0.3), V(x, 1.4, a.z0 + 0.3), 0.032, cinza)); } }
   for (let i = arq; i < L.length; i++) L[i].userData.fixo = true; // as arquibancadas aprovadas não saem do lugar
   // ── cerca branca em volta da pista
-  alambrado([...CERCA, CERCA[0]], 2.0, 2.5, 0xf1f3f2, L, telas, 'b');
+  alambrado(CERCA_ABERTA, 2.0, 2.5, 0xf1f3f2, L, telas, 'b');
+  { const [a] = PORTAO_PISTA; for (const [x, z] of PORTAO_PISTA) L.push(barra(V(x, 0, z), V(x, 2.12, z), 0.05, 0xf1f3f2)); alambrado([[a[0] + 0.13, a[1] - 0.03], [a[0] + 0.12, a[1] - 1.47]], 1.95, 1.5, 0xf1f3f2, L, telas, 'b', 0.05); } // a folha fica encostada na cerca, do lado de dentro (aprox.)
   // ── jardim ao norte: caminho de concreto, terra vermelha, bancos
   L.push(fita(suave([[-1.2, 29], [-1.2, 12], [-0.4, 7.6], [6, 7.2], [15, 7.7], [20, 8.5], [24.6, 11.6], [32, 12.3], [42, 12.2], [48, 14.2], [52, 15.4], [60, 15.6], [67.2, 15.6]], 90), 1.9, 0.02, COR.caminho));
   L.push(cax(rect(-2.9, 11, 1.5, 47), 0.015, 0xaaa79d), cax(rect(31, 13.6, 48, 17.35), 0.015, CORES.terraPista), cax(rect(48, 16.6, 66.5, 17.35), 0.012, CORES.terraPista));

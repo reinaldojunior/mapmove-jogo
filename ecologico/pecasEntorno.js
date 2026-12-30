@@ -77,7 +77,7 @@ export function banheiros(L, xf) { // xf = plano da fachada
   // plaquinhas azuis de banheiro ao lado das portas claras (aprox.: as fotos não mostram qual é qual)
   for (const [z, saia] of [[13.65, 0], [22.7, 1]]) { const x = xf - 0.055; L.push(caixa(0.02, 0.34, 0.26, [x, 1.72, z], 0x1f57b8), caixa(0.012, 0.055, 0.055, [x - 0.014, 1.83, z], 0xffffff), caixa(0.012, 0.09, 0.085, [x - 0.014, 1.745, z], 0xffffff)); if (saia) L.push(caixa(0.012, 0.045, 0.14, [x - 0.014, 1.69, z], 0xffffff)); for (const k of [-0.024, 0.024]) L.push(caixa(0.012, 0.09, 0.028, [x - 0.014, 1.63, z + k], 0xffffff)); }
   for (const [z, l, cor] of [[12.85, 0.95, 0x55595f], [15.5, 0.85, 0xaeb4b9], [21.25, 0.75, 0xaeb4b9], [23.5, 0.9, 0x55595f]]) { const v = z + l / 2 - 0.07, x = xf - 0.055; L.push(caixa(0.03, 0.17, 0.05, [x, 1.03, v], cor), barra(V(x - 0.045, 1.06, v), V(x - 0.045, 1.06, v - 0.12), 0.011, cor), barra(V(x, 1.06, v), V(x - 0.045, 1.06, v), 0.011, cor)); } // maçanetas (aprox.)
-  L.push(caixa(0.04, 1.75, 1.0, [-3.02, 1.0, 26.6], 0x27304f)); // painel escuro no portão da cerca (sem texto)
+  L.push(caixa(0.04, 1.75, 1.0, [-3.02, 1.0, 26.8], 0x27304f)); // painel escuro na cerca, ao lado do portão (sem texto)
 }
 
 // ─── salas de guardar material: parede azul debaixo do deck oeste, com telhado claro ondulado preso por tirantes ───

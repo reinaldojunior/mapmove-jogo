@@ -37,7 +37,7 @@ Os desenhos da locomotiva e do casarão são simplificados; as cores deles são 
   - **Metas escondidas** (ideia nossa, 6 em cada pista, 1000 pontos por volta; no fim e na tela "Manobras" aparece só a dica até achar). Aqui: Freada na flor (as flores do desenho do piso), Ponta-cabeça com a capivara (Handplant no lado oeste do half), Telhado partido, Três beiradas, A pista inteira, Três paradas num fôlego. No Taquaral: Por cima do hidrante, Freada na mesa, Da placa para a curva, Os dois lados da plataforma, Os dois corrimãos, Três paradas num fôlego. Ficam só no aparelho, como as outras metas.
   - Movimentos feitos por código nosso; nada foi copiado de outro jogo. Provas em `test/skateManobras.test.js`.
 - Basquete: arremessos na meia quadra.
-- Aproximado: não achamos o portão da pista nas fotos; por enquanto há um botão para passar pela cerca.
+- O portão da pista foi achado em 30/12/2026 (ver a lista de acertos do dono); não há mais botão de passar pela cerca.
 - Ainda não trazido: aquecimento e "ir para a largada" (dependem da corrida confirmada), bichos. Não se aplicam: kart, tirolesa, pedalinho, planetário, piscinas.
 
 ## Fontes
@@ -400,7 +400,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 ## Lista de acertos do dono, 30/12/2026
 - **Limite** (`limite.js`): dá para andar no parque inteiro, até a guia das avenidas e das ruas em volta. Ao encostar, aparece "Em construção: em breve você vai poder explorar este lado!". O lado de lá continua desenhado. Lugares fora do limite saíram da lista "Ir para".
-- **Portões da quadra**: abertos, sem botão de atravessar. A cerca branca da pista ainda tem o botão: o portão dela não aparece em nenhuma foto, e o dono também não sabe onde fica (30/12/2026). O botão fica.
+- **Portões da quadra**: abertos, sem botão de atravessar. A cerca branca da pista também: o portão (`PORTAO_PISTA`, `entorno.js`) fica no vão entre a traseira do half e as salas de material. **Lugar:** dito pelo dono em 30/12/2026; no Street View de abril de 2025 há ali uma abertura entre dois mourões, ao lado do painel escuro (z de 27,6 a 28,7 pela câmera calculada). **Aproximado:** largura de 1,5 m, para passar sem enroscar, e a folha aberta encostada na cerca.
 - **Pé e roda no piso** (`camadasDoPiso.js`, medida em `scripts/ecologico/camadas-do-piso.md`): tabela com a altura do asfalto e das calçadas por metro quadrado.
 - **Grade do bicicross** (`GRADE_BMX`, `leste.js`): **visto** na foto da rua (Street View, sem data na tela): mourões brancos e tela entre o caminho dos pedestres e o prédio, passando na frente dos chorões. **Aproximado:** altura (1,5 m), o fecho do lado leste e o portão (portão escuro de duas folhas numa foto antiga da entrada).
 - **Muros em chão alto**: só valiam abaixo de 1,9 m de altura, por isso a cerca do bicicross não segurava ninguém. Agora valem a leste de x = 255.
