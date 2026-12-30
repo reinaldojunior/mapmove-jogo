@@ -400,11 +400,11 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 ## Lista de acertos do dono, 30/12/2026
 - **Limite** (`limite.js`): dá para andar no parque inteiro, até a guia das avenidas e das ruas em volta. Ao encostar, aparece "Em construção: em breve você vai poder explorar este lado!". O lado de lá continua desenhado. Lugares fora do limite saíram da lista "Ir para".
-- **Portões da quadra**: abertos, sem botão de atravessar. A cerca branca da pista ainda tem o botão: o portão dela não aparece em nenhuma foto.
+- **Portões da quadra**: abertos, sem botão de atravessar. A cerca branca da pista ainda tem o botão: o portão dela não aparece em nenhuma foto, e o dono também não sabe onde fica (30/12/2026). O botão fica.
 - **Pé e roda no piso** (`camadasDoPiso.js`, medida em `scripts/ecologico/camadas-do-piso.md`): tabela com a altura do asfalto e das calçadas por metro quadrado.
 - **Grade do bicicross** (`GRADE_BMX`, `leste.js`): **visto** na foto da rua (Street View, sem data na tela): mourões brancos e tela entre o caminho dos pedestres e o prédio, passando na frente dos chorões. **Aproximado:** altura (1,5 m), o fecho do lado leste e o portão (portão escuro de duas folhas numa foto antiga da entrada).
 - **Muros em chão alto**: só valiam abaixo de 1,9 m de altura, por isso a cerca do bicicross não segurava ninguém. Agora valem a leste de x = 255.
 - **Chorões** (`gomos` e `ramosQueCaem`, `vegetacao.js`): os dois existem na foto. Ramos finos, cada um com o seu comprimento, copa em gomos redondos.
 - **Placas** (`placas.js`): a bege traz o mapa (o mesmo desenho do mapa do jogo) e "Você está aqui"; na foto antiga há um desenho do parque que não dá para ler. A preta é desenho nosso: boas-vindas de um lado, Meia de Indaiatuba do outro.
 - **Mergulho** (`poseMergulho.js`), **carinho no cachorro** (`carinho.js`), **câmera do motorhome** (nunca sai do veículo e esconde a pessoa quando chega perto demais), **surfe da academia** (de frente para o poste, prancha para os lados), **cintura no skate** (giro repartido em três ossos), **som do deck** (batida oca de madeira) e **sombra da noite** mais cinza.
-- **"Árvore Centenária"**: em três buscas na internet (30/12/2026) não apareceu fonte com espécie, idade ou tombamento. As páginas não foram abertas por inteiro (rede bloqueada). O nome continua até o dono decidir.
+- **"Grande Figueira"** (era "Árvore Centenária"; nome novo aprovado pelo dono em 30/12/2026, nosso, não oficial): em três buscas na internet (30/12/2026) não apareceu fonte com espécie, idade ou tombamento. As páginas não foram abertas por inteiro (rede bloqueada). Por isso o jogo não fala mais em idade.
