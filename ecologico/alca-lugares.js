@@ -12,9 +12,20 @@ const liga2 = (P, x, z) => { let m = 1e9, r = null; for (let i = 1; i < P.length
 export const naRua = (P, x, z) => (x < 470 || x > 700 ? [1e9, 0, 0, 1] : liga2(P, x, z)); // [distância ao meio, ponto do meio, lado]
 export const noAsfaltoDaAlca = (x, z) => x > 470 && (naRua(EIXO_ALCA, x, z)[0] < MEIA + CALCADA + 0.6 || naRua(EIXO_ALCA2, x, z)[0] < 9 || naRua(RAMO, x, z)[0] < 5);
 // estacionamento da margem de lá: asfalto velho, com a boca na avenida
-export const LOTE_N = [[408, -119], [416, -121.4], [428, -126], [440, -129], [455, -131.4], [470, -135], [476.4, -135], [477.4, -148], [479, -161], [482.4, -171], [483, -181], [473.6, -181], [473.4, -172], [469, -164.4], [461.6, -157], [450, -149.6], [437, -145], [430, -142.4], [419, -144.6], [408, -146.4]];
+// Estacionamento do bicicross. O lugar e o tamanho são do satélite de 2026; o acabamento é nosso, a pedido do dono do jogo: cantos redondos, guia em volta, vagas iguais e boca larga na avenida.
+export const BEIRA_N = [[414, -121], [420, -123], [428, -125.9], [440, -129], [455, -131.5], [470, -134.6]]; // lado do lago, onde ficam as vagas
+const curvo = (P, n) => P.flatMap((p1, i) => { if (i === P.length - 1) return [p1]; const p0 = P[Math.max(0, i - 1)], p2 = P[i + 1], p3 = P[Math.min(P.length - 1, i + 2)], q = Math.max(1, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / n)); return Array.from({ length: q }, (_, k) => { const t = k / q; return [0, 1].map((c) => 0.5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t * t + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t * t * t)); }); });
+/** guia em volta do estacionamento, de um lado da boca até o outro */
+export const GUIA_LOTE_N = curvo([[485.6, -175.6], [483, -173], [481.6, -168], [480.2, -160], [478.8, -150], [477.6, -141], [476, -137.2], [473.6, -135.5], ...[...BEIRA_N].reverse(), [411.4, -121.4], [410, -124], [409.6, -132], [409.8, -139.6], [411.4, -142.4], [414.6, -143.4], [422, -144], [432, -145.4], [442, -148], [452, -152], [460.4, -157.6], [466.6, -164.4], [470, -171], [470.4, -174.6], [468.8, -177.2]], 1.2);
+/** a boca: do estacionamento até a guia da avenida, passando pela ciclovia */
+export const BOCA_N = [[468.8, -177.2], [469.4, -179.2], [470.8, -182.7], [478, -184.6], [478, -187.2], [487.2, -188.4], [487, -181.4], [486.2, -178], [485.6, -175.6]];
+export const LOTE_N = [...GUIA_LOTE_N, ...BOCA_N.slice(1, -1)];
+export const VAGA_N = { x0: 441.2, passo: 3.6, de: -7, ate: 8, fundo: 5.2 }; // a vaga 0 é a do furgão
+const naBeira = (x) => { let i = 1; while (i < BEIRA_N.length - 1 && BEIRA_N[i][0] < x) i++; const [a, b] = [BEIRA_N[i - 1], BEIRA_N[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
+/** [x, z] de quem para na vaga k com a traseira a `folga` da guia */
+export const naVagaN = (k, comp, folga = 0.7) => { const x = VAGA_N.x0 + k * VAGA_N.passo; return [x, naBeira(x) - folga - comp / 2]; };
 export const dentroDe = (P, x, z) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [a, b] = [P[i], P[j]]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) d = !d; } return d; };
-export const noLoteN = (x, z) => x > 407 && x < 484 && z > -182 && z < -118 && dentroDe(LOTE_N, x, z);
+export const noLoteN = (x, z) => x > 407 && x < 488 && z > -189 && z < -118 && dentroDe(LOTE_N, x, z);
 // linha paralela ao eixo, `d` metros para o lado do parque (rua de cá) ou para o leste (a outra rua)
 export const paralela = (P, d) => P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; });
 // entrada de carros do estacionamento da Figueira: a calçada desce até o asfalto da rua (de z0 a z1, satélite de 2026) e até o asfalto do estacionamento (de e0 a e1), com abas de 1,5 m.
@@ -36,7 +47,7 @@ export const FOLHAS = [...FOLHA, [[595.8, -136.8], [595.9, -140.3], [593.5, -147
 export const CANTEIROS = [[566.2, -149.6, 3.2, 1], [552.6, -123.6, 3.2, 1], [587.4, -127, 2.9, 0], [605.4, 86.4, 3, 0]]; // redondos: [x, z, raio, pedra branca no meio]
 export const BARRACAS = [[509.5, 105.8, 4.2, 3.2, 0.3], [503.6, 119.2, 2.4, 2, 0.1], [499.4, 133, 2, 2.6, 0.1]], AGUA_GRATIS = [507.6, 82.6];
 // [x, z, giro, modelo, comprimento (m)]: o médio e o grande onde o satélite mostra dois; o pequeno foi pedido do dono do jogo
-export const MOTORHOMES = [[446.2, -132, 1.5, 'media', 6], [453.4, -133, 1.32, 'maior', 9], [460.6, -134.6, 1.42, 'menor', 5.4]], CARROS_ALCA = [[428.2, -127.4, 4, 0.1], [480, -139, 0, 1.45], [421, -124.6, 3, 0.35], [470.4, -139, 2, 1.5], [436, -131.6, 1, 1.55]];
+export const MOTORHOMES = [[...naVagaN(2, 6), 1.55, 'media', 6], [...naVagaN(4, 9), 1.55, 'maior', 9], [...naVagaN(6, 5.4), 1.55, 'menor', 5.4]], CARROS_ALCA = [[-4, 4, 1.56], [-3, 0, 1.53], [-6, 3, 1.55], [8, 2, 1.56], [-1, 1, 1.55]].map(([k, m, a]) => [...naVagaN(k, 4.4), m, a]);
 // postes da calçada, no lugar medido nas fotos de drone de 29/12/2026 (um a cada 25 m), encostados na linha da guia
 export const POSTES_ALCA = [[487.5, -161], [495.7, -127.3], [520.7, -106.3], [543.3, -96.4], [563.4, -78], [567.5, -55.7], [570.9, -31.1], [574.4, -6.6], [577.9, 17.6], [581, 42.9], [574, 74]].map(([x, z]) => paralela(RUA1, MEIA + 0.75).reduce((a, q) => (Math.hypot(q[0] - x, q[1] - z) < Math.hypot(a[0] - x, a[1] - z) ? q : a)));
 // postes do canteiro do meio, aos pares, um de cada lado (mesmas fotos)

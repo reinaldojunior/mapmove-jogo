@@ -353,3 +353,8 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
   - **Falta:** a leste de x = 150 a margem do lago do jogo também está fora do satélite (uns 3 m em x = 140, 5 m em x = 200, 8 m em x = 300), sempre para o sul. A trilha acompanha a margem do jogo ali; para acertar é preciso mover margem, trilha, árvores e deck juntos.
 - **Calçadas de lá:** a guia pulava 2,3 m na emenda em x = 480 e o poste de x = -52 estava meio no asfalto; corrigidos.
 - **Falta:** confirmar a posição das torres amarelas e a da avenida de cima a oeste da ponte; fotos de baixo do lago de cima.
+- **Balão da ponte e bicicross, corrigidos em 30/12/2026 (três marcas do dono)**, pelo satélite de 2026 e pelo Street View de abril de 2025 (`test/ecologicoBalao.test.js`):
+  - **Saída, na frente da quadra:** a passagem tinha cerca de 3 m; agora tem 5 m, como no satélite. O canteiro acaba em x = -6 (ia até 7), com bico pintado, e a ciclovia perdeu a barriga que não existe.
+  - **Entrada, na avenida de cima:** canteiro de x = -8 a 90 (era de -36 a 103), aberto dos dois lados, com a ilha da esquina antes da ponte e a linha tracejada de quem entra. O semáforo em arco e a placa de pedestre estavam no meio da pista. Triângulos e faixa da travessia estavam trocados de lado.
+  - **Guias em fatias** (`emFatias`): a guia da frente da quadra era um polígono de 100 m, e perto de x = 14 virava uma mureta no ar.
+  - **Nosso, a pedido do dono (não é o real):** acabamento do estacionamento do bicicross (asfalto igual ao das ruas, guia em volta, vagas, setas, pontilhado da ciclovia) e a faixa de pedestres de calçada a calçada com o rebaixo amarelo.

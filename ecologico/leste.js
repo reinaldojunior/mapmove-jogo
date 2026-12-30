@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { V, pinta, caixa, barra } from '../taquaral/pecas.js';
 import { lixeira } from './lixeira.js';
 import { conjunto } from './alturas.js';
-import { CAMINHO_N, CAMINHO_N2, ENTRADA_L, zCiclo } from './norte.js';
+import { CAMINHO_N, CAMINHO_N2, zCiclo } from './norte.js';
 import { ARQ, CAMPO, GOLS, paraMundo } from './leste-lugares.js';
 
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [SO, NO, NE, SE] = CAMPO;
@@ -22,7 +22,7 @@ export function leste(L, telas, { CORES, marca, fita, arcoAzul, solo }) {
   // calçada estreita entre a ciclovia e a mureta da arquibancada da pista
   { const P = [], q = (s) => { const [x, z] = paraMundo(s, ARQ.t0 - 0.1), b = zCiclo(x) + 1.95; return [[x, solo(x, b) + 0.05, Math.min(z, b)], [x, solo(x, b) + 0.05, Math.max(z, b)]]; }; for (let s = ARQ.s0; s < ARQ.s1 - 0.1; s += 1.5) { const [a, b] = q(s), [c, d] = q(s + 1.5); P.push(...a, ...b, ...d, ...a, ...d, ...c); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); g.userData.fixo = true; L.push(marca(pinta(g, CORES.concreto), CORES.concreto)); }
   // entrada pela alça: o asfalto em que o caminho e a ciclovia se juntam, a placa com o desenho do parque e a lixeira verde
-  { const s = new THREE.Shape(ENTRADA_L.map(([x, z]) => new THREE.Vector2(x, -z))), g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); g.translate(0, 0.13, 0); g.userData.chapa = true; L.push(marca(pinta(g, CORES.ciclo), CORES.ciclo)); } // mesma cor da ciclovia e do caminho que ele junta
+  // o asfalto da boca do estacionamento está em alca.js (BOCA_N)
   { const [x, z] = PAINEL, n = L.length, gira = (g) => { g.rotateY(1.94); g.translate(x, 0, z); return g; }, q = (w, h, u, v, cor, d = 0.06) => L.push(gira(caixa(w, h, 0.02, [u, v, d], cor))); L.push(gira(caixa(0.09, 1.9, 0.09, [-0.7, 0.7, 0], 0x8a6a4c)), gira(caixa(0.09, 1.9, 0.09, [0.7, 0.7, 0], 0x8a6a4c)), gira(caixa(2.5, 1.35, 0.08, [0, 1.55, 0], 0xf0ece0))); q(2.36, 1.22, 0, 1.55, 0xe9c874, 0.045); q(1.7, 0.2, 0, 1.98, 0x3a7a4e); for (const [u, v, w, h, c] of [[-0.6, 1.62, 0.7, 0.22, 0x5b98c6], [0.1, 1.5, 0.8, 0.24, 0x5b98c6], [0.75, 1.66, 0.4, 0.3, 0x7fae5a], [-0.7, 1.24, 0.5, 0.24, 0x7fae5a], [0.5, 1.2, 0.6, 0.2, 0xd8794a]]) q(w, h, u, v, c); L.push(...lixeira(-1.7, 0, 0, Math.PI).map(gira)); conjunto(L, n, x, z); }
   // tela do campo: alta nos fundos e no lado do lago (satélite e drone); aberta para a ciclovia
   const tela = (a, c, h, passo = 2.8) => { const d = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(d / passo)); for (let i = 0; i <= n; i++) { const p = mix(a, c, i / n), y = solo(...p); b([p[0], y - 0.2, p[1]], [p[0], y + h, p[1]], h > 3 ? 0.05 : 0.035, verde); if (i) { const q = mix(a, c, (i - 1) / n), w = solo(...q); for (const e of h > 3 ? [h, h / 2] : [h]) b([q[0], w + e, q[1]], [p[0], y + e, p[1]], 0.025, verde); const g = new THREE.BufferGeometry(), l = d / n; g.setAttribute('position', new THREE.Float32BufferAttribute([q[0], w, q[1], p[0], y, p[1], p[0], y + h, p[1], q[0], w, q[1], p[0], y + h, p[1], q[0], w + h, q[1]], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, l, 0, l, h, 0, 0, l, h, 0, h], 2)); g.computeVertexNormals(); telas.push([g, 'v']); } } };

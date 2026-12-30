@@ -2,7 +2,7 @@
 // MEDIDO: satélite das telas enviadas pelo dono do jogo (30/12/2026), encaixado na alça e conferido na esquina da ponte, 600 m depois (sobra de 2 a 4 m, corrigida aqui). VISTO: 52 telas do Street View de abril de 2025.
 // SEM NOME de propósito: supermercado, restaurantes, painel, prédios e placas de rua. O grafite do muro é desenho nosso.
 // APROXIMADO: alturas (contadas em andares e degraus), o que há atrás dos muros, casas das ruas de cima.
-import { guiaNorte, guiaSul } from './norte.js';
+import { guiaNorte, guiaSul, noCanteiroN } from './norte.js';
 import { AVENIDA_N } from './alca-lugares.js';
 
 export const LARGURA_AV = 14.6; // da boca da alça para o leste: três faixas e a de estacionar
@@ -56,7 +56,8 @@ export const ARVORES_MERCADO = Array.from({ length: 24 }, (_, i) => { const f = 
 export const CIPRESTES = [[28.6, g(28.6) - 9, 9], [30.6, g(30.6) - 9.4, 10], [32.6, g(32.6) - 9, 9.4], [455, -252, 8], [462, -251.6, 9], [469, -251.4, 8.6], [476, -251.4, 9.4], [483, -251.6, 8.8], [490, -252, 9.2], [-62, g(-36) - 5.2, 4], [-66.4, g(-36) - 9, 4.4]];
 // ── achados do Street View de abril de 2025 que faltavam (posições aproximadas): [x, z, braço para a rua, quantos painéis]; [x, z, tipo]; [x, z, bambu?]
 export const PORTICOS = [[546, g(546) - 1.2, 6, 1], [71, g(71) - 1, 6.6, 2]];
-export const PLACAS = [[45, -82.4, 'losango'], [-40.6, -86.4, 'pedestre'], [486, -204.4, 'sentido'], [469, g(469) - 0.6, 'proibido'], [-15.6, g(-15.6) - 0.8, 'sentido']];
+export const PLACAS = [[45, -83.2, 'losango'], [-40.6, -84.75, 'pedestre'], [486, -204.4, 'sentido'], [469, g(469) - 0.6, 'proibido'], [-15.6, g(-15.6) - 0.8, 'sentido']];
+export const SEMAFORO_N = [-6.4, -90]; // em cima da ponta do canteiro, com o braço sobre a avenida (lugar aproximado)
 export const TOUCEIRAS = [[572, -181], [577, -181.2, 1], [582.6, -180.8], [588, -181, 1], [593.4, -180.6], [598.6, -181, 1], [604, -180.6]];
 export const MURO_LADEIRA = [[574, -227], [597, -245]];
 // ── quem anda a pé: atravessa a avenida e segue pela calçada até os muros. Ruas que sobem, terreno e lojas são só vista.
@@ -69,5 +70,5 @@ export const beiraDoMorro = (x) => { if (x >= -66) return limiteNorte(x) - 0.4; 
 /** na avenida ou na calçada de lá, também a leste da alça, onde o resto do lado de lá é fechado */
 export const naAvenidaNorte = (x, z) => x > 470 && z < beiraAv(x) + 1.2 && z > limiteNorte(x);
 /** quanto o piso pintado fica acima do terreno: asfalto e calçada */
-export const pisoDaAvenida = (x, z) => { if (x < -67 || x > 720 || z > -76) return 0; if (x >= 480) { const d = beiraAv(x) - z; return d < 0 || d > 17.4 ? 0 : d > 14.6 && (x > 543 || x < 497) || x < 487 && z < -200 ? 0.17 : 0.09; } if (x < -36) return z < -103.35 ? 0.2 : z < -85.3 ? 0.084 : 0; if (z > guiaSul(x)) return 0; if (z > g(x)) return 0.08; return BOCAS.some(([a, b]) => x > a && x < b) ? 0.1 : 0.21; };
-export const TOCOS_AVENIDA = [...PORTICOS.map(([x, z]) => [x, z, 0.15]), ...PLACAS.map(([x, z]) => [x, z, 0.1]), ...TOUCEIRAS.map(([x, z, t]) => [x, z, t ? 0.6 : 0.35]), ...POSTES_LUZ.map((x) => [x, zPoste(x), 0.2]), [-14, -87.2, 0.32], [-60, g(-36) - 1, 0.32], [96, g(96) - 1, 0.1], [226, g(226) - 1.6, 0.1], [221, g(221) - 1.2, 0.1], ...[-3.8, 58.6, 104.6].map((x) => [x, g(x) - 1.3, 0.1]), ...Array.from({ length: 7 }, (_, i) => { const x = 41.8 + i * 1.25; return [x, g(x) - 0.5 - Math.max(0, i - 4) * 0.8, 0.12]; })];
+export const pisoDaAvenida = (x, z) => { if (x < -67 || x > 720 || z > -76) return 0; if (x >= 480) { const d = beiraAv(x) - z; return d < 0 || d > 17.4 ? 0 : d > 14.6 && (x > 543 || x < 497) || x < 487 && z < -200 ? 0.17 : 0.09; } if (x < -36) return z < -103.35 ? 0.2 : z < -85.3 ? 0.084 : 0; if (z > guiaSul(x)) return 0; if (noCanteiroN(x, z)) return 0.2; if (z > g(x)) return 0.08; return BOCAS.some(([a, b]) => x > a && x < b) ? 0.1 : 0.21; };
+export const TOCOS_AVENIDA = [...PORTICOS.map(([x, z]) => [x, z, 0.15]), ...PLACAS.map(([x, z]) => [x, z, 0.1]), ...TOUCEIRAS.map(([x, z, t]) => [x, z, t ? 0.6 : 0.35]), ...POSTES_LUZ.map((x) => [x, zPoste(x), 0.2]), [...SEMAFORO_N, 0.32], [-60, g(-36) - 1, 0.32], [96, g(96) - 1, 0.1], [226, g(226) - 1.6, 0.1], [221, g(221) - 1.2, 0.1], ...[-3.8, 58.6, 104.6].map((x) => [x, g(x) - 1.3, 0.1]), ...Array.from({ length: 7 }, (_, i) => { const x = 41.8 + i * 1.25; return [x, g(x) - 0.5 - Math.max(0, i - 4) * 0.8, 0.12]; })];
