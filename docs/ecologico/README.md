@@ -32,6 +32,9 @@ Os desenhos da locomotiva e do casarão são simplificados; as cores deles são 
   - **Parede**, com Desliza no ar: de lado é Wallride, de frente ou em parede curta é Wallplant. Vale em qualquer degrau reto de 0,5 m ou mais acima da prancha, lido do próprio relevo; nenhuma parede foi criada.
   - **De uma rampa à outra**: subir reto na curva e tocar ↑ no ar. Só voa se houver altura para passar do deck e da grade.
   - **Vãos com nome**: Do half para o mini half 1500, Do mini half para a mini rampa 900, Da mini rampa para a cunha 700, Por cima do vão 600, Por cima do telhadinho 500, Escada abaixo 300, De caixote em caixote 250. Nomes e pontos são nossos. "Por cima do vão" é o mais difícil.
+  - **Powerslide**: andando no plano, Desliza e virar para um lado; freia até parar.
+  - **Paradas**: freado, Segura monta no Primo; Flip passa para o Casper e o Pogo; Pular sai pulando, Segura volta a andar. Precisa de equilíbrio. Repetir a mesma no combo não aumenta o multiplicador.
+  - **Metas escondidas** (ideia nossa, 6 em cada pista, 1000 pontos por volta; no fim e na tela "Manobras" aparece só a dica até achar). Aqui: Freada na flor (as flores do desenho do piso), Ponta-cabeça com a capivara (Handplant no lado oeste do half), Telhado partido, Três beiradas, A pista inteira, Três paradas num fôlego. No Taquaral: Por cima do hidrante, Freada na mesa, Da placa para a curva, Os dois lados da plataforma, Os dois corrimãos, Três paradas num fôlego. Ficam só no aparelho, como as outras metas.
   - Movimentos feitos por código nosso; nada foi copiado de outro jogo. Provas em `test/skateManobras.test.js`.
 - Basquete: arremessos na meia quadra.
 - Aproximado: não achamos o portão da pista nas fotos; por enquanto há um botão para passar pela cerca.

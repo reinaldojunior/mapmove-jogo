@@ -1,13 +1,15 @@
 // Manobras que as duas pistas de skate usam (Taquaral, em Campinas, e Parque Ecológico, em Indaiatuba): só contas, sem tela.
+//  • powerslide e manobras paradas (Primo, Casper, Pogo);  • metas escondidas;
 //  • jeitos de pular: Boneless, No Comply e Nollie;  • parede: Wallride e Wallplant;  • vãos: pular de uma rampa para outra, com nome e pontos.
 // As paredes não são uma lista à parte: saem do relevo de cada pista. Só se anda onde existe um degrau de verdade com altura para isso.
 // S = estado do skatista; pista = { relevo, dentro, barra } (barra = guarda-corpo entre dois pontos numa altura); vaos = ver `VAOS` em cada pista.
 export const SAIDAS = { boneless: { nome: 'Boneless', pts: 250, sobe: 1.16 }, nocomply: { nome: 'No Comply', pts: 150, sobe: 1 }, nollie: { nome: 'Nollie', pts: 100, sobe: 1 } };
 export const PAREDE = { wallride: { nome: 'Wallride', pts: 200 }, wallplant: { nome: 'Wallplant', pts: 300 } };
+export const PARADAS_NO_CHAO = [{ nome: 'Primo', pts: 150 }, { nome: 'Casper', pts: 250 }, { nome: 'Pogo', pts: 200 }], TRIO = PARADAS_NO_CHAO.map((q) => q.nome), VALE_ESCONDIDA = 1000;
 const GAR = 10.5, lim = (x, a, b) => Math.max(a, Math.min(b, x)), LADOS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const ALTO_MIN = 0.5; // quanto a parede ainda precisa passar da prancha, em metros
 
-export function criarManobras({ S, soma, diz, noAr, pulo, pista: { relevo, dentro, barra = () => false }, vaos = [] }) {
+export function criarManobras({ S, soma, diz, noAr, pulo, equilibra, cai, sorte, pista: { relevo, dentro, barra = () => false }, vaos = [], escondidas = [] }) {
   let y0 = 0, cimas = [], baixo = -9, toque = false; S.vaos = {};
   // alavanca: conta os toques para cima e para baixo; um toque vale se veio com o pulo já apertado (ou um instante antes)
   function alavanca(c) { const y = c.y > 0.6 ? 1 : c.y < -0.6 ? -1 : 0; toque = y === 1 && y0 !== 1; if (y !== y0) { if (y === 1) cimas = [...cimas.slice(-1), S.t]; if (y === -1) baixo = S.t; } y0 = y; }
@@ -65,9 +67,29 @@ export function criarManobras({ S, soma, diz, noAr, pulo, pista: { relevo, dentr
   // caiu em pé: o voo passou por algum vão com nome?
   const em = (p, [a, b, c, d]) => p[0] >= a && p[0] <= b && p[1] >= c && p[1] <= d;
   function pousou(jaFoi) {
-    const de = S.de, para = [S.u, S.v], foi = S.transf; S.saida = S.transf = null; S.daParede = 0; if (!de) return; const q = vaos.find((k) => (em(de, k.de) && em(para, k.para)) || (k.volta && em(de, k.para) && em(para, k.de)));
+    const de = S.de, para = [S.u, S.v], foi = S.transf; S.ult = { de, para, n: (S.ult?.n || 0) + 1 }; S.saida = S.transf = null; S.daParede = 0; if (!de) return; const q = vaos.find((k) => (em(de, k.de) && em(para, k.para)) || (k.volta && em(de, k.para) && em(para, k.de)));
     if (q) { soma(q.nome, q.pts); S.vaos[q.nome] = true; diz(q.nome + '!'); if (Object.keys(S.vaos).length >= 3) S.metas.vaos = true; } else if (foi && !jaFoi) soma('Transfer', 400);
   }
-  const limpa = () => { S.saida = S.parede = S.transf = null; S.daParede = 0; cimas = []; };
-  return { alavanca, querNollie, sai, nomeFlip, noVoo, anda, pousou, limpa };
+
+  // ─── no chão: freada de lado (powerslide) e manobras paradas ───
+  // Desliza + lado, andando no plano: a prancha atravessa e raspa até parar ou até soltar. Quase parado, Segura monta na primeira manobra parada.
+  let quer = 0;
+  function noChao(dt, c, ap, gu, gv) {
+    const plano = Math.hypot(gu, gv) < 0.12; if (S.deSolo && (S.deSolo.t += dt) > 0.3) S.deSolo = null;
+    if (S.slide) { const q = S.slide; q.t += dt; if (q.t > 0.2 && !q.valeu) { q.valeu = true; soma('Powerslide', 150, !S.feitos.Powerslide); } if (q.valeu && S.s > 0.6) { S.bases += 130 * dt; S.folga = 0.8; } if (!c.grind || c.ollie || !plano) S.slide = null; }
+    else { quer = c.grind && Math.abs(c.x) > 0.6 && !c.ollie && plano && !S.manual && S.s > 3 && !(S.reverte > 0) ? quer + dt : 0; if (quer > 0.06) { quer = 0; S.slide = { sen: Math.sign(c.x), t: 0, valeu: false }; } }
+    if (ap.grab && S.s < 1.5 && plano && !S.manual && !S.deSolo) { Object.assign(S, { modo: 'solo', s: 0, slide: null, carga: 0, rema: 0, vira: 0, eq: (sorte() < 0.5 ? -1 : 1) * 0.1, eqv: 0, solo: { i: -1, T: 0 } }); proxima(); return true; } return false;
+  }
+  function proxima() { const q = S.solo, i = (q.i + 1) % 3, m = PARADAS_NO_CHAO[i]; soma(m.nome, m.pts, !S.feitos[m.nome]); Object.assign(q, { de: q.i, para: i, i, t: 0, nome: m.nome }); }
+  const desce = () => { S.deSolo = { de: S.solo.i, para: -1, t: 0 }; S.solo = null; S.folga = 0.9; };
+  function parado(dt, c, ap, sol) { // Flip passa para a próxima, Segura volta para a prancha, Pular sai pulando
+    const q = S.solo; q.t += dt; q.T += dt; S.bases += 120 * dt; S.folga = 0.5; S.agacha += ((c.ollie ? 1 : 0.3) - S.agacha) * Math.min(1, dt * 9); if (c.ollie) S.carga += dt; if (!equilibra(dt, c.x, q.T * 0.6)) { cai(); return; }
+    if (sol.ollie) { desce(); S.s = 1.6; S.vert = null; noAr(pulo(0.8), Math.sin(S.a) * 1.6, -Math.cos(S.a) * 1.6); } else if (ap.grab && q.t > 0.3) { desce(); S.modo = 'chao'; S.s = 0.5; S.carga = 0; } else if (ap.flip && q.t > 0.3) proxima();
+  }
+
+  // ─── metas escondidas: cada pista tem as suas; cada uma olha o estado e diz se aconteceu. `m` é a memória dela nesta volta ───
+  const mem = {}; S.achou = {}; let quedas = 0;
+  function vigia() { const caiu = (S.caiu || 0) !== quedas; quedas = S.caiu || 0; for (const e of escondidas) if (!S.achou[e.k] && e.quando(S, mem[e.k] ??= new Set(), caiu)) { S.achou[e.k] = S.metas['x_' + e.k] = true; S.pontos += VALE_ESCONDIDA; diz('Achou: ' + e.nome + '!'); } }
+  const limpa = () => { S.saida = S.parede = S.transf = S.slide = S.solo = S.deSolo = null; S.daParede = 0; cimas = []; quer = 0; };
+  return { alavanca, querNollie, sai, nomeFlip, noVoo, anda, pousou, limpa, noChao, parado, vigia };
 }

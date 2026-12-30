@@ -2,7 +2,7 @@
 // combo, equilíbrio e botões); o que muda é o relevo: aqui cada rampa tem a sua altura, há um half pipe de 4 m e guarda-corpos nos decks.
 // Metros: u = x (acompanha a avenida), v = z (cresce para a avenida), y = altura. Rumo a: 0 = −z, cresce para a direita (mesma regra do Taquaral).
 import { dir8, FLIPS, DUPLO, TRIPLO, GRABS, ESPECIAIS, GRINDS, NA_BORDA, PARADAS, noTrilho } from '../taquaral/skatista.js';
-import { criarManobras } from '../taquaral/manobras.js';
+import { criarManobras, TRIO } from '../taquaral/manobras.js';
 import { PECAS, BARRAS, HALF, LAJE, TRONCOS } from './perfis.js';
 
 const PI = Math.PI, lim = (x, a, b) => Math.max(a, Math.min(b, x)), volta = (a) => ((a + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
@@ -57,6 +57,18 @@ export const VAOS = [
   { nome: 'De caixote em caixote', pts: 250, volta: 1, de: [48, 51.35, 28, 29.45], para: [52.05, 55.5, 28, 29.45] },
   { nome: 'Por cima do telhadinho', pts: 500, volta: 1, de: [49.4, 52.1, 25.2, 27.2], para: [54, 58, 25.2, 27.2] }];
 
+// metas escondidas (ideia nossa), todas em coisas que existem aqui: flores da pintura do piso, capivara do half, telhado partido, bocas das rampas
+// as flores são as mesmas do desenho do piso (pintura.js, tema grafite, semente 3): mesmo sorteio, na mesma ordem
+export const FLORES = (() => { let s = 3; const r = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, w = LAJE.x1 - LAJE.x0, h = LAJE.z1 - LAJE.z0; return Array.from({ length: 70 }, () => { const x = r() * w, y = r() ** 0.8 * h, raio = 0.13 + r() * 0.22; r(); return [LAJE.x0 + x, LAJE.z0 + y, raio]; }).filter(([u, v]) => relevo(u, v)[0] === 0); })();
+const nasce = ([u, v], a, b) => u >= a && u <= b && v >= 34.3 && v <= 36.3, lugar = (u, v) => { const [h, , , , n] = relevo(u, v); return n === 'half' ? 'half' : n.startsWith('mini half') ? 'mini half' : n.startsWith('mini rampa') ? 'mini rampa' : h === 0 ? 'rua' : ''; };
+export const ESCONDIDAS = [
+  { k: 'flor', nome: 'Freada na flor', dica: 'Uma flor pintada no chão pede uma freada de lado', quando: (S) => S.modo === 'chao' && S.slide?.valeu && S.y === 0 && S.s > 0.6 && FLORES.some(([u, v, r]) => Math.hypot(S.u - u, S.v - v) < r + 0.3) },
+  { k: 'capi', nome: 'Ponta-cabeça com a capivara', dica: 'A capivara do half quer ver você de ponta-cabeça', quando: (S) => S.modo === 'para' && S.para.nome === 'Handplant' && S.y > 4 && S.u < 6 },
+  { k: 'telha', nome: 'Telhado partido', dica: 'O telhado partido tem um buraco no meio. Não caia nele', quando: (S, m) => { if (!S.ult || m.has(S.ult.n)) return false; m.add(S.ult.n); const { de, para } = S.ult; return !!de && ((nasce(de, 49.5, 52.25) && nasce(para, 52.9, 55.7)) || (nasce(de, 52.8, 55.7) && nasce(para, 49.5, 52.12))); } },
+  { k: 'bocas', nome: 'Três beiradas', dica: 'Descanse na beirada de três rampas diferentes', quando: (S, m) => { if (S.modo === 'para') { const { n, p } = S.para.tr; m.add(n[0] ? 'u' + p[0][0] : 'v' + p[0][2]); } return m.size >= 3; } },
+  { k: 'lugares', nome: 'A pista inteira', dica: 'Rua, half, mini half e mini rampa: pouse nos quatro sem cair', quando: (S, m, caiu) => { if (caiu) m.clear(); if (S.ult && S.ult.n !== m.n) { m.n = S.ult.n; const l = lugar(...S.ult.para); if (l && S.modo === 'chao') m.add(l); } return m.size >= 4; } },
+  { k: 'trio', nome: 'Três paradas, um fôlego', dica: 'Parado também se faz combo: as três, uma atrás da outra', quando: (S) => TRIO.every((n) => S.feitos[n]) }];
+
 // indaiá é a palmeira que dá nome à cidade
 export const LETRAS = [['I', 35.8, 2.2, 35.4], ['N', 29.3, 3.1, 23.4], ['D', 47.4, 1.9, 37.7], ['A', 21, 2.4, 45.5], ['I', 65, 2.9, 26], ['Á', 15.5, 5.5, 18.4]];
 export const METAS = [['pts1', 'Fazer 5.000 pontos'], ['pts2', 'Fazer 20.000 pontos'], ['combo', 'Um combo de 5.000 pontos'], ['corr', 'Deslizar no corrimão da escada'], ['letras', 'Juntar as letras I-N-D-A-I-Á'], ['alto', 'Voar 1 metro acima do half pipe'], ['parede', 'Andar ou bater na parede'], ['vaos', 'Passar por 3 vãos diferentes numa volta']];
@@ -93,16 +105,16 @@ export function criarSkatista({ tempo = 120, sorte = Math.random, largada = 0 } 
   }
   function entraGrind(p, x, y) {
     const d8 = dir8(x, y), { t, s } = p, q = noTrilho(t, s), at = Math.abs(volta(S.giro * 2) / 2); const hu = S.modo === 'ar' ? S.vu : Math.sin(S.a) * S.s, hv = S.modo === 'ar' ? S.vv : -Math.cos(S.a) * S.s, ao = hu * q.d[0] + hv * q.d[2]; if (S.flip && S.flip.k < 0.6) return false; man.limpa();
-    if (t.tipo === 'lip' && Math.abs(ao) < 1.6) { const m = PARADAS[d8]; soma(m.nome, m.pts); Object.assign(S, { modo: 'para', para: { ...m, nu: t.n[0], nv: t.n[1], t: 0 }, u: q.u, v: q.v, y: q.y, vert: null, flip: null, grab: null, s: 0, eq: (sorte() - 0.5) * 0.2, eqv: 0 }); return true; }
+    if (t.tipo === 'lip' && Math.abs(ao) < 1.6) { const m = PARADAS[d8]; soma(m.nome, m.pts); Object.assign(S, { modo: 'para', para: { ...m, tr: t, nu: t.n[0], nv: t.n[1], t: 0 }, u: q.u, v: q.v, y: q.y, vert: null, flip: null, grab: null, s: 0, eq: (sorte() - 0.5) * 0.2, eqv: 0 }); return true; }
     const g = (t.tipo === 'cano' ? null : NA_BORDA[d8]) || (d8 === 'n' && at > 0.8 ? GRINDS.e : GRINDS[d8]); soma(g.nome, g.pts); if (t.nome) S.metas.corr = true;
     Object.assign(S, { modo: 'grind', grind: { ...g, tr: t, s, sen: Math.sign(ao) || 1, t: 0 }, s: Math.max(3.6, Math.abs(ao)), u: q.u, v: q.v, y: q.y, vert: null, flip: null, grab: null, giro: 0, eq: (sorte() < 0.5 ? -1 : 1) * 0.12, eqv: 0 }); S.a = Math.atan2(q.d[0] * S.grind.sen, -q.d[2] * S.grind.sen); return true;
   }
   const equilibra = (dt, x, t) => { S.eqv += (S.eq * (3.6 + t * 1.1) + (sorte() - 0.5) * 9 + x * 8.5) * dt; S.eqv *= 1 - dt * 1.1; S.eq += S.eqv * dt; return Math.abs(S.eq) < 1; };
   function pulo(k = 1) { const f = (3.3 + 2.1 * Math.min(1, S.carga / 0.45)) * k; S.carga = 0; S.estalo = 1; return f; }
 
-  const man = criarManobras({ S, soma, diz, noAr, pulo, pista: { relevo, dentro, barra: naBarra }, vaos: VAOS });
+  const man = criarManobras({ S, soma, diz, noAr, pulo, equilibra, cai, sorte, pista: { relevo, dentro, barra: naBarra }, vaos: VAOS, escondidas: ESCONDIDAS });
   function sub(dt, c, ap, sol) {
-    S.t += dt; buf = ap.grind ? 0.32 : Math.max(0, buf - dt); if (c.grind) buf = Math.max(buf, 0.02); S.desvio += -S.desvio * Math.min(1, dt * 7); S.estalo = Math.max(0, (S.estalo || 0) - dt * 4.5); S.bate = Math.max(0, (S.bate || 0) - dt * 3.2); S.reverte = Math.max(0, (S.reverte || 0) - dt);
+    S.t += dt; buf = ap.grind ? 0.32 : Math.max(0, buf - dt); if (c.grind) buf = Math.max(buf, 0.02); S.desvio += ((S.slide ? S.slide.sen * 1.45 : 0) - S.desvio) * Math.min(1, dt * (S.slide ? 11 : 7)); S.estalo = Math.max(0, (S.estalo || 0) - dt * 4.5); S.bate = Math.max(0, (S.bate || 0) - dt * 3.2); S.reverte = Math.max(0, (S.reverte || 0) - dt);
     if (S.modo === 'queda') {
       S.queda += dt; S.s *= 1 - dt * 2.6; const nu = S.u + Math.sin(S.a) * S.s * dt, nv = S.v - Math.cos(S.a) * S.s * dt; if (dentro(nu, nv, 0.5) && relevo(nu, nv)[0] - S.y < 0.2 && !naGuarda(S.u, S.v, nu, nv, S.y)) { S.u = nu; S.v = nv; }
       const h = relevo(S.u, S.v)[0]; S.vy = S.y > h ? S.vy - GAR * dt : 0; S.y = Math.max(h, S.y + S.vy * dt); if (S.queda > 1.7) { Object.assign(S, { s: 0, ...seguro, modo: 'chao', y: relevo(seguro.u, seguro.v)[0], desvio: 0, vy: 0, n: [0, 1, 0] }); inv = 0.6; } return;
@@ -110,13 +122,13 @@ export function criarSkatista({ tempo = 120, sorte = Math.random, largada = 0 } 
     if (S.modo === 'chao') {
       const [, gu, gv, tipo, peca] = relevo(S.u, S.v), noHalf = peca === 'half', su = Math.sin(S.a), sv = -Math.cos(S.a), g = gu * su + gv * sv, k = 1 / Math.sqrt(1 + g * g), pende = gu * Math.cos(S.a) + gv * Math.sin(S.a), freia = c.y < -0.55 && !S.manual && !(c.ollie && man.querNollie()), plano = Math.abs(g) < 0.12;
       // manual: botão de segurar no chão, ou baixo-cima / cima-baixo rápido
-      if (!S.manual && S.s > 1.5 && (ap.grab || gesto.manual) && plano) { S.manual = { nome: gesto.manual === 'nose' ? 'Nose Manual' : 'Manual', t: 0, sen: gesto.manual === 'nose' ? -1 : 1 }; soma(S.manual.nome, 100); S.eq = 0.12 * (sorte() < 0.5 ? -1 : 1); S.eqv = 0; } else if (S.manual && ap.grab) S.manual = null; gesto.manual = null;
+      if (man.noChao(dt, c, ap, gu, gv)) return; if (!S.manual && !S.slide && S.s > 1.5 && (ap.grab || gesto.manual) && plano) { S.manual = { nome: gesto.manual === 'nose' ? 'Nose Manual' : 'Manual', t: 0, sen: gesto.manual === 'nose' ? -1 : 1 }; soma(S.manual.nome, 100); S.eq = 0.12 * (sorte() < 0.5 ? -1 : 1); S.eqv = 0; } else if (S.manual && ap.grab) S.manual = null; gesto.manual = null;
       if (S.reverte > 0 && ap.grind) { S.reverte = 0; buf = 0; S.desvio += PI; soma('Revert', 100); S.folga = 0.75; }
       if (S.manual) { S.manual.t += dt; S.bases += 90 * dt; S.folga = 0.3; if (!equilibra(dt, c.y, S.manual.t)) { cai(); return; } if (S.s < 1.2 || !plano) S.manual = null; }
       else if (S.combo.length && (S.folga -= dt) <= 0) { S.bases = Math.round(S.bases); fecha(); }
       // impulso no plano; no half, também bombeando na curva, senão ninguém chega à boca de 4 m
-      const vmax = (c.ollie ? 8 : 7) + (noHalf ? 2 : 0), empurra = plano && !freia && !S.manual && S.s < vmax, bomba = noHalf && !plano && !freia && g > 0 && S.s > 1 ? 1.5 + (c.ollie ? 1 : 0) : 0; S.rema = empurra && S.s < 5.6 && !c.ollie ? S.rema + dt : 0; let ac = -GR * g * k - S.s * 0.07 + bomba + (empurra ? 4.4 * (1 - S.s / vmax) + 0.3 : 0); if (freia) ac -= Math.min(9, S.s * 6); S.s = Math.max(0, S.s + ac * dt);
-      S.vira = c.x; S.a += (c.x * (S.manual ? 1.1 : S.s < 3 ? 2.9 : 2.3) - lim(pende, -3, 3) * GR / Math.max(2.4, S.s) * 0.55) * dt; if (c.ollie) S.carga += dt; S.agacha += ((c.ollie ? 1 : bomba ? 0.7 : 0.25) - S.agacha) * Math.min(1, dt * 9);
+      const vmax = (c.ollie ? 8 : 7) + (noHalf ? 2 : 0), empurra = plano && !freia && !S.slide && !S.manual && S.s < vmax, bomba = noHalf && !plano && !freia && g > 0 && S.s > 1 ? 1.5 + (c.ollie ? 1 : 0) : 0; S.rema = empurra && S.s < 5.6 && !c.ollie ? S.rema + dt : 0; let ac = -GR * g * k - S.s * 0.07 + bomba + (empurra ? 4.4 * (1 - S.s / vmax) + 0.3 : 0); if (freia) ac -= Math.min(9, S.s * 6); if (S.slide) ac -= Math.min(5.5, S.s * 5); S.s = Math.max(0, S.s + ac * dt);
+      S.vira = c.x; S.a += (c.x * (S.slide ? 0.5 : S.manual ? 1.1 : S.s < 3 ? 2.9 : 2.3) - lim(pende, -3, 3) * GR / Math.max(2.4, S.s) * 0.55) * dt; if (c.ollie) S.carga += dt; S.agacha += ((c.ollie ? 1 : bomba ? 0.7 : 0.25) - S.agacha) * Math.min(1, dt * 9);
       if (S.s < 0.22 && g > 0.1) { S.a += PI; S.s = 0.4; S.desvio += PI; return; }
       if (sol.ollie && S.carga > 0) { const sobe = S.s * g * k; const curva = tipo === 'q' && Math.hypot(gu, gv) > 0.9 && sobe > 0.8, f = man.sai(curva); lanca(curva, pulo(f)); return; }
       const du = Math.sin(S.a), dv = -Math.cos(S.a), ds = S.s * k * dt; let nu = S.u + du * ds, nv = S.v + dv * ds, r = relevo(nu, nv);
@@ -142,7 +154,7 @@ export function criarSkatista({ tempo = 120, sorte = Math.random, largada = 0 } 
       const q = noTrilho(g.tr, g.s); S.s = Math.max(2.4, S.s - q.d[1] * g.sen * 6 * dt - 0.35 * dt); g.s += S.s * g.sen * dt; Object.assign(S, { u: q.u, v: q.v, y: q.y }); S.a = Math.atan2(q.d[0] * g.sen, -q.d[2] * g.sen); const hu = q.d[0] * g.sen * S.s, hv = q.d[2] * g.sen * S.s, fim = g.s <= 0 || g.s >= g.tr.L, sai = (vy, l) => { S.grind = null; S.vert = null; noAr(vy, hu + Math.cos(S.a) * l, hv + Math.sin(S.a) * l); S.y += 0.03; };
       if (g.tr.tipo === 'lip' && (fim || sol.ollie)) { const [nu, nv] = g.tr.n, vy = sol.ollie ? pulo(0.9) : 0.8, y = S.y; S.u += nu * 0.12; S.v += nv * 0.12; const peca = relevo(S.u, S.v)[4]; S.grind = null; noAr(vy, hu, hv); S.vert = { nu, nv, v0: Math.max(0.5, vy), a: S.a, meio: true, peca, h: y, faixa: faixa(peca) }; return; }
       if (sol.ollie) { sai(pulo(0.95), c.x * 1.7); buf = 0; } else if (fim) { S.ponta = { tr: g.tr, t: S.t }; sai(0.9, 0); }
-    } else if (S.modo === 'parede') man.anda(dt, c, sol);
+    } else if (S.modo === 'parede') man.anda(dt, c, sol); else if (S.modo === 'solo') man.parado(dt, c, ap, sol);
     else if (S.modo === 'para') { const p = S.para; p.t += dt; S.bases += 180 * dt; S.folga = 0.5; if (!equilibra(dt, c.x, p.t)) { cai(); return; } if (!c.grind && p.t > 0.45 || p.t > 6 || sol.ollie) { S.u += p.nu * 0.12; S.v += p.nv * 0.12; S.a = Math.atan2(p.nu, -p.nv); S.s = 1.6; S.modo = 'chao'; S.para = null; S.desvio = p.nome === 'Rock to Fakie' ? PI : 0; S.y = relevo(S.u, S.v)[0]; S.reverte = 0.4; S.carga = 0; } }
   }
   let resto = 0, gy = 0, gt = 0;
@@ -153,7 +165,7 @@ export function criarSkatista({ tempo = 120, sorte = Math.random, largada = 0 } 
     if (!S.livre) S.resta = Math.max(0, S.resta - dt); S.especial = S.especial >= 1 ? S.especial : Math.max(0, S.especial - dt * 0.006); if (S.especial >= 1) { S.tEsp = (S.tEsp || 0) + dt; if (S.tEsp > 14 && !S.combo.length) { S.especial = 0.5; S.tEsp = 0; } } else S.tEsp = 0;
     resto += dt; let um = true; while (resto >= PASSO) { sub(PASSO, c, um ? ap : {}, um ? sol : {}); um = false; resto -= PASSO; } if (um) { for (const k of Object.keys(ant)) { if (ap[k]) ant[k] = false; if (sol[k]) ant[k] = true; } }
     LETRAS.forEach(([l, u, yy, v], i) => { if (!S.letras[i] && Math.hypot(S.u - u, (S.y + 0.7 - yy) * 0.7, S.v - v) < 1.15) { S.letras[i] = true; S.pontos += 500; if (Object.keys(S.letras).length === LETRAS.length) { S.metas.letras = true; diz('INDAIÁ!'); } else diz(l); } });
-    S.acabou = !S.livre && S.resta <= 0 && !S.combo.length && S.modo === 'chao'; return S;
+    man.vigia(); S.acabou = !S.livre && S.resta <= 0 && !S.combo.length && S.modo === 'chao'; return S;
   }
   // troca de lugar na pista sem perder pontos nem tempo (o combo aberto se perde)
   function vaiPara(i) { const L = typeof i === 'object' ? i : LARGADAS[i]; man.limpa(); Object.assign(S, { u: L.u, v: L.v, y: relevo(L.u, L.v)[0], a: L.a, s: L.s, modo: 'chao', giro: 0, desvio: 0, vu: 0, vv: 0, vy: 0, vert: null, flip: null, grab: null, grind: null, para: null, manual: null, carga: 0, combo: [], bases: 0, mult: 0, feitos: {}, inverte: 0 }); seguro = { u: L.u, v: L.v, a: L.a, s: L.s }; inv = 0.6; }

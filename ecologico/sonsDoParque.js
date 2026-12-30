@@ -33,7 +33,7 @@ const doLugar = (x, z, J, giro, vol, perto, longe) => { const dx = x - J.p.x, dz
 
 // ─── skate ───
 export function criarSomSkate() {
-  let V = null, ant = 'chao', cel = 0, peca = '', vy = 0, tr = '', rem = 0, flip = null, segura = null, caiu = 0, voo = 0, t0 = 0;
+  let V = null, ant = 'chao', cel = 0, peca = '', vy = 0, tr = '', rem = 0, flip = null, segura = null, caiu = 0, voo = 0, t0 = 0, manha = -1, pulos = 0;
   const liga = () => { if (!prepara() || V) return; const S = saida(); V = { piso: voz('rodasPiso', S, { corte: 2500 }), rampa: voz('rodasRampa', S, { corte: 2500 }), ar: voz('rodasAr', S), metal: voz('raspaMetal', S), madeira: voz('raspaMadeira', S), concreto: voz('raspaConcreto', S), freio: voz('freada', S) }; pede('emenda', 'estalo', 'pousa', 'bateMetal', 'remada', 'tombo', 'tenis'); };
   const eixos = (s, vol, taxa = 1) => { um('emenda', { vol, taxa }); um('emenda', { vol: vol * 0.8, taxa: taxa * 0.94, em: 0.43 / Math.max(1.2, s) }); }; // passa o eixo da frente e, 43 cm depois, o de trás
   return { liga, cala() { if (V) for (const v of Object.values(V)) vai(v.g, 0, 0.04); }, toca(S, { freia = false, onde = '' } = {}) {
@@ -55,6 +55,7 @@ export function criarSomSkate() {
       else if (m === 'parede') { um('emenda', { vol: 0.6, taxa: 0.92 }); if (S.parede.planta) um('tenis', { vol: 0.4, taxa: 0.9 }); }
       else if (m === 'para') { um('estalo', { vol: 0.42, taxa: 0.86 }); um('emenda', { vol: 0.5, taxa: 0.9, em: 0.03 }); } else if (m === 'chao' && ant === 'para') um('pousa', { vol: 0.35, taxa: 1.08 });
       ant = m; }
+    if (S.solo && S.solo.i !== manha) um('emenda', { vol: 0.5, taxa: 1 + S.solo.i * 0.08 }); manha = S.solo ? S.solo.i : -1; { const h = S.solo?.i === 2 ? Math.floor(S.solo.T * 6.5 / Math.PI) : 0; if (h && h !== pulos) um('estalo', { vol: 0.16, taxa: 1.25 }); pulos = h; } // manobra parada: a prancha bate no chão; no Pogo, a cada pulinho
     if (g) tr = g.tr.tipo; if ((S.caiu || 0) > caiu) um('tombo', { vol: 0.8, taxa: 0.96 + R * 0.08 }); caiu = S.caiu || 0;
     if (m === 'ar') { vy = S.vy; if (S.flip && !flip) um('remada', { vol: 0.2, taxa: 1.7 }); if (!S.flip && flip) um('estalo', { vol: 0.24, taxa: 1.35 }); if (S.grab && !segura) um('tenis', { vol: 0.25, taxa: 1.3 }); } flip = S.flip; segura = S.grab;
   } };
