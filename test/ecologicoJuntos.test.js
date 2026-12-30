@@ -35,8 +35,12 @@ test('lixo pela rede: fora de medida, texto, código e enxurrada não entram', (
   R.roda(2); a.roda.recebe('oi', { i, e: [1, 0, 1, 0, 0, 0] }); a.roda.recebe('g', { i, g: 'toString' }); a.roda.recebe('g', { i, g: 'aceno', p: {} }); assert.deepEqual(a.log.at(-1), ['aceno', i, null]); for (let k = 0; k < 50; k++) a.roda.recebe('a', { i, e: [k, 0, 1, 0, 0, 0] }); assert.ok(a.roda.G.get(i).e[0] < 12, 'enxurrada passou');
   R.roda(2); for (let k = 0; k < 99; k++) a.roda.recebe('oi', { i: 'aaaaaaaa' + String(k + 100).slice(1), e: [0, 0, 0, 0, 0, 0] }); assert.ok(a.roda.n <= 25);
 });
-test('o que viaja: só número sorteado, personagem, itens, posição e gesto; projeto separado do jogo e só chave pública', () => {
+test('o que viaja: só número sorteado, personagem, itens, posição e gesto; nada de tabela nem chave secreta', () => {
   const vistos = []; const r = criarRoda({ limites: L, catalogo, corpo: { id: 'vovo', itens: [] }, manda: (t, d) => vistos.push([t, Object.keys(d).sort().join()]) }); r.entra([0, 0, 0, 0, 0, 0]); r.recebe('oi', { i: 'abcdefghjk', e: [0, 0, 0, 0, 0, 0] }); r.anda(0.1, [5, 0, 0, 0, 2, 0]); r.anda(0.5, [9, 0, 0, 0, 2, 0]); r.gesto('aceno'); r.sai();
   assert.deepEqual([...new Set(vistos.map((v) => v.join(':')))].sort(), ['a:e,i', 'g:e,g,i,p', 'oi:e,i,q,r,v', 'x:i']); assert.match(r.id, /^[a-z0-9]{10}$/); assert.deepEqual(curto([1.23456, 0, 0, 0, 0, 3]), [1.23, 0, 0, 0, 0, 3]); for (const g of Object.values(GESTOS)) assert.ok(g.dura > 0); assert.equal(new Set(Object.values(MODO)).size, 6);
-  const liga = fs.readFileSync(new URL('../ecologico/juntos-ligacao.js', import.meta.url), 'utf8'), conta = fs.readFileSync(new URL('../src/conta.js', import.meta.url), 'utf8'), doJogo = conta.match(/https:\/\/([a-z]+)\.supabase\.co/)[1]; assert.ok(!liga.includes(doJogo), 'usa o projeto do jogo'); assert.ok(!/sb_secret|service_role/.test(liga));
+  const liga = fs.readFileSync(new URL('../ecologico/juntos-ligacao.js', import.meta.url), 'utf8'); assert.ok(!/sb_secret|service_role/.test(liga)); for (const f of ['juntos.js', 'juntos-rede.js']) assert.ok(!/sb\.from\(|\.rpc\(|\.auth\b|\.storage\b/.test(fs.readFileSync(new URL('../ecologico/' + f, import.meta.url), 'utf8')), f + ' mexe em dados');
+});
+test('só liga na prévia: publicado, fica desligado', async () => {
+  const fora = await import('../ecologico/juntos-ligacao.js?fora'); assert.deepEqual(fora.LIGACAO, { url: '', chave: '' });
+  globalThis.__MAPMOVE_PREVIA__ = true; try { const previa = await import('../ecologico/juntos-ligacao.js?previa'); assert.match(previa.LIGACAO.url, /^https:\/\/[a-z]+\.supabase\.co$/); assert.match(previa.LIGACAO.chave, /^sb_publishable_/); } finally { delete globalThis.__MAPMOVE_PREVIA__; }
 });
