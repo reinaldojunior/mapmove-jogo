@@ -26,7 +26,7 @@ export const abaixo = (x) => { const s = (t) => { t = Math.max(0, Math.min(1, t)
 export const guiaSul = (x) => liga(GUIA_A, x), guiaNorte = (x) => liga(GUIA_D, x);
 export const naRuaNorte = (x, z) => x > -44 && z < liga(GUIA_A, x);
 const passos = (a, b, p = 6) => Array.from({ length: Math.round((b - a) / p) + 1 }, (_, i) => a + i * (b - a) / Math.round((b - a) / p));
-const ARCOS_N = [-2, 28, 62]; /* no canteiro; o de x = 102 fica na faixa de grama da ciclovia */ const BARCOS = [102, 130, 172, 214, 256, 298, 340, 382, 424, 462], CALCADA_D = [[-36, -13.2], [-4.8, 49.4], [57.8, 106.2], [115.8, 480]]; // postes do canteiro da ciclovia; calçada, aberta nas ruas que sobem
+const ARCOS_N = [-2, 28, 62]; /* no canteiro; o de x = 102 fica na faixa de grama da ciclovia */ const BARCOS = [102, 130, 172, 214, 256, 298, 340, 382, 424, 462], CALCADA_D = [[-36, -16.3], [-1.7, 46.3], [60.9, 103.3], [118, 480]]; // postes do canteiro da ciclovia; calçada, aberta nas ruas que sobem (o canto redondo de cada boca está em avenida-norte.js)
 export const LUZES_NORTE = () => [...BARCOS.map((x) => [x, 0.18, liga(GUIA_A, x) + 1.1, 1.6]), [-46.6, 0, -65.6, 0.9], ...ARCOS_N.map((x) => [x, 0.18, liga(GUIA_B, x) - 0.6, 1.6])]; export const TOCOS_NORTE = [...BARCOS.map((x) => [x, liga(GUIA_A, x) + 1.1, 0.2]), [-46.6, -65.6, 0.35], [-44, -70.4, 0.4], [-42.6, -78, 0.4], [60, -70.6, 0.4], [140, -71.4, 0.4]];
 // mureta da ponte: [x, z] das duas pontas, paralela à ciclovia e a 3,7 m do meio dela (satélite de 2026 e vídeo de abril de 2025)
 export const MURETA = [[-50.88, -52.6], [-49.2, -63.27]];
