@@ -315,3 +315,12 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Também entrou:** cone de luz verde nos postes da avenida, palmeiras com luz enrolada, borboletas.
 - **Falta ou é aproximado:** uma peça vermelha em (562,5, -156,7) e uma roxa em (557,5, -159,2), que não dá para reconhecer; o barquinho; o avesso das peças; dois postes com cone do lado da Prefeitura.
 - **Jardim arrumado pela mesma foto:** a cerca viva em folha do lado leste (mais inclinada), árvores que na verdade eram enfeites vistos do satélite, o caminho e os postes do norte.
+
+## O lado de lá da avenida norte, do supermercado à esquina da ponte (30/12/2026)
+
+- **Arquivos:** `avenida-norte-lugares.js` (posições), `avenida-norte.js` (o desenho). Altura do chão pelo satélite, como no resto do parque (`soloLonge`).
+- **Medido:** satélite das telas enviadas pelo dono, encaixado e conferido nas duas pontas, 600 m uma da outra (sobra de 2 a 4 m, corrigida). **Visto:** 52 telas do Street View de abril de 2025. Nenhuma foto entrou no repositório.
+- **Corrigido:** a avenida estava até 3 m longe demais da ciclovia na frente do condomínio e larga demais depois da alça; os postes brancos tinham o braço ao longo da rua, e ele cruza a rua; saíram um centro comercial cor de vinho, um muro com garagens e torres que não existem.
+- **Sem nome de propósito:** supermercado, restaurantes, painel (em branco), prédios e placas de rua. O grafite do muro é desenho nosso.
+- **Aproximado:** alturas dos prédios (contadas em andares), o que há atrás dos muros, as casas das ruas de cima, os montes de terra do terreno vazio (mudam com o tempo), a tela da quadra.
+- **Falta:** a casa de arcos na rua depois da esquina, os carros parados no supermercado. Quem anda para na beira da avenida: do outro lado é só vista.

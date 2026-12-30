@@ -10,6 +10,7 @@ import { leste } from './leste.js';
 import { ARVORES_LOTE, estacionamento, noLote } from './estacionamento.js';
 import { PASSARELAS, naRampa, passarelas } from './deck.js';
 import { CENTENARIA } from './vegetacao.js';
+import { ARVORES_NORTE } from './avenida-norte-lugares.js';
 import { MATA_LONGE, PALMEIRAS_LONGE } from './predios.js';
 import { alca } from './alca.js';
 import { ARVORES_CRUZAMENTO, P as pontoDoSatelite } from './cruzamento.js';
@@ -129,7 +130,7 @@ const longeDe = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) {
 export const ARVORES = [
   [31.3, 12.6, 3.0, 6.5], [37.9, 10.6, 1.9, 5], [43.5, 11.2, 1.4, 4.2], [51.5, 10, 2.0, 5, 3, [0.85, 0.98, 0.5]], [55, 12.2, 2.2, 5], [63.5, 11.4, 2.0, 4.8], [70.2, 13.5, 2.2, 4.5], [70.3, 37, 3.2, 5, 3, [1.05, 0.92, 0.36]], [72, 43.5, 2.8, 4.7, 3, [1, 0.9, 0.38]] /* as duas amareladas ao lado dos painéis */, [-37.4, 2.2, 3.4, 5.6, 4, [1.08, 0.46, 0.8]] /* ipê-rosa da entrada do estacionamento */,
   [-30.5, 15.6, 5, 9], [-24.5, 10.6, 5.4, 9.5], [-17, 11.6, 5.4, 9.5], [-28.8, 20.6, 4.4, 8], [-53.2, 32, 5.4, 8.5], [-52.8, 40.6, 5.4, 9], [-42, 57.6, 6.4, 9.5], [-51.4, 50.6, 2.4, 9], [-9.1, 32.8, 5.2, 10.5], [-7.5, 14, 4.2, 8], [-9, 22, 4.4, 8], [-27, 28.4, 3.6, 6], [-33.5, 38, 3.4, 6], [-8.4, 56.2, 5.2, 11.5], [-4.7, 56.6, 4.1, 11], [-13.0, 52.9, 2.0, 9], [-11.4, 54.4, 1.2, 5], [-23.4, 56.4, 2.1, 6.6], [-34, 57, 4.5, 7.5], [25.5, 61.7, 1.9, 6.6], [8.3, 48.2, 0.6, 2.8], [34.5, 48.2, 0.8, 2.4], [44, 61.7, 1.5, 4.4], [59, 60.4, 1.6, 4.4],
-  ...ARVORES_LAGO, ...ARVORES_COMERCIO, ...PALMEIRAS_AV(curvaAv), ...ARVORES_CRUZAMENTO, ...BOSQUE.filter(([x, z]) => longeDe(CAMINHO, x, z) > 2.7 && longeDe(CORREGO, x, z) > 2.3), ...ARVORES_SUL.filter(([x, z]) => !noLote(x, z) && !(x > 538 && z > 158) && !(x > 480 && ARVORES_ALCA.some(([a, b]) => Math.hypot(a - x, b - z) < 3.6))), ...ARVORES_ALCA, ...ARVORES_LOTE, ...ARVORES_AVENIDA, ...PALMEIRAS_LONGE, ...MATA_LONGE, ...ARVORES_LETRAS,
+  ...ARVORES_NORTE, ...ARVORES_LAGO, ...ARVORES_COMERCIO, ...PALMEIRAS_AV(curvaAv), ...ARVORES_CRUZAMENTO, ...BOSQUE.filter(([x, z]) => longeDe(CAMINHO, x, z) > 2.7 && longeDe(CORREGO, x, z) > 2.3), ...ARVORES_SUL.filter(([x, z]) => !noLote(x, z) && !(x > 538 && z > 158) && !(x > 480 && ARVORES_ALCA.some(([a, b]) => Math.hypot(a - x, b - z) < 3.6))), ...ARVORES_ALCA, ...ARVORES_LOTE, ...ARVORES_AVENIDA, ...PALMEIRAS_LONGE, ...MATA_LONGE, ...ARVORES_LETRAS,
 ].filter(([x, z]) => x < 480 || (naRua(EIXO_ALCA, x, z)[0] > 5.4 && naRua(EIXO_ALCA2, x, z)[0] > 5.4 && naRua(RAMO, x, z)[0] > 4.6 && !(naRua(EIXO_ALCA, x, z)[0] < 8.6 && naRua(EIXO_ALCA, x, z)[3] > 0))).filter(([x, z]) => Math.hypot(x - CENTENARIA[0], z - CENTENARIA[1]) > 18 && !(x > 365 && x < 415 && z < 60 && (naRampa(x, z) || PASSARELAS.some((P) => longeDe(P, x, z) < 2.4))));
 ARVORES.push([...CENTENARIA, 0, undefined, 'centenaria']); // uma copa só no lugar das várias que faziam as vezes dela
 

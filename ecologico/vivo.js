@@ -9,7 +9,7 @@ import { criarGramado } from '../taquaral/grama.js';
 import { criarVegetacao } from './vegetacao.js';
 import { criarPovo } from '../taquaral/povo.js';
 import { ALTO_AV, ARQUIB, ARQUIB_PEQ, ARVORES, BANCOS, CAMINHO, CORREGO, curvaAv, soloBase } from './entorno.js';
-import { solo, texturaDoRelevo, RELEVO_GLSL } from './relevo.js';
+import { solo, soloLonge, texturaDoRelevo, RELEVO_GLSL } from './relevo.js';
 import { HALF } from './skatepark.js';
 import { SOLO_GLSL } from './oeste.js';
 import { CAMINHO_N, CAMINHO_N2, CICLO_N } from './norte.js';
@@ -72,7 +72,7 @@ const parque = (extra = {}) => ({ D: { arvores: [], linha: [], limite: [], ...ex
 export const VIAS_A_PE = [CAMINHO, CORREGO, VOLTA_LAGO, CAMINHO_ESTACIONA, CICLO_N, CAMINHO_N, CAMINHO_N2, ...PASSARELAS, CALCADA_ALCA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, TRAVESSIA]; // onde a copa tem de deixar passar gente
 export async function plantar(uTempo, nivel, renderer, sol) {
   const moitas = [...MOITAS, ...MOITAS_ILHA].map(([x, z, a, y = -0.25], i) => ({ x, y: y > -1 ? solo(x, z) + y : y, z, a: a * 0.42, h: 0.85 + (i * 13 % 7) / 14, c: (i * 29 % 11) / 11 }));
-  const casca = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }); casca.color.setScalar(0.66); return criarVegetacao({ arvores: ARVORES, moitas, altura: solo, uTempo, nivel, casca, renderer, sol, vias: VIAS_A_PE, semPe: (x, z) => x > -30 && x < 76 && z > 4 && z < 64 }); // em volta da pista de skate o pé das árvores já tem desenho próprio (detalhesArvores.js)
+  const casca = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }); casca.color.setScalar(0.66); return criarVegetacao({ arvores: ARVORES, moitas, altura: (x, z) => (z < -112 ? soloLonge(x, z) : solo(x, z)), uTempo, nivel, casca, renderer, sol, vias: VIAS_A_PE, semPe: (x, z) => x > -30 && x < 76 && z > 4 && z < 64 }); // em volta da pista de skate o pé das árvores já tem desenho próprio (detalhesArvores.js)
 }
 
 // ─── gente: quem caminha e corre no caminho, ciclistas na ciclovia, bancos, arquibancadas e quem espera a vez na pista ───

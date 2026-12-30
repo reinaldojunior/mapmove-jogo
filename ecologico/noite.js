@@ -26,7 +26,7 @@ const passa = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a)
 export function lampadas(solo) {
   const L = [], tres = (x, z, y) => L.push([x, y + 0.42, z, 1, 11]), arco = (x, y, z, giro) => { for (const u of [-2.6, 2.6]) L.push([x + u * Math.cos(giro), y + 11.25, z - u * Math.sin(giro), 0.8, 9]); };
   for (const [x, z] of [[10.0, 8.7], [21.2, 15.0], [41.7, 14.4], [61.3, 14.4], [9.6, 49.9], [35.7, 50.0], [60.1, 50.0], [-20.8, 24.8], [-15.5, 53.2]]) tres(x, z, 11.2); for (const x of [-14.6, 31.8, 62, 92]) tres(x, curvaAv(x) - 0.9, ALTO_AV + 9);
-  for (const [x, z] of POSTES_LOTE) tres(x, z, solo(x, z) + 11.2); for (const [x, z] of POSTES_ALTOS) tres(x, z, solo(x, z) + 9); for (const [s, t] of LUZ) { const [x, z] = paraMundo(s, t); L.push([x, solo(x, z) + 12.8, z, 1.3, 15]); }
+  for (const [x, z] of POSTES_LOTE) tres(x, z, solo(x, z) + 11.2); for (const [x, z] of POSTES_ALTOS) if (z < -150) arco(x, solo(x, z), z, 1.6); else tres(x, z, solo(x, z) + 9); for (const [s, t] of LUZ) { const [x, z] = paraMundo(s, t); L.push([x, solo(x, z) + 12.8, z, 1.3, 15]); }
   POSTES_LESTE.forEach(([x, z], i) => arco(x, solo(x, z), z, 0.3 + (i % 2) * 0.06)); ARCOS.forEach(([x, z], i) => arco(x, solo(x, z), z, [0.25, 0.1, 0.5][i])); for (const [x, y, z, a] of LUZES_NORTE()) arco(x, y, z, a);
   for (const [x, h, z, f, r] of LUZES_AV) L.push([x, solo(x, z) + h, z, f, r]);
   for (const [x, z] of POSTES_TRILHA) L.push([x, solo(x, z) + 6.47, z - 1.35, 0.7, 7]); return L;

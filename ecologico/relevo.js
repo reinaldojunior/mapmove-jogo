@@ -101,9 +101,9 @@ const sobArquibancada = (x, z) => { if (x < 280 || x > 345 || z > -90) return 0;
 const seq = (a, b, p) => { const L = []; for (let x = a; x < b; x += p) L.push(x); return L; };
 // debaixo da ponte do oeste a terra fica atrás do muro de concreto (norte.js): antes ela descia em pé, na frente do muro, como uma parede de grama. Só a malha muda; quem anda continua no nível da rua
 const sobPonte = (x, z) => (x > -52.8 && x < -49.4 && z > -62.4 && z < -54.4 ? Math.max(0, solo(x, z) - (W - 1.7)) : 0);
-export function criarTerreno(material) {
-  const longe = [-852, -640, -460, -410, -360, -310, -260, -210, -185, -160, -140, -125], oeste = [...longe.slice(0, 8), -190, ...seq(-176, -112, 4)] /* a avenida do oeste sobe o morro */, perto = [...seq(-112, 47, 2), 47.5], g = new THREE.Group(); g.name = 'terreno';
-  g.add(malha([-417, -340, -270, -210, -165, ...seq(-132, -64, 4), ...seq(-64, -30, 1), ...seq(-30, 201, 2)], [...oeste, ...perto], material), malha([...seq(200, 401, 2), ...seq(402, 603, 2), ...seq(604, 690, 3), 700, 760], [...longe.slice(0, 7), -232, -216, ...seq(-206, -112, 2), ...perto], material)); return g;
+export function criarTerreno(material, mais) { const guarda = pisos; if (mais && pisos) { pisos = new Float32Array(guarda.length + mais.length); pisos.set(guarda); pisos.set(mais, guarda.length); } /* chão do lado de lá da avenida (avenida-norte.js) */
+  const longe = [-852, -640, -460, -410, -360, -310, -260, -210, -185, -160, -140, -125], oeste = [...longe.slice(0, 6), ...seq(-266, -180, 5), ...seq(-176, -112, 4)] /* a avenida do oeste sobe o morro */, perto = [...seq(-112, 47, 2), 47.5], g = new THREE.Group(); g.name = 'terreno';
+  g.add(malha([-417, -340, -270, -210, -165, ...seq(-132, -64, 4), ...seq(-64, -30, 1), ...seq(-30, 201, 2)], [...oeste, ...perto], material), malha([...seq(200, 401, 2), ...seq(402, 603, 2), ...seq(604, 690, 3), 700, 760], [...longe.slice(0, 6), ...seq(-266, -210, 4), ...seq(-206, -112, 2), ...perto], material)); pisos = guarda; return g;
 }
 // o relevo se lê pela cor, como num gramado de verdade: no alto a grama seca e clareia, na baixada ela é escura e na ladeira faz sombra (tom aproximado; a forma é a do satélite)
 const SECA = new THREE.Color(0x85804a), UMIDA = new THREE.Color(0x3f5530), R_TOM = 13;

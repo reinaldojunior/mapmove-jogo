@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { V, barra, caixa, pinta } from '../taquaral/pecas.js';
 import { conjunto } from './alturas.js';
 import { chapa } from './estacionamento.js';
+import { arcoAzul } from './oeste.js';
 import { AVENIDA_N, BARRACAS, CALCADA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, CANTEIROS, FOLHAS, LOTE_N, MEIA, POSTES_ALTOS, RAMAL, RAMPA_CARROS, altoCalcada, RUA1, RUA2, paralela } from './alca-lugares.js';
 
 const dado = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -51,7 +52,7 @@ export function alca(L, { CORES, marca, fita, poste, solo, curvaAv, agua }) {
   tira(denso([[584.6, -3.7], [589.4, -4.4]], 1), 3.4, 0.18, 0xc3b3a4, CORES.concreto);
   for (const P of [RUA1, RUA2]) { const Q = paralela(P, -MEIA - 1).filter(([, z]) => z > -50 && z < 43).sort((a, b) => a[1] - b[1]); for (let i = 1; i < Q.length; i++) { const [a, b] = [Q[i - 1], Q[i]], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (Math.abs(m[1] + 4) < 3 || m[1] > -1) continue; /* fotos de 2026: da travessia até a ponta sul do canteiro é só grama */ const g = caixa(0.6, 0.55, Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.03, [0, 0.3, 0], i % 2 ? 0x34502f : 0x3b5733); g.rotateY(Math.atan2(b[0] - a[0], b[1] - a[1])); g.translate(m[0], solo(...m), m[1]); g.userData.fixo = true; L.push(marca(g, CORES.grama)); } }
   // ── avenida da margem de lá, da boca da alça para o leste, e os caminhos do jardim
-  const guia = denso(AVENIDA_N, 3), ao = (d, x0 = 0) => paralela(guia, d).filter(([x]) => x > x0); for (let i = 0; i < 8; i++) tira(ao(-1.1 - i * 2.34), 2.4, 0.09, A, A); for (const d of [-5.6, -12.2]) { const Q = ao(d, 486); for (let i = 0; i + 2 < Q.length; i += 3) tira(Q.slice(i, i + 2), 0.12, 0.11, BR, BR); } tira(ao(0.1, 513), 0.3, 0.16, 0xcfccc2, CORES.concreto); tira(ao(-20), 2.4, 0.14, CORES.concreto, CORES.concreto);
+  const guia = denso(AVENIDA_N, 3), ao = (d, x0 = 0) => paralela(guia, d).filter(([x]) => x > x0); for (let i = 0; i < 6; i++) tira(ao(-1.15 - i * 2.42), 2.5, 0.09, A, A); for (const d of [-3.8, -7.6]) { const Q = ao(d, 486); for (let i = 0; i + 2 < Q.length; i += 3) tira(Q.slice(i, i + 2), 0.12, 0.11, BR, BR); } tira(ao(0.1, 513), 0.3, 0.16, 0xcfccc2, CORES.concreto); tira(ao(-11.6, 543), 0.14, 0.11, BR, BR); tira(ao(-16), 2.8, 0.17, CORES.concreto, CORES.concreto) /* só depois da rua de lado */; tira(ao(-14.7, 543), 0.24, 0.2, 0xcfccc2, CORES.concreto); { const p = ao(3.2, 517).filter(([x]) => x < 604); tira(p, 2, 0.1, 0x9f9a8f, CORES.concreto); for (let i = 1; i + 1 < p.length; i += 2) tira(denso([p[i], [p[i][0], p[i][1] + 1.9]], 1), 0.28, 0.115, 0xc9c4b8, CORES.concreto); } /* faixa de piso ao longo da guia */
   placa([[480, -188], [488, -190], [512, -191.4], [509, -181], [501, -176], [489, -173], [482, -178]], 0.095, A, A);
   larga(denso(CAMINHO_JARDIM), 2.8, 0.07, CORES.ciclo, A); tira(denso([[597, 141], [597, 147.6]]), 2.6, 0.068, CORES.ciclo, A); larga(denso(CAMINHO_JARDIM_N), 2.7, 0.07, CORES.ciclo, A);
   // ── ponta do lago: muro, mureta branca com vãos e as três bocas por onde a água passa
@@ -73,5 +74,5 @@ export function alca(L, { CORES, marca, fita, poste, solo, curvaAv, agua }) {
   larga(denso([[507.5, 93], [503, 104], [498.6, 116], [495, 128], [493.4, 135]]), 5.4, 0.04, 0x8fa6ac, CORES.terra);
   const sobeTudo = (n, x, z) => { for (let i = n; i < L.length; i++) { L[i].userData.fixo = true; L[i].translate(0, solo(x, z), 0); } };
   BARRACAS.forEach(([x, z, w, d, a], i) => { const n = L.length, leva = (g) => L.push(g.rotateY(a).translate(x, 0, z)); if (!i) { for (const s of [-1, 1]) for (const k of [-1, 1]) leva(barra(V(s * w * 0.47, 0, k * d * 0.47), V(s * w * 0.47, 2.35, k * d * 0.47), 0.035, 0xd8dadb)); leva(caixa(w, 0.32, d, [0, 2.46, 0], 0xf3f3f0)); leva(pinta(new THREE.ConeGeometry(0.7071, 1, 4).rotateY(Math.PI / 4).scale(w, 0.95, d).translate(0, 3.05, 0), 0xf6f6f3)); leva(caixa(2.6, 0.9, 0.7, [0, 0.45, 0], 0xb9bcbd)); leva(caixa(2.7, 0.05, 0.8, [0, 0.92, 0], 0xe2e2de)); } else { leva(caixa(w, 1.75, d, [0, 1.3, 0], 0xf0efeb)); leva(caixa(w * 0.8, 0.85, 0.04, [0, 1.6, -d / 2 - 0.02], 0x3a4248)); leva(caixa(w * 0.9, 0.06, 0.9, [0, 2.28, -d / 2 - 0.42], 0xdfe3e5)); leva(caixa(w + 0.08, 0.1, d + 0.08, [0, 2.22, 0], 0xc9cdce)); for (const s of [-1, 1]) leva(pinta(new THREE.CylinderGeometry(0.3, 0.3, 0.16, 12).rotateZ(Math.PI / 2).translate(s * (w / 2 - 0.1), 0.3, 0), 0x222426)); } sobeTudo(n, x, z); });
-  for (const [x, z] of POSTES_ALTOS) { const n = L.length; poste(L, x, z, 9); sobeTudo(n, x, z); }
+  for (const [x, z] of POSTES_ALTOS) { const n = L.length; if (z < -150) arcoAzul(L, x, z, 0, 1.6); else poste(L, x, z, 9); sobeTudo(n, x, z); }
 }
