@@ -44,8 +44,8 @@ export async function encolher(t, lado) { // celular simples: metade do lado, um
 export async function estacionar({ loader, solo, nivel = 0, vagas }) {
   const chao = (x, z) => (z < -200 ? soloLonge(x, z) + 0.05 /* pátio do supermercado */ : solo(x, z) + camada(x, z)), g = new THREE.Group(), lista = sortear(vagas), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), inc = new THREE.Quaternion(), n = new THREE.Vector3(), cor = new THREE.Color(); g.name = 'carros parados';
   const usados = MODELOS.map((m, i) => i).filter((i) => lista.some((c) => c.modelo === i)), cenas = await Promise.all(usados.map((i) => loader.loadAsync(`/modelos/carros-parque/${MODELOS[i][0]}.glb`)));
-  const grupos = await Promise.all(usados.map(async (i, k) => {
-    const [nome, comp, cinto] = MODELOS[i], malhas = ['perto', 'longe'].map((o) => cenas[k].scene.getObjectByName(o)), mat = pintura(nivel > 1 ? await encolher(malhas[0].material.map, 512) : malhas[0].material.map, cinto, nivel);
+  const modelos = new Map(), grupos = await Promise.all(usados.map(async (i, k) => {
+    const [nome, comp, cinto] = MODELOS[i], malhas = ['perto', 'longe'].map((o) => cenas[k].scene.getObjectByName(o)), mat = pintura(nivel > 1 ? await encolher(malhas[0].material.map, 512) : malhas[0].material.map, cinto, nivel); modelos.set(i, { geo: malhas.map((o) => o.geometry), mat, comp }); // os que andam na rua (transito.js) usam a mesma malha e a mesma pintura
     const meus = lista.filter((c) => c.modelo === i).map((c) => { inc.setFromUnitVectors(Y, n.set(chao(c.x - 1.3, c.z) - chao(c.x + 1.3, c.z), 2.6, chao(c.x, c.z - 1.3) - chao(c.x, c.z + 1.3)).normalize()); return { ...c, m: new THREE.Matrix4().compose(new THREE.Vector3(c.x, (chao(c.x - 1.3, c.z) + chao(c.x + 1.3, c.z)) / 2 + 0.004, c.z), q.setFromAxisAngle(Y, c.giro + Math.PI / 2).premultiply(inc), new THREE.Vector3(comp, comp, comp)) }; });
     const M = malhas.map((o, l) => { const I = new THREE.InstancedMesh(o.geometry, mat, meus.length); I.name = `carro ${nome} ${l ? 'longe' : 'perto'}`; I.castShadow = I.receiveShadow = true; meus.forEach((c, j) => { I.setMatrixAt(j, c.m); I.setColorAt(j, cor.set(TINTAS[c.cor])); }); I.computeBoundingSphere(); g.add(I); return I; }); // a esfera cobre todas as vagas do modelo, então vale para qualquer divisão
     return { meus, M };
@@ -56,5 +56,5 @@ export async function estacionar({ loader, solo, nivel = 0, vagas }) {
     for (const { meus, M } of grupos) { const c = [0, 0]; for (const v of meus) { const l = Math.hypot(v.x - p.x, v.z - p.z) < PERTO[nivel] ? 0 : 1; M[l].setMatrixAt(c[l], v.m); M[l].setColorAt(c[l]++, cor.set(TINTAS[v.cor])); } M.forEach((I, l) => { I.count = c[l]; I.visible = c[l] > 0; I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; }); }
   }
   for (const { M } of grupos) M[0].count = 0; // até a primeira câmera, todos simples
-  return { g, lista, atualizar, chao };
+  return { g, lista, atualizar, chao, modelos };
 }

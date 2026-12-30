@@ -58,7 +58,7 @@ export function criarLuzes({ solo: chao, pontos = [], nivel = 0, arvores = [] })
   assarQuentes(P.map(([x, z, t, f = 1]) => { const a = dela(x, z, t, f); return a ? [x, z, solo(x, z), 3.4, 0.5, false, a] : [x, z, solo(x, z), ALCANCE[t][0], ALCANCE[t][1] * f, t === 'chao']; }));
 
   // poça de luz macia, deitada na inclinação do terreno
-  const poca = monta(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), clarao(redondo((r) => (1 - r * r) ** 2 * (0.35 + 0.65 * Math.exp(-r * r * 5))), { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -12 }), N, ([x, z, t]) => { deita(x, z, RAIO[t] * 0.6); o.position.y += 0.06; o.scale.set(RAIO[t], 1, RAIO[t]); }); poca.name = 'pocas';
+  const poca = monta(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), clarao(redondo((r) => (1 - r * r) ** 2 * (0.35 + 0.65 * Math.exp(-r * r * 5))), { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -12 }), N, ([x, z, t]) => { deita(x, z, RAIO[t] * 0.6); o.position.y += 0.06; o.scale.set(RAIO[t], 1, RAIO[t]); }); poca.name = 'pocas'; poca.renderOrder = -2;
 
   // brilho pequeno em volta da lâmpada
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P.flatMap(([x, z, t]) => [x, solo(x, z) + LAMPADA[t], z]), 3));

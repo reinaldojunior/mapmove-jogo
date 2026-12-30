@@ -233,11 +233,22 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 ## Motinhas andando: elétrica na ciclovia e scooter na rua (pedido do dono, 30/12/2026)
 
 - **Ciclovia:** elétrica de cestinha, feita no código a partir de uma foto que o dono mandou só como referência (`ecologico/eletrica-modelo.js`), sem marca nem letra. Cores: preta, branca, vermelha e azul. Anda na ciclovia inteira (1,35 km), pela direita, de 23 a 27 km/h: mais rápida que as bicicletas (13 a 19 km/h), que ela ultrapassa com a outra mão livre. Freia e contorna quem está a pé.
-- **Rua:** a scooter das motos paradas, sem escapamento e cavalete e com as rodas à parte (`scripts/ecologico/motos.py`, "eletrica"), a 36 a 40 km/h. Dá a volta fechada no lago (avenida do norte, ponte, avenida da pista, rua do fundo: 2 km) e sobe do sul pela ponte. Só passa onde quem joga não alcança. No cruzamento uma espera a outra; os semáforos não mandam nelas.
+- **Rua:** a scooter das motos paradas, sem escapamento e cavalete e com as rodas à parte (`scripts/ecologico/motos.py`, "eletrica"), a 36 a 40 km/h. Dá a volta fechada no lago (avenida do norte, ponte, avenida da pista, rua do fundo: 2 km) e sobe do sul pela ponte. Só passa onde quem joga não alcança. Usa as mesmas faixas dos carros (seção seguinte).
 - **Quantas:** 6, 4 ou 2 na ciclovia e 4, 3 ou 1 na rua, conforme o aparelho, sempre em volta de quem joga (`ecologico/eletricas.js`). De noite acendem farol e lanterna.
-- **Medido no jogo:** as duas rotas inteiras, a cada 2 m, sem nada no caminho; onde o asfalto desenhado passa da conta do piso, a tabela `SOBRA` acerta a roda.
+- **Medido no jogo:** as duas rotas inteiras, a cada 2 m, sem nada no caminho; onde o asfalto desenhado passa da conta do piso, a tabela `SOBRA` (`transito-alturas.js`) acerta a roda.
 - **Lido no satélite:** o sentido das pistas (boxes de bicicleta, linhas de parada e a seta da marginal). Uma das três setas do cruzamento aponta ao contrário das outras: conferir quando houver foto.
 - **Nosso e aproximado:** medidas da elétrica (não há ficha), quantidade, cores, quem pilota e a pose (feita na conta, `guiar` em `orquestra-poses.js`). Não conferimos a regra da cidade para elétricas na ciclovia. Não gastou crédito.
+
+## Carros andando na rua (pedido do dono, 30/12/2026)
+
+- **O que é:** `ecologico/transito.js`. São os seis modelos que já estavam parados no parque, com a mesma malha e a mesma pintura; não gastou crédito nem baixou nada novo. As rodas são achadas na malha e giram na placa de vídeo.
+- **Por onde:** quatro faixas. Duas na volta fechada em torno do lago (avenida do norte para o oeste, ponte para o sul, avenida da pista para o leste, rua do fundo para o norte) e duas que sobem do sul pela ponte. Quem joga não alcança nenhuma delas.
+- **Como andam:** 41 a 50 km/h, mais devagar nas curvas; seguem quem vai na frente, scooters também; nos dois pontos em que as rotas se cruzam, quem vem do sul espera a avenida. Os semáforos continuam só de enfeite.
+- **Quantos:** 20, 12 ou 7, conforme o aparelho, sempre em volta de quem joga. Nascem a mais de 280, 200 ou 130 m.
+- **De noite:** acende a lente pintada em cada carro, com um clarão macio e luz no chão. A lanterna fica mais forte ao frear, também de dia. As poças de luz dos postes passavam por cima dos pneus; agora entram antes dos carros.
+- **Medido no jogo:** as quatro faixas, a cada 2 m e na largura do carro, sem nada no caminho; altura do asfalto em `transito-alturas.js` (mudou o traçado, tem de medir de novo). No teste, cinco minutos de rua cheia sem batida nem fila parada.
+- **Arrumado junto:** a calçada clara da rua da Prefeitura entrava por cima da avenida (x 626 a 640); agora as duas ruas de lá começam na guia (`letras.js`).
+- **Lido no satélite:** faixas e sentidos. **Nosso e aproximado:** quantidade, modelos, cores, velocidades e quem espera quem. Ninguém aparece dentro dos carros (vidro escuro).
 
 ## Cruzamento da esquina da quadra, ponte e luz do bosque (pedidos do dono, 29/12/2026)
 
