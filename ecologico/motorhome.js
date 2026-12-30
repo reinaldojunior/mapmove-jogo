@@ -1,5 +1,5 @@
 // Os três motorhomes do estacionamento do lago. Por fora: modelos do Meshy (imagem nossa, sem marca). No grande dá para entrar: o interior é todo em 3D, feito aqui, com portas e janelas
-// medidas no modelo de fora. Lá dentro a carroceria é cortada na altura do piso e as paredes só existem vistas de dentro, então a câmera pode ficar do lado de fora sem perder a pessoa de vista.
+// medidas no modelo de fora. Lá dentro a carroceria é cortada na altura do piso, ficam só as paredes de dentro, e a câmera nunca sai para o lado de fora.
 // APROXIMADO: no satélite só se vê o teto de dois motorhomes; o desenho deles e o interior são nossos.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,6 +14,11 @@ export const PISO = 0.95, MEIO = 1.2, ALTO = 2.06, TRAS = -4.28, FRENTE = 4.12; 
 export const JANELAS = [[-3.43, -2.37, 0.99, 1.61], [-0.42, 0.68, 0.99, 1.61], [1.03, 2.29, 0.99, 1.61]], PORTA = [2.81, 3.45, 0.77, 1.37], ALTAS = [[2.73, 3.78, 1.46, 1.76]], CABINE = [3.5, 3.97, 0.74, 1.42];
 // por onde o meio do corpo passa: [x0, x1, z0, z1]
 export const LIVRE = [[-0.43, 0.14, -1.95, 3.0], [-0.43, 0.36, -0.4, 0.62], [-0.98, 0.36, 2.72, 3.08], [-0.16, 0.16, 2.9, 3.56], [-0.98, 0.98, -2.12, -1.94]];
+// onde a lente pode ficar (altura a partir do piso): fora dos móveis, das paredes e da divisória, com folga
+const MOVEIS = [[-1.2, -0.5, 0, 2.1, -1.8, -0.46], [0.25, 1.2, 0, 2.1, -1.8, -0.46], [-1.2, -0.27, 0, 2.1, -1.86, -1.58], [0.27, 1.2, 0, 2.1, -1.86, -1.58], [-1.2, 1.2, 1.82, 2.1, -1.86, -1.58], [-1.2, -0.55, 0, 1.0, -0.65, 2.05], [-1.2, -0.64, 0, 1.32, -0.1, 1.95], [0.47, 1.2, 0, 1.02, -0.6, 0.8], [0.3, 1.2, 0, 1.06, 0.76, 2.7], [-0.85, 0.85, 0, 0.9, -4.3, -2.25], [-1.2, 1.2, 0, 1.15, 3.55, 4.2]], BANCOS = [[0.27, 0.97, 0, 1.46, 2.62, 3.5], [-0.97, -0.27, 0, 1.46, 2.98, 3.86]], ARMARIO = 0.8;
+const dentroDe = ([a, b, c, d, e, f], x, y, z) => x > a && x < b && y > c && y < d && z > e && z < f;
+export const vago = (x, y, z, volante = false) => Math.abs(x) < 1.06 && y > 0.4 && y < 1.93 && z > TRAS + 0.2 && z < FRENTE - 0.22 && !(y > 1.6 && Math.abs(x) > ARMARIO && z < 2.72) && !MOVEIS.some((m) => dentroDe(m, x, y, z)) && !BANCOS.some((m, i) => !(volante && !i) && dentroDe(m, x, y, z));
+const olhar = (x, y, z) => Math.max(0.5, Math.min(Math.abs(x) > ARMARIO - 0.1 && z < 2.8 ? 1.57 : 1.86, y)); // debaixo dos armários de cima a lente abaixa
 export const cabe = (x, z) => LIVRE.some(([a, b, c, d]) => x >= a && x <= b && z >= c && z <= d);
 // onde sentar: [nome, x, z, para onde olha (dx, dz), altura do assento, de onde se levanta]
 export const ASSENTOS = [['Sentar no volante', 0.62, 3.16, 0, 1, 0.5, [0, 3.0]], ['Sentar no sofá', 0.86, 0.1, -1, 0, 0.5, [0.2, 0.1]], ['Sentar à mesa', 0.72, 1.12, 0, 1, 0.5, [0.05, 1.3]], ['Sentar à mesa', 0.72, 2.3, 0, -1, 0.5, [0.05, 2.2]]];
@@ -71,15 +76,14 @@ function interior() {
 const LUZES = [-3.0, -0.35, 1.72, 3.05], VOLANTE = { x: 0.62, y: 0.93, z: 3.62, tomba: 0.5 };
 
 // madeira, tábua, tecido, pedra e luz das luminárias, tudo na conta: uma malha, um material e nenhuma imagem
-export function peleInterior(uLuz, uCam) {
+export function peleInterior(uLuz) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, envMapIntensity: 0.62, shadowSide: THREE.DoubleSide }); m.userData.acabado = 'interior';
-  m.onBeforeCompile = (s) => { s.uniforms.uLuz = uLuz; s.uniforms.uCam = uCam; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tipo; varying float vT; varying vec3 vL, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = tipo; vL = position; vN = normal;');
+  m.onBeforeCompile = (s) => { s.uniforms.uLuz = uLuz; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float tipo; varying float vT; varying vec3 vL, vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvT = tipo; vL = position; vN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying float vT; varying vec3 vL, vN; uniform float uLuz, uCam; float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float nn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + 1.0), f.x), f.y); }
+      varying float vT; varying vec3 vL, vN; uniform float uLuz; float hh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float nn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hh(i), hh(i + vec2(1, 0)), f.x), mix(hh(i + vec2(0, 1)), hh(i + 1.0), f.x), f.y); }
       float eh(float t) { return step(abs(vT - t), 0.5); } vec2 face() { vec3 a = abs(vN); return a.y > 0.6 ? vL.zx : a.x > a.z ? vL.zy : vL.xy; }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { float x = vL.x * sign(uCam); if (abs(uCam) > ${MEIO.toFixed(2)} && (x > 1.11 && (vL.y > 0.955 || vL.z > 2.65) || x > 0.84 && vL.y > 1.6)) discard; // câmera do lado de fora: some o que está preso na parede de perto
-        vec2 f = face(); vec3 c = diffuseColor.rgb; float perto = 1.0 - smoothstep(1.5, 5.0, length(vViewPosition));
+      { vec2 f = face(); vec3 c = diffuseColor.rgb; float perto = 1.0 - smoothstep(1.5, 5.0, length(vViewPosition));
         if (eh(1.0) > 0.5) { vec2 q = abs(vN.y) > 0.6 ? f : f.yx; float v = nn(vec2(q.x * 2.2, q.y * 26.0) + 3.0), w = nn(vec2(q.x * 9.0, q.y * 120.0)); c *= 0.80 + 0.26 * v + 0.12 * w * perto; }
         else if (eh(2.0) > 0.5 && vN.y > 0.5) { float k = floor(vL.x / 0.16), z = vL.z + hh(vec2(k, 2.0)) * 3.0, j = floor(z / 1.2), t = hh(vec2(k, j)); c *= 0.78 + 0.3 * t; c *= 0.84 + 0.2 * nn(vec2(z * 3.0 + t * 9.0, vL.x * 60.0)) + 0.1 * nn(vec2(z * 14.0, vL.x * 210.0)) * perto; float r = min(abs(fract(vL.x / 0.16) - 0.5) * -2.0 + 1.0, (abs(fract(z / 1.2) - 0.5) * -2.0 + 1.0) * 7.5); c *= mix(0.55, 1.0, smoothstep(0.0, 0.05, r)); }
         else if (eh(3.0) > 0.5) { c *= 0.9 + 0.14 * nn(f * 9.0); c *= 1.0 - 0.13 * perto * (0.5 + 0.5 * sin(f.x * 900.0) * sin(f.y * 900.0)); }
@@ -101,17 +105,17 @@ export async function criarMotorhomes({ loader, solo, nivel = 0 }) {
     m.onBeforeCompile = (s) => { s.uniforms.uAcesa = uAcesa; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMo, vNo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMo = position; vNo = normal;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vMo, vNo; uniform float uAcesa;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float vidro = 1.0 - smoothstep(0.02, 0.05, max(diffuseColor.r, diffuseColor.b)); totalEmissiveRadiance += vec3(1.0, 0.62, 0.28) * vidro * uAcesa * step(0.7, abs(vNo.x)) * step(0.19, vMo.y) * step(vMo.y, 0.4) * step(vMo.z, 0.2) * (0.75 + 0.35 * sin(vMo.z * 60.0)); }'); }; m.customProgramCacheKey = () => 'motorhome'; acabar(m, 'carro', nivel);
     const n = V(solo(x - 1, z) - solo(x + 1, z), 2, solo(x, z - 1) - solo(x, z + 1)).normalize(); c.quaternion.setFromAxisAngle(V(0, 1, 0), a - Math.PI / 2).premultiply(new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), n)); c.position.set(x, solo(x, z) + 0.09, z); c.add(casca); c.updateMatrixWorld(true); g.add(c); if (nome === 'maior') casa = { c, casca, m, giro: a - Math.PI / 2 };
   }));
-  const { c, casca, m, giro } = casa, sg = Math.sin(giro), cg = Math.cos(giro), uLuz = { value: 0 }, uCam = { value: 0 }, dentro = new THREE.Group(), inv = c.matrixWorld.clone().invert(), q = V(0, 0, 0), h = V(0, 0, 0), sobe = V(0, 1, 0).applyQuaternion(c.quaternion), corte = new THREE.Plane(sobe.clone().negate(), sobe.dot(V(0, PISO - 0.06, 0).applyMatrix4(c.matrixWorld))); dentro.position.y = PISO; dentro.visible = false; c.add(dentro);
+  const { c, casca, m, giro } = casa, sg = Math.sin(giro), cg = Math.cos(giro), uLuz = { value: 0 }, dentro = new THREE.Group(), inv = c.matrixWorld.clone().invert(), q = V(0, 0, 0), h = V(0, 0, 0), sobe = V(0, 1, 0).applyQuaternion(c.quaternion), corte = new THREE.Plane(sobe.clone().negate(), sobe.dot(V(0, PISO - 0.06, 0).applyMatrix4(c.matrixWorld))); dentro.position.y = PISO; dentro.visible = false; c.add(dentro);
   const mundo = (x, y, z, s) => s.set(x, y, z).applyMatrix4(c.matrixWorld), local = (v, s) => s.copy(v).applyMatrix4(inv), angulo = (dx, dz) => Math.atan2(dx * cg + dz * sg, -(-dx * sg + dz * cg)); // rumo do jogo a partir de um rumo do motorhome
-  const S = { x: 0, z: 2.9, lado: -1, luz: true, senta: null, k: 0, n: 0, fase: 0 }; let pronto = false, vestida = []; // vestida: materiais da pessoa, que recebem a luz de dentro à noite
-  const mostra = (v) => { if (v && !pronto) { pronto = true; const o = new THREE.Mesh(interior(), peleInterior(uLuz, uCam)); o.castShadow = o.receiveShadow = true; o.name = 'interior do motorhome'; dentro.add(o); } dentro.visible = v; casca.castShadow = !v; m.clippingPlanes = v ? [corte] : null; m.needsUpdate = true; };
+  const S = { x: 0, z: 2.9, lado: -1, luz: true, senta: null, k: 0, n: 0, fase: 0 }; let pronto = false, corpo = null, vestida = []; // vestida: materiais da pessoa, que recebem a luz de dentro à noite
+  const mostra = (v) => { if (v && !pronto) { pronto = true; const o = new THREE.Mesh(interior(), peleInterior(uLuz)); o.castShadow = o.receiveShadow = true; o.name = 'interior do motorhome'; dentro.add(o); } dentro.visible = v; casca.castShadow = !v; m.clippingPlanes = v ? [corte] : null; m.needsUpdate = true; };
   const api = { g, S, casca, dentro, mundo,
     perto(x, z) { local(q.set(x, c.position.y, z), q); return q.z > 2.2 && q.z < 4.1 && Math.abs(q.x) < 3.1 && Math.abs(q.x) > 1.2; },
     // encostado na porta (dos dois lados) e andando para ela
     naPorta(x, z, ang) { if (!api.perto(x, z) || Math.abs(q.x) > 2.05 || Math.abs(q.z - 3.1) > 0.75) return false; const s = Math.sign(q.x); return Math.cos(ang - angulo(-s, 0)) > 0.6; },
-    entra(J, renderer, eu) { vestida = []; eu.f.traverse((o) => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.map && m.emissive && !m.emissiveMap && !vestida.some((v) => v.m === m)) { vestida.push({ m, cor: m.emissive.clone(), forca: m.emissiveIntensity }); m.emissiveMap = m.map; m.emissive.set(0xffe0b4); m.emissiveIntensity = 0; m.needsUpdate = true; } });
+    entra(J, renderer, eu) { corpo = eu.f; vestida = []; eu.f.traverse((o) => { for (const m of o.isMesh ? [].concat(o.material) : []) if (m.map && m.emissive && !m.emissiveMap && !vestida.some((v) => v.m === m)) { vestida.push({ m, cor: m.emissive.clone(), forca: m.emissiveIntensity }); m.emissiveMap = m.map; m.emissive.set(0xffe0b4); m.emissiveIntensity = 0; m.needsUpdate = true; } });
       renderer.localClippingEnabled = true; local(J.p, q); S.lado = q.x < 0 ? -1 : 1; S.x = S.lado * 0.12; S.z = 2.74; S.senta = null; S.k = 0; mostra(true); J.ang = angulo(-S.lado * 0.6, -1); J.giro = angulo(0, -1); mundo(S.x, PISO, S.z, J.p); },
-    sai(eu) { for (const { m, cor, forca } of vestida) { m.emissiveMap = null; m.emissive.copy(cor); m.emissiveIntensity = forca; m.needsUpdate = true; } vestida = []; mostra(false); S.senta = null; eu.corpo.position.set(0, 0, 0); mundo(S.lado * 2.05, 0, 3.1, q); return { x: q.x, z: q.z, ang: angulo(S.lado, 0) }; },
+    sai(eu) { eu.f.visible = true; corpo = null; S.olhos = false; for (const { m, cor, forca } of vestida) { m.emissiveMap = null; m.emissive.copy(cor); m.emissiveIntensity = forca; m.needsUpdate = true; } vestida = []; mostra(false); S.senta = null; eu.corpo.position.set(0, 0, 0); mundo(S.lado * 2.05, 0, 3.1, q); return { x: q.x, z: q.z, ang: angulo(S.lado, 0) }; },
     // o assento mais perto, ou "Levantar"
     assento() { if (S.senta) return 'Levantar'; let m = null, d0 = 0.95; for (const a of ASSENTOS) { const d = Math.hypot(a[6][0] - S.x, a[6][1] - S.z); if (d < d0) { d0 = d; m = a; } } S.perto = m; return m?.[0] ?? null; },
     usa() { if (S.senta) { [S.x, S.z] = S.senta[6]; S.senta = null; } else if (S.perto && api.assento()) { S.senta = S.perto; S.k = 0; } },
@@ -123,8 +127,11 @@ export async function criarMotorhomes({ loader, solo, nivel = 0 }) {
       if (f > 0.12) { J.ang += anguloCerto(J.giro + Math.atan2(fx, fy) - J.ang) * Math.min(1, dt * 10); if (livre && Math.abs(fx) > 0.25) J.giro += fx * dt * 0.9; } J.v += ((f > 0.12 ? 1.35 * Math.max(0.55, f) : 0) - J.v) * Math.min(1, dt * 8);
       const wx = Math.sin(J.ang) * J.v * dt, wz = -Math.cos(J.ang) * J.v * dt, dx = wx * cg - wz * sg, dz = wx * sg + wz * cg; if (cabe(S.x + dx, S.z + dz)) { S.x += dx; S.z += dz; } else if (cabe(S.x, S.z + dz)) S.z += dz; else if (cabe(S.x + dx, S.z)) S.x += dx; else J.v *= 0.8;
       mundo(S.x, PISO, S.z, J.p); eu.toca(J.v > 0.25 ? 'Walking' : 'Parado', J.v > 0.25 ? J.v / 1.7 : 1); eu.corpo.position.set(0, 0, 0); eu.f.position.copy(J.p); eu.f.rotation.set(0, Math.PI - J.ang, 0); eu.mix.update(dt); },
-    // a lente não atravessa a divisória do quarto nem as pontas do carro; para os lados pode sair, porque as paredes só existem vistas de dentro
-    lente(des) { local(des, q); q.z = Math.max(TRAS + 0.25, Math.min(FRENTE - 0.15, q.z)); q.x = Math.max(-2.9, Math.min(2.9, q.x)); const quarto = S.z < -1.75, la = q.z < -1.75; if (quarto !== la || (q.z < -0.45 && !la && Math.abs(q.x) < MEIO + 0.1)) q.x = Math.max(-0.42, Math.min(0.24, q.x)); /* passa pelo vão da porta e pelo corredor, não por dentro do armário */ const d = Math.hypot(q.x - S.x, q.z - S.z); q.y = Math.max(PISO + 0.5, Math.min(PISO + (Math.abs(q.x) < 0.7 ? ALTO - 0.12 : Math.abs(q.x) < MEIO + 0.05 ? 1.6 : 3.4) /* debaixo dos armários de cima */, q.y + Math.max(0, 1.1 - d) * 0.5)); uCam.value = q.x; mundo(q.x, q.y, q.z, des); },
+    // a lente fica sempre do lado de dentro: sai da cabeça da pessoa para trás e para antes do primeiro móvel ou parede; sem espaço, vê pelos olhos dela
+    lente(des, alvo, J) {
+      const wx = -Math.sin(J.giro), wz = Math.cos(J.giro), dx = wx * cg - wz * sg, dz = wx * sg + wz * cg, x0 = S.senta ? S.senta[1] : S.x, z0 = S.senta ? S.senta[2] : S.z, olho = S.senta ? 1.2 : 1.5, ci = Math.cos(J.incl), sobe = Math.sin(J.incl) + 0.06, volante = S.senta?.[0] === ASSENTOS[0][0]; let L = 0;
+      for (let s = 0.05; s <= J.dist; s += 0.05) { const x = x0 + dx * ci * s, z = z0 + dz * ci * s, y = olhar(x, olho + sobe * s, z); if (!vago(x, y, z, volante)) break; L = Math.max(L, s); }
+      S.olhos = L < (S.olhos ? 0.95 : 0.8); if (corpo) corpo.visible = !S.olhos; const x = x0 + dx * ci * L, z = z0 + dz * ci * L; mundo(x, PISO + olhar(x, olho + sobe * L, z), z, des); mundo(x0 - dx * 0.5, PISO + olho - 0.12 - Math.sin(J.incl) * 0.5, z0 - dz * 0.5, alvo); },
     noite(n) { S.n = n; uAcesa.value = Math.max(0, Math.min(1, (n - 0.4) * 2.4)) * 1.25; } };
   return api;
 }
