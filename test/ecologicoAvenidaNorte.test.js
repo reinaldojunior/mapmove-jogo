@@ -22,3 +22,14 @@ test('tudo no chão do satélite, sem número quebrado; nada invade a pista na a
 test('sem nome de loja, de rua ou de pessoa no desenho', () => {
   for (const f of ['avenida-norte.js', 'avenida-norte-lugares.js']) assert.ok(!/fillText|strokeText/.test(readFileSync(new URL('../ecologico/' + f, import.meta.url), 'utf8')), f);
 });
+test('dá para atravessar a avenida e seguir pela calçada de lá sem entrar em muro nem subir degrau alto', async () => {
+  const { ARVORES } = await import('../ecologico/entorno.js'), { TOCOS_NORTE } = await import('../ecologico/norte.js'), presos = [...N.TOCOS_AVENIDA, ...TOCOS_NORTE, ...ARVORES.map(([x, z, r]) => [x, z, r > 4 ? 0.65 : 0.4])];
+  for (let x = -56; x < 655; x += 1) { const lim = N.limiteNorte(x); assert.ok(x < -36 || x > 478 || lim < guiaNorte(x) - 2.7, 'calçada fechada em ' + x); let passa = 0; for (let z = lim + 0.1; z < lim + 6; z += 0.2) if (presos.every(([a, b, r]) => Math.hypot(a - x, b - z) > r + 0.25)) passa++; assert.ok(passa > 6, 'preso em ' + x); for (let z = lim + 0.1; z < lim + 18; z += 0.3) assert.ok(Math.abs(N.pisoDaAvenida(x, z) + soloLonge(x, z) - N.pisoDaAvenida(x, z + 0.3) - soloLonge(x, z + 0.3)) < 0.35, `degrau em ${x}, ${z.toFixed(1)}`); }
+  const g = criarAvenidaNorte({}, 2); g.traverse((o) => { if (!o.isMesh) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (x < 108 && x > -36 ? false : x > 112 && x < 476) { const h = p.getY(i) - soloLonge(x, z); if (h > 0.35 && h < 1.9 && z > N.limiteNorte(x) + 0.05 && z < guiaNorte(x)) assert.ok(N.TOCOS_AVENIDA.some(([a, b]) => Math.hypot(a - x, b - z) < 0.6), `no caminho: ${[x, h, z - guiaNorte(x)].map((v) => v.toFixed(2))}`); } } });
+});
+test('lâmpadas na ponta do braço, a mais de 7 m do chão, e jardim sem touceira no caminho', async () => {
+  const { lampadas } = await import('../ecologico/noite.js'), { solo } = await import('../ecologico/relevo.js'), { CAMINHO_JARDIM_N } = await import('../ecologico/alca-lugares.js'), L = lampadas(solo);
+  for (const x of N.BARCOS_N) assert.ok(L.filter((l) => Math.abs(l[0] - x) < 1 && l[1] - solo(l[0], l[2]) > 10).length >= 2, 'poste apagado ou baixo: ' + x);
+  for (const x of N.POSTES_LUZ) assert.ok(L.some((l) => l[0] === x && l[1] - solo(x, l[2]) > 7), 'luminária: ' + x);
+  for (const [x, z] of N.TOUCEIRAS) for (let i = 1; i < CAMINHO_JARDIM_N.length; i++) { const [a, b] = [CAMINHO_JARDIM_N[i - 1], CAMINHO_JARDIM_N[i]], t = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); assert.ok(Math.hypot(x - a[0] - (b[0] - a[0]) * t, z - a[1] - (b[1] - a[1]) * t) > 1.7, 'no caminho: ' + x); }
+});

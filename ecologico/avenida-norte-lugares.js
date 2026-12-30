@@ -2,28 +2,29 @@
 // MEDIDO: satélite das telas enviadas pelo dono do jogo (30/12/2026), encaixado na alça e conferido na esquina da ponte, 600 m depois (sobra de 2 a 4 m, corrigida aqui). VISTO: 52 telas do Street View de abril de 2025.
 // SEM NOME de propósito: supermercado, restaurantes, painel, prédios e placas de rua. O grafite do muro é desenho nosso.
 // APROXIMADO: alturas (contadas em andares e degraus), o que há atrás dos muros, casas das ruas de cima.
-import { guiaNorte } from './norte.js';
+import { guiaNorte, guiaSul } from './norte.js';
+import { AVENIDA_N } from './alca-lugares.js';
 
 export const LARGURA_AV = 14.6; // da boca da alça para o leste: três faixas e a de estacionar
 // ruas que sobem e as duas de cima: [linha do meio, meia largura, calçada]
 export const RUAS_N = [
-  [[[-66, -103], [-66.5, -155], [-68, -262]], 4.3, 2.4], [[[-6.5, -98.6], [-4, -151], [-1, -262]], 3.9, 2.4], [[[55.5, -92], [58, -149], [63, -262]], 3.9, 2.4], [[[111, -90.6], [113, -149], [118, -262]], 4.3, 2.6], [[[178, -149], [182, -262]], 3.7, 2.2], [[[240, -148], [246, -266]], 3.7, 2.2],
-  [[[-82, -155.4], [0, -151], [60, -149], [110, -149], [180, -149], [235, -148.4], [262, -147.6], [280, -151], [296, -156], [303, -162], [306, -171], [310, -209], [317, -260]], 4.4, 2.2],
+  [[[-72.5, -97], [-72.8, -155], [-74, -262]], 4.3, 2.4], [[[-9, -99], [-6.4, -151], [-3.4, -262]], 3.9, 2.4], [[[53.6, -92], [56.4, -149], [61, -262]], 3.9, 2.4], [[[111, -90.6], [113, -149], [118, -262]], 4.3, 2.6], [[[178, -149], [182, -262]], 3.7, 2.2], [[[240, -148], [246, -266]], 3.7, 2.2],
+  [[[-88, -155.6], [0, -151], [60, -149], [110, -149], [180, -149], [235, -148.4], [262, -147.6], [280, -151], [296, -156], [303, -162], [306, -171], [310, -209], [317, -260]], 4.4, 2.2],
   [[[246, -266], [317, -260], [375, -254], [450, -244], [504, -246], [548, -249]], 4.2, 2.2]];
-export const BOCAS = [[-70.6, -61.4], [-10.8, -2.2], [51.2, 59.8], [106.2, 115.8]]; // onde a calçada da avenida se abre
+export const BOCAS = [[-77, -68], [-13.2, -4.8], [49.4, 57.8], [106.2, 115.8]]; // onde a calçada da avenida se abre
 // avenida de lado que sobe entre a caixa d'água e o terreno vazio: beira de cá, beira de lá e o canteiro
-export const LADO_A = [[487, -200.6], [503.7, -208.6], [515, -219], [531.8, -231.5], [548.6, -243.9], [566, -256]], LADO_B = [[541, -200.8], [547, -214], [559, -226], [581.3, -242.6], [597, -256], [610, -268]], CANTEIRO_LADO = [[517, -208], [525.7, -214.3], [541.4, -224.6], [552.5, -231.8], [568.2, -243.1], [577.3, -252.6]];
-export const CAIXA_DAGUA = [563, -215], MERCADO = { x0: 575, x1: 707, z: -212, fundo: 24 };
+export const LADO_A = [[487, -200.6], [503.7, -208.6], [515, -219], [531.8, -231.5], [548.6, -243.9], [566, -256]], LADO_B = [[541, -200.8], [547, -214], [559, -226], [583, -241.6], [599.6, -255], [612.6, -267]], CANTEIRO_LADO = [[517, -208], [525.7, -214.3], [541.4, -224.6], [552.5, -231.8], [568.2, -243.1], [577.3, -252.6]];
+export const CAIXA_DAGUA = [563, -215], MERCADO = { x0: 575, x1: 707, z: -209, fundo: 27 };
 const g = guiaNorte;
 // muro do condomínio: alto e reto junto da calçada a oeste; depois, mureta, barranco de grama e muro atrás, até a curva da escadaria
 export const MURO_RETO = [117.5, 158], MURO_RECUO = [158, 246], ESCADA = [257, g(257) - 3.4, 0.36];
-export const TORRES_AMARELAS = [[137, -115.5, 27, 17, 33], [187, -128, 27, 17, 33]], TORRE_BRANCA = [83, -131, 30, 25, 37];
-export const MURO_BRANCO = [61.4, 105]; // muro liso de 6 m
-export const CASA_AMARELA = [8.4, -107.4], CERCA_VIVA = [-1.4, 23], GRAFITE = [23.4, 45];
-export const BAR = [-35, -12], TIJOLINHO = [-59.5, -40.5]; // restaurantes, de x a x
-export const TERRENO = [314, 482], PAINEL = [314.6, g(314.6) - 9.4, 0.9], CHORAO = [303, g(303) - 5.4];
+export const TORRES_AMARELAS = [[137, -115.5, 27, 17, 33], [183, -127, 27, 17, 33]], TORRE_BRANCA = [83, -131, 30, 25, 37];
+export const MURO_BRANCO = [60.4, 105]; // muro liso de 6 m
+export const CASA_AMARELA = [8.4, -107.4], CERCA_VIVA = [-3, 23], GRAFITE = [23.4, 43.6];
+export const BAR = [-37.6, -15.2], TIJOLINHO = [-65, -44]; // restaurantes, de x a x
+export const TERRENO = [314, 482], PAINEL = [314.6, g(314.6) - 9.4, 0.9], CHORAO = [307, g(307) - 6.4];
 export const MONTE = [461, 485] /* barro remexido na esquina, de x a x */, TERRA_LADO = [[491, -207], [503, -215.4], [514, -225.6], [528, -236]] /* o mesmo barro, subindo pela rua de lado */, TERRA_NUA = [[457, -209, 23, 5.5, -0.28], [479, -226, 9, 6, 0.4], [359, -192, 8, 5, 0.5], [434, -222, 6, 9, 0.2], [500, -224, 7, 3.4, -0.7], [342, -205, 9, 4, 0]];
-export const POSTES_LUZ = [-52, -18, 16, 47, 73, 100, 128, 158, 189, 220, 253, 284, 315, 347, 380, 412, 445, 476]; // de concreto, com os fios, na calçada
+export const POSTES_LUZ = [-52, -18, 16, 47, 73, 100, 128, 158, 189, 220, 253, 284, 315, 347, 380, 412, 445, 476, 552, 586, 620, 654]; // de concreto, com os fios, na calçada
 export const BARCOS_N = [130, 172, 214, 256, 298, 340, 382, 424, 462]; // postes brancos de braço azul no canteiro da ciclovia
 export const zPoste = (x) => g(x) - 0.55;
 // nada da cidade genérica em cima disto
@@ -31,11 +32,25 @@ const longe = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { c
 export const longeDaRuaN = (x, z) => Math.min(...RUAS_N.map(([P, l]) => longe(P, x, z) - l), longe(LADO_A, x, z), longe(CANTEIRO_LADO, x, z) - 9, longe(LADO_B, x, z));
 export const livreNorte = (x, z, r = 0) => longeDaRuaN(x, z) > r + 1.6 && !(x > 306 - r && x < 520 + r && z > -250 - r) && !(z > -146 - r && x > -84) && !(x > 540 && x < 720 && z > -252 - r) && !(x > 66 - r && x < 104 + r && z > -196) && !(x > 122 - r && x < 172 + r && z > -198);
 // [x, z, raio, altura, , tom, espécie]
-const rua = (x, r, h, e) => [x, g(x) - 1.5, r, h, 3, undefined, e];
+const rua = (x, r, h, e) => [x, g(x) - 1.5, r, Math.max(e === 'mangueira' ? 7 : 6.4, h), 3, undefined, e]; // na foto há mudas mais baixas; aqui a copa passa acima da cabeça de quem anda na calçada
 export const ARVORES_NORTE = [
-  rua(-1.2, 1.6, 4.4, 'moca'), [-11.4, -108.4, 3.4, 8.4], [48.6, g(48.6) - 4.6, 3, 6, 3, undefined, 'mangueira'], [26.5, g(26.5) - 7.4, 2.6, 8.4, 4, undefined, 'palmeira'], rua(33, 1.5, 3.4, 'moca'), rua(68, 1.5, 4.4, 'moca'), rua(82, 1.6, 4.2, 'moca'), rua(94, 1.5, 4.8, 'seca'), [101, -114, 2.6, 10, 4, undefined, 'palmeira'], [101.4, -119, 2.6, 9.4, 4, undefined, 'palmeira'], [104, -130, 3, 8],
+  [-14.4, -103.4, 3.4, 8.4], [46.2, g(46.2) - 6, 2.6, 6, 3, undefined, 'mangueira'], [26.5, g(26.5) - 7.4, 2.6, 8.4, 4, undefined, 'palmeira'], rua(33, 1.5, 3.4, 'moca'), rua(68, 1.5, 4.4, 'moca'), rua(82, 1.6, 4.2, 'moca'), rua(94, 1.5, 4.8, 'seca'), [101, -114, 2.6, 10, 4, undefined, 'palmeira'], [101.4, -119, 2.6, 9.4, 4, undefined, 'palmeira'], [104, -130, 3, 8],
   rua(119.6, 2.4, 5.4, 'mangueira'), rua(124.6, 1.5, 4), rua(138.5, 2.8, 7), rua(151, 1.9, 5, 'mangueira'), rua(163, 2, 5), rua(176, 1.6, 6, 'moca'), rua(197, 1.8, 6), rua(209, 2.4, 7), rua(217, 2.8, 7.6), rua(229, 2.6, 7.4), rua(242, 2.3, 5.6, 'mangueira'),
   [263, g(263) - 6, 2, 4.6], [272, g(272) - 5, 2.4, 5], [279, g(279) - 4.4, 2, 4], [288.6, g(288.6) - 2.2, 2.2, 5], [309, g(309) - 9, 3, 7],
   [438, -236, 5, 9], [444, -232, 4.4, 8], [431, -233, 4, 8], [450, -236, 4, 7.6], [401, -221, 3.4, 6], [396, -208, 3, 5.4], [411, -243, 3.4, 7], [376, -243, 3, 6.4], [488, -238, 3, 7], [503, -238, 3.4, 7.6],
   [549, -204.8, 1.4, 3.8, 3, undefined, 'moca'], [594.5, -207, 2, 5], [627, -205.6, 2.2, 5.4], [652, -205.8, 2, 5], [680, -206, 2.2, 5.4]];
-export const CIPRESTES = [[28.6, g(28.6) - 9, 9], [30.6, g(30.6) - 9.4, 10], [32.6, g(32.6) - 9, 9.4], [455, -252, 8], [462, -251.6, 9], [469, -251.4, 8.6], [476, -251.4, 9.4], [483, -251.6, 8.8], [490, -252, 9.2], [-57, g(-36) - 5.2, 4], [-61, g(-36) - 9, 4.4]];
+export const CIPRESTES = [[28.6, g(28.6) - 9, 9], [30.6, g(30.6) - 9.4, 10], [32.6, g(32.6) - 9, 9.4], [455, -252, 8], [462, -251.6, 9], [469, -251.4, 8.6], [476, -251.4, 9.4], [483, -251.6, 8.8], [490, -252, 9.2], [-62, g(-36) - 5.2, 4], [-66.4, g(-36) - 9, 4.4]];
+// ── achados do Street View de abril de 2025 que faltavam (posições aproximadas): [x, z, braço para a rua, quantos painéis]; [x, z, tipo]; [x, z, bambu?]
+export const PORTICOS = [[546, g(546) - 1.2, 6, 1], [71, g(71) - 1, 6.6, 2]];
+export const PLACAS = [[45, -82.4, 'losango'], [-40.6, -86.4, 'pedestre'], [486, -204.4, 'sentido'], [469, g(469) - 0.6, 'proibido'], [-15.6, g(-15.6) - 0.8, 'sentido']];
+export const TOUCEIRAS = [[572, -181], [577, -181.2, 1], [582.6, -180.8], [588, -181, 1], [593.4, -180.6], [598.6, -181, 1], [604, -180.6]];
+export const MURO_LADEIRA = [[574, -227], [597, -245]];
+// ── quem anda a pé: atravessa a avenida e segue pela calçada até os muros. Ruas que sobem, terreno e lojas são só vista.
+const beiraAv = (x) => { let i = 1; while (i < AVENIDA_N.length - 1 && AVENIDA_N[i][0] < x) i++; const [a, b] = [AVENIDA_N[i - 1], AVENIDA_N[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
+/** até onde se vai para o norte, em cada x */
+export const limiteNorte = (x) => (x < -66 ? -87 : x < -36 ? -106.8 : x < 108 ? g(x) - 3.4 : x < 478 ? g(x) - 2.8 : x < 490 ? g(478) - 2.8 + (beiraAv(490) - 17 - g(478) + 2.8) * (x - 478) / 12 : x < 543 ? beiraAv(x) - 17 : beiraAv(x) - 16.9);
+/** na avenida ou na calçada de lá, também a leste da alça, onde o resto do lado de lá é fechado */
+export const naAvenidaNorte = (x, z) => x > 470 && z < beiraAv(x) + 1.2 && z > limiteNorte(x);
+/** quanto o piso pintado fica acima do terreno: asfalto e calçada */
+export const pisoDaAvenida = (x, z) => { if (x < -67 || x > 720 || z > -76) return 0; if (x >= 480) { const d = beiraAv(x) - z; return d < 0 || d > 17.4 ? 0 : d > 14.6 && x > 543 ? 0.17 : 0.09; } if (x < -36) return z < -103.35 ? 0.2 : z < -85.3 ? 0.084 : 0; if (z > guiaSul(x)) return 0; if (z > g(x)) return 0.08; return BOCAS.some(([a, b]) => x > a && x < b) ? 0.1 : 0.21; };
+export const TOCOS_AVENIDA = [...PORTICOS.map(([x, z]) => [x, z, 0.15]), ...PLACAS.map(([x, z]) => [x, z, 0.1]), ...TOUCEIRAS.map(([x, z, t]) => [x, z, t ? 0.6 : 0.35]), ...POSTES_LUZ.map((x) => [x, zPoste(x), 0.2]), [-14, -87.2, 0.32], [-60, g(-36) - 1, 0.32], [96, g(96) - 1, 0.1], [226, g(226) - 1.6, 0.1], [221, g(221) - 1.2, 0.1], ...[-3.8, 58.6, 104.6].map((x) => [x, g(x) - 1.3, 0.1]), ...Array.from({ length: 7 }, (_, i) => { const x = 41.8 + i * 1.25; return [x, g(x) - 0.5 - Math.max(0, i - 4) * 0.8, 0.12]; })];

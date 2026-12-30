@@ -323,4 +323,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Corrigido:** a avenida estava até 3 m longe demais da ciclovia na frente do condomínio e larga demais depois da alça; os postes brancos tinham o braço ao longo da rua, e ele cruza a rua; saíram um centro comercial cor de vinho, um muro com garagens e torres que não existem.
 - **Sem nome de propósito:** supermercado, restaurantes, painel (em branco), prédios e placas de rua. O grafite do muro é desenho nosso.
 - **Aproximado:** alturas dos prédios (contadas em andares), o que há atrás dos muros, as casas das ruas de cima, os montes de terra do terreno vazio (mudam com o tempo), a tela da quadra.
-- **Falta:** a casa de arcos na rua depois da esquina, os carros parados no supermercado. Quem anda para na beira da avenida: do outro lado é só vista.
+- **Atravessar:** a avenida se atravessa a pé em toda a extensão e a calçada de lá é livre até os muros (`limiteNorte`, `pisoDaAvenida`, `TOCOS_AVENIDA`). Ruas que sobem, terreno, escadaria e lojas são só vista.
+- **Revisão de 30/12/2026:** cinco posições corrigidas pelo satélite (a rua da esquina da ponte estava 6,5 m fora); lâmpadas da avenida subiram para a ponta do braço; entraram postes a leste, painéis verdes, avisos, touceiras e o muro da ladeira, todos com lugar aproximado e sem escrita.
+- **Dúvida que fica:** entre x 180 e 250 o satélite escorrega até 5 m, então as torres amarelas podem estar deslocadas no sentido norte-sul.
+- **Falta:** a casa de arcos na rua depois da esquina, os carros parados no supermercado, janelas miúdas na lateral da torre branca, tijolo miúdo no restaurante claro.

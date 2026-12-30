@@ -54,12 +54,12 @@ export function detalhesArvores({ nivel = 0, mats } = {}) {
   const perto = ARVORES.filter(([x, z]) => x > -36 && x < 76 && z > 4), livre = (x, z) => !naConstrucao(x, z) && !naRua(x, z);
 
   // ── terra batida do estacionamento e da faixa dos carros
-  TERRA_OESTE.forEach(([x, z, rx, rz], i) => { if (x < -38 && z > 20) return; /* em cima do asfalto parecia um tronco cortado */ const g = foraDoCaminho(terra(x, z, rx, rz, 0xa87a5a, R, 4, 28), x, z); if (g) terras.push(g.translate(0, 0.016 + (i % 2) * 0.004, 0)); });
+  TERRA_OESTE.forEach(([x, z, rx, rz], i) => { if (x < -38 && z > 20) return; /* em cima do asfalto parecia um tronco cortado */ const g = foraDoCaminho(terra(x, z, rx, rz, 0x84735e, R, 4, 28), x, z); if (g) terras.push(g.translate(0, 0.016 + (i % 2) * 0.004, 0)); });
   // ── pé das árvores: terra batida e raízes
-  terras.push(foraDaCiclovia(terra(-6.4, 57.4, 5.4, 3.3, 0x95705c, R, 6, 34), -6.4, 57)); // barranco sem grama entre as duas árvores (foto 15): para antes da calçada da ciclovia
+  terras.push(foraDaCiclovia(terra(-6.4, 57.4, 5.4, 3.3, 0x766653, R, 6, 34), -6.4, 57)); // barranco sem grama entre as duas árvores (foto 15): para antes da calçada da ciclovia
   for (const [x, z, r, h] of perto) { const canteiro = Math.abs(x + 9.1) < 0.1 && z < 34, m = canteiro ? 1.0 : Math.min(pavimento(x, z) ? 1.0 : longe(JARDIM, x, z) < 1.6 ? 0.75 : 9, 0.35 + r * 0.32); terras.push(terra(x, z, m, m * (0.8 + R() * 0.2), z < 17 && x > 20 ? 0x876753 : 0x82644a, R)); if (r < 1.8 || nivel > 1 || Math.hypot(x - 20, z - 35) > 62) continue; const n = nivel ? 4 : 6, f = R() * 6; for (let i = 0; i < n; i++) L.push(raiz(x, z, f + i / n * 2 * PI + R() * 0.4, Math.min(m * 0.95, 0.5 + r * 0.24), 0.03 + h * 0.0045, 0x8a7460)); }
   // ── terra vermelha do jardim, com beira irregular por cima do retângulo (fotos 10 e 13)
-  for (const [x, z, a, b] of [[33, 14.0, 2.6, 0.9], [38.6, 13.9, 3.2, 0.8], [45, 14.6, 2.5, 0.9], [27.6, 13.6, 2.6, 1.2], [23.4, 13.8, 1.8, 1.3]]) terras.push(terra(x, z, a, b, 0x8f6b52, R, 3, 16));
+  for (const [x, z, a, b] of [[33, 14.0, 2.6, 0.9], [38.6, 13.9, 3.2, 0.8], [45, 14.6, 2.5, 0.9], [27.6, 13.6, 2.6, 1.2], [23.4, 13.8, 1.8, 1.3]]) terras.push(terra(x, z, a, b, 0x7b6d5b, R, 3, 16));
   // ── tronco de casca descascada (fotos 16 e 18): placas claras e rosadas em volta do pé, abaixo da copa
   if (DESCASCADA) { const [x, z] = DESCASCADA, y = chao(x, z), n = nivel ? 10 : 24; for (let i = 0; i < n; i++) { const a = R() * 2 * PI, h = 0.2 + R() * 0.75, l = 0.08 + R() * 0.14, w = 0.03 + R() * 0.05, abre = 0.02 + R() * 0.06; (g.userData.cascas ||= []).push({ x, z, y: y + h, a, l, w, abre, cor: [0xa08c72, 0x8a7058, 0x7a5f4a, 0xb3a184][i % 4] }); } for (let i = 0; i < (nivel ? 4 : 11); i++) { const a = R() * 7, d = 0.45 + R() * 0.9, u = x + Math.cos(a) * d, v = z + Math.sin(a) * d, c = new THREE.BoxGeometry(0.09 + R() * 0.1, 0.008, 0.045).rotateY(R() * 7).translate(u, chao(u, v) + 0.03, v); L.push(tinge(c, (o) => o.set(0xb79a80))); } }
   // ── mudas com estaca e amarra

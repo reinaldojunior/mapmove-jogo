@@ -31,7 +31,7 @@ function desenho(W) {
   // manchas vistas na foto de cima
   for (const [x, z, R, a, k] of [[56.6, 39.2, 2.6, 0.2, 1.2], [58.6, 38.0, 1.8, 0.16, 1], [54.2, 41.2, 1.7, 0.12, 1.1], [57.6, 43.4, 1.5, 0.1, 0.8]]) mancha(x, z, R, '142,92,66', a, k);
   for (const [x, z, R] of [[24.7, 18.7, 0.9], [26.8, 21.9, 0.8], [24.0, 22.3, 0.7], [26.4, 25.0, 0.8], [26.6, 19.4, 0.6]]) mancha(x, z, R, '96,116,120', 0.08, R * 1.6);
-  for (let i = 0; i < 34; i++) mancha(31.6 + r() * 17.5, Q.z0 + r() * 0.35, 0.25 + r() * 0.6, '168,92,56', 0.2, 0.18 + r() * 0.2); // terra vermelha da beira norte
+  for (let i = 0; i < 34; i++) mancha(31.6 + r() * 17.5, Q.z0 + r() * 0.35, 0.25 + r() * 0.6, '132,98,72', 0.2, 0.18 + r() * 0.2); // terra vermelha da beira norte
   g.fillStyle = 'rgba(30,30,28,.2)'; for (let i = 0; i < 150; i++) { g.beginPath(); g.arc(Q.x0 + r() * LX, Q.z0 + r() * LZ, 0.01 + r() * 0.02, 0, 7); g.fill(); } // chicletes e pingos
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }

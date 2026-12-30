@@ -1,6 +1,7 @@
 // Orquestra no palco e plateia nas cadeiras. Os instrumentos são feitos no código e a música é sintetizada na hora, nota por nota, de duas obras em
 // domínio público: o tema da "Ode à Alegria" (Beethoven, 1824) e o "Cânone em Ré" (Pachelbel, século XVII). Nenhuma gravação é usada.
 import * as THREE from 'three';
+import { DIA } from './dia.js';
 import { V, pinta, caixa, barra, juntar, matPecas } from '../taquaral/pecas.js';
 import { alcance, contexto, lado, saida } from '../taquaral/sons.js';
 import { PALCO } from './estacionamento.js';
@@ -54,6 +55,10 @@ export function criarOrquestra({ solo, nivel = 0 }) {
   const poe = (qual, p, onde, eixo, cima) => { Y.set(...eixo).normalize(); Z.set(...cima); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y); M.makeBasis(X, Y, Z).setPosition(...onde).premultiply(p.m); const m = inst[qual]; m.setMatrixAt(m.count++, M); };
   function tocar(t) { for (const m of Object.values(inst)) m.count = 0; for (const p of gente) { const n = N[p.tipo], f = ((t * 15 * p.vel + p.fase * n) % (n - 1)) / (n - 1) * 6.28318, q = POSES[p.tipo](p.id[0], f); if (q.fim) poe(p.tipo, p, q.fim, q.eixo, q.cima); if (q.arco) poe('arco', p, q.arco.de, q.arco.dir, q.cima); const mao = (o, d) => [0, 1, 2].map((k) => o[k] + d[k] * 0.09); if (p.tipo === 'timpano') { poe('baqueta', p, mao(q.esq, q.maoEsq), q.maoEsq, [0, 1, 0]); poe('baqueta', p, mao(q.dir, q.maoDir), q.maoDir, [0, 1, 0]); } if (p.tipo === 'regente') poe('batuta', p, mao(q.dir, q.maoDir), q.maoDir, [0, 1, 0]); } for (const m of Object.values(inst)) m.instanceMatrix.needsUpdate = true; }
   if (nivel < 2) { const luz = new THREE.PointLight(0xffe2b8, 55, 15, 1.6); luz.position.set(PALCO.x, y0 + 4.4, PALCO.z - 2.6); g.add(luz); } // refletores acesos também de dia: o fundo do palco é coberto
+  else { // celular simples: sem a lâmpada, que pesaria na cena inteira; as peças do palco clareiam com a própria cor quando escurece
+    const novos = new Map(), claro = (m) => { if (!m?.isMeshStandardMaterial) return m; if (!novos.has(m)) { const c = m.clone(), antes = m.onBeforeCompile; c.onBeforeCompile = (s, r) => { antes.call(c, s, r); s.uniforms.uDiaPalco = DIA; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uDiaPalco;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.89, 0.72) * 0.42 * (1.0 - uDiaPalco);'); }; c.customProgramCacheKey = () => 'palco-' + m.customProgramCacheKey(); novos.set(m, c); } return novos.get(m); };
+    g.traverse((o) => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(claro) : claro(o.material); });
+  }
   const musica = criarMusica(); tocar(0);
   return { g, gente, musica, atualizar(t, dt, J, cam) { const d = Math.hypot(cam.position.x - PALCO.x, cam.position.z - PALCO.z); g.visible = d < 260; if (d < 90) tocar(t); musica.atualizar(J); return d < 140 ? gente : []; } };
 }

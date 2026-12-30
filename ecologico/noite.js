@@ -8,6 +8,7 @@ import { POSTES_ALTOS } from './alca-lugares.js';
 import { POSTES_LESTE } from './leste.js';
 import { ARCOS, POSTES_TRILHA } from './oeste.js';
 import { LUZES_NORTE } from './norte.js';
+import { pisoDaAvenida, POSTES_LUZ, zPoste } from './avenida-norte-lugares.js';
 import { LUZES_AV } from './comercio-leste.js';
 import { POSTES_LOTE, PALCO } from './estacionamento.js';
 import { LUZ } from './bicicross.js';
@@ -27,7 +28,7 @@ export function lampadas(solo) {
   const L = [], tres = (x, z, y) => L.push([x, y + 0.42, z, 1, 11]), arco = (x, y, z, giro) => { for (const u of [-2.6, 2.6]) L.push([x + u * Math.cos(giro), y + 11.25, z - u * Math.sin(giro), 0.8, 9]); };
   for (const [x, z] of [[10.0, 8.7], [21.2, 15.0], [41.7, 14.4], [61.3, 14.4], [9.6, 49.9], [35.7, 50.0], [60.1, 50.0], [-20.8, 24.8], [-15.5, 53.2]]) tres(x, z, 11.2); for (const x of [-14.6, 31.8, 62, 92]) tres(x, curvaAv(x) - 0.9, ALTO_AV + 9);
   for (const [x, z] of POSTES_LOTE) tres(x, z, solo(x, z) + 11.2); for (const [x, z] of POSTES_ALTOS) if (z < -150) arco(x, solo(x, z), z, 1.6); else tres(x, z, solo(x, z) + 9); for (const [s, t] of LUZ) { const [x, z] = paraMundo(s, t); L.push([x, solo(x, z) + 12.8, z, 1.3, 15]); }
-  POSTES_LESTE.forEach(([x, z], i) => arco(x, solo(x, z), z, 0.3 + (i % 2) * 0.06)); ARCOS.forEach(([x, z], i) => arco(x, solo(x, z), z, [0.25, 0.1, 0.5][i])); for (const [x, y, z, a] of LUZES_NORTE()) arco(x, y, z, a);
+  POSTES_LESTE.forEach(([x, z], i) => arco(x, solo(x, z), z, 0.3 + (i % 2) * 0.06)); ARCOS.forEach(([x, z], i) => arco(x, solo(x, z), z, [0.25, 0.1, 0.5][i])); for (const [x, y, z, a] of LUZES_NORTE()) arco(x, solo(x, z) + y, z, a); /* y é só a altura da guia; quem dá o chão é o terreno */ for (const x of POSTES_LUZ) L.push([x, solo(x, zPoste(x)) + 8.28, zPoste(x) + 2.4, 0.7, 8]); // luminárias dos postes de concreto do lado de lá
   for (const [x, h, z, f, r] of LUZES_AV) L.push([x, solo(x, z) + h, z, f, r]);
   for (const [x, z] of POSTES_TRILHA) L.push([x, solo(x, z) + 6.47, z - 1.35, 0.7, 7]); return L;
 }
