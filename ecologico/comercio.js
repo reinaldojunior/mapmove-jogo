@@ -8,7 +8,6 @@ import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
 import { conjunto } from './alturas.js';
 import { DIA } from './dia.js';
 import { clareia, entre, passos, nas, fio } from './lojas.js';
-import { motos } from './pecasEntorno.js';
 import { fachadasOeste, vidrosOeste } from './fachadasOeste.js';
 import { andaLeste, ARBUSTOS_AV, ARVORES_AV, calcadaLeste, CARROS_AV, comercioLeste, MUROS_LESTE_AV, PALMEIRAS_AV, POSTES_LESTE, TOCOS_AV } from './comercio-leste.js';
 import { texturasLeste } from './fachadasLeste.js';
@@ -35,7 +34,7 @@ export { PALMEIRAS_AV };
 export const ARBUSTOS_COMERCIO = [...ARBUSTOS_AV, ...[[8.8, 84.2], [11, 84.4], [6, 88], [7.2, 88.9], [4.3, 92.4], [4.4, 94.6], [4.3, 97.6], [4.3, 99.8], [4.4, 103], [4.4, 105.2]].map(([x, z], i) => [x, z, 0.52, i % 3 === 1 ? 0xb9a03a : 0x4d7436]), ...Array.from({ length: 13 }, (_, i) => [10 + i, 86.7, 0.42, i % 4 ? 0x4b6a38 : 0x55713a]),
   ...Array.from({ length: 9 }, (_, i) => { const p = linhaVidro()[18 + i], q = linhaVidro()[19 + i], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + (q[1] - p[1]) / l * 0.75, p[1] - (q[0] - p[0]) / l * 0.75, 0.55, i % 3 ? 0x4b6a38 : 0x55713a]; }), ...[[0, 0], [0.7, 0.2], [-0.7, 0.1], [0.2, 0.75], [-0.3, -0.7], [0.5, -0.5], [-0.6, 0.65]].map(([a, b], i) => [68.2 + a, 87.2 + b, 0.46, [0xd9872c, 0xc8452f, 0xe0b23a][i % 3]]), ...[[65.7, 100.6], [65.6, 101.8], [65.7, 105]].map(([x, z]) => [x, z, 0.55, 0x4d7436])];
 export const CARROS_COMERCIO = [[19.2, 82.9, 1, Math.PI / 2], [16.4, 83, 2, Math.PI / 2], [74.6, 84.6, 0, Math.PI / 2], [77.2, 84.5, 2, Math.PI / 2], [99.6, 88, 1, Math.PI / 2], [89, 88, 4, Math.PI / 2], [0, 99, 2, Math.PI / 2], [-0.2, 105.4, 0, Math.PI / 2], [56.6, 104.6, 1, Math.PI / 2], [62.9, 99, 4, Math.PI / 2], [62.6, 110, 0, Math.PI / 2], ...CARROS_AV];
-const MOTOS_V = [17, 16, 15, 13, 12, 11].map((n, i) => { const L = linhaVidro(), [a, b] = [L[n], L[n + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return [a[0] + u[1] * 1.5, a[1] - u[0] * 1.5, [0x2b2e36, 0xb92f2f, 0x2b2e36, 0xb8bcc2, 0x274f86, 0x2b2e36][i], Math.atan2(u[1], -u[0])]; });
+export const MOTOS_V = [17, 16, 15, 13, 12, 11].map((n, i) => { const L = linhaVidro(), [a, b] = [L[n], L[n + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return [a[0] + u[1] * 2.2, a[1] - u[0] * 2.2, [0x2b2e36, 0xb92f2f, 0x2b2e36, 0xb8bcc2, 0x274f86, 0x2b2e36][i], Math.atan2(u[1], -u[0])]; });
 const POSTES = [[-16.4, 80.4], [13.2, 80.1], [41.8, 80], [66.6, 84.4], [81.2, 81.2], [104, 83.4], ...POSTES_LESTE], PONTO = [35.4, 38.7, 80.6, 82];
 const anel = (P, nome = '') => P.map((a, i) => [a, P[(i + 1) % P.length], nome]), ret = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 export const MUROS_COMERCIO = [...MUROS_LESTE_AV, ...anel(ret(CINZA.x0 - 0.2, CINZA.z0 + 1.2, CINZA.x1, CINZA.z1)), ...anel(ret(CINZA.lado, 91, CINZA.x0, CINZA.z1)), ...anel(ret(9.3, 86.2, 22.6, 87.2)), ...anel(ret(ACADEMIA_V.x0, ACADEMIA_V.z0, ACADEMIA_V.x1, ACADEMIA_V.z1)), ...anel(VIDRO), ...anel(ret(49.4, 101, 50.7, 113.8)), [[81.2, 87.75], [83.7, 85.7], ''], [[82.3, 88.3], [82.3, 92.8], ''], [[26.4, 84.4], [22.7, 87], ''], ...anel(ret(GALPAO.x0, GALPAO.z0, GALPAO.x1, GALPAO.z1)), [[PONTO[0], PONTO[3]], [PONTO[1], PONTO[3]], ''], [[49.7, 86.4], [51.5, 83.8], ''], [[30.4, 83.6], [30.4, 87.6], '']];
@@ -104,7 +103,6 @@ export function comercio(L, { CORES, marca, curvaAv }) {
     conjunto(L, n0, 72.6, 90.4); }
   { const xs = fatias(64.4, 84, C), fim = (x) => { let m = 107; const P = linhaVidro(); for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]]; if (x >= a[0] && x <= b[0]) m = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0] || 1); } return x > 81.2 ? 87.5 : m; }; L.push(entre(xs, (x) => fc(x) + 0.35, (x) => Math.max(fc(x) + 0.5, fim(x)), T, TIJOLO)); }
   { const n = L.length, g = new THREE.CylinderGeometry(1.35, 1.35, 0.25, 18); g.translate(68.2, Y + PISO + 0.1, 87.2); L.push(pinta(g, 0x5a4a34), caixa(1.7, 0.75, 0.22, [68.9, Y + 1.25, 88.4], 0x8d9094, -0.75), caixa(0.3, 1, 0.2, [68.9, Y + 0.5, 88.45], 0x8d9094, -0.75)); conjunto(L, n, 68.2, 87.2); } // canteiro redondo de flores e a placa de número, lisa
-  { const n = L.length; motos(L, MOTOS_V); for (let i = n; i < L.length; i++) L[i].translate(0, Y + PISO, 0); }
 
   // casa de trás do prédio cinza e o estacionamento da academia
   { const n = L.length; bloco(7, 18.4, -1.5, 4.4, 112, 122.4, 0xcfc6b6); bloco(6.7, 18.7, 4.4, 4.6, 111.7, 122.7, 0xa99b8a); conjunto(L, n, 12.6, 113); } L.push(asf(plano(28.6, 113.8, 51, 137, PISO + 0.012, CORES.asfalto)));

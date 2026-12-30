@@ -94,5 +94,4 @@ export function salas(L) {
 }
 
 // ─── motos na beira da quadra, do lado do estacionamento ───
-export const MOTOS = [[-16.1, 31.6, 0xb8bcc2], [-17.3, 31.4, 0x2b2e36], [-18.5, 31.25, 0x2b2e36], [-19.8, 31.1, 0xe0b52c], [-21.0, 30.95, 0xb92f2f], [-23.9, 30.6, 0x2b2e36]];
-export function motos(L, lista = MOTOS) { for (const [x, z, cor, giro = 0.35] of lista) L.push(...em(x, z, giro, ({ P, b, c, L: M }) => { for (const v of [-0.66, 0.66]) { const p = P(0, 0.28, v); M.push(pinta(new THREE.TorusGeometry(0.24, 0.065, 6, 16).rotateY(PI / 2 + 0.35).translate(p.x, p.y, p.z), 0x1c1d21)); } c(0.2, 0.3, 0.5, [0, 0.45, 0], 0x55585f); c(0.24, 0.22, 0.44, [0, 0.76, -0.14], cor); c(0.24, 0.1, 0.62, [0, 0.78, 0.36], 0x1f2126); c(0.16, 0.08, 0.3, [0, 0.66, 0.74], cor); b(0.028, 0x9aa0a6, [0, 0.28, -0.66], [0, 0.95, -0.44]); b(0.018, 0x24262b, [-0.32, 1.0, -0.4], [0.32, 1.0, -0.4]); c(0.16, 0.16, 0.1, [0, 0.86, -0.56], 0xdfe3e6); b(0.03, 0xaab0b5, [0.13, 0.28, -0.1], [0.15, 0.32, 0.7]); })); }
+export const MOTOS = [[-16.1, 30.85, 0xb8bcc2], [-20.0, 30.85, 0x2b2e36], [-21.1, 30.8, 0xe0b52c], [-22.2, 30.85, 0xb92f2f], [-23.3, 30.8, 0x2b2e36], [-24.4, 30.85, 0x274f86]]; // no asfalto, fora do banco e da grama; os modelos estão em motos.js

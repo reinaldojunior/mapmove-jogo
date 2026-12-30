@@ -28,7 +28,7 @@ export { solo };
 import { NIVEL_LAGO, ARVORES_LAGO, BOSQUE } from './lago.js';
 import { V, pinta, caixa, barra, juntar } from '../taquaral/pecas.js';
 import { COR } from './skatepark.js';
-import { QUADRA_P, quadra, academia, banheiros, salas, motos, placaAlongue, nomeNaQuadra } from './pecasEntorno.js';
+import { QUADRA_P, quadra, academia, banheiros, salas, placaAlongue, nomeNaQuadra } from './pecasEntorno.js';
 
 export const CORES = { grama: 0x5d6a42, asfalto: 0x55565a, trilha: 0x77716e, ciclo: 0x4a4a4d, vermelho: 0xb9524a, quadra: 0x3d93d6, linha: 0xeaf2fb, muro: 0x4aa5e2, verde: 0x2e6b46, pisoVerde: 0x4d9a62, amarelo: 0xe9b32c, terra: 0x9a6a4a, terraPista: 0x6a6f71 /* a foto da terra já é vermelha: esta cor só segura o laranja (medido na foto de drone) */, velho: 0x6c6763, concreto: 0xb5b3aa, bloquete: 0x93796a };
 const rect = (x0, z0, x1, z1) => ({ x0, z0, x1, z1 });
@@ -102,7 +102,7 @@ export function criarEntorno(mats, sai = {}) {
   L.push(cax(rect(-2.9, 11, 1.5, 47), 0.015, 0xaaa79d), cax(rect(31, 13.6, 48, 17.35), 0.015, CORES.terraPista), cax(rect(48, 16.6, 66.5, 17.35), 0.012, CORES.terraPista));
   for (const [x, z, a] of BANCOS) { const c = Math.cos(a), s = Math.sin(a), q = (dx, dz) => [x + dx * c + dz * s, z - dx * s + dz * c]; const [bx, bz] = q(0, -0.25); L.push(caixa(1.7, 0.09, 0.45, [x, 0.45, z], 0xa9ada0, a), caixa(1.7, 0.42, 0.07, [bx, 0.72, bz], 0xa9ada0, a)); for (const k of [-0.6, 0.6]) { const [px, pz] = q(k, 0); L.push(caixa(0.1, 0.42, 0.4, [px, 0.21, pz], 0x9a9d92, a)); } }
   // ── salas de material, banheiros, academia, quadra e motos (pecasEntorno.js)
-  { const tipo = (g) => marca(g, CORES.concreto), cerca = (pts, h, passo, cor, y0) => alambrado(pts, h, passo, cor, L, telas, 'v', y0); L.push(cax(rect(-2.75, 47, -1.3, 49.6), 0.02, 0xaaa79d)); salas(L); banheiros(L, 1.44); academia(L, { alambrado: cerca, concreto: tipo }); quadra(L, { alambrado: cerca, concreto: tipo, azul: tipo }); motos(L); g.add(placaAlongue(), nomeNaQuadra()); }
+  { const tipo = (g) => marca(g, CORES.concreto), cerca = (pts, h, passo, cor, y0) => alambrado(pts, h, passo, cor, L, telas, 'v', y0); L.push(cax(rect(-2.75, 47, -1.3, 49.6), 0.02, 0xaaa79d)); salas(L); banheiros(L, 1.44); academia(L, { alambrado: cerca, concreto: tipo }); quadra(L, { alambrado: cerca, concreto: tipo, azul: tipo }); g.add(placaAlongue(), nomeNaQuadra()); }
   // ── estacionamento ao norte da quadra: zebrado, vaga azul e poste medidos na foto aérea; as outras vagas são aproximadas
   // (o asfalto e as vagas ficam em oeste.js)
   { const f = (a, b) => L.push(fita([a, b], 0.14, 0.032, 0xe8e8e4)); f([-12.7, 28.4], [-17.5, 27.7]); f([-17.5, 27.7], [-17.0, 23.7]); f([-17.0, 23.7], [-12.6, 24.4]); for (let i = 0; i < 4; i++) f([-13.4 - i * 1.1, 28.25 - i * 0.16], [-12.9 - i * 1.1, 24.35 - i * 0.18]); L.push(cax(rect(-15.75, 28.9, -14.5, 30.1), 0.03, 0x2d6fc4)); }

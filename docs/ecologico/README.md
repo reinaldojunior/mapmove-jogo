@@ -223,6 +223,13 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Apoio:** `camada()` tem a altura do asfalto e do gramado em cada estacionamento, medida nas malhas do jogo, para o pneu não afundar nem flutuar.
 - **Aproximado:** quais carros e cores estão em cada vaga é escolha nossa. Não testado em celular de verdade.
 
+## Motos novas (pedido do dono, 30/12/2026)
+
+- **O que é:** dois modelos comuns, uma moto de rua e uma scooter, no lugar das 15 motos em bloco: 6 na beira da quadra, 6 no prédio de vidro e 3 nos comércios do leste (`ecologico/motos.js`). Feitos no Meshy a partir de texto; sem marca, emblema ou letra, placa lisa.
+- **Cor e leveza:** como nos carros, `scripts/ecologico/motos.py` guarda no canal alfa o que é tinta e o jogo escolhe a cor. São 8 a 10 mil triângulos só a poucos metros (`PERTO_MOTO`: 13, 9 ou 5 m) e 1.300 de longe.
+- **Lugares:** as da quadra atravessavam o banco e tinham a roda de trás na grama; agora ficam todas no asfalto. As do prédio de vidro saíram de dentro das plantas. Rodas conferidas nas malhas do jogo: até 1,4 cm do piso.
+- **Aproximado:** quantas motos, quais modelos e quais cores é escolha nossa. A moto da polícia das corridas é outra e não mudou.
+
 ## Cruzamento da esquina da quadra, ponte e luz do bosque (pedidos do dono, 29/12/2026)
 
 - **O que é:** o cruzamento das duas avenidas e a avenida do oeste inteira foram refeitos em `ecologico/cruzamento.js`: marginais, canteiros, ilhas, faixas de pedestres, ilhas pintadas, espera de bicicletas, faixa vermelha da ciclovia, ciclovia e praça do outro lado, postes com fios, semáforos e placa sem nome.

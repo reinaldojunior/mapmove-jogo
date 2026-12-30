@@ -25,7 +25,7 @@ export function sortear(vagas) {
   const L = []; vagas.forEach(([x, z, tipo, giro = 0], i) => { let modelo = tipo % 5; if (modelo === 1 && i % 5 < 2) modelo = 5; /* parte dos hatches é do modelo antigo */ let cor = (i * 5 + tipo * 3) % TINTAS.length; const a = L[i - 1]; while (a && TINTAS[a.cor] === TINTAS[cor]) cor = (cor + 1) % TINTAS.length; L.push({ x, z, giro: giro + (i % 2 ? Math.PI : 0), modelo, cor }); }); return L;
 }
 
-function pintura(mapa, cinto, nivel) {
+export function pintura(mapa, cinto, nivel) {
   const m = new THREE.MeshStandardMaterial({ map: mapa, roughness: 0.27, metalness: 0 }); mapa.anisotropy = nivel > 1 ? 2 : 6;
   m.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCa;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCa = position.y;');
@@ -37,7 +37,7 @@ function pintura(mapa, cinto, nivel) {
   };
   m.shadowSide = THREE.DoubleSide; /* sem o fundo, só a face de cima faz a sombra */ m.customProgramCacheKey = () => `carro-${cinto}`; return acabar(m, 'carro', nivel);
 }
-async function encolher(t, lado) { // celular simples: metade do lado, um quarto da memória
+export async function encolher(t, lado) { // celular simples: metade do lado, um quarto da memória
   try { const n = new THREE.Texture(await createImageBitmap(t.image, { resizeWidth: lado, resizeHeight: lado, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); n.colorSpace = t.colorSpace; n.flipY = false; n.wrapS = n.wrapT = THREE.RepeatWrapping; n.minFilter = THREE.LinearMipmapLinearFilter; n.needsUpdate = true; return n; } catch { return t; }
 }
 
