@@ -1,9 +1,12 @@
+// Os avisos da pista de skate, no painel escuro ao lado do portão: na foto real há um painel com linhas amarelas que não dá para ler. As regras e o desenho são nossos (pedido do dono, 30/12/2026); a capivara é a do grafite oficial.
 // As duas placas que estavam sem nada escrito (pedido do dono do jogo).
 // Bege, na entrada do estacionamento do lago: na foto real ela traz o desenho do parque, sem detalhe que dê para ler. Aqui o mapa é o do próprio jogo, com os lugares que existem.
 // Preta, ao lado do caminho da entrada da trilha: a real não tem nada que dê para ler; o desenho (ipês, lago e capivara de um lado, a corrida do outro) é nosso.
 import * as THREE from 'three';
 import { solo } from './relevo.js';
 import { PAINEL } from './leste.js';
+import { arteDe } from './pintura.js';
+import { AVISO_PISTA } from './pecasEntorno.js';
 
 const LETRA = (n, p = 900) => `${p} ${n}px "Arial Black", Inter, system-ui, sans-serif`;
 const tela = (w, h, faz) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; faz(g, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return new THREE.MeshStandardMaterial({ map: t, roughness: 0.7 }); };
@@ -45,9 +48,27 @@ function meia(g, w, h) {
   linha(g, 'MEIA DE', w / 2, 88, 104, w - 120, '#ffd21f'); linha(g, 'INDAIATUBA', w / 2, 212, 156, w - 80, '#ffffff'); linha(g, 'Treine aqui e corra a prova!', w / 2, 334, 72, w - 90, '#ffd21f');
 }
 
+// ── avisos da pista: [desenho, cor do círculo, regra, complemento]
+export const AVISOS = [['capacete', '#12a0a0', 'USE CAPACETE', 'joelheira e cotoveleira também'], ['lanche', '#fff8e4', 'SEM COMIDA OU BEBIDA', 'lanche só fora da cerca'], ['vez', '#f2b134', 'UM DE CADA VEZ', 'olhe antes de descer'], ['lixo', '#7fb04a', 'LIXO É NA LIXEIRA', 'pista limpa não derruba ninguém'], ['mao', '#ea6f58', 'CAIU? LEVANTA!', 'e ajude quem está começando']];
+const figura = { // cada uma cabe num quadro de -1 a 1
+  capacete(g) { g.fillStyle = '#fff8e4'; g.beginPath(); g.moveTo(-0.66, 0.16); g.bezierCurveTo(-0.72, -0.78, 0.66, -0.78, 0.68, 0.1); g.lineTo(0.68, 0.24); g.lineTo(-0.66, 0.24); g.fill(); g.fillStyle = '#0c5f62'; for (const x of [-0.32, 0, 0.32]) { g.beginPath(); g.ellipse(x, -0.2, 0.07, 0.16, x * 0.7, 0, 7); g.fill(); } g.strokeStyle = '#fff8e4'; g.lineWidth = 0.09; g.beginPath(); g.moveTo(-0.44, 0.24); g.quadraticCurveTo(-0.3, 0.72, 0.06, 0.7); g.moveTo(0.42, 0.24); g.quadraticCurveTo(0.34, 0.66, 0.06, 0.7); g.stroke(); },
+  lanche(g) { g.fillStyle = '#d98a3a'; g.beginPath(); g.moveTo(-0.7, -0.12); g.bezierCurveTo(-0.68, -0.56, 0, -0.56, 0.02, -0.12); g.fill(); g.fillStyle = '#5c9a3b'; g.fillRect(-0.74, -0.1, 0.8, 0.1); g.fillStyle = '#7a3b22'; g.fillRect(-0.7, 0, 0.72, 0.14); g.fillStyle = '#d98a3a'; g.beginPath(); g.roundRect(-0.7, 0.16, 0.72, 0.18, 0.08); g.fill(); g.fillStyle = '#c8413a'; g.beginPath(); g.moveTo(0.18, -0.24); g.lineTo(0.7, -0.24); g.lineTo(0.6, 0.46); g.lineTo(0.28, 0.46); g.fill(); g.strokeStyle = '#2b2f3a'; g.lineWidth = 0.07; g.beginPath(); g.moveTo(0.42, -0.26); g.lineTo(0.54, -0.64); g.stroke(); g.strokeStyle = '#d31f2f'; g.lineWidth = 0.17; g.beginPath(); g.arc(0, 0, 0.9, 0, 7); g.moveTo(-0.64, -0.64); g.lineTo(0.64, 0.64); g.stroke(); },
+  vez(g) { g.strokeStyle = '#2a1a3a'; g.lineWidth = 0.13; g.beginPath(); g.moveTo(-0.76, -0.4); g.bezierCurveTo(-0.6, 0.66, 0.6, 0.66, 0.76, -0.4); g.stroke(); g.save(); g.translate(0.16, 0.16); g.rotate(-0.16); g.fillStyle = '#c8413a'; g.beginPath(); g.roundRect(-0.36, 0, 0.72, 0.09, 0.04); g.fill(); g.lineWidth = 0.13; g.beginPath(); g.moveTo(-0.1, -0.02); g.lineTo(0.06, -0.26); g.lineTo(-0.08, -0.48); g.moveTo(0.18, -0.02); g.lineTo(0.06, -0.26); g.moveTo(-0.34, -0.3); g.lineTo(-0.06, -0.42); g.lineTo(0.24, -0.5); g.stroke(); g.fillStyle = '#2a1a3a'; g.beginPath(); g.arc(-0.12, -0.68, 0.13, 0, 7); g.fill(); g.restore(); },
+  lixo(g) { g.fillStyle = '#fff8e4'; g.beginPath(); g.moveTo(-0.44, -0.2); g.lineTo(0.44, -0.2); g.lineTo(0.34, 0.68); g.lineTo(-0.34, 0.68); g.fill(); g.beginPath(); g.roundRect(-0.54, -0.38, 1.08, 0.13, 0.05); g.fill(); g.strokeStyle = '#4d7a26'; g.lineWidth = 0.07; g.beginPath(); for (const x of [-0.18, 0, 0.18]) { g.moveTo(x * 1.1, -0.06); g.lineTo(x * 0.9, 0.54); } g.stroke(); g.fillStyle = '#fff8e4'; g.save(); g.translate(0.1, -0.64); g.rotate(0.5); g.fillRect(-0.13, -0.13, 0.26, 0.26); g.restore(); },
+  mao(g) { g.strokeStyle = '#fff8e4'; g.lineWidth = 0.12; g.beginPath(); g.moveTo(-0.62, 0.62); g.lineTo(-0.3, 0.5); g.lineTo(-0.46, 0.2); g.moveTo(-0.5, 0.22); g.lineTo(-0.02, 0.02); g.moveTo(0.62, 0.66); g.lineTo(0.5, 0.2); g.lineTo(0.42, -0.24); g.lineTo(-0.02, 0.02); g.moveTo(0.26, 0.66); g.lineTo(0.48, 0.2); g.stroke(); g.fillStyle = '#fff8e4'; g.beginPath(); g.arc(-0.56, -0.04, 0.15, 0, 7); g.arc(0.36, -0.5, 0.15, 0, 7); g.fill(); },
+};
+function avisos(g, w, h) {
+  g.fillStyle = '#1d1a2e'; g.fillRect(0, 0, w, h); const A = 735, i = arteDe('oeste');
+  if (i) { const l = i.width * 0.82, a = l * A / w; g.drawImage(i, i.width - l, i.height * 0.99 - a, l, a, 0, 0, w, A); } else { const f = g.createLinearGradient(0, 0, 0, A); f.addColorStop(0, '#ee7f6d'); f.addColorStop(0.6, '#f7a94a'); f.addColorStop(1, '#12737c'); g.fillStyle = f; g.fillRect(0, 0, w, A); capivara(g, w * 0.45, A * 0.8, 230); }
+  g.save(); g.translate(w / 2, A + 4); g.rotate(-0.035); bloco(g, -w / 2 + 34, -70, w - 68, 140, 28, '#3b2350'); g.strokeStyle = '#fff8e4'; g.lineWidth = 9; g.stroke(); linha(g, 'REGRAS DA PISTA', 0, 6, 100, w - 150, '#ffd34a'); g.restore();
+  AVISOS.forEach(([f, cor, regra, mais], k) => { const y = 910 + k * 159; g.fillStyle = cor; g.beginPath(); g.arc(122, y, 74, 0, 7); g.fill(); g.save(); g.translate(122, y); g.scale(70, 70); figura[f](g); g.restore(); g.textAlign = 'left'; linha(g, regra, 224, y - 27, 66, w - 256, '#ffffff'); g.font = LETRA(42, 700); { const l = g.measureText(mais).width, e = Math.min(1, (w - 256) / l); g.save(); g.translate(224, y + 36); g.scale(e, 1); g.fillStyle = '#ffd34a'; g.fillText(mais, 0, 0); g.restore(); } g.textAlign = 'center'; });
+  g.fillStyle = '#12737c'; g.fillRect(0, h - 134, w, 134); linha(g, 'E respeite a vez da capivara!', w / 2, h - 88, 58, w - 80, '#fff8e4'); linha(g, 'Emergência: ligue 192', w / 2, h - 32, 38, w - 80, '#bfeee6');
+}
+
 export function criarPlacas(base, LIM) {
   const G = new THREE.Group(); G.name = 'placas'; const poe = (mat, w, h, x, y, z, giro) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, y, z); m.rotation.y = giro; m.receiveShadow = true; G.add(m); return m; };
   { const [x, z] = PAINEL, g = 1.94, d = 0.052; poe(tela(2048, 1066, (c, w, h) => mapa(c, w, h, base, LIM)), 2.38, 1.24, x + Math.sin(g) * d, solo(x, z) + 1.55, z + Math.cos(g) * d, g); }
   { const [x, z] = [-37.2, -12.7], y = solo(x, z) + 1.7, d = 0.068, g = 0.12 /* o giro do painel em oeste.js */, dx = Math.cos(g) * d, dz = -Math.sin(g) * d; poe(tela(1140, 1020, boasVindas), 1.8, 1.61, x - dx, y, z - dz, g - Math.PI / 2); poe(tela(1140, 1020, meia), 1.8, 1.61, x + dx, y, z + dz, g + Math.PI / 2); }
+  { const [x, y, z] = AVISO_PISTA; poe(tela(1024, 1792, avisos), 0.96, 1.68, x - 0.024, y, z, -Math.PI / 2).name = 'avisos da pista'; }
   return G;
 }

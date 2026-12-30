@@ -114,6 +114,7 @@ function cidade(g, w, h, r, qual) {
 // ── pintura oficial da pista (decisão do dono em 28/12/2026; a quadra continua azul): grafite profissional. As paredes são imagens nossas geradas no Higgsfield em dez/2026 (pedidos em docs/ecologico/grafite.md), sem marca nem pessoa real; o piso é desenhado aqui
 const ARTE = {}, PAREDES = ['halfO', 'halfL', 'leste', 'fundo', 'fachada', 'oeste'];
 export const carregarGrafite = () => Promise.all(PAREDES.map((q) => new Promise((ok) => { const i = new Image(); i.onload = () => { ARTE[q] = i; ok(); }; i.onerror = () => { console.warn('grafite', q); ok(); }; i.src = `/ecologico/grafite/${q}.webp`; })));
+export const arteDe = (q) => ARTE[q];
 function grafite(g, w, h, r, qual) {
   if (qual === 'piso') { [['#12737c', 0, 1.5], ['#f2b134', 1.15, 0.8], ['#ea6f58', 1.95, 0.8], ['#3b2350', 2.5, 0.3]].forEach(([c, d, l]) => fita(g, [[-3, 23 - d], [14, 25 - d], [22, 12 - d], [36, 13 - d], [50, 14 - d], [54, 5 - d], [70, 8 - d]], l, c)); for (let i = 0; i < 70; i++) flor(g, r() * w, r() ** 0.8 * h, 0.13 + r() * 0.22, r() * 7, i % 3 ? AMARELO : ROSA); return; }
   if (ARTE[qual]) return g.drawImage(ARTE[qual], 0, 0, w, h);

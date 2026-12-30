@@ -72,12 +72,13 @@ export function academia(L, { alambrado, concreto }) {
 
 // ─── banheiros: a fachada fica em skatepark.js; aqui a cobertura, as plaquinhas e o painel do portão ───
 const ondulado = (x0, x1, z0, z1, y0, y1, L) => { const a = Math.atan2(y1 - y0, x1 - x0), l = Math.hypot(x1 - x0, y1 - y0), n = Math.round((z1 - z0) / 0.24), peca = (h, w, dy, z, cor) => { const g = new THREE.BoxGeometry(l, h, w); g.rotateZ(a); g.translate((x0 + x1) / 2, (y0 + y1) / 2 + dy, z); L.push(pinta(g, cor)); }; peca(0.03, z1 - z0, 0, (z0 + z1) / 2, 0xdde2e4); for (let i = 0; i < n; i++) peca(0.045, 0.11, 0.028, z0 + (i + 0.5) * (z1 - z0) / n, 0xeff2f3); };
+export const AVISO_PISTA = [-3.02, 1.0, 26.8];
 export function banheiros(L, xf) { // xf = plano da fachada
   const z0 = 20.3, z1 = 25.3; ondulado(-1.45, xf - 0.02, z0, z1, 2.4, 2.68, L); for (const z of [z0 + 0.15, 22.8, z1 - 0.15]) L.push(barra(V(-1.3, 0, z), V(-1.3, 2.34, z), 0.045, N), barra(V(-1.3, 2.34, z), V(xf, 2.6, z), 0.04, N)); for (const [x, y] of [[-1.3, 2.34], [0.1, 2.46]]) L.push(barra(V(x, y, z0 + 0.1), V(x, y, z1 - 0.1), 0.04, N)); L.push(barra(V(-1.3, 2.12, z0 + 0.1), V(-1.3, 2.12, z1 - 0.1), 0.03, N));
   // plaquinhas azuis de banheiro ao lado das portas claras (aprox.: as fotos não mostram qual é qual)
   for (const [z, saia] of [[13.65, 0], [22.7, 1]]) { const x = xf - 0.055; L.push(caixa(0.02, 0.34, 0.26, [x, 1.72, z], 0x1f57b8), caixa(0.012, 0.055, 0.055, [x - 0.014, 1.83, z], 0xffffff), caixa(0.012, 0.09, 0.085, [x - 0.014, 1.745, z], 0xffffff)); if (saia) L.push(caixa(0.012, 0.045, 0.14, [x - 0.014, 1.69, z], 0xffffff)); for (const k of [-0.024, 0.024]) L.push(caixa(0.012, 0.09, 0.028, [x - 0.014, 1.63, z + k], 0xffffff)); }
   for (const [z, l, cor] of [[12.85, 0.95, 0x55595f], [15.5, 0.85, 0xaeb4b9], [21.25, 0.75, 0xaeb4b9], [23.5, 0.9, 0x55595f]]) { const v = z + l / 2 - 0.07, x = xf - 0.055; L.push(caixa(0.03, 0.17, 0.05, [x, 1.03, v], cor), barra(V(x - 0.045, 1.06, v), V(x - 0.045, 1.06, v - 0.12), 0.011, cor), barra(V(x, 1.06, v), V(x - 0.045, 1.06, v), 0.011, cor)); } // maçanetas (aprox.)
-  L.push(caixa(0.04, 1.75, 1.0, [-3.02, 1.0, 26.8], 0x27304f)); // painel escuro na cerca, ao lado do portão (sem texto)
+  L.push(caixa(0.04, 1.75, 1.0, AVISO_PISTA, 0x27304f)); // painel escuro na cerca, ao lado do portão; o que está escrito é de placas.js
 }
 
 // ─── salas de guardar material: parede azul debaixo do deck oeste, com telhado claro ondulado preso por tirantes ───
