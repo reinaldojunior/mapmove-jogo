@@ -37,7 +37,7 @@ export const TERRENO = [314, 482], PAINEL = [314.6, g(314.6) - 9.4, 0.9], CHORAO
 export const MONTE = [461, 485] /* barro remexido na esquina, de x a x */, TERRA_LADO = [[491, -207], [503, -215.4], [514, -225.6], [528, -236]] /* o mesmo barro, subindo pela rua de lado */, TERRA_NUA = [[457, -209, 23, 5.5, -0.28], [479, -226, 9, 6, 0.4], [359, -192, 8, 5, 0.5], [434, -222, 6, 9, 0.2], [500, -224, 7, 3.4, -0.7], [342, -205, 9, 4, 0]];
 export const POSTES_LUZ = [-52, -18, 16, 47, 73, 100, 128, 158, 189, 220, 253, 284, 315, 347, 380, 412, 445, 476, 552, 586, 620, 654, 682.4, 712]; // de concreto, com os fios, na calçada
 export const BARCOS_N = [130, 172, 214, 256, 298, 340, 382, 424, 462]; // postes brancos de braço azul no canteiro da ciclovia
-export const zPoste = (x) => (x > 640 ? guiaLa(x) - 15.2 : g(x) - 0.55);
+export const zPoste = (x) => (x > 640 ? guiaLa(x) - 15.2 : g(x) - (x < -40 ? 1.15 : 0.55)); // na esquina a guia fica mais para dentro: o poste estava meio no asfalto
 // nada da cidade genérica em cima disto
 const longe = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); m = Math.min(m, Math.hypot(x - a[0] - u * t, z - a[1] - v * t)); } return m; };
 export const longeDaRuaN = (x, z) => Math.min(...RUAS_N.map(([P, l]) => longe(P, x, z) - l), longe(LADO_A, x, z), longe(CANTEIRO_LADO, x, z) - 9, longe(LADO_B, x, z));
@@ -53,7 +53,6 @@ export const ARVORES_NORTE = [
 // renque fechado ao longo da ciclovia, do lado do parque, em frente ao supermercado (satélite e fotos)
 export const ARVORES_MERCADO = Array.from({ length: 24 }, (_, i) => { const f = i % 2, x = 653 + (i >> 1) * 4.7 + f * 2.2, b = x < 690 ? -187.4 - (x - 650) * 0.075 : x < 712 ? -190.4 - (x - 690) * 0.236 : -195.6 - (x - 712) * 0.371; return [x, b + (f ? 16 : 10) + (i * 7 % 5) * 0.4, 3 + (i * 3 % 4) * 0.25, 7.6 + (i * 5 % 4) * 0.6]; });
 // margem de cá da avenida que segue para oeste e fundo da vista: no satélite é mata do parque
-export const ARVORES_O = Array.from({ length: 24 }, (_, i) => { const x = -98 - i * 5.6, k = AVENIDA_O.findIndex(([a]) => a < x), [p, q] = [AVENIDA_O[k - 1], AVENIDA_O[k]], t = (x - p[0]) / (q[0] - p[0]), z = p[1] + (q[1] - p[1]) * t, m = MEIA_O[k - 1] + (MEIA_O[k] - MEIA_O[k - 1]) * t; return [x, z + m * 1.08 + 6 + (i * 7 % 5) * 2.4, 2.6 + (i * 3 % 4) * 0.5, 6.4 + (i * 5 % 4) * 0.8]; });
 export const CIPRESTES = [[28.6, g(28.6) - 9, 9], [30.6, g(30.6) - 9.4, 10], [32.6, g(32.6) - 9, 9.4], [455, -252, 8], [462, -251.6, 9], [469, -251.4, 8.6], [476, -251.4, 9.4], [483, -251.6, 8.8], [490, -252, 9.2], [-62, g(-36) - 5.2, 4], [-66.4, g(-36) - 9, 4.4]];
 // ── achados do Street View de abril de 2025 que faltavam (posições aproximadas): [x, z, braço para a rua, quantos painéis]; [x, z, tipo]; [x, z, bambu?]
 export const PORTICOS = [[546, g(546) - 1.2, 6, 1], [71, g(71) - 1, 6.6, 2]];
@@ -70,5 +69,5 @@ export const beiraDoMorro = (x) => { if (x >= -66) return limiteNorte(x) - 0.4; 
 /** na avenida ou na calçada de lá, também a leste da alça, onde o resto do lado de lá é fechado */
 export const naAvenidaNorte = (x, z) => x > 470 && z < beiraAv(x) + 1.2 && z > limiteNorte(x);
 /** quanto o piso pintado fica acima do terreno: asfalto e calçada */
-export const pisoDaAvenida = (x, z) => { if (x < -67 || x > 720 || z > -76) return 0; if (x >= 480) { const d = beiraAv(x) - z; return d < 0 || d > 17.4 ? 0 : d > 14.6 && x > 543 ? 0.17 : 0.09; } if (x < -36) return z < -103.35 ? 0.2 : z < -85.3 ? 0.084 : 0; if (z > guiaSul(x)) return 0; if (z > g(x)) return 0.08; return BOCAS.some(([a, b]) => x > a && x < b) ? 0.1 : 0.21; };
+export const pisoDaAvenida = (x, z) => { if (x < -67 || x > 720 || z > -76) return 0; if (x >= 480) { const d = beiraAv(x) - z; return d < 0 || d > 17.4 ? 0 : d > 14.6 && (x > 543 || x < 497) || x < 487 && z < -200 ? 0.17 : 0.09; } if (x < -36) return z < -103.35 ? 0.2 : z < -85.3 ? 0.084 : 0; if (z > guiaSul(x)) return 0; if (z > g(x)) return 0.08; return BOCAS.some(([a, b]) => x > a && x < b) ? 0.1 : 0.21; };
 export const TOCOS_AVENIDA = [...PORTICOS.map(([x, z]) => [x, z, 0.15]), ...PLACAS.map(([x, z]) => [x, z, 0.1]), ...TOUCEIRAS.map(([x, z, t]) => [x, z, t ? 0.6 : 0.35]), ...POSTES_LUZ.map((x) => [x, zPoste(x), 0.2]), [-14, -87.2, 0.32], [-60, g(-36) - 1, 0.32], [96, g(96) - 1, 0.1], [226, g(226) - 1.6, 0.1], [221, g(221) - 1.2, 0.1], ...[-3.8, 58.6, 104.6].map((x) => [x, g(x) - 1.3, 0.1]), ...Array.from({ length: 7 }, (_, i) => { const x = 41.8 + i * 1.25; return [x, g(x) - 0.5 - Math.max(0, i - 4) * 0.8, 0.12]; })];

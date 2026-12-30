@@ -342,4 +342,11 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Desempenho** (`fatias.js`): as malhas que cobrem o parque inteiro são desenhadas em pedaços de 240 m (16% a 39% menos triângulos por quadro, de 12 a 63 chamadas a mais). `?inteiro=1` desliga, para comparar. Falta medir em celular.
 - **Oeste da ponte:** avenida refeita de guia a guia pelo satélite (estava até 12 m fora do lugar em x = -200); torres amarelas conferidas por duas medidas (satélite e foto de baixo). O satélite escorrega de 3 a 9 m conforme o trecho.
 - **Cotovelo no joelho:** o gerador (`scripts/ecologico/orquestra-pagina.js`, `apoia`) procura a inclinação do tronco que encosta o cotovelo na coxa.
-- **Falta:** confirmar a posição das torres amarelas; o lago e o caminho do parque a oeste da ponte.
+- **Lago e parque a oeste da ponte** (`lago-oeste-lugares.js` e `lago-oeste.js`, 30/12/2026):
+  - **Medido:** contorno da água, os dois caminhos e o Bosque das Primaveras no OpenStreetMap, conferidos no satélite de 2026 (print do dono; diferença de 1 a 3 m). Faixa branca de concreto, terra à mostra, copas da margem sul e primaveras vermelhas lidas na mesma imagem. Altura do chão: satélite (`LONGE`), que passou a valer também para a avenida de cima a oeste de x = -100.
+  - **Aproximado:** nível da água (o satélite dá 0,4 a 0,8 m abaixo da pista, mas a rua da ponte está 1,1 m abaixo e a água não pode cobri-la: ficou 85 cm sob a rua, 1,5 m acima do lago da pista); muro, bocas do bueiro e mureta daquele lado (iguais aos do outro); árvores ao sul de z = 30 e a oeste de x = -230 (fora da imagem); mata da margem de cima (o satélite mostra copas, não troncos).
+  - **Nosso:** seis postes baixos de luz, iguais aos da trilha da pista; dois pontos no mapa.
+  - Anda-se até x = -232; dali para o oeste o lago é só vista. Nesse lago não se nada nem mergulha.
+  - **Dúvida:** pelo encaixe novo, a avenida de cima (`AVENIDA_O`) está de 8 a 14 m ao sul da verdadeira entre x = -100 e -200. Não foi mexida (o encaixe da noite anterior dava o contrário); a trilha do norte foi puxada 3 a 6 m para o sul perto da ponte para não encostar nela.
+- **Calçadas de lá:** a guia pulava 2,3 m na emenda em x = 480 e o poste de x = -52 estava meio no asfalto; corrigidos.
+- **Falta:** confirmar a posição das torres amarelas e a da avenida de cima a oeste da ponte; fotos de baixo do lago de cima.

@@ -23,6 +23,8 @@ export const CARROS_OESTE = [[-46, -7.4, 1, PI / 2], [-43.2, -7.6, 3, PI / 2], [
   [-49.4, 13.7, 2], [-50, 18.8, 1], [-50.2, 21.4, 2], [-49.4, 24.2, 0], [-49.6, 29.4, 1], [-36.2, 19.6, 1], [-36.2, 22.2, 0], [-35.6, 24.8, 1], [-36.4, 27.4, 2], [-36.2, 30, 0], [-35.4, 35.6, 3], [-35.4, 40.8, 2], [-35.4, 43.2, 1]];
 export const POSTES_TRILHA = [[-53.6, -8.9], [-36.4, -10.4], [-22.2, -9.6], [-8, -8], [6.2, -6.8], [20.5, -5.3], [34.8, -3.6], [49.2, -1.6], [63.5, 0.3], [77.3, 1.8], [90.8, 4.1], [104.4, 6.9], [118, 9.8], [131.6, 12.7], [145.2, 15.6]];
 export const ARCOS = [[-57.9, 7.6], [-59.4, 42.4], [-55.2, 57.4]];
+// poste baixo de luz branca, com o braço virado para o caminho
+export function posteBaixo(L, x, z) { const n = L.length, y = soloOeste(x, z), c = 0xaeb4b8; L.push(barra(V(x, y, z), V(x, y + 6.2, z), 0.075, c, 0.045, 8), barra(V(x, y + 6.15, z), V(x, y + 6.45, z - 0.9), 0.035, c), caixa(0.26, 0.09, 0.75, [x, y + 6.52, z - 1.35], 0x43494e)); conjunto(L, n, x, z); }
 export const TOCOS_OESTE = [...POSTES_TRILHA.map(([x, z]) => [x, z, 0.3]), ...ARCOS.map(([x, z]) => [x, z, 0.35]), [-54.6, -9.6, 0.4], [-37.2, -15.6, 0.9]];
 
 const curva = (pts, n) => new THREE.CatmullRomCurve3(pts.map(([x, z]) => V(x, 0, z))).getPoints(n).map((p) => [p.x, p.z]);
@@ -60,7 +62,7 @@ export function oeste(L, { CORES, marca, curvaAv }) {
   // rampa da ciclovia para a faixa vermelha da travessia (Street View de abril de 2025)
   { const P = [], q = (i, s, dy) => [EIXO[i][0] + NORMAL[i][0] * s, alturaOeste(EIXO[i][1]) + dy, EIXO[i][1] + NORMAL[i][1] * s]; for (let i = 1; i < EIXO.length; i++) if (EIXO[i][0] < -51.6 && EIXO[i - 1][0] > -57.4 && EIXO[i][1] > 50) for (const [s0, h0, s1, h1] of [[-1.9, 0.024, -2.0, 0.136], [-2.0, 0.136, -2.35, 0.136], [-2.35, 0.136, -3.3, 0.012]]) P.push(...q(i - 1, s0, h0), ...q(i, s0, h0), ...q(i, s1, h1), ...q(i - 1, s0, h0), ...q(i, s1, h1), ...q(i - 1, s1, h1)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); if (g.attributes.normal.getY(7) < 0) throw new Error('rampa virada'); const r = pinta(g, 0xd8d3c6); r.userData.piso = true; L.push(con(r)); }
   // ── avenida do oeste e cruzamento, pelo satélite de 2026
-  L.push(asf(faixa(-6, -1.9, -0.004, CORES.asfalto, -90, 58, (z, x) => x > -32)), marca(faixaReta(-60, -32.4, 0.03, CORES.grama, -84 /* dali para o norte quem desenha é avenida-norte.js */, 50), CORES.grama)); cruzamento(L, { CORES, marca, curvaAv, eixo: eixoOeste, alto: alturaOeste });
+  L.push(asf(faixa(-6, -1.9, -0.004, CORES.asfalto, -90, 58, (z, x) => x > -32))); cruzamento(L, { CORES, marca, curvaAv, eixo: eixoOeste, alto: alturaOeste });
   // calçada da ponte: vai da ciclovia até a mureta e fecha 3 m depois de cada ponta
   const [mA, mB] = MURETA, EM = Array.from({ length: 65 }, (_, i) => { const z = mA[1] + 3 - i * 0.27, k = EIXO.findIndex((e, j) => j > 40 && e[1] <= z), [a, b] = [EIXO[k - 1], EIXO[k]], t = (z - a[1]) / (b[1] - a[1]); return [a[0] + (b[0] - a[0]) * t, z]; }), NM = normais(EM);
   const ateMureta = (i) => { const z = EM[i][1], t = (z - mA[1]) / (mB[1] - mA[1]), fora = Math.max(0, z - mA[1], mB[1] - z) / 3, d = (mA[0] + (mB[0] - mA[0]) * t - EM[i][0]) / NM[i][0]; return 1.9 + (d - 1.9) * (1 - sv(fora)); };
@@ -81,7 +83,7 @@ export function oeste(L, { CORES, marca, curvaAv }) {
   for (const [z, s] of [[25, 1], [27, -1]]) L.push(risco([-42.1, 25.2], [-42.1, 26.8], 0.12, 0.034, BR), risco([-42.1, z + (s > 0 ? -0.6 : 0.6)], [-42.45, z], 0.1, 0.034, BR), risco([-42.1, z + (s > 0 ? -0.6 : 0.6)], [-41.75, z], 0.1, 0.034, BR));
   // ── postes: arcos azuis na calçada e os baixos, de luz branca, ao longo da trilha
   ARCOS.forEach(([x, z], i) => { const n = L.length; arcoAzul(L, x, z, z > 52 ? 2.5 : alturaOeste(z) + 0.05, [0.25, 0.1, 0.5][i]); conjunto(L, n, x, z); });
-  for (const [x, z] of POSTES_TRILHA) { const n = L.length, y = soloOeste(x, z), c = 0xaeb4b8; L.push(barra(V(x, y, z), V(x, y + 6.2, z), 0.075, c, 0.045, 8), barra(V(x, y + 6.15, z), V(x, y + 6.45, z - 0.9), 0.035, c), caixa(0.26, 0.09, 0.75, [x, y + 6.52, z - 1.35], 0x43494e)); conjunto(L, n, x, z); }
+  for (const p of POSTES_TRILHA) posteBaixo(L, ...p);
   const nl = L.length; L.push(...lixeira(61.3, -0.1, 0, -1.3)); conjunto(L, nl, 61.3, 0); // lixeira da trilha
   // ── entrada da trilha: lixeira verde, painel escuro e placa de sentido
   { const y = 0.3; L.push(...lixeira(-54.6, -9.6, y, 1.4)); const np = L.length; L.push(caixa(0.12, 1.7, 1.9, [-37.2, 1.7, -15.6], 0x20232a, 0.12), caixa(0.1, 0.9, 0.12, [-37.2, 0.45, -16.3], 0x20232a), caixa(0.1, 0.9, 0.12, [-37.2, 0.45, -14.9], 0x20232a)); conjunto(L, np, -37.2, -15.6);

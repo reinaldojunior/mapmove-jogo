@@ -7,6 +7,7 @@ import { ALTO_AV, curvaAv } from './entorno.js';
 import { POSTES_ALTOS } from './alca-lugares.js';
 import { POSTES_LESTE } from './leste.js';
 import { ARCOS, POSTES_TRILHA } from './oeste.js';
+import { POSTES_O } from './lago-oeste-lugares.js';
 import { LUZES_NORTE } from './norte.js';
 import { MERCADO, patioMercado, pisoDaAvenida, POSTES_LUZ, zPoste } from './avenida-norte-lugares.js';
 import { LUZES_AV } from './comercio-leste.js';
@@ -30,7 +31,7 @@ export function lampadas(solo) {
   for (const [x, z] of POSTES_LOTE) tres(x, z, solo(x, z) + 11.2); for (const [x, z] of POSTES_ALTOS) if (z < -150) arco(x, solo(x, z), z, 1.6); else tres(x, z, solo(x, z) + 9); for (const [s, t] of LUZ) { const [x, z] = paraMundo(s, t); L.push([x, solo(x, z) + 12.8, z, 1.3, 15]); }
   POSTES_LESTE.forEach(([x, z], i) => arco(x, solo(x, z), z, 0.3 + (i % 2) * 0.06)); ARCOS.forEach(([x, z], i) => arco(x, solo(x, z), z, [0.25, 0.1, 0.5][i])); for (const [x, y, z, a] of LUZES_NORTE()) arco(x, solo(x, z) + y, z, a); /* y é só a altura da guia; quem dá o chão é o terreno */ for (const x of POSTES_LUZ) L.push(Object.assign([x, solo(x, zPoste(x)) + 8.28, zPoste(x) + 2.4, 0.7, 8], { chao: (u, v) => solo(u, v) + 0.24 }) /* a calçada de lá fica 21 cm acima do terreno: mais baixo que isso, o clarão sumia embaixo dela */); // luminárias dos postes de concreto do lado de lá
   for (const [x, h, z, f, r] of LUZES_AV) L.push([x, solo(x, z) + h, z, f, r]);
-  for (const [x, z] of POSTES_TRILHA) L.push([x, solo(x, z) + 6.47, z - 1.35, 0.7, 7]); return L;
+  for (const P of [POSTES_TRILHA, POSTES_O]) for (const [x, z] of P) L.push([x, solo(x, z) + 6.47, z - 1.35, P === POSTES_O ? 0.36 /* o concreto e a terra são mais claros que o asfalto da outra trilha */ : 0.7, 7]); return L;
 }
 // teto do estacionamento coberto do supermercado, do lado de lá da avenida norte (a posição das luzes é nossa)
 const luzesMercado = () => { const L = []; for (let x = MERCADO.x0 + 9.6; x < MERCADO.x1 - 4; x += 18.4) for (const v of [-3.4, -9.4]) L.push(Object.assign([x, 6.3, MERCADO.z + v, 0.45, 6.5], { chao: (u) => patioMercado(u) + 0.13 })); return L; };

@@ -36,7 +36,6 @@ test('lâmpadas na ponta do braço, a mais de 7 m do chão, e jardim sem touceir
 test('supermercado: carros no pátio, fora da calçada e da rampa, sem encostar um no outro; casa de arcos e árvores do oeste fora das ruas', () => {
   const P = N.CARROS_MERCADO; P.forEach(([x, z], i) => { assert.ok(z + 2.25 < N.limiteNorte(x) - 0.9, 'carro na calçada: ' + x); assert.ok(x > N.MERCADO.x0 + 1 && x < N.MERCADO.muro[1] - 1); assert.ok(!(x > N.MERCADO.escada[0] - 1.2 && x < N.MERCADO.escada[1] + 1.2), 'carro na escada: ' + x); assert.ok(x < N.MERCADO.rampa[0] - 1 || x > N.MERCADO.rampa[1] + 1, 'carro na rampa: ' + x); if (i) assert.ok(x - P[i - 1][0] > 2.4, 'carros encostados: ' + x); });
   const { x0, x1, z0, z1 } = N.CASA_ARCOS; for (const x of [x0, x1]) for (const z of [z0, z1]) assert.ok(N.longeDaRuaN(x, z) > 2.4, 'casa na calçada');
-  for (const [x, z] of N.ARVORES_O) { const k = N.AVENIDA_O.findIndex(([a]) => a < x), [p, q] = [N.AVENIDA_O[k - 1], N.AVENIDA_O[k]], c = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); assert.ok(z - c > 9.5, 'árvore na avenida: ' + x); }
 });
 test('quem senta com o cotovelo no joelho apoia o braço na coxa', async () => {
   const { SENTADOS } = await import('../ecologico/orquestra-poses.js'); for (const g of ['m', 'f']) for (let t = 0; t < 6.3; t += 0.7) { const p = SENTADOS.apoiado(g, t); assert.ok(p.cotovelo.coxa > 0.7 && p.cotovelo.coxa < 0.9 && p.cotovelo.alto < 0.12); }
