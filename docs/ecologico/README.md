@@ -363,8 +363,10 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 
 - **O que é:** quem está no Parque Ecológico ao mesmo tempo se vê andando, correndo, pulando, nadando e de skate. Gestos: acenar, palmas, dançar e "toca aqui" (os dois batem as mãos). Sem sala, link, chat ou nome. Só neste parque; corridas, ranking e Taquaral não mudaram.
 - **Arquivos:** `juntos-rede.js` (conversa, economia e filtro do que chega), `juntos.js` (corpos, gestos, botões), `juntos-ligacao.js` (endereço e chave pública). **Ligação vazia = tudo desligado**, sem botão e sem baixar nada.
-- **Ligação do teste (autorizada pelo dono):** a conexão ao vivo do projeto do Portal, só na prévia da Vercel; nenhuma tabela é lida ou gravada. Em produção fica desligado. Antes de abrir para todos: projeto separado ou plano pago, porque o limite grátis é dividido com o Portal.
+- **Ligação (autorizada pelo dono):** a conexão ao vivo do projeto do Portal, na prévia e na versão oficial, em canais separados; nenhuma tabela é lida ou gravada. Desligar: esvaziar `LIGACAO`.
+- **Freio:** o limite grátis (2 milhões de mensagens por mês) é dividido com o Portal. Até 6 pessoas; quem chega depois passeia sozinho; dois minutos parado desliga sozinho e volta ao andar. Isso diminui o gasto, mas não garante que o limite nunca estoure: acompanhar o uso no painel do Supabase.
+- **Como se chega:** botão "Conhecer o parque" na Meia de Indaiatuba; no parque, "Ir para a largada" volta para ela.
 - **O que viaja:** número sorteado a cada visita, personagem, itens, posição, rumo, velocidade e gesto. Nada fica gravado. Tudo o que chega é conferido; lixo e enxurrada são ignorados.
-- **Limites:** 8 pessoas por grupo, 2 grupos. Medido com gente andando sem parar: 10 mensagens por segundo com 2 pessoas, 56 com 8 (o plano grátis passa 100 por segundo e 2 milhões por mês, somando os projetos da conta).
+- **Medido** com gente andando sem parar: 12 mensagens por segundo com 2 pessoas, 36 com 6 (o plano grátis passa 100 por segundo).
 - **Teste sem internet:** `/ecologico/?juntos=aba` em duas abas do mesmo aparelho. `?juntos=0` desliga.
 - **Falta:** testar em dois celulares; manobras de skate, bicicross, mergulho e motorhome do outro não aparecem (no skate ele aparece em pé na prancha; nos outros três some enquanto está lá).

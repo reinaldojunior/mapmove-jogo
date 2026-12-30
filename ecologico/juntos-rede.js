@@ -2,12 +2,12 @@
 // Viaja: um número sorteado na hora, o personagem com os itens, onde está, para onde anda e o gesto. Nunca nome, conta, e-mail ou texto livre.
 export const MODO = { solto: 0, ar: 1, agua: 2, skate: 3, parado: 4, oculto: 5 };
 export const GESTOS = { aceno: { t: 'Acenar', e: '👋', dura: 2.6 }, palmas: { t: 'Palmas', e: '👏', dura: 2.6 }, danca: { t: 'Dançar', e: '🕺', dura: 6 }, toca: { t: 'Toca aqui', e: '🙌', dura: 6 }, bate: { t: '', e: '🙌', dura: 1.1 } };
-export const PERTO = 2.6, MAIOR = 24, LOTA = 8, GRUPOS = 2; // m para o "toca aqui"; quantas pessoas se guarda no máximo; gente por grupo e grupos que cabem no plano grátis
+export const PERTO = 2.6, MAIOR = 24, LOTA = 6, GRUPOS = 1, PARADO = 120; // m para o "toca aqui"; quantas pessoas se guarda no máximo; gente por grupo e grupos (freio: o limite grátis é dividido com o Portal); segundos parado até desligar sozinho
 export const novoId = (sorte = Math.random) => Array.from({ length: 10 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(sorte() * 32)]).join('');
 
 // ─── economia de mensagens: o plano grátis passa 100 por segundo, contando quem manda e cada um que recebe ───
-// com n pessoas mandando a cada t segundos são n² / t mensagens por segundo; ficamos em 40
-export const intervalo = (n) => Math.max(0.2, n * n / 40), sinal = (n) => (n < 2 ? 20 : Math.max(8, n * n / 20)), sumiu = (n) => sinal(n) * 2.5 + 3;
+// com n pessoas mandando a cada t segundos são n² / t mensagens por segundo; ficamos em 20
+export const intervalo = (n) => Math.max(0.25, n * n / 20), sinal = (n) => (n < 2 ? 30 : Math.max(12, n * n / 3)), sumiu = (n) => sinal(n) * 2.5 + 3;
 // onde a pessoa deve estar t segundos depois da última notícia; quem manda e quem recebe fazem a mesma conta
 export const PREVE = 2.5;
 export function previsto([x, y, z, ang, v, m], t) { const d = m === MODO.solto || m === MODO.ar || m === MODO.skate || m === MODO.agua ? v * Math.max(0, Math.min(PREVE, t)) : 0; return [x + Math.sin(ang) * d, y, z - Math.cos(ang) * d]; }
@@ -60,9 +60,9 @@ export function criarRoda({ id = novoId(), limites, catalogo, corpo, manda, ouve
 
 // ─── os dois jeitos de entregar: abas do mesmo aparelho (teste) e internet ───
 export function porAbas(recebe, pronto, grupo = 1) { const c = new BroadcastChannel('parque-ecologico-' + grupo); c.onmessage = ({ data }) => recebe(data?.t, data?.d); queueMicrotask(() => pronto(true)); return { manda: (t, d) => c.postMessage({ t, d }), fecha: () => c.close() }; }
-export async function porInternet({ url, chave }, recebe, pronto, grupo = 1) {
+export async function porInternet({ url, chave, canal = 'parque' }, recebe, pronto, grupo = 1) {
   const { createClient } = await import('@supabase/supabase-js'); // só baixa quando liga; projeto separado, sem login nem dados do jogo
-  const sb = createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'parque-juntos' } }), c = sb.channel('parque-ecologico-' + grupo, { config: { broadcast: { self: false, ack: false } } }); let vale = false;
+  const sb = createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'parque-juntos' } }), c = sb.channel(`eco-${canal}-${grupo}`, { config: { broadcast: { self: false, ack: false } } }); let vale = false;
   for (const t of ['oi', 'a', 'g', 'x']) c.on('broadcast', { event: t }, ({ payload }) => recebe(t, payload)); c.subscribe((s) => { const v = s === 'SUBSCRIBED'; if (v !== vale) { vale = v; pronto(v); } });
   return { manda: (t, d) => { if (vale) c.send({ type: 'broadcast', event: t, payload: d }); }, fecha: () => { vale = false; sb.removeAllChannels(); sb.realtime.disconnect(); } };
 }

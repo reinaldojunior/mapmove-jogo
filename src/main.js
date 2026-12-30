@@ -107,6 +107,7 @@ const SUPABASE_KEY = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
 const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média', n: 2 }, dificil: { nome: 'Difícil', n: 3 } };
 const PROVAS = [
   { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/percurso.json', elevados: true, nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media',
+    passeio: '/ecologico/', passeioTxt: 'Passeie, nade e ande de skate, sem pressa, antes da largada', // botão "Conhecer o parque": Parque Ecológico (página à parte)
     curvaAutomaticaEm: ['6K', '10K', '21K'] }, // retornos em U de raio curto (10K km 3,2; 21K km 2,7, 3,2, 5,6, 8,0 e 8,5) e esquina de 121° no 6K (km 0,28): a 3:00–5:00/km não dava para fazer no dedo
   { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', mundo: '/mundo/corrida-upar-2026-11-28/', urbano: '/urbano/corrida-upar-2026-11-28/percurso.json', beiraDagua: true, curvasFechadas: true, nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
     dificuldade: 'facil', // plano, sem carros e sem retorno
@@ -8413,9 +8414,9 @@ function selecionarDistancia(d) {
   desenharMapaProva(dadosProva.distancias, d);
   desenharAltiProva(d);
   $('#provaAltiRot').textContent = `Altimetria · ${d.rotulo} · ↗ ${d.subida_m ?? '?'} m`;
-  const passeio = PROVAS.find((p) => p.slug === PROVA_SLUG)?.passeio;
+  const { passeio, passeioTxt } = PROVAS.find((p) => p.slug === PROVA_SLUG) || {};
   $('#correrTxt').textContent = passeio ? 'CORRER AGORA' : `CORRER ${d.rotulo}`;
-  $('#btnCorrer').hidden = false; $('#btnParque').hidden = !passeio;
+  $('#btnCorrer').hidden = false; $('#btnParque').hidden = !passeio; if (passeio) $('#btnParque small').textContent = passeioTxt || 'Passeie, nade e ande de kart, sem pressa, antes da largada';
   mostrarRecordesProva(d);
 }
 // ─── MELHORES TEMPOS DA PROVA: top 5 de todos os tempos da distância escolhida (supabase/migrations/20261210_recordes_prova.sql)

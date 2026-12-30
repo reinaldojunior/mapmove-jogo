@@ -14,16 +14,16 @@ test('dois chegam, se veem com o personagem certo, e quem sai some na hora', () 
   b.roda.sai(); R.roda(1); assert.equal(a.roda.n, 1); assert.equal(a.log.at(-1)[0], 'saiu');
 });
 test('quem perde a internet some depois de um tempo; quem está parado continua', () => {
-  const R = rede(), a = R.poe(1), b = R.poe(2), c = R.poe(3); for (const o of R.todos) o.roda.entra(o.pos); R.roda(3); assert.equal(a.roda.n, 3); b.morto = true; R.roda(60); assert.equal(a.roda.n, 2); assert.ok(a.roda.G.has(c.roda.id)); assert.ok(sumiu(3) > sinal(3) * 2);
+  const R = rede(), a = R.poe(1), b = R.poe(2), c = R.poe(3); for (const o of R.todos) o.roda.entra(o.pos); R.roda(3); assert.equal(a.roda.n, 3); b.morto = true; R.roda(90); assert.equal(a.roda.n, 2); assert.ok(a.roda.G.has(c.roda.id)); assert.ok(sumiu(3) > sinal(3) * 2);
 });
 test('posição prevista fica perto da verdadeira com gente andando e correndo', () => {
   const R = rede(), P = [1, 2, 3].map((k) => R.poe(k)); for (const o of P) o.roda.entra(o.pos); let pior = 0, soma = 0, n = 0; R.roda(60, (t) => { P.forEach((o, k) => passeia(o, t, k)); if (t > 3) for (const o of P) for (const q of P) if (o !== q) { const p = o.roda.G.get(q.roda.id), e = previsto(p.e, o.roda.agora - p.t), d = Math.hypot(e[0] - q.pos[0], e[2] - q.pos[2]); pior = Math.max(pior, d); soma += d; n++; } });
   assert.ok(soma / n < 0.7, 'erro médio ' + (soma / n).toFixed(2)); assert.ok(pior < 3.5, 'pior ' + pior.toFixed(2));
 });
-test('mensagens por segundo cabem no plano grátis (100) de 2 a 8 pessoas por grupo; sozinho quase não gasta', () => {
-  for (const n of [2, 3, 5, 8]) { const R = rede(), P = Array.from({ length: n }, (_, k) => R.poe(k + 1)); P.forEach((o) => o.roda.entra(o.pos)); R.roda(6, (t) => P.forEach((o, k) => passeia(o, t, k))); R.pico = 0; R.roda(25, (t) => P.forEach((o, k) => passeia(o, t, k))); if (process.env.VER) console.log(n, R.pico); assert.ok(R.pico <= 85, `${n} pessoas: ${R.pico} por segundo`); assert.equal(P[0].roda.n, n); }
+test('mensagens por segundo cabem no plano grátis (100) de 2 a 6 pessoas; sozinho quase não gasta', () => {
+  for (const n of [2, 3, 6]) { const R = rede(), P = Array.from({ length: n }, (_, k) => R.poe(k + 1)); P.forEach((o) => o.roda.entra(o.pos)); R.roda(6, (t) => P.forEach((o, k) => passeia(o, t, k))); R.pico = 0; R.roda(25, (t) => P.forEach((o, k) => passeia(o, t, k))); if (process.env.VER) console.log(n, R.pico); assert.ok(R.pico <= 45, `${n} pessoas: ${R.pico} por segundo`); assert.equal(P[0].roda.n, n); }
   const R = rede(), a = R.poe(1); a.roda.entra(a.pos); R.roda(60, (t) => passeia(a, t, 1)); assert.ok(R.total < 6, 'sozinho: ' + R.total);
-  assert.ok(intervalo(2) <= 0.2 && 8 * 8 / intervalo(8) * GRUPOS <= 80.01 && LOTA === 8);
+  assert.ok(LOTA * LOTA / intervalo(LOTA) * GRUPOS <= 20.01 && LOTA === 6);
 });
 test('gestos chegam, e o "toca aqui" vai para a pessoa certa', () => {
   const R = rede(), a = R.poe(1), b = R.poe(2), c = R.poe(3); for (const o of R.todos) o.roda.entra(o.pos); R.roda(3); a.roda.gesto('toca', b.roda.id); R.roda(1); for (const o of [b, c]) assert.deepEqual(o.log.at(-1), ['toca', a.roda.id, b.roda.id]); b.roda.gesto('bate', a.roda.id); R.roda(1); assert.deepEqual(a.log.at(-1), ['bate', b.roda.id, a.roda.id]);
@@ -40,7 +40,10 @@ test('o que viaja: só número sorteado, personagem, itens, posição e gesto; n
   assert.deepEqual([...new Set(vistos.map((v) => v.join(':')))].sort(), ['a:e,i', 'g:e,g,i,p', 'oi:e,i,q,r,v', 'x:i']); assert.match(r.id, /^[a-z0-9]{10}$/); assert.deepEqual(curto([1.23456, 0, 0, 0, 0, 3]), [1.23, 0, 0, 0, 0, 3]); for (const g of Object.values(GESTOS)) assert.ok(g.dura > 0); assert.equal(new Set(Object.values(MODO)).size, 6);
   const liga = fs.readFileSync(new URL('../ecologico/juntos-ligacao.js', import.meta.url), 'utf8'); assert.ok(!/sb_secret|service_role/.test(liga)); for (const f of ['juntos.js', 'juntos-rede.js']) assert.ok(!/sb\.from\(|\.rpc\(|\.auth\b|\.storage\b/.test(fs.readFileSync(new URL('../ecologico/' + f, import.meta.url), 'utf8')), f + ' mexe em dados');
 });
-test('só liga na prévia: publicado, fica desligado', async () => {
-  const fora = await import('../ecologico/juntos-ligacao.js?fora'); assert.deepEqual(fora.LIGACAO, { url: '', chave: '' });
-  globalThis.__MAPMOVE_PREVIA__ = true; try { const previa = await import('../ecologico/juntos-ligacao.js?previa'); assert.match(previa.LIGACAO.url, /^https:\/\/[a-z]+\.supabase\.co$/); assert.match(previa.LIGACAO.chave, /^sb_publishable_/); } finally { delete globalThis.__MAPMOVE_PREVIA__; }
+test('ligação: no computador fica desligada; na prévia e na versão oficial liga, em canais separados', async () => {
+  const fora = await import('../ecologico/juntos-ligacao.js?fora'); assert.deepEqual(fora.LIGACAO, { url: '', chave: '' }); globalThis.location = { hostname: 'jogo.exemplo.com' };
+  try { const oficial = (await import('../ecologico/juntos-ligacao.js?oficial')).LIGACAO; globalThis.__MAPMOVE_PREVIA__ = true; const previa = (await import('../ecologico/juntos-ligacao.js?previa')).LIGACAO; assert.match(oficial.url, /^https:\/\/[a-z]+\.supabase\.co$/); assert.match(oficial.chave, /^sb_publishable_/); assert.notEqual(oficial.canal, previa.canal); } finally { delete globalThis.location; delete globalThis.__MAPMOVE_PREVIA__; }
+});
+test('a Meia de Indaiatuba abre este parque, e o parque volta para ela', () => {
+  const jogo = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), tela = fs.readFileSync(new URL('../ecologico/juntos.js', import.meta.url), 'utf8'), prova = tela.match(/PROVA = '([^']+)'/)[1], trecho = jogo.slice(jogo.indexOf(`slug: '${prova}'`)).split('{ slug:')[0]; assert.match(trecho, /passeio: '\/ecologico\/'/); assert.match(tela, /'\/\?largada=' \+ PROVA/);
 });

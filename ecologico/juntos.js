@@ -8,8 +8,9 @@ import { prancha, DECK } from '../taquaral/skate.js';
 import { criarNado } from './nadar.js';
 import { som } from './corpo.js';
 import { LIGACAO } from './juntos-ligacao.js';
-import { criarRoda, porAbas, porInternet, previsto, curto, GESTOS, GRUPOS, LOTA, MODO, PERTO } from './juntos-rede.js';
+import { criarRoda, porAbas, porInternet, previsto, curto, GESTOS, GRUPOS, LOTA, MODO, PARADO, PERTO } from './juntos-rede.js';
 
+export const PROVA = '1-meia-maratona-de-indaiatuba-2026-12-13';
 const CORES = ['#ff5a5f', '#2f9bff', '#ffb000', '#8a5cff', '#19b36b', '#ff7ad1', '#00b8c4', '#e06b1f'], CHAVE = 'ecologico-juntos', sv = (k) => { const c = Math.max(0, Math.min(1, k)); return c * c * (3 - 2 * c); };
 const giroCerto = (d) => ((d + Math.PI) % 6.28318 + 6.28318) % 6.28318 - Math.PI;
 export const corDe = (i) => CORES[[...i].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % CORES.length];
@@ -33,13 +34,15 @@ function marca(cor) {
   s.desenha = (e) => { if (e === tem) return; tem = e; g.clearRect(0, 0, 96, 96); if (e) { g.fillStyle = '#fff'; g.beginPath(); g.arc(48, 48, 44, 0, 7); g.fill(); g.lineWidth = 6; g.strokeStyle = cor; g.stroke(); g.font = '52px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 48, 52); } else { g.fillStyle = cor; g.strokeStyle = '#fff'; g.lineWidth = 7; g.lineJoin = 'round'; g.beginPath(); g.moveTo(24, 34); g.lineTo(72, 34); g.lineTo(48, 70); g.closePath(); g.stroke(); g.fill(); } t.needsUpdate = true; }; s.desenha(null); return s;
 }
 
-const CSS = `#jt { position: fixed; right: calc(14px + var(--sr)); top: max(12px, var(--st)); display: none; justify-items: end; gap: 8px; z-index: 3; } #jt.on { display: grid; } #jt button { height: 42px; border: 2px solid rgba(255,255,255,.75); border-radius: 21px; background: rgba(20,32,48,.82); color: #fff; font: 800 14px system-ui, sans-serif; padding: 0 13px; white-space: nowrap; touch-action: manipulation; }
-#jt button:focus-visible { outline: 3px solid #ffd21f; outline-offset: 2px; } #jt #jtQ.nao { opacity: .7; } #jtG { display: none; gap: 8px; justify-items: end; } #jt.abre #jtG { display: grid; } html.deitada #jtG { grid-template-columns: auto auto; position: absolute; right: calc(100% + 8px); top: 50px; } body.noSkate #jt, body.noJogo #jt { display: none; }`;
+const CSS = `#jt { position: fixed; right: calc(14px + var(--sr)); top: max(12px, var(--st)); display: grid; grid-template-areas: "q" "a" "g" "l"; justify-items: end; align-items: start; gap: 8px; z-index: 3; } #jt button { height: 42px; border: 2px solid rgba(255,255,255,.75); border-radius: 21px; background: rgba(20,32,48,.82); color: #fff; font: 800 14px system-ui, sans-serif; padding: 0 13px; white-space: nowrap; touch-action: manipulation; }
+#jt button:focus-visible { outline: 3px solid #ffd21f; outline-offset: 2px; } #jtQ { grid-area: q; } #jtA { grid-area: a; } #jt #bLargada { grid-area: l; background: rgba(211,34,58,.92); } #jt:not(.on) #jtQ, #jt:not(.on) #jtA { display: none; } #jt #jtQ.nao { opacity: .7; } #jtG { grid-area: g; display: none; gap: 8px; justify-items: end; } #jt.abre #jtG { display: grid; }
+html.deitada #jt { grid-template-areas: "l q" "g a"; } html.deitada #jtG { grid-template-columns: auto auto; } body.noSkate #jt, body.noJogo #jt, body.foto #jt { display: none; }`;
 
 export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTempo, nivel, aviso, estado, modo = null }) {
-  const VEMOS = [8, 6, 4][nivel], catalogo = { pers: PERSONAGENS, itens: (p) => itensDoCorpo(PERSONAGENS[p].padrao) }, meu = { id: quem.id, itens: quem.itens }, corpos = new Map(); let grupo = 1, entrou = 0, via = null, on = false, conectado = false, pedido = null, meuGesto = null, tentando = false, fila = Promise.resolve(), oculta = 0;
-  const S = document.createElement('style'); S.textContent = CSS; document.head.append(S); const caixa = document.createElement('div'); caixa.id = 'jt'; caixa.innerHTML = '<button id="jtQ" aria-live="polite"></button><button id="jtA" aria-expanded="false">👋 Gestos</button><div id="jtG"></div>'; document.body.append(caixa); const bQ = caixa.querySelector('#jtQ'), bA = caixa.querySelector('#jtA'), bG = caixa.querySelector('#jtG');
-  const texto = () => { const n = roda.G.size; bQ.className = on ? '' : 'nao'; bQ.textContent = !on ? '👥 Sozinho' : !conectado ? '👥 Conectando…' : n ? `👥 ${n + 1} no parque` : '👥 Só você agora'; bQ.setAttribute('aria-label', bQ.textContent + (on ? '. Toque para passear sozinho' : '. Toque para ver quem está no parque')); bA.style.display = on ? '' : 'none'; if (!on) abre(false); };
+  const VEMOS = [8, 6, 4][nivel], catalogo = { pers: PERSONAGENS, itens: (p) => itensDoCorpo(PERSONAGENS[p].padrao) }, meu = { id: quem.id, itens: quem.itens }, corpos = new Map(); let grupo = 1, entrou = 0, quieto = 0, dorme = null, lotado = false, via = null, on = false, conectado = false, pedido = null, meuGesto = null, tentando = false, fila = Promise.resolve(), oculta = 0;
+  const S = document.createElement('style'); S.textContent = CSS; document.head.append(S); const caixa = document.createElement('div'); caixa.id = 'jt'; caixa.innerHTML = '<button id="jtQ" aria-live="polite"></button><button id="jtA" aria-expanded="false">👋 Gestos</button><div id="jtG"></div><button id="bLargada">🏁 Ir para a largada</button>'; document.body.append(caixa); const bQ = caixa.querySelector('#jtQ'), bL = caixa.querySelector('#bLargada'), bA = caixa.querySelector('#jtA'), bG = caixa.querySelector('#jtG');
+  bL.addEventListener('click', () => { location.href = '/?largada=' + PROVA; }); // volta para a prova que abre este parque, como no Taquaral
+  const texto = () => { const n = roda.G.size; bQ.className = on ? '' : 'nao'; bQ.textContent = dorme ? '👥 Em pausa' : !on ? (lotado ? '👥 Parque cheio' : '👥 Sozinho') : !conectado ? '👥 Conectando…' : n ? `👥 ${n + 1} no parque` : '👥 Só você agora'; bQ.setAttribute('aria-label', bQ.textContent + (on ? '. Toque para passear sozinho' : '. Toque para ver quem está no parque')); bA.style.display = on ? '' : 'none'; if (!on) abre(false); };
   const abre = (v) => { caixa.classList.toggle('abre', v); bA.setAttribute('aria-expanded', v); };
   const roda = criarRoda({ limites, catalogo, corpo: meu, manda: (t, d) => via?.manda(t, d), ouve: {
     chegou: (p) => { aviso('Chegou alguém no parque 👋'); texto(); const c = corpos.get(p.i) ?? { p }; corpos.set(p.i, c); fila = fila.then(() => nasce(p)).catch((e) => console.warn('juntos', e)); },
@@ -72,7 +75,7 @@ export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTe
   const vizinho = () => { let m = null, d = PERTO; for (const [, c] of corpos) if (c.j && c.p.e[5] === MODO.solto) { const q = Math.hypot(c.j.p.x - J.p.x, c.j.p.z - J.p.z); if (q < d) { d = q; m = c.p; } } return m; };
   function faz(g) { if (J.modo || J.nada || J.noAr) return; abre(false); if (g === 'toca') { if (pedido) return bate(pedido.p, true); const p = vizinho(); if (!p) { aviso('Chegue perto de alguém'); return; } meuGestoAgora('toca', p.i); roda.gesto('toca', p.i); return; } meuGestoAgora(g); roda.gesto(g); }
   for (const g of ['aceno', 'palmas', 'danca', 'toca']) { const b = document.createElement('button'); b.textContent = `${GESTOS[g].e} ${GESTOS[g].t}`; b.addEventListener('click', () => { faz(g); b.blur(); }); bG.append(b); }
-  bA.addEventListener('click', () => { abre(!caixa.classList.contains('abre')); bA.blur(); }); bQ.addEventListener('click', () => { bQ.blur(); if (on) desliga(); else liga(); try { localStorage.setItem(CHAVE, on ? '1' : '0'); } catch { /* sem armazenamento */ } });
+  bA.addEventListener('click', () => { abre(!caixa.classList.contains('abre')); bA.blur(); }); bQ.addEventListener('click', () => { bQ.blur(); dorme = null; lotado = false; if (on) desliga(); else liga(); try { localStorage.setItem(CHAVE, on ? '1' : '0'); } catch { /* sem armazenamento */ } });
 
   const recebe = (t, d) => roda.recebe(t, d), pronto = (v) => { if (!on) return; if (v) { conectado = true; entrou = 0; roda.entra(curto(estado())); } else { conectado = false; roda.sai(); } texto(); };
   let vez = 0;
@@ -81,14 +84,17 @@ export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTe
   const podia = modo === 'aba' || !!(LIGACAO.url && LIGACAO.chave); let guardou = null; try { guardou = localStorage.getItem(CHAVE); } catch { /* sem armazenamento */ }
   if (podia && modo !== '0') { caixa.classList.add('on'); texto(); if (guardou !== '0') liga(); }
   // tela apagada ou outra aba por mais de 40 s: sai da roda e volta sozinho
-  let dormia = false; document.addEventListener('visibilitychange', () => { clearTimeout(oculta); if (document.hidden) { if (on) oculta = setTimeout(() => { dormia = true; desliga(); }, 40000); } else if (dormia) { dormia = false; liga(); } }); addEventListener('pagehide', () => { if (conectado) roda.sai(); }); addEventListener('pageshow', (e) => { if (e.persisted && conectado) roda.entra(curto(estado())); });
+  let dormia = false; document.addEventListener('visibilitychange', () => { clearTimeout(oculta); if (document.hidden) { if (on) oculta = setTimeout(() => { dormia = true; desliga(); }, 40000); } else if (dormia) { dormia = false; if (!dorme) liga(); } }); addEventListener('pagehide', () => { if (conectado) roda.sai(); }); addEventListener('pageshow', (e) => { if (e.persisted && conectado) roda.entra(curto(estado())); });
   return { roda, corpos, faz, liga, desliga, get on() { return on; }, get conectado() { return conectado; }, get pedido() { return pedido; },
     // botão de ação: alguém aqui do lado está com a mão levantada
     acao: () => (pedido && Math.hypot(pedido.p.e[0] - J.p.x, pedido.p.e[2] - J.p.z) < PERTO + 1 ? ['🙌 Toca aqui!', () => { if (pedido) bate(pedido.p, true); }] : null),
     atualizar(dt) {
-      if (!on || !conectado) return; 
+      // freio: dois minutos sem se mexer, sai da roda; andou de novo, volta
+      if (dorme) { if (Math.hypot(J.p.x - dorme[0], J.p.z - dorme[1]) > 0.5) { dorme = null; quieto = 0; liga(); } return; }
+      if (!on || !conectado) return; quieto = J.v > 0.1 || J.modo || J.noAr || meuGesto || pedido ? 0 : quieto + dt; if (quieto > PARADO) { desliga(); dorme = [J.p.x, J.p.z]; texto(); return; }
+
       // grupo cheio: quem acabou de chegar vai para o próximo; sem lugar em nenhum, passeia sozinho
-      if (entrou < 3 && (entrou += dt) >= 3 && roda.G.size >= LOTA) { const ha = grupo < GRUPOS; grupo = ha ? grupo + 1 : 1; desliga(); if (ha) setTimeout(liga, 400); else aviso('Parque cheio: tente daqui a pouco'); return; }
+      if (entrou < 3 && (entrou += dt) >= 3 && roda.G.size >= LOTA) { const ha = grupo < GRUPOS; grupo = ha ? grupo + 1 : 1; desliga(); if (ha) setTimeout(liga, 400); else { lotado = true; texto(); aviso('Parque cheio: passeio sozinho por enquanto'); } return; }
       roda.anda(dt, estado()); if (pedido && (pedido.t += dt) > GESTOS.toca.dura) pedido = null;
       const L = [...corpos.values()].filter((c) => c.j).map((c) => [Math.hypot(c.p.e[0] - J.p.x, c.p.e[2] - J.p.z), c]).sort((a, b) => a[0] - b[0]);
       L.forEach(([d, c], i) => { const v = i < VEMOS && d < 160 && c.p.e[5] !== MODO.oculto && J.modo !== 'fundo' && J.modo !== 'motorhome'; if (v || c.o.f.visible) { if (v) mexe(c, dt); else if (c.tab) c.tab.visible = false; } c.o.f.visible = v && c.o.f.position.distanceTo(cam.position) > 1.3; c.marca.visible = v; });
