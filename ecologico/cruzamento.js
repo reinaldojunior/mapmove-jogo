@@ -36,7 +36,7 @@ export function cruzamento(L, { CORES, marca, curvaAv, eixo, alto }) {
   const linhaS = (s, z0, z1, passo = 4) => { const n = Math.ceil((z1 - z0) / passo); return Array.from({ length: n + 1 }, (_, i) => { const z = z0 + (z1 - z0) * i / n; return [E(z) + s, z]; }); }, M = (Q) => Q.map(P);
 
   // ── asfalto de tudo, por baixo
-  L.push(asf(entre(linhaS(-1.9, -90, 50), linhaS(-29.6, -90, 50), 0, CORES.asfalto)), asf(entre(linhaS(-8, -160, -90), linhaS(-29.6, -160, -90), 0, CORES.asfalto)));
+  L.push(asf(entre(linhaS(-1.9, -90, 50), linhaS(-29.6, -90, 50), 0, CORES.asfalto)), asf(entre(linhaS(-8, -106, -90), linhaS(-29.6, -106, -90), 0, CORES.asfalto)));
   const X = [-1000, -500, 0, 200, 400, 560, 700], cicloO = lisa([...M([[-1000, 1085], [-500, 1000], [0, 915], [200, 880], [400, 843], [500, 820], [600, 786], [632, 766], [655, 738], [680, 695], [700, 655], [716, 615], [727, 565], [731, 515]]), [E(42) + A.cicloO, 46]], 110), beira = lado(cicloO, 1.9);
   const LOTE = M([[1022, 1030], [1026, 960], [1034, 940], [1050, 920], [1075, 902], [1100, 888], [1150, 873], [1200, 862], [1300, 848], [1400, 835], [1500, 825], [1545, 831], [1580, 848], [1602, 880], [1610, 930], [1612, 1050]]), QUINA = M([[-1000, 1200], [0, 1060], [200, 1040], [400, 1020], [500, 1012], [600, 1003], [650, 1010], [690, 1022], [706, 1036], [716, 1050]]);
   const NL = [...Array.from({ length: 26 }, (_, i) => -42 + i * 2.24)]; L.push(asf(entre(NL.map((x) => [x, curvaAv(x) + 3.8]), NL.map((x) => [x, curvaAv(x) + 20.2]), 0, CORES.asfalto)));
@@ -56,7 +56,7 @@ export function cruzamento(L, { CORES, marca, curvaAv, eixo, alto }) {
 
   // ── canteiros da avenida do oeste, até as ilhas do cruzamento
   const Z1 = P([0, 500])[1], reto = (s) => [[E(Z1) + s, Z1]];
-  for (const c of [A.canteiroL, A.meio, A.canteiroO]) { canteiro(c, -150, -109); canteiro(c, -73, Z1); }
+  for (const c of [A.canteiroL, A.meio, A.canteiroO]) canteiro(c, -73, Z1); // depois da esquina, no satélite, só sobe uma rua simples (avenida-norte.js)
   { const dir = M([[998, 580], [1008, 622], [1024, 655], [1046, 684]]), verde = [...reto(-6), ...dir, ...M([[1022, 706], [1002, 726], [990, 722], [976, 690], [968, 650]]), ...reto(-8.8).reverse()]; ilha([...reto(-6), ...dir, ...M([[1056, 700], [1088, 722], [1100, 728]]), ...M([[1102, 762], [1098, 782], [1072, 796], [1046, 796], [1024, 790], [1004, 752], [990, 724], [976, 690], [968, 650]]), ...reto(-8.8).reverse()], verde); }
   ilha([...reto(-14.7), ...M([[905, 700], [905, 748], [893, 754], [880, 748], [880, 700]]), ...reto(-17.1).reverse()]);
   { const E1 = reto(-22.4), W1 = reto(-24.6).reverse(); ilha([...E1, ...M([[823, 690], [815, 745], [812, 772], [816, 798], [800, 818], [783, 810], [771, 797], [786, 772], [797, 738], [800, 700]]), ...W1], [...E1, ...M([[823, 690], [815, 742], [797, 742], [800, 700]]), ...W1]); }

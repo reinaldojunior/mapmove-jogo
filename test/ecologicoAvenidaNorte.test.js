@@ -34,7 +34,7 @@ test('lâmpadas na ponta do braço, a mais de 7 m do chão, e jardim sem touceir
   for (const [x, z] of N.TOUCEIRAS) for (let i = 1; i < CAMINHO_JARDIM_N.length; i++) { const [a, b] = [CAMINHO_JARDIM_N[i - 1], CAMINHO_JARDIM_N[i]], t = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); assert.ok(Math.hypot(x - a[0] - (b[0] - a[0]) * t, z - a[1] - (b[1] - a[1]) * t) > 1.7, 'no caminho: ' + x); }
 });
 test('supermercado: carros no pátio, fora da calçada e da rampa, sem encostar um no outro; casa de arcos e árvores do oeste fora das ruas', () => {
-  const P = N.CARROS_MERCADO; P.forEach(([x, z], i) => { assert.ok(z + 2.25 < N.limiteNorte(x) - 0.9, 'carro na calçada: ' + x); assert.ok(x > N.MERCADO.x0 + 1 && x < N.MERCADO.x1 - 1); assert.ok(x < N.MERCADO.rampa[0] - 1 || x > N.MERCADO.rampa[1] + 1, 'carro na rampa: ' + x); if (i) assert.ok(x - P[i - 1][0] > 2.4, 'carros encostados: ' + x); });
+  const P = N.CARROS_MERCADO; P.forEach(([x, z], i) => { assert.ok(z + 2.25 < N.limiteNorte(x) - 0.9, 'carro na calçada: ' + x); assert.ok(x > N.MERCADO.x0 + 1 && x < N.MERCADO.muro[1] - 1); assert.ok(!(x > N.MERCADO.escada[0] - 1.2 && x < N.MERCADO.escada[1] + 1.2), 'carro na escada: ' + x); assert.ok(x < N.MERCADO.rampa[0] - 1 || x > N.MERCADO.rampa[1] + 1, 'carro na rampa: ' + x); if (i) assert.ok(x - P[i - 1][0] > 2.4, 'carros encostados: ' + x); });
   const { x0, x1, z0, z1 } = N.CASA_ARCOS; for (const x of [x0, x1]) for (const z of [z0, z1]) assert.ok(N.longeDaRuaN(x, z) > 2.4, 'casa na calçada');
   for (const [x, z] of N.ARVORES_O) { const k = N.AVENIDA_O.findIndex(([a]) => a < x), [p, q] = [N.AVENIDA_O[k - 1], N.AVENIDA_O[k]], c = p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0]); assert.ok(z - c > 9.5, 'árvore na avenida: ' + x); }
 });
@@ -44,6 +44,11 @@ test('quem senta com o cotovelo no joelho apoia o braço na coxa', async () => {
 test('o terreno do lado de lá segue o satélite: sobe logo depois da calçada e o pátio do supermercado fica acima da avenida', async () => {
   const { altoLonge, altoNorte } = await import('../ecologico/alturas.js');
   for (let x = 60; x <= 540; x += 10) { const z = N.beiraDoMorro(x) - 15; assert.ok(Math.abs(soloLonge(x, z) - altoLonge(x, z)) < 0.9, `longe do satélite em ${x}: ${soloLonge(x, z).toFixed(1)} e ${altoLonge(x, z).toFixed(1)}`); }
-  for (let x = -230; x <= 700; x += 5) { const b = N.beiraDoMorro(x); if (x > -66 && x < 700) assert.ok(Math.abs(soloLonge(x, b + 0.5) - soloLonge(x, b + 2)) < 0.2, 'calçada torta em ' + x); for (let d = 0; d < 30; d++) assert.ok(Math.abs(soloLonge(x, b - d) - soloLonge(x, b - d - 1)) < 0.75, `degrau em ${x}, ${d}`); }
+  for (let x = -230; x <= 700; x += 5) { const b = N.beiraDoMorro(x); if (x > -66 && x < 700) assert.ok(Math.abs(soloLonge(x, b + 0.5) - soloLonge(x, b + 2)) < 0.2, 'calçada torta em ' + x); if (x < 661) for (let d = 0; d < 30; d++) assert.ok(Math.abs(soloLonge(x, b - d) - soloLonge(x, b - d - 1)) < (x > 640 ? 1.1 : 0.75) /* dali para o leste é muro de arrimo */, `degrau em ${x}, ${d}`); }
   assert.ok(soloLonge(580, -210) - altoNorte(580) > 1.4 && soloLonge(640, -210) - altoNorte(640) > 0.5); for (const [x, z] of N.CARROS_MERCADO) assert.ok(Math.abs(soloLonge(x, z - 2) - soloLonge(x, z + 2)) < 0.25, 'carro no barranco: ' + x);
+});
+test('a avenida de lá segue descendo depois do supermercado, como no satélite, e o pátio acompanha', async () => {
+  const { altoNorte } = await import('../ecologico/alturas.js'), h = (x) => soloLonge(x, N.guiaLa(x) - 7); assert.ok(h(620) - h(690) > 0.7 && h(690) - h(735) > 0.4, 'avenida plana a leste');
+  for (let x = 630; x < 738; x += 2) { assert.ok(h(x) >= h(x + 2) - 0.02 && h(x) - h(x + 2) < 0.08, 'lombada em ' + x); for (const d of [-1, -5, -10, -14]) assert.ok(Math.abs(soloLonge(x, N.guiaLa(x) + d) - h(x)) < 0.05, `asfalto torto em ${x}, ${d}`); }
+  const muro = (x) => N.patioMercado(x) - altoNorte(x); assert.ok(muro(585) > 1.3 && muro(585) < 1.9 && muro(695) > 2 && muro(695) < 2.7, 'o pátio é plano e o muro cresce para o leste, como nas fotos'); for (const [x, z] of N.CARROS_MERCADO) assert.ok(Math.abs(soloLonge(x, z) - N.patioMercado(x)) < 0.05, 'carro fora do nível do pátio: ' + x);
 });

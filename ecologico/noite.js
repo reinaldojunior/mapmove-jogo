@@ -8,7 +8,7 @@ import { POSTES_ALTOS } from './alca-lugares.js';
 import { POSTES_LESTE } from './leste.js';
 import { ARCOS, POSTES_TRILHA } from './oeste.js';
 import { LUZES_NORTE } from './norte.js';
-import { pisoDaAvenida, POSTES_LUZ, zPoste } from './avenida-norte-lugares.js';
+import { MERCADO, patioMercado, pisoDaAvenida, POSTES_LUZ, zPoste } from './avenida-norte-lugares.js';
 import { LUZES_AV } from './comercio-leste.js';
 import { POSTES_LOTE, PALCO } from './estacionamento.js';
 import { LUZ } from './bicicross.js';
@@ -28,20 +28,22 @@ export function lampadas(solo) {
   const L = [], tres = (x, z, y) => L.push([x, y + 0.42, z, 1, 11]), arco = (x, y, z, giro) => { for (const u of [-2.6, 2.6]) L.push([x + u * Math.cos(giro), y + 11.25, z - u * Math.sin(giro), 0.8, 9]); };
   for (const [x, z] of [[10.0, 8.7], [21.2, 15.0], [41.7, 14.4], [61.3, 14.4], [9.6, 49.9], [35.7, 50.0], [60.1, 50.0], [-20.8, 24.8], [-15.5, 53.2]]) tres(x, z, 11.2); for (const x of [-14.6, 31.8, 62, 92]) tres(x, curvaAv(x) - 0.9, ALTO_AV + 9);
   for (const [x, z] of POSTES_LOTE) tres(x, z, solo(x, z) + 11.2); for (const [x, z] of POSTES_ALTOS) if (z < -150) arco(x, solo(x, z), z, 1.6); else tres(x, z, solo(x, z) + 9); for (const [s, t] of LUZ) { const [x, z] = paraMundo(s, t); L.push([x, solo(x, z) + 12.8, z, 1.3, 15]); }
-  POSTES_LESTE.forEach(([x, z], i) => arco(x, solo(x, z), z, 0.3 + (i % 2) * 0.06)); ARCOS.forEach(([x, z], i) => arco(x, solo(x, z), z, [0.25, 0.1, 0.5][i])); for (const [x, y, z, a] of LUZES_NORTE()) arco(x, solo(x, z) + y, z, a); /* y é só a altura da guia; quem dá o chão é o terreno */ for (const x of POSTES_LUZ) L.push([x, solo(x, zPoste(x)) + 8.28, zPoste(x) + 2.4, 0.7, 8]); // luminárias dos postes de concreto do lado de lá
+  POSTES_LESTE.forEach(([x, z], i) => arco(x, solo(x, z), z, 0.3 + (i % 2) * 0.06)); ARCOS.forEach(([x, z], i) => arco(x, solo(x, z), z, [0.25, 0.1, 0.5][i])); for (const [x, y, z, a] of LUZES_NORTE()) arco(x, solo(x, z) + y, z, a); /* y é só a altura da guia; quem dá o chão é o terreno */ for (const x of POSTES_LUZ) L.push(Object.assign([x, solo(x, zPoste(x)) + 8.28, zPoste(x) + 2.4, 0.7, 8], { chao: (u, v) => solo(u, v) + 0.24 }) /* a calçada de lá fica 21 cm acima do terreno: mais baixo que isso, o clarão sumia embaixo dela */); // luminárias dos postes de concreto do lado de lá
   for (const [x, h, z, f, r] of LUZES_AV) L.push([x, solo(x, z) + h, z, f, r]);
   for (const [x, z] of POSTES_TRILHA) L.push([x, solo(x, z) + 6.47, z - 1.35, 0.7, 7]); return L;
 }
+// teto do estacionamento coberto do supermercado, do lado de lá da avenida norte (a posição das luzes é nossa)
+const luzesMercado = () => { const L = []; for (let x = MERCADO.x0 + 9.6; x < MERCADO.x1 - 4; x += 18.4) for (const v of [-3.4, -9.4]) L.push(Object.assign([x, 6.3, MERCADO.z + v, 0.45, 6.5], { chao: (u) => patioMercado(u) + 0.13 })); return L; };
 const brilho = (miolo) => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); if (miolo) { q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.09, 'rgba(255,255,255,.95)'); q.addColorStop(0.2, 'rgba(255,255,255,.28)'); q.addColorStop(0.5, 'rgba(255,255,255,.07)'); } else { q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.35, 'rgba(255,255,255,.62)'); q.addColorStop(0.7, 'rgba(255,255,255,.16)'); } q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); };
 
 export function criarNoite({ cena, ceu, sol, renderer, solo, nivel = 0, SOL, casas = [], uTempo, orquestra }) {
   acabarCena(cena, nivel); cena.userData.oclusao = assarOclusao(renderer, cena, solo, nivel); // a luz do ambiente ganha a sombra de contato (acabamento.js)
-  const g = new THREE.Group(), L = lampadas(solo), QUENTE = 0xffd79a, V = (x, y, z) => new THREE.Vector3(x, y, z); let n = 0, alvo = 0, feito = -1, ja = false; g.name = 'noite';
+  const g = new THREE.Group(), L = lampadas(solo).concat(luzesMercado()), QUENTE = 0xffd79a, V = (x, y, z) => new THREE.Vector3(x, y, z); let n = 0, alvo = 0, feito = -1, ja = false; g.name = 'noite';
   // lâmpadas e clarões
   const halo = brilho(true), pontos = (P, cor, tam, map) => { const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(), 3)); const m = new THREE.Points(o, new THREE.PointsMaterial({ map, color: cor, size: tam, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.frustumCulled = false; m.visible = false; g.add(m); return m; };
   const focos = pontos(L.map(([x, y, z]) => [x, y, z]), 0xffe2b0, 5.2, halo);
   const poca = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: brilho(false), color: QUENTE, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -12 }), L.length); poca.material.userData.luz = true; poca.visible = false; poca.frustumCulled = false; g.add(poca);
-  { const o = new THREE.Object3D(), nn = V(0, 1, 0), h = 3; L.forEach(([x, , z, , r], i) => { nn.set(solo(x - h, z) - solo(x + h, z), 2 * h, solo(x, z - h) - solo(x, z + h)).normalize(); o.position.set(x, solo(x, z) + 0.1, z); o.quaternion.setFromUnitVectors(V(0, 1, 0), nn); o.scale.set(r, 1, r); o.updateMatrix(); poca.setMatrixAt(i, o.matrix); }); }
+  { const o = new THREE.Object3D(), nn = V(0, 1, 0), h = 3; L.forEach((l, i) => { const [x, , z, , r] = l, y = l.chao ?? ((u, v) => solo(u, v) + 0.1); nn.set(y(x - h, z) - y(x + h, z), 2 * h, y(x, z - h) - y(x, z + h)).normalize(); o.position.set(x, y(x, z), z); o.quaternion.setFromUnitVectors(V(0, 1, 0), nn); o.scale.set(r, 1, r); o.updateMatrix(); poca.setMatrixAt(i, o.matrix); }); }
   // luz de verdade nas lâmpadas mais perto: sempre na cena, apagadas de dia, para acender sem engasgar
   const reais = Array.from({ length: [4, 3, 1][nivel] }, () => { const l = new THREE.PointLight(QUENTE, 0, 34, 1.5); l.position.set(0, -50, 0); l.userData = { i: -1, k: 0 }; g.add(l); return l; });
   // janelas das casas do outro lado e estrelas de verdade, no céu de um começo de noite de verão

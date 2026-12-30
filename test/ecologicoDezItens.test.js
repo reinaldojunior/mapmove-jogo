@@ -32,6 +32,13 @@ test('a sombra do fio cai no chão, no lugar que o sol manda, fina e sem degrau'
 test('os cabos baixos das lojas também entram na conta da sombra', () => {
   const sai = {}; criarEntorno(mats, sai); const L = linhasDosCabos(() => 0); assert.equal(L.length, 12 * 5 * 6); for (const [a, b, r] of L) { assert.ok(a.concat(b).every(Number.isFinite)); assert.ok(r > 0.01 && r < 0.03); assert.ok(sai.fios.some((f) => Math.abs(f[0][0] - a[0]) < 1e-6 && Math.abs(f[0][2] - a[2]) < 1e-6 && f[2] === r)); }
 });
+test('fio rente a muro: a sombra sobe pela parede, na altura que o sol manda, e cai no chão onde não há muro', async () => {
+  const { fitasNasFaces } = await import('../ecologico/sombraFios.js'), sol = new THREE.Vector3(-33, 72, 83).normalize(), mat = new THREE.MeshBasicMaterial();
+  const muro = new THREE.Mesh(new THREE.BoxGeometry(20, 20, 0.2).translate(10, 10, -4.1), mat), chao = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), mat), g = fitasNasFaces([[[4, 10, 0], [36, 10, 0], 0.02]], [muro, chao], sol), p = g.attributes.position; let naParede = 0, noChao = 0;
+  for (let i = 1; i < p.count; i += 3) { if (Math.abs(p.getZ(i) + 3.965) < 0.01) { naParede++; assert.ok(Math.abs(p.getY(i) - (10 - 4 * 72 / 83)) < 0.01, 'altura ' + p.getY(i)); } else { noChao++; assert.ok(Math.abs(p.getY(i) - 0.035) < 0.001 && Math.abs(p.getZ(i) + 10 * 83 / 72) < 0.01, 'chão ' + p.getZ(i)); } }
+  assert.ok(naParede > 30 && noChao > 30, `${naParede} na parede, ${noChao} no chão`);
+  const { criarAvenidaNorte } = await import('../ecologico/avenida-norte.js'), av = criarAvenidaNorte(mats), f = av.children.find((o) => o.userData.eFio); assert.ok(f && !f.castShadow && av.userData.fios.length > 400);
+});
 test('de noite a Lua também faz a sombra dos fios', async () => {
   const { mistura } = await import('../ecologico/noite.js'), f = (n) => { const m = mistura(n); return forcaDaSombra(m.v(5), m.v(6)); }; assert.ok(Math.abs(f(0) - 1) < 0.001); assert.ok(f(1) > 0.75, `noite ${f(1)}`); for (let n = 0; n <= 1; n += 0.05) assert.ok(f(n) > 0.6 && f(n) <= 1, `${n} ${f(n)}`);
 });

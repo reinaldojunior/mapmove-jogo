@@ -8,7 +8,7 @@ import { CAMINHO_N, CAMINHO_N2, ENTRADA_L, zCiclo } from './norte.js';
 import { ARQ, CAMPO, GOLS, paraMundo } from './leste-lugares.js';
 
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [SO, NO, NE, SE] = CAMPO;
-export const POSTES_LESTE = [[148, 3.1], [184, 3.1], [219, 3.1], [252, 3.1], [297, -2.9], [344, 3.1], [379, 3.1], [412, 3.1]].map(([x, d]) => [x, zCiclo(x) + d]), PLACA = [207, zCiclo(207) + 2.7], PAINEL = [462, -166.2];
+export const POSTES_LESTE = [[148, 3.1], [184, 3.1], [219, 3.1], [252, 3.1], [297, -2.9], [344, 3.1], [379, 3.1], [412, 3.1]].map(([x, d]) => [x, zCiclo(x) + d]).concat([[683, -182.8]] /* em frente ao supermercado */), PLACA = [207, zCiclo(207) + 2.7], PAINEL = [462, -166.2];
 export const CERCA_BMX = [[-22.5, -36.4], [-41, -33.4], [-54.6, -20.6], [-56.4, 2], [-55.4, 16], [-50, 25]].map((p) => paraMundo(...p));
 export { GOLS };
 // muros para quem anda: as telas do fundo e do lado do lago; o lado da ciclovia é aberto
