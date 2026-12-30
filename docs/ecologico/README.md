@@ -358,3 +358,13 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
   - **Entrada, na avenida de cima:** canteiro de x = -8 a 90 (era de -36 a 103), aberto dos dois lados, com a ilha da esquina antes da ponte e a linha tracejada de quem entra. O semáforo em arco e a placa de pedestre estavam no meio da pista. Triângulos e faixa da travessia estavam trocados de lado.
   - **Guias em fatias** (`emFatias`): a guia da frente da quadra era um polígono de 100 m, e perto de x = 14 virava uma mureta no ar.
   - **Nosso, a pedido do dono (não é o real):** acabamento do estacionamento do bicicross (asfalto igual ao das ruas, guia em volta, vagas, setas, pontilhado da ciclovia) e a faixa de pedestres de calçada a calçada com o rebaixo amarelo.
+
+## Pessoas juntas no parque (teste, 30/12/2026, aprovado pelo dono)
+
+- **O que é:** quem está no Parque Ecológico ao mesmo tempo se vê andando, correndo, pulando, nadando e de skate. Gestos: acenar, palmas, dançar e "toca aqui" (os dois batem as mãos). Sem sala, link, chat ou nome. Só neste parque; corridas, ranking e Taquaral não mudaram.
+- **Arquivos:** `juntos-rede.js` (conversa, economia e filtro do que chega), `juntos.js` (corpos, gestos, botões), `juntos-ligacao.js` (endereço e chave pública). **Ligação vazia = tudo desligado**, sem botão e sem baixar nada.
+- **Para ligar:** projeto Supabase separado do jogo, só com o Realtime; preencher `LIGACAO` com o endereço e a chave **pública** (`sb_publishable_…`). Nunca a secreta. Nenhuma tabela é criada.
+- **O que viaja:** número sorteado a cada visita, personagem, itens, posição, rumo, velocidade e gesto. Nada fica gravado. Tudo o que chega é conferido; lixo e enxurrada são ignorados.
+- **Limites:** 8 pessoas por grupo, 2 grupos. Medido com gente andando sem parar: 10 mensagens por segundo com 2 pessoas, 56 com 8 (o plano grátis passa 100 por segundo e 2 milhões por mês, somando os projetos da conta).
+- **Teste sem internet:** `/ecologico/?juntos=aba` em duas abas do mesmo aparelho. `?juntos=0` desliga.
+- **Falta:** ligar no projeto de verdade e testar em dois celulares; manobras de skate, bicicross, mergulho e motorhome do outro não aparecem (no skate ele aparece em pé na prancha; nos outros três some enquanto está lá).
