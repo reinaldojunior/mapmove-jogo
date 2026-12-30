@@ -22,7 +22,7 @@ export const CERVOS = [[538.2, 110.7, 60, 3, 1], [541.7, 116.9, 200, 2.6, 0], [5
 // trem de luz que se atravessa a pé, no canteiro entre as duas ruas da alça: paredes dos dois lados, a palmeira da entrada fica dentro
 // MEDIDO nas fotos de drone de 29/12/2026 que mostram o trem inteiro: 8 vagões, uns 99 m, passa da faixa de pedestres; `juntas` = onde começa e acaba cada vagão
 export const TREM = { z0: 43.6, z1: -55, larg: 3.4, juntas: [43.6, 28.4, 15.6, 3, -7, -21, -32, -46, -55], vagoes: ['branco', 'verde', 'vermelho', 'branco', 'verde', 'vermelho', 'branco', 'vermelho'] };
-const EIXO_TREM = [[50, 595.3], [41, 593.4], [28.4, 591.8], [15.6, 589.9], [3, 588], [-7, 586.7], [-21, 584.5], [-32, 583], [-46, 580.9], [-55, 579.9], [-90, 575.6]];
+const EIXO_TREM = [[50, 595.2], [41, 593.4], [28.4, 591.4], [15.6, 589.4], [3, 587.6], [-7, 586.2], [-21, 583.9], [-32, 582.2], [-46, 580.2], [-55, 578.9], [-90, 574]]; // bem no meio do canteiro, com a mesma sobra de grama dos dois lados
 export const eixoDoTrem = (z) => { const T = EIXO_TREM; for (let i = 1; i < T.length; i++) if (z >= T[i][0]) { const t = (T[i - 1][0] - z) / (T[i - 1][0] - T[i][0]); return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * t; } return T[T.length - 1][1]; };
 const noLado = ([x, z, g], u, w = 0) => [x + u * Math.cos(g) + w * Math.sin(g), z - u * Math.sin(g) + w * Math.cos(g)];
 // por onde não se passa: [x, z, raio]. Os portais, o arco, o túnel e o trem do canteiro são para atravessar

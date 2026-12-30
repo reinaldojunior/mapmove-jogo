@@ -298,7 +298,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Trem do canteiro (corrigido):** duas fotos de drone de 29/12/2026 mostram o trem inteiro: oito vagões, uns 99 m, da ponta sul até depois da faixa; fios do teto no comprido; vão aberto entre os vagões. O meu tinha 42 m e fios atravessados. Os postes da calçada foram para o lugar medido (um a cada 25 m) e entraram os do canteiro, aos pares.
 - **Corrigido por estas fotos:** entraram as duas cercas vivas compridas a leste do jardim e as moitas em volta delas (contorno medido, altura de 0,8 m aproximada); as moitas em (590, 118), (594, 93), (605, 124) e na fila de z 137 eram os brinquedos vistos do satélite, e saíram; o canteiro entre as ruas da alça não tem cerca viva da travessia para o sul.
 - **Grama flutuando:** a tabela de alturas que a grama usa acabava em x = 578; vai até 680.
-- **Ainda falta:** a rotatória do outro lado do lago.
+- **Trem no meio do canteiro (30/12/2026):** a guia e o trem já estavam no tamanho certo, mas o trem estava fora do centro; agora o eixo é a metade entre as duas guias, com a mesma sobra de grama dos dois lados (há teste). Postes e palmeiras do canteiro acompanharam.
 
 ## Letreiro da cidade, do outro lado da avenida (30/12/2026)
 
@@ -306,3 +306,12 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Medido:** duas fotos de drone de 2026 calibradas em separado, que concordam com até 1,6 m, e o satélite (árvores, palmeiras, estacionamento, ruas). As letras olham para a avenida.
 - **Aproximado:** cor das letras de dia (só há fotos de noite), desenho miúdo das asas, altura dos prédios.
 - **Simples a pedido do dono:** Prefeitura, estacionamento e calçadão são só volume e chão, para completar depois.
+
+## Rotatória da fábrica de brinquedos (30/12/2026)
+
+- **Arquivos:** `brinquedos-lugares.js` (posições), `brinquedos.js` (o desenho), `pecasDeLuz.js` (peças usadas também por `boasFestas.js`). Só aparece nas festas (`?festas=1`).
+- **Medido:** duas fotos de drone de 29/12/2026 calibradas em separado, que concordam com 0,1 a 1,2 m. **Visto:** 20 fotos de perto de 2026 (desenho e cores). Nenhuma foto entrou no repositório.
+- **Trocado a pedido do dono (nada de Natal no jogo), não é erro da réplica:** os portais dizem A FÁBRICA DE BRINQUEDOS; os três pinheiros são um foguete, uma pilha de argolas e uma queima de fogos, no mesmo lugar e altura; as bolas não têm gancho; os aros têm estrela. O robô de esteiras tem cabeça nossa e um personagem de desenho ficou de fora.
+- **Também entrou:** cone de luz verde nos postes da avenida, palmeiras com luz enrolada, borboletas.
+- **Falta ou é aproximado:** uma peça vermelha em (562,5, -156,7) e uma roxa em (557,5, -159,2), que não dá para reconhecer; o barquinho; o avesso das peças; dois postes com cone do lado da Prefeitura.
+- **Jardim arrumado pela mesma foto:** a cerca viva em folha do lado leste (mais inclinada), árvores que na verdade eram enfeites vistos do satélite, o caminho e os postes do norte.

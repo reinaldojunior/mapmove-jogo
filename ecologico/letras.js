@@ -7,10 +7,6 @@ import { DIA } from './dia.js';
 import { LETRAS as BLOCO } from './fioDeLuz.js';
 import * as L from './letras-lugares.js';
 
-const FORMAS = { ...BLOCO, // letra cheia, 4 x 6: o contorno e depois os miolos
-  U: [[[0, 1.3], [0, 6], [1.35, 6], [1.35, 1.7], [1.7, 1.2], [2.3, 1.2], [2.65, 1.7], [2.65, 6], [4, 6], [4, 1.3], [3.5, 0.4], [2.7, 0], [1.3, 0], [0.5, 0.4]]],
-  N: [[[0, 0], [0, 6], [1.25, 6], [2.75, 2.7], [2.75, 6], [4, 6], [4, 0], [2.75, 0], [1.25, 3.3], [1.25, 0]]],
-  D: [[[0, 0], [0, 6], [2.4, 6], [3.4, 5.6], [4, 4.6], [4, 1.4], [3.4, 0.4], [2.4, 0]], [[1.3, 1.2], [2.2, 1.2], [2.65, 1.7], [2.65, 4.3], [2.2, 4.8], [1.3, 4.8]]] };
 const AZUL = [0, 0.05, 0.85], CIANO = [0, 0.42, 0.8], VERM = [0.95, 0.008, 0.015], ROSA = [0.7, 0.05, 0.5], LARANJA = [0.95, 0.3, 0.05], ALTO = 1.95, FUNDO = 0.46;
 
 let furada = null; // chapa furada que se repete a cada metro: células de Voronoi com a borda grossa
@@ -34,7 +30,7 @@ export function criarLetras({ solo: terreno, alto: longe, nivel = 0, mats }) {
     if (c === '♥') { // coração de 2,1 m, com a moldura cheia na frente e atrás
       const m = (b - a) / 2, s = new THREE.Shape(), h = 2.28; s.moveTo(0, 0); s.bezierCurveTo(-m * 0.35, h * 0.24, -m * 1.02, h * 0.42, -m, h * 0.72); s.bezierCurveTo(-m * 0.98, h * 1.04, -m * 0.22, h * 1.12, 0, h * 0.8); s.bezierCurveTo(m * 0.22, h * 1.12, m * 0.98, h * 1.04, m, h * 0.72); s.bezierCurveTo(m * 1.02, h * 0.42, m * 0.35, h * 0.24, 0, 0); chapa(s, 0xc92a22, doChao(VERM, h * 1.5), (a + b) / 2);
       const Q = s.getPoints(14); for (const w of [-FUNDO / 2, FUNDO / 2]) for (let k = 1; k < Q.length; k++) if (Q[k].distanceTo(Q[k - 1]) > 1e-3) lisas.push(poe(comLuz(barra(V(Q[k - 1].x, Q[k - 1].y, w), V(Q[k].x, Q[k].y, w), 0.03, 0xb5231d, 0.03, 5), doChao(VERM, h * 1.4)), (a + b) / 2, B.alto)); return; }
-    const F = FORMAS[c], larg = Math.max(...F[0].map((p) => p[0])), k = (b - a) / larg, e = ([x, y]) => [x * k, y / 6 * ALTO], s = forma(F[0].map(e)); s.holes = F.slice(1).map((H) => new THREE.Path(H.map((p) => new THREE.Vector2(...e(p))))); const cor = i === 3 ? ROSA : [5, 7, 10].includes(i) ? CIANO.map((v, j) => v * 0.45 + AZUL[j] * 0.6) : AZUL; chapa(s, 0xf4f6f8, doChao(cor, ALTO), a);
+    const F = BLOCO[c], larg = Math.max(...F[0].map((p) => p[0])), k = (b - a) / larg, e = ([x, y]) => [x * k, y / 6 * ALTO], s = forma(F[0].map(e)); s.holes = F.slice(1).map((H) => new THREE.Path(H.map((p) => new THREE.Vector2(...e(p))))); const cor = i === 3 ? ROSA : [5, 7, 10].includes(i) ? CIANO.map((v, j) => v * 0.45 + AZUL[j] * 0.6) : AZUL; chapa(s, 0xf4f6f8, doChao(cor, ALTO), a);
   });
   // risco de batimento dos dois lados do coração
   for (const [a, b] of [[L.FRASE[1][2], L.FRASE[2][1] + 0.12], [L.FRASE[2][2] - 0.12, L.FRASE[3][1]]]) { const n = b - a, P = [[0, 0], [0.14, 0], [0.22, 0.24], [0.32, -0.3], [0.42, 0.42], [0.52, -0.22], [0.6, 0.12], [0.68, 0], [1, 0]].map(([t, y]) => V(a + t * n, B.alto + 0.95 + y, 0)); for (let i = 1; i < P.length; i++) lisas.push(poe(comLuz(barra(P[i - 1], P[i], 0.035, 0xb5231d, 0.035, 5), () => VERM))); }
