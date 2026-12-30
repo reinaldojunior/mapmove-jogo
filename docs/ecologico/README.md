@@ -365,7 +365,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Arquivos:** `juntos-rede.js` (conversa, economia e filtro do que chega), `juntos.js` (corpos, gestos, botões), `juntos-ligacao.js` (endereço e chave pública). **Ligação vazia = tudo desligado**, sem botão e sem baixar nada.
 - **Ligação (autorizada pelo dono):** a conexão ao vivo do projeto do Portal, na prévia e na versão oficial, em canais separados; nenhuma tabela é lida ou gravada. Desligar: esvaziar `LIGACAO`.
 - **Freio:** o limite grátis (2 milhões de mensagens por mês) é dividido com o Portal. Até 6 pessoas; quem chega depois passeia sozinho; dois minutos parado desliga sozinho e volta ao andar. Isso diminui o gasto, mas não garante que o limite nunca estoure: acompanhar o uso no painel do Supabase.
-- **Como se chega:** botão "Conhecer o parque" na Meia de Indaiatuba; no parque, "Ir para a largada" volta para ela.
+- **Como se chega:** só pelo jogo. O link direto cai na tela da Meia de Indaiatuba (recado `mapmove-passeio` no sessionStorage; localhost abre direto, com `?porta=1` dá para testar). Botão "Conhecer o parque" na Meia; no parque, "Ir para a largada" volta para ela.
 - **O que viaja:** número sorteado a cada visita, personagem, itens, posição, rumo, velocidade e gesto. Nada fica gravado. Tudo o que chega é conferido; lixo e enxurrada são ignorados.
 - **Medido** com gente andando sem parar: 12 mensagens por segundo com 2 pessoas, 36 com 6 (o plano grátis passa 100 por segundo).
 - **Teste sem internet:** `/ecologico/?juntos=aba` em duas abas do mesmo aparelho. `?juntos=0` desliga.

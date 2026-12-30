@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#0b1d3a"><meta name="robots" content="noindex">
   <title>Mapmove · Parque Ecológico de Indaiatuba</title>
+  <script>
+    // o parque se abre pelo jogo ("Conhecer o parque"). Link direto, sem o recado do jogo: vai para a tela da prova. No computador de quem programa abre direto; sem armazenamento, deixa entrar
+    (function () { var veio = true; try { veio = sessionStorage.getItem('mapmove-passeio') === '/ecologico/'; } catch (e) { /* sem storage */ }
+      if (!veio && !(/^(localhost|127\.)/.test(location.hostname) && !/[?&]porta=1/.test(location.search))) { location.replace('/?conhecer=1-meia-maratona-de-indaiatuba-2026-12-13'); } })();
+  </script>
   <style>
     /* bordas do aparelho (entalhe, barra), na posição em que a página está: tela.js gira o corpo da página */
     :root { --st: env(safe-area-inset-top, 0px); --sr: env(safe-area-inset-right, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --w: 1vw; --h: 1vh; }

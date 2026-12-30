@@ -1030,7 +1030,7 @@ kbd {
 .painel-provas .correr[hidden] { display: none; }
 /* passeio antes da largada (só na prova que tem parque): menor que o CORRER, com a lagoa de fundo */
 .painel-provas .ver-parque { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 62px; margin: 0 8px 12px; padding: 8px 14px 8px 16px; border: 2px solid rgba(255, 255, 255, 0.55); border-radius: 18px; color: #fff; font: inherit; text-align: left; cursor: pointer; overflow: hidden;
-  background: linear-gradient(90deg, rgba(6, 32, 58, 0.82) 0%, rgba(6, 32, 58, 0.5) 60%, rgba(6, 32, 58, 0.12) 100%), url(/ui/parque-taquaral.webp) center 42% / cover #1d5b86; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.75); -webkit-tap-highlight-color: transparent; }
+  background: linear-gradient(90deg, rgba(6, 32, 58, 0.82) 0%, rgba(6, 32, 58, 0.5) 60%, rgba(6, 32, 58, 0.12) 100%), var(--foto, url(/ui/parque-taquaral.webp)) center 42% / cover #1d5b86; text-shadow: 0 1px 5px rgba(0, 0, 0, 0.75); -webkit-tap-highlight-color: transparent; }
 .painel-provas .ver-parque[hidden] { display: none; }
 .painel-provas .ver-parque b { display: block; font-size: 18px; font-weight: 800; line-height: 1.15; } .painel-provas .ver-parque small { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; line-height: 1.25; }
 .painel-provas .ver-parque svg { flex: none; width: 24px; height: 24px; }
