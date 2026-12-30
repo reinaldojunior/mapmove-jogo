@@ -1,6 +1,6 @@
-// Disputas entre duas pessoas que estão no parque ao mesmo tempo (pedido do dono, 30/12/2026): pênaltis, faltas, pontos no skate, pontos no bicicross e uma milha a pé, lado a lado.
+// Disputas entre duas pessoas que estão no parque ao mesmo tempo (pedido do dono, 30/12/2026): pênaltis, faltas, pontos no skate, pontos no bicicross, uma milha a pé, lado a lado, e reger a mesma música.
 // Uma convida quem estiver no parque; a primeira que aceita joga. Só diversão: nada é gravado, não vai para ranking nem para conta. Viaja só o lance e o placar, sem nome (juntos-rede.js).
-export const JOGOS = { penalti: { nome: 'Disputa de pênaltis', curto: 'pênaltis' }, falta: { nome: 'Disputa de faltas', curto: 'faltas' }, skate: { nome: 'Skate: mais pontos em 2 minutos', curto: 'skate' }, bmx: { nome: 'Bicicross: mais pontos numa volta', curto: 'bicicross' }, milha: { nome: '1 milha a pé', curto: 'milha' } };
+export const JOGOS = { penalti: { nome: 'Disputa de pênaltis', curto: 'pênaltis' }, falta: { nome: 'Disputa de faltas', curto: 'faltas' }, skate: { nome: 'Skate: mais pontos em 2 minutos', curto: 'skate' }, bmx: { nome: 'Bicicross: mais pontos numa volta', curto: 'bicicross' }, milha: { nome: '1 milha a pé', curto: 'milha' }, reger: { nome: 'Reger: quem marca melhor o tempo', curto: 'regência' } };
 const FALAS = ['convida', 'cancela', 'aceita', 'vale', 'nao', 'sai', 'chute', 'defesa', 'placar'], idBom = (i) => typeof i === 'string' && /^[a-z0-9]{10}$/.test(i);
 export const CONVITE = 25, RESPOSTA = 6, CADA = 5, EXTRAS = 3; // s que o convite dura; s de espera depois de aceitar; chutes de cada um; rodadas a mais se empatar
 /** nada do que chega é de confiança: fora de medida vira null */
