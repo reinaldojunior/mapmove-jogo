@@ -88,6 +88,7 @@ test('estação de hidratação: ao lado do caminho, fora do asfalto, sem nada �
 
 test('orquestra: músicos em cima do palco, cadeiras no asfalto, arco e mão juntos, música em domínio público com notas válidas', async () => {
   const { MUSICOS, CADEIRAS, OBRAS, nota, plateia } = await import('../ecologico/orquestra.js'), { PALCO, noLote, ARVORES_LOTE } = await import('../ecologico/estacionamento.js'), { POSES } = await import('../ecologico/orquestra-poses.js');
+  assert.ok(MUSICOS.filter((m) => m.tipo === 'violino').length >= 12, 'maioria de violinos'); for (const id of new Set(MUSICOS.map((m) => m.id))) assert.ok(MUSICOS.filter((m) => m.id === id).length <= 4, 'cabe na turma'); assert.equal(MUSICOS[0].tipo, 'regente');
   for (const m of MUSICOS) { assert.ok(Math.abs(m.x - PALCO.x) < 6.6 && m.z < PALCO.z - 0.8 && m.z > PALCO.z - PALCO.fundo + 1, `${m.tipo} fora do palco`); for (const o of MUSICOS) if (o !== m) assert.ok(Math.hypot(o.x - m.x, o.z - m.z) > 1, `${m.tipo} em cima de ${o.tipo}`); }
   for (const [x, z] of CADEIRAS) { assert.ok(noLote(x, z), `cadeira fora do asfalto ${x},${z}`); assert.ok(!ARVORES_LOTE.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2)); } const P = plateia(() => 0); assert.ok(P.length > 50 && P.length < 90);
   for (const g of ['m', 'f']) for (let t = 0; t < 6.3; t += 0.3) for (const n of ['violino', 'violoncelo']) { const p = POSES[n](g, t); assert.ok(Math.hypot(...p.arco.de.map((v, i) => v - p.dir[i])) < 0.12); }
