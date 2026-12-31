@@ -382,6 +382,10 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
   - **Falta:** a leste de x = 150 a margem do lago do jogo também está fora do satélite (uns 3 m em x = 140, 5 m em x = 200, 8 m em x = 300), sempre para o sul. A trilha acompanha a margem do jogo ali; para acertar é preciso mover margem, trilha, árvores e deck juntos.
 - **Calçadas de lá:** a guia pulava 2,3 m na emenda em x = 480 e o poste de x = -52 estava meio no asfalto; corrigidos.
 - **Falta:** confirmar a posição das torres amarelas e a da avenida de cima a oeste da ponte; fotos de baixo do lago de cima.
+- **Boca da ponte** (`boca-da-ponte.js`, 31/12/2026), por quatro fotos do dono tiradas da avenida de cima em dezembro de 2026. Antes era um muro liso: a boca estava virada para dentro.
+  - **Visto:** muro e mureta brancos, vãos quadrados com pilares finos no compasso da mureta, laje bege com pedras, espuma, pedra empilhada, terra vermelha com raízes, árvore seca, margem de lá sem arbusto até x = 12. **Medido no satélite de 2026:** a laje na metade sul, 6 m para dentro do lago.
+  - **Aproximado:** o quinto vão (atrás das árvores nas fotos), a boca do lado oeste e a pintura branca de lá (sem foto), a fundura do túnel, os vãos mais baixos que os reais (a altura da rua e da água vem do satélite e deixa 2,4 m de muro).
+  - **A conferir:** se a faixa de asfalto com PEDESTRE escrito, nas fotos, é a rua de entrada ou a ciclovia.
 - **Balão da ponte e bicicross, corrigidos em 30/12/2026 (três marcas do dono)**, pelo satélite de 2026 e pelo Street View de abril de 2025 (`test/ecologicoBalao.test.js`):
   - **Saída, na frente da quadra:** a passagem tinha cerca de 3 m; agora tem 5 m, como no satélite. O canteiro acaba em x = -6 (ia até 7), com bico pintado, e a ciclovia perdeu a barriga que não existe.
   - **Entrada, na avenida de cima:** canteiro de x = -8 a 90 (era de -36 a 103), aberto dos dois lados, com a ilha da esquina antes da ponte e a linha tracejada de quem entra. O semáforo em arco e a placa de pedestre estavam no meio da pista. Triângulos e faixa da travessia estavam trocados de lado.

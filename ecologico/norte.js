@@ -27,7 +27,7 @@ export const guiaSul = (x) => liga(GUIA_A, x), guiaNorte = (x) => liga(GUIA_D, x
 export const naRuaNorte = (x, z) => x > -44 && z < liga(GUIA_A, x);
 const passos = (a, b, p = 6) => Array.from({ length: Math.round((b - a) / p) + 1 }, (_, i) => a + i * (b - a) / Math.round((b - a) / p));
 const ARCOS_N = [-2, 28, 62]; /* no canteiro; o de x = 102 fica na faixa de grama da ciclovia */ const BARCOS = [102, 130, 172, 214, 256, 298, 340, 382, 424, 462], CALCADA_D = [[-36, -16.3], [-1.7, 46.3], [60.9, 103.3], [118, 480]]; // postes do canteiro da ciclovia; calçada, aberta nas ruas que sobem (o canto redondo de cada boca está em avenida-norte.js)
-export const LUZES_NORTE = () => [...BARCOS.map((x) => [x, 0.18, liga(GUIA_A, x) + 1.1, 1.6]), [-46.6, 0, -65.6, 0.9], ...ARCOS_N.map((x) => [x, 0.18, liga(GUIA_B, x) - 0.6, 1.6])]; export const TOCOS_NORTE = [...BARCOS.map((x) => [x, liga(GUIA_A, x) + 1.1, 0.2]), [-46.6, -65.6, 0.35], [-44, -70.4, 0.4], [-42.6, -78, 0.4], [60, -70.6, 0.4], [140, -71.4, 0.4]];
+export const LUZES_NORTE = () => [...BARCOS.map((x) => [x, 0.18, liga(GUIA_A, x) + 1.1, 1.6]), [-46.6, 0, -65.6, 0.9], ...ARCOS_N.map((x) => [x, 0.18, liga(GUIA_B, x) - 0.6, 1.6])]; export const TOCOS_NORTE = [...BARCOS.map((x) => [x, liga(GUIA_A, x) + 1.1, 0.2]), [-46.6, -65.6, 0.35], [-44, -70.4, 0.4], [-42.6, -78, 0.4], [-38.4, -68.6, 0.3], [60, -70.6, 0.4], [140, -71.4, 0.4]];
 // mureta da ponte: [x, z] das duas pontas, paralela à ciclovia e a 3,7 m do meio dela (satélite de 2026 e vídeo de abril de 2025)
 export const MURETA = [[-50.88, -52.6], [-49.2, -63.27]];
 
@@ -53,8 +53,8 @@ export function norte(L, { CORES, marca, faixa, calcadaPonte, arcoAzul, alturaOe
   // ── ponte: calçada escura até a mureta, mureta azul-acinzentada com balaústres brancos e o muro de concreto sobre a água
   { const [c, b] = calcadaPonte(0.016, CORES.ciclo, CORES.concreto); L.push(marca(c, CORES.ciclo), con(b)); } // a ponte não segue o barranco: a calçada fica no nível da ciclovia, com a borda de concreto aparente
   // cinco vãos de doze balaústres brancos, com base e topo brancos; pilares da altura do corrimão; guia de concreto no pé
-  { const nm = L.length, [a, b] = MURETA, l = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[0] - a[0], b[1] - a[1]), y = alturaOeste(-57), T = (g) => { g.rotateY(ang); g.translate((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); return g; }, AZ = 0x7d8791, W = 0xf0f1ef, n = 5, m = 12, pil = 0.3, p = (l - pil) / n, vao = p - pil;
-    L.push(con(T(caixa(0.5, 0.4, l + 0.5, [-0.36, -0.09, 0], CORES.concreto))), T(caixa(0.28, 0.3, l, [0, 0.13, 0], AZ)), T(caixa(0.3, 0.17, l + 0.06, [0, 0.9, 0], AZ)), con(T(caixa(0.4, 3.4, l + 0.6, [0, -1.72, 0], CORES.concreto))), T(caixa(0.1, 1.5, 4.6, [0.2, -1.05, -0.2], 0x14181b)));
+  { const nm = L.length, [a, b] = MURETA, l = Math.hypot(b[0] - a[0], b[1] - a[1]), ang = Math.atan2(b[0] - a[0], b[1] - a[1]), y = alturaOeste(-57), T = (g) => { g.rotateY(ang); g.translate((a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2); return g; }, AZ = 0xe3e6e7 /* toda branca nas fotos do dono de dezembro de 2026; em abril de 2025 era azul-acinzentada */, W = 0xf0f1ef, n = 5, m = 12, pil = 0.3, p = (l - pil) / n, vao = p - pil;
+    L.push(T(caixa(0.28, 0.3, l, [0, 0.13, 0], AZ)), T(caixa(0.3, 0.17, l + 0.06, [0, 0.9, 0], AZ)));
     for (let i = 0; i <= n; i++) L.push(T(caixa(0.27, 0.62, pil, [0, 0.54, -l / 2 + pil / 2 + i * p], AZ)));
     for (let i = 0; i < n; i++) { const c = -l / 2 + pil + i * p + vao / 2; L.push(T(caixa(0.16, 0.05, vao, [0, 0.3, c], W)), T(caixa(0.16, 0.04, vao, [0, 0.8, c], W)));
       for (let k = 0; k < m; k++) { const h = new THREE.LatheGeometry([[0.062, 0.32], [0.04, 0.36], [0.066, 0.46], [0.06, 0.53], [0.034, 0.66], [0.034, 0.71], [0.058, 0.79]].map(([r, v]) => new THREE.Vector2(r, v)), 6); h.translate(0, 0, c - vao / 2 + (k + 0.5) / m * vao); L.push(T(pinta(h, W))); } } conjunto(L, nm, -54, -57); }

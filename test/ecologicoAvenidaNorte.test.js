@@ -66,3 +66,12 @@ test('sombra dos fios: com menos triângulos, a fita continua no mesmo lugar, gu
   const meio = (a, x) => { let m = null; for (let i = 0; i < a.index.count; i += 12) { const q = a.attributes.position, L = [...a.index.array.slice(i, i + 12)], u = Math.min(...L) + 1, v = Math.max(...L) - 1; if (Math.min(q.getX(u), q.getX(v)) <= x && Math.max(q.getX(u), q.getX(v)) >= x) { const t = (x - q.getX(u)) / (q.getX(v) - q.getX(u) || 1); m = [q.getY(u) + (q.getY(v) - q.getY(u)) * t, q.getZ(u) + (q.getZ(v) - q.getZ(u)) * t]; break; } } return m; };
   for (let x = 6; x < 32; x += 0.37) { const a = meio(g, x), b = meio(n, x); assert.ok(a && b && Math.abs(a[0] - b[0]) < 0.012 && Math.abs(a[1] - b[1]) < 0.02, `em ${x}: ${a} e ${b}`); } assert.ok(p.count < g.attributes.position.count / 3);
 });
+test('ponte: a água sai por vãos abertos, corre por cima da laje, cai no lago, e ninguém entra ali', async () => {
+  const THREE = await import('three');
+  const { doMuro, avanco, alturaDaLaje, criarBocaDaPonte, MUROS_BOCA, VAOS, PASSO, PILAR, SOLEIRA } = await import('../ecologico/boca-da-ponte.js'), { NIVEL_LAGO } = await import('../ecologico/lago.js'), { NIVEL_OESTE } = await import('../ecologico/lago-oeste-lugares.js'), { MURETA } = await import('../ecologico/norte.js');
+  const G = criarBocaDaPonte({ value: 0 }), muro = G.getObjectByName('muro da ponte'), R = new THREE.Raycaster(); G.updateMatrixWorld(true); assert.ok(NIVEL_OESTE > SOLEIRA && SOLEIRA > NIVEL_LAGO);
+  const bate = (s, y) => { const [x, z] = doMuro(s, 3), [a, b] = doMuro(s, 0); R.set(new THREE.Vector3(x, y, z), new THREE.Vector3(a - x, 0, b - z).normalize()); return R.intersectObject(muro).length > 0; };
+  for (let i = 0; i < VAOS; i++) { assert.ok(!bate(PILAR + (i + 0.45) * PASSO, SOLEIRA + 0.6), `vão ${i} fechado`); assert.ok(bate(PILAR / 2 + i * PASSO, SOLEIRA + 0.6), `sem pilar ${i}`); } assert.ok(bate(5, -1.5));
+  const agua = G.getObjectByName('água da ponte').geometry.attributes, p = agua.position, c = agua.corre; for (let i = 0; i < p.count; i++) { const s = c.getX(i), d = c.getY(i); assert.ok(p.getY(i) >= NIVEL_LAGO, 'água abaixo do lago'); if (d < 0 && d > -2) assert.ok(p.getY(i) > alturaDaLaje(s, d) - 0.02, 'água dentro da laje'); } assert.ok(avanco(1) > 5 && avanco(9) < 2);
+  assert.ok(Math.hypot(MUROS_BOCA[0][0][0] - MURETA[0][0], MUROS_BOCA[0][0][1] - MURETA[0][1]) < 0.5); MUROS_BOCA.slice(1).forEach(([a], i) => assert.deepEqual(a, MUROS_BOCA[i][1]));
+});
