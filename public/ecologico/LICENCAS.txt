@@ -1,0 +1,30 @@
+folhas.webp: prancha de folhas feita por scripts/ecologico/folhas.py.
+Ramos de freixo e de álamo recoloridos: ez-tree, https://github.com/dgreenheck/ez-tree (pacote @dgreenheck/ez-tree 1.1.0). Os demais quadros são desenho nosso.
+
+MIT License
+
+Copyright (c) 2024 Daniel Greenheck
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+sentados.json: movimentos de quem está sentado, feitos por nós na conta (scripts/ecologico/orquestra.mjs sentados). Sem material de terceiros.
+
+sons/orquestra-violinos.mp3, sons/orquestra-resto.mp3
+  Notas soltas de violinos, violoncelos, clarinete, trompete e timpanos da VSCO 2 Community Edition (Versilian Studios),
+  https://github.com/sgossner/VSCO-2-CE - licenca CC0 1.0 (dominio publico), conferida em 31/12/2026.
+  Cortadas, niveladas e juntadas por scripts/ecologico/sons-orquestra.py.

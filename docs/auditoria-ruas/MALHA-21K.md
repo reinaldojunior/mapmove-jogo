@@ -168,8 +168,8 @@ As 64 ilhas (até 200 m, rodada anterior; hoje são 66) foram conferidas uma a u
 | Jogo normal | 8,49 km |
 
 **Resolvido:** não era do robô. Os retornos em U (21K: km 2,7, 3,2, 5,6, 8,0 e 8,5; 10K: km 3,2) não cabiam no dedo a 3:00–5:00/km, e na chuva
-nem a 7:00/km. `curvaAutomaticaEm: ['10K', '21K']` liga ali a curva automática reforçada (`retornoGuiado` + `curvasSeguras`); o 6K não tem retorno e
-não muda. Simulando os 21K inteiros com 0,25 s de reação a 3:00/km: seco de 4 saídas para 0; chuva de 9 para 3, nenhuma nos retornos.
+nem a 7:00/km. `curvaAutomaticaEm` liga a curva automática reforçada (`retornoGuiado` + `curvasSeguras`), também no 6K, que tem duas
+esquinas fechadas (121° no km 0,28 e 107° no km 5,74). Simulando os 21K inteiros com 0,25 s de reação a 3:00/km: seco de 4 saídas para 0; chuva de 9 para 3, nenhuma nos retornos.
 
 Curvas guiadas e travessas são as mesmas nos dois modos (117 travessas). A malha não mexe na corrida.
 

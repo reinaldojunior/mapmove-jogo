@@ -1,0 +1,15 @@
+// Ferramentas de desenho com mangueira de luz, usadas pelos dois jardins (boasFestas.js e brinquedos.js).
+export const F = Math.PI * 2, C = Math.cos, S = Math.sin, H = [0, 0, 1], N = (n, f) => Array.from({ length: n }, (_, i) => f(i)), mix = (a, b, t) => a + (b - a) * t;
+// corpo torneado: perfil = [altura, raio dos lados, raio de frente, desvio lateral, desvio para a frente], alisado entre os pontos
+export function torno(f, cor, perfil, n = 24, m = 18, o = {}) {
+  const q = (t) => { const k = Math.min(perfil.length - 1.0001, t * (perfil.length - 1)), i = Math.floor(k), e = k - i, p = (j) => perfil[Math.max(0, Math.min(perfil.length - 1, j))]; return [0, 1, 2, 3, 4].map((c) => { const [a, b, d, g] = [i - 1, i, i + 1, i + 2].map((j) => p(j)[c] || 0); return 0.5 * (2 * b + (d - a) * e + (2 * a - 5 * b + 4 * d - g) * e * e + (3 * b - a - 3 * d + g) * e * e * e); }); };
+  const [du, dy, dw] = o.em || [0, 0, 0], k = o.k || 1; return f.rede(cor, (s, t) => { const [y, a, b, u, w] = q(t), g = s * F; return [du + (u + Math.max(0, a) * C(g)) * k, dy + y * k, dw + (w + Math.max(0, b) * S(g)) * k]; }, n, m, o);
+}
+export const flor = (f, cor, c, R, n = 6, A, B, o = {}) => { for (let i = 0; i < n; i++) { const t = i / n * F + (o.gira || 0), a = [0, 1, 2].map((k) => A[k] * C(t) + B[k] * S(t)), b = [0, 1, 2].map((k) => -A[k] * S(t) + B[k] * C(t)); f.elipse(cor, [0, 1, 2].map((k) => c[k] + a[k] * R * 0.6), R * 0.4, R * 0.17, 8, { A: a, B: b, r: 0.017 }); } };
+export const espiral = (f, cor, [u, y, w], R, voltas, ini, lado = 1, o = {}) => f.l(cor, N(Math.ceil(voltas * 12) + 1, (i) => { const t = i / Math.ceil(voltas * 12), r = R * (1 - t * 0.86), a = ini + lado * t * voltas * F; return [u + r * C(a), y + r * S(a), w]; }), o.r || 0.022, o.fase);
+/** cano de malha por um caminho de pontos [u, y, w], com um raio em cada ponto: pescoço, perna, braço, cauda */
+export function cano(f, cor, P, R, n = 8, passos = 3, o = {}) {
+  const G = [], q = (i) => P[Math.max(0, Math.min(P.length - 1, i))]; for (let i = 0; i + 1 < P.length; i++) for (let k = 0; k < passos + (i + 2 === P.length ? 1 : 0); k++) { const e = k / passos, [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(q); G.push([[0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * e + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * e * e + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * e ** 3)), mix(R[i], R[i + 1], e)]); }
+  const aneis = G.map(([p, r], i) => { const a = G[Math.max(0, i - 1)][0], b = G[Math.min(G.length - 1, i + 1)][0], t = b.map((v, j) => v - a[j]), l = Math.hypot(...t) || 1, T = t.map((v) => v / l), up = Math.abs(T[0]) > 0.9 ? [0, 1, 0] : [1, 0, 0], X = [T[1] * up[2] - T[2] * up[1], T[2] * up[0] - T[0] * up[2], T[0] * up[1] - T[1] * up[0]], m = Math.hypot(...X), A = X.map((v) => v / m), B = [T[1] * A[2] - T[2] * A[1], T[2] * A[0] - T[0] * A[2], T[0] * A[1] - T[1] * A[0]]; return N(n + 1, (k) => p.map((v, j) => v + r * (A[j] * C(k / n * F) + B[j] * S(k / n * F)))); });
+  for (const a of aneis) f.l(cor, a, o.r || 0.017, o.fase); for (let k = 0; k < n; k++) f.l(cor, aneis.map((a) => a[k]), o.r || 0.017, o.fase); return f;
+}

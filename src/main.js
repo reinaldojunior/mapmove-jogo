@@ -17,6 +17,7 @@ import * as L from './loja.js';
 import * as Conta from './conta.js';
 import { rigarQuadrupede, animarQuadrupede } from './quadrupede.js';
 import { preencherBordas } from './textura.js';
+import { PERSONAGENS } from './personagens.js';
 import { criarVitrine } from './vitrine.js';
 import { ligarVoltar } from './voltar.js';
 import { criarBandana } from './bandana.js';
@@ -27,6 +28,7 @@ import * as CF from './chaoFoto.js';
 import * as TN from './torcida.js';
 import { criarCidade, baixarCidade, cidadePronta, modoCidade, usaCidadeNova } from './cidade/index.js';
 import { montarFachadas, mapaCalcado, materialDasFachadas } from './cidade/fachadas.js';
+import { CARROS_NOVOS, arquivoDoCarro, vestirCarro } from './carrosNovos.js';
 import { repetirPecas, juntarPecas, soltarPecas, congelar } from './cidade/leve.js';
 import * as CL from './clima.js';
 import { CEUS } from './ceus.js';
@@ -96,7 +98,7 @@ import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { criarConstrucoesUrbanas, carregarUrbano, urbanoPronto } from './construcoesUrbanas.js';
 import { criarAutodromo, lagoNoRelevo } from './autodromoVivo.js';
-import { posicaoEstendida, amostrasDoPercurso, planoFita, limitarLateral, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
+import { posicaoEstendida, amostrasDoPercurso, planoFita, avancoDoLeque, limitarLateral, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
 import { prepararInstalarApp } from './instalarApp.js';
 import { prepararOSM, zonasDoPercurso, zonaEm, areaEm, pontoNoPoligono, placasDoPercurso, abreviarRua } from './osm.js';
 
@@ -108,7 +110,8 @@ const SUPABASE_KEY = 'sb_publishable_s2yoUApfYl_ZvSUkqYYrVw_uXwKsybM';
 const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média', n: 2 }, dificil: { nome: 'Difícil', n: 3 } };
 const PROVAS = [
   { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/percurso.json', elevados: true, nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media',
-    curvaAutomaticaEm: ['10K', '21K'] }, // retornos em U de raio curto (10K km 3,2; 21K km 2,7, 3,2, 5,6, 8,0 e 8,5): a 3:00–5:00/km não dava para fazer no dedo; o 6K não tem
+    passeio: '/ecologico/', passeioTxt: 'Passeie, nade e ande de skate, sem pressa, antes da largada', passeioFoto: '/ui/parque-ecologico.webp', // botão "Conhecer o parque": Parque Ecológico (página à parte)
+    curvaAutomaticaEm: ['6K', '10K', '21K'] }, // retornos em U de raio curto (10K km 3,2; 21K km 2,7, 3,2, 5,6, 8,0 e 8,5) e esquina de 121° no 6K (km 0,28): a 3:00–5:00/km não dava para fazer no dedo
   { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', mundo: '/mundo/corrida-upar-2026-11-28/', urbano: '/urbano/corrida-upar-2026-11-28/percurso.json', beiraDagua: true, curvasFechadas: true, nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
     dificuldade: 'facil', // plano, sem carros e sem retorno
     // prova dentro do parque (caminhos do parque, represa de captação): sem carros e sem pintura de rua
@@ -146,6 +149,7 @@ const PROVAS = [
   { slug: 'circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18', cidade: 'Campinas', relevo: 0, nome: 'Corrida de Campinas',
     mundo: '/mundo/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/', urbano: '/urbano/circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18/percurso.json',
     curto: 'Corrida de Campinas', dificuldade: 'facil', // em volta da lagoa: o 10K sobe 84 m
+    passeio: '/taquaral/', // botão "Conhecer o parque": passeio livre antes da largada (página à parte)
     campinas: true }, // surpresas: caravela, bondinho, planetário, concha, chafariz e mais (src/campinas.js)
   // Av. Maurílio Biagi e Av. Dr. Francisco Junqueira, ida por uma pista e volta pela outra, com o córrego no canteiro: só 5K,
   // quase plano (9 m de subida); desenho plano, como Americana e Campinas
@@ -642,63 +646,7 @@ function criarCorredor() {
 }
 
 const ALTURA_ATLETA = 2.15;
-// personagens jogáveis: cada um com as animações de correr, parado e comemorar (yaw corrige a direção do arquivo)
-const CLIPES_PADRAO = { caminhar: 'Walking', correr: 'Run_02', parado: 'Parado', aquecer: 'jumping_jacks', comemorar: 'Cheer_with_Both_Hands_Up', pular: 'Run_Jump_and_Roll' };
-const PERSONAGENS = {
-  portal: { nome: 'Corredor Mapmove', desc: 'Colete de prova e sorriso no rosto: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃',
-    // refeito em 12/2026 (docs/personagens/corredor-2026-12/): medida padrão, com os itens da loja feitos sobre o corpo dele
-    padrao: 'corredor',
-    arquivo: 'corredor.glb', clipes: CLIPES_PADRAO },
-  // Corredora de Elite, feita em 12/2026 (docs/personagens/atleta-elite-feminina-2026-12/) no lugar da antiga Corredora; o id é o mesmo para quem
-  // já jogava com ela. O arquivo corredora.glb continua em uso (outros corredores da prova e quem está com a versão antiga)
-  corredora: { nome: 'Corredora de Elite', desc: 'Leve e veloz: regata de prova, coque baixo e passada de maratonista. Aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾‍♀️',
-    padrao: 'eliteEla',
-    // um arquivo com várias animações: estado do jogo → nome da animação no arquivo
-    arquivo: 'atleta-elite-ela.glb', clipes: CLIPES_PADRAO },
-  corredoraRosa: { nome: 'Corredora Rosa', desc: 'Regata rosa e rabo de cavalo que balança na corrida: aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃‍♀️',
-    // refeita em 12/2026 (docs/personagens/corredora-2026-12/), com os itens da loja feitos sobre o corpo dela. O arquivo antigo
-    // (corredora-rosa.glb) fica no ar até a versão nova ter chegado a todos
-    padrao: 'corredora',
-    arquivo: 'corredora-rosa-2.glb', clipes: CLIPES_PADRAO },
-  // Atleta de Elite, feito em 12/2026 (docs/personagens/atleta-elite-2026-12/) no lugar do Maratonista; o id é o mesmo para quem já jogava com
-  // ele. Os arquivos maratonista-*.glb continuam em uso (outros corredores da prova e quem está com a versão antiga)
-  maratonista: { nome: 'Atleta de Elite', desc: 'Leve e veloz: regata de prova, bermuda justa e passada de maratonista. Aquece com polichinelos e pula os carros com rolamento.', emoji: '🏃🏾',
-    padrao: 'elite',
-    arquivo: 'atleta-elite.glb', clipes: CLIPES_PADRAO },
-  // seis personagens exóticos, escolhidos pelo dono (12/2026, docs/personagens/exoticos-2026-12/): mesma altura e mesmos itens dos outros
-  androide: { nome: 'Androide', desc: 'Corredor de lata, mas com fôlego de sobra: bateria cheia, passada calculada e sorriso discreto. Mede o pace até a segunda casa.', emoji: '🤖',
-    padrao: 'androide', arquivo: 'androide.glb', clipes: CLIPES_PADRAO },
-  extraterrestre: { nome: 'Extraterrestre', desc: 'Veio de longe só para correr: olhos enormes, camiseta roxa e curiosidade por todo posto de hidratação.', emoji: '👽',
-    padrao: 'et', arquivo: 'extraterrestre.glb', clipes: CLIPES_PADRAO },
-  capivara: { nome: 'Capivara', desc: 'A mais tranquila do parque resolveu treinar: regata verde e amarela, passada firme e calma de sobra na largada.', emoji: '🦫', ela: true,
-    padrao: 'capivara', arquivo: 'capivara-corredora.glb', clipes: CLIPES_PADRAO },
-  onca: { nome: 'Onça-pintada', desc: 'Pintas, bigodes e arrancada de quem manda na mata: camiseta turquesa e tênis branco, pronta para o sprint.', emoji: '🐆', ela: true,
-    padrao: 'onca', arquivo: 'onca-corredora.glb', clipes: CLIPES_PADRAO },
-  neon: { nome: 'Corredora Neon', desc: 'Cabelo rosa e azul e roupa preta com linhas acesas em ciano e magenta: a cara das provas noturnas.', emoji: '⚡', ela: true,
-    padrao: 'neon', arquivo: 'corredora-neon.glb', clipes: CLIPES_PADRAO },
-  viking: { nome: 'Viking', desc: 'Barba trançada, coque ruivo e regata azul-petróleo: atravessou o mar para buscar a medalha.', emoji: '🪓',
-    padrao: 'viking', arquivo: 'viking.glb', clipes: CLIPES_PADRAO },
-  // cinco tipos que todo mundo conhece da corrida de rua, escolhidos pelo dono (12/2026, docs/personagens/tipos-2026-12/)
-  tiozao: { nome: 'Tiozão do Churrasco', desc: 'Barriguinha, bigode e meia até a canela. Larga rápido demais e jura que treinou a semana inteira.', emoji: '🍖',
-    padrao: 'tiozao', arquivo: 'tiozao.glb', clipes: CLIPES_PADRAO },
-  blogueira: { nome: 'Blogueira Fitness', desc: 'Conjunto lilás combinando e rabo de cavalo alto que balança na corrida: cabelo impecável até no km 42.', emoji: '🤳', ela: true,
-    padrao: 'blogueira', arquivo: 'blogueira.glb', clipes: CLIPES_PADRAO },
-  marombeiro: { nome: 'Marombeiro', desc: 'Braço enorme, regata cavada e a perna que ele esqueceu de treinar. Hoje o cardio não escapa.', emoji: '💪',
-    padrao: 'marombeiro', arquivo: 'marombeiro.glb', clipes: CLIPES_PADRAO },
-  roqueiro: { nome: 'Roqueiro', desc: 'Cabelo comprido, barba, camiseta preta e bermuda jeans cortada: corre no ritmo do solo de guitarra.', emoji: '🎸',
-    padrao: 'roqueiro', arquivo: 'roqueiro.glb', clipes: CLIPES_PADRAO },
-  vovo: { nome: 'Vovó Maratonista', desc: 'Cabelo branco preso, sorriso largo e fôlego de dar inveja: passa todo mundo na subida.', emoji: '👵', ela: true,
-    padrao: 'vovo', arquivo: 'vovo.glb', clipes: CLIPES_PADRAO },
-  // terceira leva (docs/personagens/leva3-2026-12/). corpo = altura até o alto da cabeça ÷ altura total: a orelha em pé não encolhe o Coelho
-  coelho: { nome: 'Coelho', desc: 'Na corrida, "coelho" é quem marca o ritmo. Aqui é de verdade.', emoji: '🐇', corpo: 0.9021,
-    padrao: 'coelho', arquivo: 'coelho.glb', clipes: CLIPES_PADRAO },
-  triatleta: { nome: 'Triatleta', desc: 'Macaquinho justo e marca de sol. Conta que é triatleta antes do bom-dia.', emoji: '🚴',
-    padrao: 'triatleta', arquivo: 'triatleta.glb', clipes: CLIPES_PADRAO },
-  bailarina: { nome: 'Bailarina', desc: 'Saia de tule e legging: cruza a chegada na ponta do pé.', emoji: '🩰', ela: true,
-    padrao: 'bailarina', arquivo: 'bailarina.glb', clipes: CLIPES_PADRAO },
-  executivo: { nome: 'Executivo Atrasado', desc: 'Camisa social, gravata e short. Corre como se fosse perder a reunião.', emoji: '💼',
-    padrao: 'executivo', arquivo: 'executivo.glb', clipes: CLIPES_PADRAO }
-};
+// personagens jogáveis: src/personagens.js (o parque do Taquaral usa a mesma lista)
 let vitrine = null; // vitrine 3D dos personagens (loja), criada na primeira vez
 // celular sem memória para um segundo 3D: fica sem o boneco na abertura e na loja, e tenta de novo na próxima vez; o resto do jogo segue
 function abrirVitrine() {
@@ -757,18 +705,18 @@ async function carregarAtleta(c, id = 'portal') {
 }
 
 // objetos 3D (carro, mesa de água, barreira): carregados uma vez e clonados para cada uso
+const carroNovo = (nome, o) => ({ arquivo: arquivoDoCarro(nome), comprimento: CARROS_NOVOS[nome].comp, eixo: 'x', giro: 0, preparar: (m) => vestirCarro(m, nome, o) });
+const arquivosLidos = new Map(); // o mesmo arquivo serve a mais de um objeto (sedã, táxi e viatura): lê uma vez e divide a textura
 const PROPS = {
-  carro: { arquivo: 'carro.glb', comprimento: 3.6, eixo: 'x', giro: 0 },
-  // carros do pacote Free Low Poly Vehicles (Rgsdev, CC0): rodas separadas que giram no jogo; a frente vai para +x
-  'carro-sedan': { arquivo: 'carros/sedan.glb', comprimento: 4.4, eixo: 'x', giro: 0 },
-  'carro-hatch': { arquivo: 'carros/hatchback.glb', comprimento: 4.2, eixo: 'x', giro: 0 },
-  'carro-suv': { arquivo: 'carros/suv.glb', comprimento: 4.6, eixo: 'x', giro: 0 },
-  'carro-taxi': { arquivo: 'carros/taxi.glb', comprimento: 4.5, eixo: 'x', giro: 0 },
-  'carro-picape': { arquivo: 'carros/pickup.glb', comprimento: 5.0, eixo: 'x', giro: 0 },
-  'carro-van': { arquivo: 'carros/van.glb', comprimento: 5.0, eixo: 'x', giro: 0 },
-  'carro-classico': { arquivo: 'carros/muscle.glb', comprimento: 4.8, eixo: 'x', giro: 0 },
-  'carro-esporte': { arquivo: 'carros/sports.glb', comprimento: 4.5, eixo: 'x', giro: 0 },
-  'carro-policia': { arquivo: 'carros/police-sedan.glb', comprimento: 4.6, eixo: 'x', giro: 0 },
+  // os seis carros comuns do jogo (carrosNovos.js), sem marca: rodas soltas que giram, a frente vai para +x; táxi e viatura são o sedã com outra pintura e a peça do teto
+  'carro-sedan': carroNovo('seda'),
+  'carro-hatch': carroNovo('hatch'),
+  'carro-suv': carroNovo('suv'),
+  'carro-picape': carroNovo('picape'),
+  'carro-van': carroNovo('minivan'),
+  'carro-classico': carroNovo('antigo'),
+  'carro-taxi': carroNovo('seda', { cor: 0xf2b705, faixa: 0x1b1c1f, teto: 'taxi' }),
+  'carro-policia': carroNovo('seda', { cor: 0xf2f2f2, faixa: 0x1f3f8f, teto: 'policia' }),
   ambulancia: { arquivo: 'carros/ambulance.glb', comprimento: 5.6, eixo: 'z', giro: 0 },
   // carro desgovernado (Meshy): malha única; as rodas são recortadas na carga para poderem girar. Frente para -x
   'carro-festa': { arquivo: 'carros/carro-festa.glb', comprimento: 4.3, eixo: 'x', giro: 0, preparar: (m) => separarRodas(m, RODAS_FESTA) },
@@ -800,8 +748,9 @@ const PROPS = {
 
 async function carregarProp(nome) {
   const cfg = PROPS[nome];
-  const gltf = await gltfLoader.loadAsync(`/modelos/${cfg.arquivo}`);
-  const model = gltf.scene;
+  const lido = arquivosLidos.get(cfg.arquivo), leitura = lido || gltfLoader.loadAsync(`/modelos/${cfg.arquivo}`);
+  if (!lido && /^carros-parque/.test(cfg.arquivo)) { arquivosLidos.set(cfg.arquivo, leitura); leitura.catch(() => arquivosLidos.delete(cfg.arquivo)); }
+  const gltf = await leitura, model = arquivosLidos.has(cfg.arquivo) ? gltf.scene.clone(true) : gltf.scene;
   if (cfg.balanca) model.traverse((o) => { if (o.isMesh) o.material = balancoDeArvore(o.material.clone(), { altura: cfg.altura || 7 }); });
   cfg.preparar?.(model);
   OBJ.ajustarProp(nome, model); // materiais (rodas, vidro, faróis, pintura); não muda o tamanho
@@ -1240,7 +1189,7 @@ function desenharLideres() {
     const suporte = malha(G.caixa, mat(0x222222), -1.2 / m.scale.x, 1.75 / m.scale.x, 0); suporte.scale.set(0.1 / m.scale.x, 0.5 / m.scale.x, 1.6 / m.scale.x); m.add(suporte);
     L.carro.add(m); L.montado = true;
   }
-  if (cidadeNova && L.montado && !L.leve) { L.leve = true; juntarPecas(L.carro, [L.painel]); } // 87 peças da picape: 1 desenho por cor
+  if (cidadeNova && L.montado && !L.leve) { L.leve = true; juntarPecas(L.carro, [L.painel]); } // peças da picape: 1 desenho por material
   const pos = (obj, sAlvo, giro) => {
     const e = emEst(sAlvo), [rx, rz] = direita(e.ang);
     // capivara baterista no meio da rua (elevado da Meia): passam pela direita dela, abrindo aos poucos
@@ -1465,11 +1414,14 @@ const corInclinacao = (inc, out) => {
 
 // faixa (rua, calçada, grama...) entre os afastamentos d0..d1 ao longo das amostras; a planta (com os limites que
 // evitam invadir outro trecho do percurso) vem de planoFita em src/faixas.js, a mesma que o checador usa
-function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = false, semLimite = false, uDe = null, pula = null } = {}) {
+function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = false, semLimite = false, uDe = null, pula = null, leque = false } = {}) {
   const n = amostras.length;
   const { xz, u, ativo } = planoFita(amostras, d0, d1, { semLimite });
   const pos = new Float32Array(n * 2 * 3), uv = new Float32Array(n * 2 * 2), cor = inclinacao ? new Float32Array(n * 2 * 3) : null;
   const c = new THREE.Color();
+  // leque: na ponta da curva fechada há várias amostras no mesmo s; sem avançar a textura, a linha do rejunte se repetia no leque inteiro
+  // (calçada escura e chuviscada no retorno do km 3,2 da 21K de Indaiatuba)
+  const extra = leque ? avancoDoLeque(amostras, xz) : null;
   for (let i = 0; i < n; i++) {
     const a = amostras[i];
     if (cor) corInclinacao(a.inclinacao, c);
@@ -1478,7 +1430,7 @@ function fita(amostras, d0, d1, material, { vCada = 8, dy = 0, inclinacao = fals
       pos[j * 3] = xz[i * 4 + k * 2]; pos[j * 3 + 1] = a.y + dy; pos[j * 3 + 2] = xz[i * 4 + k * 2 + 1];
       // uDe = [a, b]: a textura vai de a até b (rua desenhada em partes continua com o tracejado no lugar)
       uv[j * 2] = uDe && typeof d0 === 'number' && typeof d1 === 'number' ? (d0 + u[j] * (d1 - d0) - uDe[0]) / (uDe[1] - uDe[0]) : u[j];
-      uv[j * 2 + 1] = a.s / vCada;
+      uv[j * 2 + 1] = (a.s + (extra ? extra[i] : 0)) / vCada;
       if (cor) { cor[j * 3] = c.r; cor[j * 3 + 1] = c.g; cor[j * 3 + 2] = c.b; }
     }
   }
@@ -1825,7 +1777,7 @@ function construirVisual() {
       const cede = tipo === 'calcada' && typeof d0 === 'number' && prova?.calcadaCede ? new Set((prova.separadas || prova.vikings ? [0.04, 0.35, 0.65, 0.96] : [0.15, 0.5, 0.85]).flatMap((k) => [...naRuaDeOutra(amo, d0 + (d1 - d0) * k, R.MEIA_RUA)])) : null;
       if (autodromo && cede) for (const a of amo) if (autodromo.outraMao(a.s) === Math.sign(d0 + d1)) cede.add(a.s); // entre as duas mãos é asfalto (src/autodromoVivo.js)
       const pula = cede?.size ? (a, b) => cede.has(a) || !!pulaBoca?.(a, b) : pulaBoca;
-      const f = fita(amo, d0, d1, MATS[tipo], pula ? { ...opts, pula } : opts); if (tipo === 'calcada') f.name = 'calcadaDaProva'; // (nome para o inspetor)
+      const f = fita(amo, d0, d1, MATS[tipo], { ...opts, pula, leque: MATS[tipo] === matCalcada }); if (tipo === 'calcada') f.name = 'calcadaDaProva'; // (nome para o inspetor)
       if (autodromo && tipo === 'calcada') { const P = f.geometry.attributes.position.array, U = f.geometry.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, P[i * 3] / 3, P[i * 3 + 2] / 3); } // a mesma grama do chão em volta, sem emenda
       // cidade nova: na boca aberta, asfalto da beira da pista até o fim da calçada (a rua do mapa termina cortada de viés e sobrava um vão de
       // grama ou piso); 2 cm abaixo da pista, a rua do mapa passa por cima
@@ -2698,10 +2650,10 @@ function separarRodas(model, cfg) {
   });
 }
 
-const CARROS = ['carro-sedan', 'carro-sedan', 'carro-hatch', 'carro-hatch', 'carro-suv', 'carro-suv', 'carro-picape', 'carro-taxi', 'carro-van', 'carro-classico', 'carro-esporte', 'carro-policia'];
+const CARROS = ['carro-sedan', 'carro-sedan', 'carro-hatch', 'carro-hatch', 'carro-suv', 'carro-suv', 'carro-picape', 'carro-taxi', 'carro-van', 'carro-classico', 'carro-policia'];
 // cores de carro de rua para variar a pintura (táxi e polícia ficam com as cores deles)
 const PINTURAS = [0xf2f2f2, 0xc9ced6, 0x8a929c, 0x2b2f36, 0x1f3f8f, 0xb3202a, 0x2f6b3a, 0xd9c7a1, 0x5a2a7a, 0xe07b24];
-const PINTA = new Set(['carro-sedan', 'carro-hatch', 'carro-suv', 'carro-picape', 'carro-van', 'carro-classico', 'carro-esporte']);
+const PINTA = new Set(['carro-sedan', 'carro-hatch', 'carro-suv', 'carro-picape', 'carro-van', 'carro-classico']);
 function carro(s, lado, incl = 0) {
   const g = new THREE.Group();
   const cor = mat(escolher([0xd9d9d9, 0xe63946, 0x1d4ed8, 0xfacc15, 0x111827]), { roughness: 0.35, metalness: 0.3 });
@@ -2714,7 +2666,7 @@ function carro(s, lado, incl = 0) {
   // sorteia um dos carros que já carregaram (a polícia aparece menos)
   const prontos = CARROS.filter((n) => PROPS[n].modelo);
   const nome = prontos.length ? escolher(prontos) : 'carro';
-  const modelo = prop(nome) || prop('carro');
+  const modelo = prop(nome);
   const rodas = [];
   modelo?.traverse((o) => { if (/^wheel_(front|rear)_(left|right)$/.test(o.name)) rodas.push(o); });
   // raio da roda em metros, já com a escala do carro (sem isso o giro saía ~100× mais lento)
@@ -8573,8 +8525,9 @@ function selecionarDistancia(d) {
   desenharMapaProva(dadosProva.distancias, d);
   desenharAltiProva(d);
   $('#provaAltiRot').textContent = `Altimetria · ${d.rotulo} · ↗ ${d.subida_m ?? '?'} m`;
-  $('#correrTxt').textContent = `CORRER ${d.rotulo}`;
-  $('#btnCorrer').hidden = false;
+  const { passeio, passeioTxt, passeioFoto } = PROVAS.find((p) => p.slug === PROVA_SLUG) || {};
+  $('#correrTxt').textContent = passeio ? 'CORRER AGORA' : `CORRER ${d.rotulo}`;
+  $('#btnCorrer').hidden = false; $('#btnParque').hidden = !passeio; $('#btnParque').style.setProperty('--foto', passeioFoto ? `url(${passeioFoto})` : ''); if (passeio) $('#btnParque small').textContent = passeioTxt || 'Passeie, nade e ande de kart, sem pressa, antes da largada';
   mostrarRecordesProva(d);
 }
 // ─── MELHORES TEMPOS DA PROVA: top 5 de todos os tempos da distância escolhida (supabase/migrations/20261210_recordes_prova.sql)
@@ -8613,7 +8566,7 @@ function limparPreviaProva() {
   distSelecionada = null;
   for (const id of ['#provaMapa', '#provaAlti']) { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); }
   $('#provaAltiRot').textContent = '';
-  $('#btnCorrer').hidden = true;
+  $('#btnCorrer').hidden = $('#btnParque').hidden = true;
   pedidoRecordes++; $('#provaRecordes').hidden = true;
 }
 // mapa: projeção simples (lon encolhida pelo cosseno da latitude), todas as distâncias no mesmo enquadramento;
@@ -8662,6 +8615,25 @@ function desenharAltiProva(d) {
   g.strokeStyle = '#bfe4ff'; g.lineWidth = 4; g.lineJoin = 'round'; g.stroke();
 }
 $('#btnCorrer').addEventListener('click', () => { if (distSelecionada) abrirClima({ tipo: 'prova', distancia: distSelecionada }); });
+// passeio antes da largada: abre a página do parque; de lá, "Ir para a largada" volta com ?largada=<prova> e cai direto na previsão do tempo,
+// com a mesma distância escolhida aqui. O passeio não dá nem tira nada da corrida
+$('#btnParque').addEventListener('click', () => { const p = PROVAS.find((q) => q.slug === PROVA_SLUG); if (!p?.passeio || !distSelecionada) return; try { sessionStorage.setItem('mapmove-passeio', p.passeio); } catch { /* sem storage */ } location.href = p.passeio; }); // o recado diz ao parque que a pessoa veio pelo jogo
+// link direto do Parque Ecológico: sem o recado, a página dele manda para ?conhecer=<prova>, e o jogo abre na tela dessa prova
+let voltouDoParque = false; // quem volta quer largar: o convite do treino do dia fica para a próxima vez que abrir o jogo
+{
+  const busca = new URLSearchParams(location.search), conhecer = busca.get('conhecer'), volta = busca.get('largada') || conhecer, p = PROVAS.find((q) => q.passeio && q.slug === volta);
+  if (volta) history.replaceState(null, '', location.pathname);
+  if (p) {
+    voltouDoParque = true;
+    PROVA_SLUG = p.slug; try { localStorage.setItem('mapmove-prova', p.slug); } catch { /* sem storage */ }
+    let n = 0; const quandoPronto = () => {
+      if (estado.modo !== 'inicio' || PROVA_SLUG !== p.slug || n++ > 60) return; // já foi para outra tela, ou sem rede: fica na escolha da prova
+      if (n === 1) { if (conhecer) atualizarSelosRecorde(); abrirPainel('provas'); }
+      if (conhecer) { if (distSelecionada) $('#btnParque').scrollIntoView({ block: 'center' }); else setTimeout(quandoPronto, 250); return; } // fica na tela da prova, com "Conhecer o parque" e "Correr agora"
+      if (distSelecionada) abrirClima({ tipo: 'prova', distancia: distSelecionada }); else setTimeout(quandoPronto, 250);
+    }; setTimeout(quandoPronto, 0);
+  }
+}
 $('#btnProvasVoltar').addEventListener('click', () => abrirPainel(null));
 
 // ─── PERFIL DO CORREDOR (salvo no aparelho; conta e ranking vêm depois) ────────
@@ -9165,7 +9137,7 @@ function mostrarTreinoDoDia() {
 // pop-up do treino do dia: uma vez por dia, na primeira abertura, só com o perfil já carregado
 let popupTreinoConferido = false;
 function conferirPopupTreino() {
-  if (popupTreinoConferido) return;
+  if (popupTreinoConferido || voltouDoParque) return;
   popupTreinoConferido = true;
   if (estado.modo !== 'inicio' || $('#telaInicio').hidden || $('#telaInicio').dataset.painel || !$('#convite').hidden) return;
   try { if (localStorage.getItem('mapmove-convite')) return; } catch { /* sem storage */ } // o convite de amizade vem primeiro

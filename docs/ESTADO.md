@@ -3,7 +3,11 @@
 Resumo para quem continuar o projeto (pessoa ou Claude em outra conta/sessão). Leia também o `CLAUDE.md`
 (regras de personagens 3D e de jogo) e o `docs/ideias.md` (ideias guardadas).
 
-Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
+Atualizado em 31/12/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
+
+**Parque Ecológico de Indaiatuba, publicado (botão "Conhecer o parque" da Meia de Indaiatuba). Passagem de 31/12/2026, com estrutura e pendências: `docs/PASSAGEM-2026-12-31.md`.**
+
+**Parque Taquaral de mundo aberto, publicado em 28/12/2026 (botão "Conhecer o parque" da Corrida de Campinas): `docs/PARQUE-TAQUARAL.md`.**
 
 ## Publicado em 26/12/2026
 
@@ -32,14 +36,15 @@ Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Maratona de Piracicaba, 5K e 10K** (02/05/2027), no padrão Mundo Vivo, com as duas pontes sobre o rio, o Engenho Central, os barcos do Divino, os bonecos pescadores, o carro da pamonha, os pedalinhos e seis surpresas: `docs/auditoria-ruas/MARATONA-PIRACICABA.md`. Torcida, asfalto e calçada novos (Mundo Vivo, `docs/MUNDO-VIVO.md`) só nesta prova.
 - **Meia Maratona de São Paulo, 15K e 21K**, no padrão Mundo Vivo, com as ruas, viadutos, pisos e prédios do mapa real: `docs/auditoria-ruas/MEIA-SAO-PAULO.md`.
   Luz quente, sombra comprida e faixas de pedestre do mapa. Usa `cenario-50m/materiais.js`, `cenario-50m/rua.js`, `meia-sp-50m/parque.js` e `public/cenario-50m/verde.webp` (as páginas de teste desses trechos não foram publicadas).
-- **Curva automática nos retornos em U dos 10K e 21K da Meia de Indaiatuba** (`curvaAutomaticaEm`): `docs/auditoria-ruas/MALHA-21K.md`, "Penalidades do robô".
+- **Calçada no leque das curvas fechadas** (todas as provas): a textura agora anda com o arco (`avancoDoLeque` em `src/faixas.js`); antes a linha do rejunte se repetia e o piso ficava escuro e chuviscado.
+- **Curva automática nas curvas fechadas da Meia de Indaiatuba, nas três distâncias** (`curvaAutomaticaEm`): `docs/auditoria-ruas/MALHA-21K.md`, "Penalidades do robô".
 - **Postos de combustível** novos, em três cores, sem marca, em Indaiatuba, Sorocaba, Americana, Ribeirão e Virada (`src/postos.js`): `docs/personagens/posto/README.md`.
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 
-## Botões testados um a um (27/12/2026, só na branch, falta o ok do dono)
+## Botões testados um a um (publicado em 31/12/2026, com o ok do dono)
 
-Menus (cada um falha na versão no ar e passa aqui):
+Menus (cada um falhava na versão anterior):
 - Trocar de prova com a internet lenta deixava as distâncias da prova anterior, e a corrida saía no percurso errado: cada pedido tem a sua vez (`pedidoProva`). Percurso que não carregou tenta de
   novo ao tocar na mesma prova, em JOGAR e quando a internet volta.
 - Desafio do Dia pedia distância que a prova não tem e nunca contava os pontos: distâncias por prova em `DISTANCIAS` (`src/desafioDia.js`; **prova nova no sorteio entra ali**, há teste).
@@ -70,7 +75,7 @@ Fim de prova:
 
 - Conferido por `test/controles.test.js`, `test/desafioDia.test.js`, `test/pendentes.test.js` e `scripts/inspecao/largada.mjs` (casos "menus" e "treino"; `SO=menus` roda só ele).
 
-## Vikings Run refeita em cima da pista de verdade (27/12/2026, só na branch, falta o ok do dono)
+## Vikings Run refeita em cima da pista de verdade (publicada em 31/12/2026, com o ok do dono)
 
 - **Defeito**: os pontos do Portal cortavam as curvas do autódromo. O jogo fazia 4.923 m, com curva de 2,7 m de raio, 38 m de pista com raio menor que 6 m e, na primeira curva automática
   (448 m), um ziguezague de 156°.

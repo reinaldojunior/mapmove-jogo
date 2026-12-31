@@ -1,0 +1,5 @@
+menor.glb, media.glb e maior.glb: imagens de referência criadas no Higgsfield e modelos 3D gerados no Meshy (dez/2026), na conta do dono do jogo.
+Sem marca, sem texto e sem placa. A traseira do maior foi limpa (relevos que lembravam letras) por scripts/ecologico/motorhomes.py.
+O interior do maior é desenho nosso, feito em código (ecologico/motorhome.js).
+furgao.glb: mesma origem (imagens do Higgsfield, modelo do Meshy, dez/2026), sem marca e com placa lisa. Portas recortadas por scripts/ecologico/furgao.py.
+Interior, colchão, compartimento e cozinha do furgão: desenho nosso em código (ecologico/furgao.js), a partir de fotos do dono usadas só como referência.

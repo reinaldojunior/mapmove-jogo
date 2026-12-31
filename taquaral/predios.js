@@ -1,0 +1,21 @@
+// Prédios pequenos do parque, a partir dos contornos do mapa: paredes claras, barrado e telhado de telha de barro; a academia é aberta, com
+// cobertura laranja em treliça e piso verde, como na foto.
+import * as THREE from 'three';
+import { V, caixa, barra, juntar, pinta } from './pecas.js';
+import { vestir, CAM } from './mundo.js';
+import { plano } from './parquinho.js';
+
+const caixaDe = (p) => { let m = null; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], t = Math.atan2(b[1] - a[1], b[0] - a[0]), c = Math.cos(t), s = Math.sin(t), u = p.map(([x, z]) => x * c + z * s), w = p.map(([x, z]) => -x * s + z * c), U = [Math.min(...u), Math.max(...u)], W = [Math.min(...w), Math.max(...w)], A = (U[1] - U[0]) * (W[1] - W[0]); if (!m || A < m.A - 0.01) { const cu = (U[0] + U[1]) / 2, cw = (W[0] + W[1]) / 2; m = { A, x: cu * c - cw * s, z: cu * s + cw * c, l: U[1] - U[0], w: W[1] - W[0], t }; } } if (m.l < m.w) { [m.l, m.w] = [m.w, m.l]; m.t += Math.PI / 2; } return m; };
+export function criarPredios(P, nomes) {
+  const g = new THREE.Group(), par = [], tel = [], pec = [], polis = [];
+  for (const o of P.D.area) { const q = nomes(o); if (!q) continue; const b = caixaDe(o.p), h = q.h || 3, R = (G) => G.rotateY(-b.t).translate(b.x, 0, b.z);
+    if (q.aberto) { const x = b.l / 2 - 0.6, z = b.w / 2 - 0.6, L = 0xe0662a, T = 0xb9bfc2; const piso = new THREE.Mesh(plano(o.p, 0.05), vestir(new THREE.MeshStandardMaterial({ color: 0x3f8f5e, roughness: 1 }), CAM.concreto, 3, { forca: 0.4 })); piso.receiveShadow = true; g.add(piso);
+      for (let i = 0; i < 4; i++) for (const s of [-1, 1]) { const u = -x + i * 2 * x / 3; for (const [p, r] of [[-0.18, 0], [0.18, 0]]) pec.push(R(barra(V(u + p, 0, s * z), V(u + p, 4.2, s * z), 0.035, T))); for (let k = 0; k < 9; k++) pec.push(R(barra(V(u + (k % 2 ? 0.18 : -0.18), k * 0.46, s * z), V(u + (k % 2 ? -0.18 : 0.18), (k + 1) * 0.46, s * z), 0.02, T))); }
+      pec.push(R(caixa(b.l + 0.6, 0.9, 0.1, [0, 4.6, b.w / 2 + 0.2], L)), R(caixa(b.l + 0.6, 0.9, 0.1, [0, 4.6, -b.w / 2 - 0.2], L)), R(caixa(0.1, 0.9, b.w + 0.5, [b.l / 2 + 0.3, 4.6, 0], L)), R(caixa(0.1, 0.9, b.w + 0.5, [-b.l / 2 - 0.3, 4.6, 0], L)), R(caixa(b.l + 0.5, 0.08, b.w + 0.4, [0, 4.75, 0], 0xd3d6d6)));
+      for (let i = 0; i < 9; i++) { const u = -x + 1.6 + i * (2 * x - 3) / 8, w = (i % 3 - 1) * z * 0.5; pec.push(R(barra(V(u, 0, w), V(u, 1.9, w), 0.05, 0x24272a)), R(barra(V(u + 0.9, 0, w), V(u + 0.9, 1.9, w), 0.05, 0x24272a)), R(barra(V(u, 1.85, w), V(u + 0.9, 1.85, w), 0.045, 0xd8402c)), R(caixa(0.4, 0.09, 1, [u + 0.45, 0.5, w + 0.3], 0x1d1f22)), R(caixa(0.3, 0.7, 0.14, [u + 0.45, 0.6, w - 0.1], 0x3c4146))); } continue; }
+    polis.push(o.p); const s = new THREE.Shape(); o.p.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); par.push(pinta(new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2), q.cor || 0xe9dfca)); const z = b.w / 2 + 0.04, L = b.l - 1;
+    pec.push(R(caixa(b.l + 0.07, 0.8, b.w + 0.07, [0, 0.4, 0], q.barrado || 0xa8553c)));
+    for (const f of [-1, 1]) { const n = Math.max(1, Math.round(L / 2.6)); for (let i = 0; i < n; i++) { const u = -L / 2 + (i + 0.5) * L / n, porta = i === (n >> 1); pec.push(R(caixa(porta ? 1.05 : 1.3, porta ? 2.15 : 1.0, 0.1, [u, porta ? 1.08 : 1.75, f * z], 0xf6f2e8)), R(caixa(porta ? 0.9 : 1.14, porta ? 2.05 : 0.84, 0.13, [u, porta ? 1.03 : 1.75, f * z], porta ? 0x5e3a22 : 0x22333d))); } }
+    const l = b.l / 2 + 0.7, w = b.w / 2 + 0.7, c = Math.max(0, l - w), y = h - 0.05, H = w * 0.52, A = [[-l, y, -w], [l, y, -w], [l, y, w], [-l, y, w], [-c, y + H, 0], [c, y + H, 0]], F = [[0, 4, 5], [0, 5, 1], [2, 5, 4], [2, 4, 3], [1, 5, 2], [3, 4, 0]], G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(F.flat().flatMap((i) => A[i]), 3)); G.computeVertexNormals(); tel.push(R(pinta(G, 0xd9713c))); pec.push(R(caixa(2 * l, 0.1, 2 * w, [0, y - 0.04, 0], 0xf0eadc))); }
+  g.add(juntar(par, vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.concreto, 3, { forca: 0.3 })), juntar(tel, vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.telha, 2.2, { forca: 0.8, giro: true })), juntar(pec)); return { g, polis };
+}
