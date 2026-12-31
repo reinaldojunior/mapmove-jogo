@@ -44,6 +44,7 @@ import * as MD from './medalhas.js';
 import * as PR from './prestigio.js';
 import * as TMP from './temporadas.js';
 import * as DD from './desafioDia.js';
+import * as PD from './pendentes.js';
 import { gerarCartao } from './cartao.js';
 import { dataDoSlug, nomeCurto, kmCartao, paceCartao, MODELOS, modeloValido } from './cartaoLayout.js';
 import { fotografarAtleta, fotografarComemoracao } from './fotoAtleta.js';
@@ -95,6 +96,7 @@ import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predi
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
 import { criarMundo, prepararDadosMundo, dadosProntos } from './mundoReal.js';
 import { criarConstrucoesUrbanas, carregarUrbano, urbanoPronto } from './construcoesUrbanas.js';
+import { criarAutodromo, lagoNoRelevo } from './autodromoVivo.js';
 import { posicaoEstendida, amostrasDoPercurso, planoFita, avancoDoLeque, limitarLateral, faixasAvenida, faixasComuns, amostrasAvenida, buracosDaRua } from './faixas.js';
 import { prepararInstalarApp } from './instalarApp.js';
 import { prepararOSM, zonasDoPercurso, zonaEm, areaEm, pontoNoPoligono, placasDoPercurso, abreviarRua } from './osm.js';
@@ -122,7 +124,9 @@ const PROVAS = [
   // dentro do autódromo de Piracicaba (Esporte Clube Piracicabano de Automobilismo): volta na pista grande, trecho no
   // kartódromo e outra volta na pista grande; as voltas passam pelo mesmo asfalto (relevo plano, como no parque)
   { slug: 'vikings-run-2027-2027-01-23', cidade: 'Piracicaba', relevo: 0, autodromo: true, vikings: true, nome: 'Vikings Run', curto: 'Vikings Run',
+    local: '/locais/vikings-run-2027-2027-01-23.json', // a ordem de passagem do Portal em cima da pista de verdade (gerado por vikings.mjs)
     mundo: '/mundo/vikings-run-2027-2027-01-23/', curvasFechadas: true, encostasSuaves: true, passadasNivel: 6, calcadaCede: true, // kartódromo em ladeira; a beira de um grampo entrava na pista do outro
+    maosSeparadas: true, mundoVivo: { em: ['5K'], calcada: 'placa' },
     dificuldade: 'dificil' }, // curvas fechadas e meias-voltas do autódromo e do kartódromo
   // na Fazenda Espírito Santo, perto da Rodovia João Ceccon: estradas de terra da fazenda e a Rota dos Cavaleiros (o antigo
   // leito do Ramal de Piracicaba da E. F. Sorocabana). Estrada de terra, capim e cerca de arame; sem prédio nem carro
@@ -219,6 +223,7 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe9ff, 80, 230);
 const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 700);
 let mundo = null; // relevo real da prova (montarMundo)
+let autodromo = null; // pista do mapa, discos do meio e barreiras de pneus da Vikings Run (src/autodromoVivo.js)
 let torcidaNova = null; // torcida das provas com `mundoVivo` (src/torcida.js)
 // reconstrução urbana (ruas, casas e malha da cidade ao lado da prova; só nas provas com `urbano`, hoje a Meia de
 // Indaiatuba): ligada por padrão desde 15/12. ?urbano=0 no endereço desliga (o jogo de antes, para comparar)
@@ -1580,7 +1585,7 @@ function ruaReal(ligar) {
 let tirarChaoDeFoto = null;
 function chaoDeFoto(ligar) {
   tirarChaoDeFoto?.(); tirarChaoDeFoto = null; if (!ligar) return;
-  const simples = nivel >= 2, volta = [[matRua, 'rua'], [matRuaFaixas, 'faixas'], [matRuaOutra, 'outra'], [matRuaOSM, 'nenhuma'], [matRuaOSMToco, 'nenhuma'], [matAcostamentoOSM, 'nenhuma']].map(([m, p]) => CF.vestirAsfalto(m, p, simples));
+  const simples = nivel >= 2, volta = [[matRua, 'rua'], [matRuaFaixas, 'faixas'], [matRuaOutra, 'outra'], [matRuaOSM, 'nenhuma'], [matRuaOSMToco, 'nenhuma'], [matAcostamentoOSM, 'nenhuma'], [matPistaTrackday, 'nenhuma']].map(([m, p]) => CF.vestirAsfalto(m, p, simples));
   // calçada da prova: u = largura (3,6 m), v = 4 m; a das ruas do mapa: 4 m por unidade
   for (const [m, uM] of [[matCalcada, R.LIMITE_CALCADA - R.MEIA_RUA], [matCalcadaOSM, 4], [matCalcadaOSMToco, 4]]) {
     const antes = { map: m.map, normalMap: m.normalMap, escala: m.normalScale.clone(), roughness: m.roughness, cor: m.color.clone() }, [cor, normal] = CF.texCalcadaFoto(uM, 4);
@@ -1608,8 +1613,14 @@ const pistaDeCorrida = () => !!(prova?.interlagos || prova?.vikings);
 // linha branca de 25 cm na beira do asfalto, entre a pista e a faixa verde
 const matLinhaF1 = new THREE.MeshStandardMaterial({ color: 0xf2f2ee, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -5 });
 function linhasBrancasF1(amostras, grupo) {
-  const M = R.MEIA_RUA;
-  grupo.add(fita(amostras, M - 0.25, M, matLinhaF1, { dy: 0.02 }), fita(amostras, -M, -M + 0.25, matLinhaF1, { dy: 0.02 }));
+  const M = R.MEIA_RUA, pula = autodromo ? (lado) => ({ pula: semLinhaNaBeira(amostras, lado) }) : () => ({});
+  grupo.add(fita(amostras, M - 0.25, M, matLinhaF1, { dy: 0.02, ...pula(1) }), fita(amostras, -M, -M + 0.25, matLinhaF1, { dy: 0.02, ...pula(-1) }));
+}
+// Vikings Run no Mundo Vivo: a beira (linha branca, zebra) some entre as duas mãos da pista e na boca das pistas do mapa que chegam na prova
+function semLinhaNaBeira(amostras, lado) {
+  const outra = naRuaDeOutra(amostras, lado * (R.MEIA_RUA + 0.35), R.MEIA_RUA + 0.25);
+  for (const a of amostras) { if (autodromo.outraMao(a.s) === lado) { outra.add(a.s); continue; } const [rx, rz] = direita(a.ang), d = lado * (R.MEIA_RUA + 1.6); if (autodromo.noAsfalto(a.x + rx * d, a.z + rz * d)) outra.add(a.s); }
+  return (a) => outra.has(a);
 }
 // zebras (7 m de corda a cada listra de 1,5 m) do lado de dentro das curvas: curva = giro de mais de ~7° em 40 m
 function zebrasDoAutodromo(amostras, grupo) {
@@ -1623,7 +1634,7 @@ function zebrasDoAutodromo(amostras, grupo) {
   }
   const dentro = (i) => giro[i] > 0.2; // > ~11° em 40 m (raio < ~200 m)
   for (const s of [1, -1]) {
-    const pula = (a, b) => { const i = amostras.findIndex((q) => q.s >= a); return !(i >= 0 && dentro(i) && lado[i] === s); };
+    const some = autodromo ? semLinhaNaBeira(amostras, s) : null, pula = (a, b) => { const i = amostras.findIndex((q) => q.s >= a); return some?.(a) || !(i >= 0 && dentro(i) && lado[i] === s); };
     grupo.add(fita(amostras, s > 0 ? M : -M - 1.2, s > 0 ? M + 1.2 : -M, prova?.vikings ? matZebraTrackday : matZebraF1, { vCada: prova?.vikings ? 2.4 : 3.6, dy: 0.09, pula, semLimite: true }));
   }
 }
@@ -1741,7 +1752,7 @@ function construirVisual() {
   // amostras a cada 4 m (sem o pedaço extra depois da chegada num circuito, que caía em cima da largada)
   // (malha urbana unificada: a prova termina na linha final; depois dela vem a esquina da malha)
   const amostras = amostrasDoPercurso(pista, { ateFim: !!urbano?.comMalha && !prova?.ruasOSM, inicio: prova?.interlagos ? 0 : -60 });
-  const MATS = { rua: matRua, calcada: prova?.interlagos ? matBeiraF1 : prova?.parque || prova?.vikings ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
+  const MATS = { rua: matRua, calcada: prova?.interlagos ? matBeiraF1 : autodromo ? mundo.materialDoChao : prova?.parque || prova?.vikings ? matBeiraParque : prova?.autodromo ? matPistaAutodromo : prova?.terra ? matBeiraTerra : matCalcada, grama: matGrama };
   matChao.color.set(prova?.terra ? 0x9db45a : 0x7fc062); // na fazenda, pasto mais seco
   visual.userData.amostras = amostras;
   // Interlagos: a faixa verde não abre para rua interna (src/construcoesUrbanas.js: elas param a 18 m da pista)
@@ -1763,8 +1774,10 @@ function construirVisual() {
       const pulaBoca = bo?.length ? (a, b) => bo.some(([s0, s1], k) => (cidadeNova && k >= bo.length - cidadeNova.trechos.length ? a >= s0 && b <= s1 : b > s0 && a < s1)) : null;
       // a prova volta para uma avenida por onde já passou (Maratona de Piracicaba 10K, 4,49 km): a calçada de uma passagem atravessava o asfalto da outra
       const cede = tipo === 'calcada' && typeof d0 === 'number' && prova?.calcadaCede ? new Set((prova.separadas || prova.vikings ? [0.04, 0.35, 0.65, 0.96] : [0.15, 0.5, 0.85]).flatMap((k) => [...naRuaDeOutra(amo, d0 + (d1 - d0) * k, R.MEIA_RUA)])) : null;
+      if (autodromo && cede) for (const a of amo) if (autodromo.outraMao(a.s) === Math.sign(d0 + d1)) cede.add(a.s); // entre as duas mãos é asfalto (src/autodromoVivo.js)
       const pula = cede?.size ? (a, b) => cede.has(a) || !!pulaBoca?.(a, b) : pulaBoca;
       const f = fita(amo, d0, d1, MATS[tipo], { ...opts, pula, leque: MATS[tipo] === matCalcada }); if (tipo === 'calcada') f.name = 'calcadaDaProva'; // (nome para o inspetor)
+      if (autodromo && tipo === 'calcada') { const P = f.geometry.attributes.position.array, U = f.geometry.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, P[i * 3] / 3, P[i * 3 + 2] / 3); } // a mesma grama do chão em volta, sem emenda
       // cidade nova: na boca aberta, asfalto da beira da pista até o fim da calçada (a rua do mapa termina cortada de viés e sobrava um vão de
       // grama ou piso); 2 cm abaixo da pista, a rua do mapa passa por cima
       // (Ribeirão também: a abertura era mais larga que a rua e, perto do córrego, sobrava um buraco de meio metro ao lado da pista)
@@ -2133,8 +2146,9 @@ const MOLDES = [
   { passo: 6, d: 8.4, criar: () => cercaDeArame(6), folga: 8, vao: 6, terra: true, foraDaRua: true, densidade: { parque: 0.9, livre: 0.9, cidade: 0.9 }, naTerra: 0.92 },
   { passo: 11, d: () => aleat(18, 40), criar: eucaliptoDaFazenda, folga: 15, vao: 6, terra: true, densidade: { parque: 0.5, livre: 0.5, cidade: 0.5 }, naTerra: 0.35 },
   // autódromo: pneus empilhados na beira da pista (fora do asfalto, nunca no caminho) e eucaliptos mais longe
-  { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, semInterlagos: true, densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
-  { passo: 9, d: () => aleat(16, 34), criar: () => eucalipto(), folga: 14, vao: 6, autodromo: true, semInterlagos: true, // Interlagos não tem árvore na pista
+  { passo: 5, d: 8.3, criar: () => pilhaDePneus(), folga: 8, vao: 4, autodromo: true, semInterlagos: true, semVivo: true, // (Mundo Vivo: barreira só nas curvas, src/autodromoVivo.js)
+    densidade: { parque: 0.7, livre: 0.7, cidade: 0.7 } },
+  { passo: 9, d: () => aleat(16, 34), criar: () => eucalipto(), folga: 14, vao: 6, autodromo: true, semInterlagos: true, semVivo: true, // Interlagos não tem árvore na pista
     densidade: { parque: 1, livre: 1, cidade: 1 } }
 ];
 // cerca de arame da fazenda: mourões de eucalipto a cada 3 m e três fios ao longo da estrada (eixo z)
@@ -2245,7 +2259,7 @@ function posicionarCenario(item, s) {
   const naRuaMalha = !!urbano && !fora && (!!item.molde.foraDaRua ? urbano.noLeitoDaMalha(x, z)
     : torcidaNaTerra && [-3, 0, 3].some((a) => urbano.noLeitoDaMalha(x + rx * sd * 1.2 + fx * a, z + rz * sd * 1.2 + fz * a)));
   item.obj.visible = !fora && !invade && !noLotePosto && !naUrbano && !naRuaMalha && !naTravessa && combina && !naFrenteDeMarco && !naAvenida && !tampaVista && !noViaduto && !naAgua && !naSurpresa && !naSurpresaCp && !naSurpresaRg && !(prova?.interlagos && IE.ocupado(interlagos?.plano, s, item.d)) && !((prova?.parque || prova?.autodromo || prova?.terra) && item.molde.predio)
-    && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo) && !(prova?.interlagos && item.molde.semInterlagos)
+    && (!item.molde.autodromo || !!prova?.autodromo) && !(prova?.autodromo && item.molde.foraDoAutodromo) && !(prova?.interlagos && item.molde.semInterlagos) && !(autodromo && item.molde.semVivo)
     && (!item.molde.terra || !!prova?.terra) && !(prova?.terra && item.molde.foraDaTerra);
   // relevo real: no chão de verdade; as árvores do jogo saem (a mata vem dos dados)
   if (mundo && (item.molde.criar === arvoreDaBeira || item.molde.criar === eucaliptoDaFazenda)) item.obj.visible = false;
@@ -2859,7 +2873,16 @@ function portico(s, texto, { cor = '#ffd21f', corTexto = '#0b1d3a' } = {}) {
   const obj = OBJ.porticoTrelica(tex);
   // embaixo do pórtico a luz do poste fica atrás da lona, e ela apagava: de noite a lona tem um pouco de luz própria
   if (cidadeNova && prova?.noite) obj.traverse((o) => { if (o.material?.map === tex) { o.material.emissive.set(0xffffff); o.material.emissiveMap = tex; o.material.emissiveIntensity = 0.3; } });
-  return addEntidade({ tipo: 'decor', fixo: true, obj, s: cidadeNova || prova?.separadas ? lugarDoPortico(s) : s, d: 0 });
+  const outra = autodromo?.outraMao(s) || 0;
+  if (autodromo) { const p = pista.em(s), [rx, rz] = direita(p.ang); for (const l of [-1, 1]) if (pista.pertoDe(p.x + rx * 6 * l, p.z + rz * 6 * l, 20).dist < 4.8) OBJ.semBandeira(obj, l); } // (km 1: há pista encostada dos dois lados)
+  const e = addEntidade({ tipo: 'decor', fixo: true, obj, s: cidadeNova || prova?.separadas ? lugarDoPortico(s) : s, d: -0.2 * outra });
+  if (e) e.descartar = () => tex.dispose(); // a lona é só deste pórtico: sobrava uma na memória a cada largada
+  return e; // (a sapata da torre do meio entrava 10 cm na outra mão)
+}
+// Vikings Run: um pórtico só por cima das duas mãos, uma lona para cada (LARGADA e CHEGADA, km 1 e km 4 ficam no mesmo lugar da pista)
+function porticoDuplo(s, ida, volta) {
+  const par = autodromo?.parDe(s); if (!par) return null;
+  const lonas = [texLonaPortico(...ida), texLonaPortico(...volta)], e = addEntidade({ tipo: 'decor', fixo: true, obj: OBJ.porticoDuplo(...lonas, par.lado * par.dist), s, d: 0 }); e.sAlt = [par.sVolta]; e.descartar = () => lonas.forEach((x) => x.dispose()); return e;
 }
 // cidade nova: na curva uma perna do pórtico caía dentro da pista (km 10 e km 11); prova com várias mãos separadas: a perna caía na mão que cruza (Piracicaba 21K, km 15 e 17). Só o desenho anda, até onde as duas pernas e as bandeiras
 // ficam fora do asfalto; o quilômetro continua contado no mesmo ponto
@@ -5204,7 +5227,7 @@ function posMirante(ll) {
 // ─── VIKINGS RUN: BARCO VIKING NO LAGO DO AUTÓDROMO ─────────────────────────
 // drakkar com escudos, vela listrada e uma torcida viking a bordo; quando o corredor passa, eles puxam o grito
 // "HUH!" (palmas e batidas cada vez mais rápidas, som sintetizado em src/som.js). Só enfeite: nada muda na pista
-let barcoViking = null;
+let barcoViking = null, matLagoViking = null;
 function montarBarcoViking() {
   const lago = osm?.areas.filter((a) => a.tipo === 'agua').map((a) => {
     let cx = 0, cz = 0; for (const [x, z] of a.pts) { cx += x; cz += z; }
@@ -5230,6 +5253,16 @@ function montarBarcoViking() {
   }
   const q = pista.em(pista.pertoDe(x, z, 400).s);
   const ux = (q.x - x) / (Math.hypot(q.x - x, q.z - z) || 1), uz = (q.z - z) / (Math.hypot(q.x - x, q.z - z) || 1);
+  // relevo real: cava o lago (a água 1,4 m abaixo da pista de onde se vê o barco) e põe a água; no mapa plano ele já é desenhado com as outras áreas
+  let agua = 0;
+  if (mundo) {
+    agua = q.y - 1.4; mundo.nivelar(lagoNoRelevo({ pts: lago.a.pts, pista, nivel: agua }).plano);
+    const forma = new THREE.ShapeGeometry(new THREE.Shape(lago.a.pts.map(([px, pz]) => new THREE.Vector2(px, -pz)))).rotateX(-Math.PI / 2), uv = forma.attributes.uv, P = forma.attributes.position;
+    for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) / 9, P.getZ(i) / 9);
+    if (!matLagoViking) { matLagoViking = Object.assign(matsArea.agua.clone(), { depthWrite: true, roughness: 1, metalness: 0, envMapIntensity: 0.4, normalScale: new THREE.Vector2(0.5, 0.5) }); matLagoViking.color.set(0x2f7d9c); } // (fosca: com o brilho da água do mapa plano, vista de longe contra o sol parecia gelo)
+    for (let ax = x0; ax <= x1; ax += 7) for (let az = z0; az <= z1; az += 7) if (dentro(ax, az)) areasSemArvore.push([ax, az, 7]); // nenhuma árvore dentro da água
+    const espelho = new THREE.Mesh(forma, matLagoViking); espelho.position.y = agua; espelho.name = 'lago-viking'; espelho.receiveShadow = true; grupoOSM.add(espelho);
+  }
   const g = new THREE.Group();
   const madeira = mat(0x7a4a26), escura = mat(0x4e2e17), pele = [mat(0xf1c9a5), mat(0xd9a67e), mat(0xb7825a)];
   const casco = malha(G.esfera, madeira, 0, 0.35, 0); casco.scale.set(4.6, 1.0, 1.3); g.add(casco);
@@ -5273,25 +5306,27 @@ function montarBarcoViking() {
     v.position.set(-2.6 + i * 1.25, 0.55, 0);
     g.add(v); tripulacao.push({ v, bracos, fase: Math.random() });
   }
-  const barco = new THREE.Group(); barco.add(fixo, ...tripulacao.map((t) => t.v));
-  barco.position.set(x, -0.25, z); barco.scale.setScalar(1.4); // maior que o real: aparece de longe
+  const barco = new THREE.Group(); barco.name = 'barco-viking'; barco.add(fixo, ...tripulacao.map((t) => t.v));
+  barco.position.set(x, agua - 0.25, z); barco.scale.setScalar(1.4); // maior que o real: aparece de longe
   // de lado para a pista (os escudos e a tripulação de frente para quem passa)
   barco.rotation.y = -Math.atan2(uz, ux) + Math.PI / 2;
   for (const t of tripulacao) t.v.rotation.y = -Math.PI / 2; // olhando para a pista
   grupoOSM.add(barco);
   // sem árvore no barco nem entre ele e a pista
   for (let d = 0; d <= 1; d += 0.1) areasSemArvore.push([x + (q.x - x) * d, z + (q.z - z) * d, d === 0 ? 14 : 11]);
-  return { barco, tripulacao, x, z, batidas: null, inicio: 0, proximo: 0 };
+  return { barco, agua, tripulacao, x, z, batidas: null, inicio: 0, proximo: 0 };
 }
 function animarBarcoViking() {
   const b = barcoViking;
   if (!b) return;
   const agora = performance.now() / 1000, s = estado;
-  b.barco.position.y = -0.25 + Math.sin(agora * 0.9) * 0.06; b.barco.rotation.z = Math.sin(agora * 0.7) * 0.02; // balanço na água
+  b.barco.position.y = b.agua - 0.25 + Math.sin(agora * 0.9) * 0.06; b.barco.rotation.z = Math.sin(agora * 0.7) * 0.02; // balanço na água
   // o corredor chegando perto do lago: começa o grito (de novo só depois de 1 min: o percurso passa várias vezes ali)
   // (com o barco à frente, dentro da vista)
   const dx = b.x - s.x, dz = b.z - s.z, dd = Math.hypot(dx, dz), [fx, fz] = frente(s.ang), aFrente = (dx * fx + dz * fz) / (dd || 1);
-  if (s.modo === 'jogando' && agora > b.proximo && dd < 100 && aFrente > 0.96) {
+  // (e continua de frente 20 m adiante: na curva dos 2,44 km ele passava de relance, o grito tocava sem barco na tela e não repetia nos 2,78 km, onde ele aparece)
+  const deFrente = () => { const q = pista.em(Math.min(pista.total, s.s + 20)), [ax, az] = frente(q.ang), ex = b.x - q.x, ez = b.z - q.z; return (ex * ax + ez * az) / (Math.hypot(ex, ez) || 1) > 0.94; };
+  if (s.modo === 'jogando' && agora > b.proximo && dd < 100 && aFrente > 0.96 && deFrente()) {
     b.batidas = som.huh(); b.inicio = agora + 0.05; b.proximo = agora + 60; b.vistas = 0;
     aviso('⚔️ Os vikings do lago puxaram o grito!', 'km', 2400);
   }
@@ -6273,10 +6308,12 @@ function* passosDoPercurso(escolha) {
     // (Interlagos: o pórtico aparece em toda passagem pela linha, não só na largada e na chegada)
     const passagens = [pista.total]; if (prova.interlagos) { const V = IE.comprimentoDaVolta(pista.total); for (let s = V; s < pista.total - 60; s += V) passagens.push(s); }
     if (prova.voltaM) passagens.push(prova.voltaM + 6); // Ribeirão 10K: o pórtico também na virada da volta
-    if (mesmoLugar) arco(6, 'LARGADA · CHEGADA', { cor: '#1fae5b', corTexto: '#ffffff' }).sAlt = passagens;
+    const kmDuplo = new Set(), duplo = !mesmoLugar && !!porticoDuplo(4, ['LARGADA', '#1fae5b', '#ffffff'], ['CHEGADA', '#e63946', '#ffffff']);
+    if (autodromo) for (let km = 1; km * 2000 < pista.total; km++) { const v = (autodromo.parDe(km * 1000)?.sVolta ?? 1) / 1000, k2 = Math.round(v); if (Math.abs(v - k2) < 0.008 && k2 > km && porticoDuplo(km * 1000, [`${km} KM`, '#ffd21f', '#0b1d3a'], [`${k2} KM`, '#ffd21f', '#0b1d3a'])) kmDuplo.add(km).add(k2); }
+    if (duplo); else if (mesmoLugar) arco(6, 'LARGADA · CHEGADA', { cor: '#1fae5b', corTexto: '#ffffff' }).sAlt = passagens;
     else arco(6, 'LARGADA', { cor: '#1fae5b', corTexto: '#ffffff' });
-    for (let km = 1; km * 1000 < pista.total - 150; km++) (prova.terra ? estacaKm : portico)(km * 1000, `${km} KM`);
-    if (!mesmoLugar) arco(pista.total, 'CHEGADA', { cor: '#e63946', corTexto: '#ffffff' });
+    for (let km = 1; km * 1000 < pista.total - 150; km++) if (!kmDuplo.has(km)) (prova.terra ? estacaKm : portico)(km * 1000, `${km} KM`);
+    if (!mesmoLugar && !duplo) arco(pista.total, 'CHEGADA', { cor: '#e63946', corTexto: '#ffffff' });
     const tapete = tapeteChip(6); if (!mesmoLugar) tapeteChip(pista.total); else if (tapete) tapete.sAlt = passagens;
     for (let km = 1; km * 1000 < pista.total - 300; km += 2) { // (mãos separadas: à esquerda é a pista da volta)
       const q = prova.separadas ? lugarNaBeira(km * 1000 + 18, 1, [[0, R.LIMITE_CALCADA - 0.4]], 5) : { s: km * 1000 + 18, lado: !prova.maosSeparadas && Math.random() < 0.5 ? -1 : 1 };
@@ -6304,7 +6341,7 @@ const chegadaAoLado = (cfg) => { if (!cfg?.maosSeparadas || !Number.isFinite(pis
 function montarMundo(escolha, semCidade = false) {
   let naCidade = false;
   vistasRio = []; pontes = escolha ? PT.pontesDaProva(pista, fichaDa(escolha.distancia.rotulo)?.pontesDoRio) : [];
-  mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; meiaSP?.descartar(); meiaSP = null; sombraSP?.descartar(); sombraSP = null; segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
+  autodromo?.descartar(); autodromo = null; mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; meiaSP?.descartar(); meiaSP = null; sombraSP?.descartar(); sombraSP = null; segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
   const base = escolha && fichaDa(escolha.distancia.rotulo)?.mundo, dados = base && dadosProntos(base);
   if (dados) {
     try {
@@ -6339,11 +6376,12 @@ function montarMundo(escolha, semCidade = false) {
       cidadeNova?.montar();
       if (ribeirao) { ribeirao.montar({ scene, nivel, livreDasRuas: (x, z, f) => !arvoreNaRuaDaMalha(x, z, f), piso: (x, z) => urbano?.alturaPisoMalha(x, z) ?? null }); definirTabuleirosDeFora(ribeirao.tabuleiros()); if (cfg.ribeirao) segredos.montar(); }
       if (cfg?.piracicaba) pira.montar();
+      if (cfg?.vikings && cfg.mundoVivo) autodromo = criarAutodromo({ scene, mundo, pista, pistas: dados.D.pistas, nivel, matAsfalto: matPistaTrackday });
     } catch (e) {
       if (naCidade) { // só a cidade falhou: remonta sem ela e o Mundo Real continua
         console.warn('cidade nova (fica o cenário original):', e); try { cidadeNova?.descartar(); } catch { /* montada pela metade */ } cidadeNova = null; return montarMundo(escolha, true);
       }
-      console.warn('mundo real:', e); segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null); cidadeNova?.descartar(); cidadeNova = null; urbano?.descartar(); urbano = null; mundo?.descartar?.(); mundo = null;
+      console.warn('mundo real:', e); autodromo?.descartar(); autodromo = null; segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null); cidadeNova?.descartar(); cidadeNova = null; urbano?.descartar(); urbano = null; mundo?.descartar?.(); mundo = null;
     }
   }
   if (!mundo && escolha && pista?.paraLocal) lugaresPosto = lugaresDosPostos(pista, POSTOS[PROVA_SLUG]); // sem o Mundo Real (Sorocaba, ou sem rede): mesmo lote, no chão plano
@@ -6780,6 +6818,7 @@ let hudTimer = 0;
     menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden));
     clearTimeout(timer); if (!menu.hidden) timer = setTimeout(fechar, 4000);
   });
+  menu.addEventListener('pointerdown', () => { clearTimeout(timer); timer = setTimeout(fechar, 4000); }, true); // mexendo no som ou na câmera: não fecha na mão da pessoa
 }
 
 function preencherJogadorHud() {
@@ -6955,7 +6994,15 @@ function aviso(txt, classe = '', ms = 1500) {
   avisoTimer = setTimeout(() => { el.hidden = true; }, ms);
 }
 
+// toque duplo: o segundo caía no que aparecia embaixo do dedo na tela nova (abria a Loja, o mapa, ou andava dois passos)
+let telaMudouEm = -1e9;
+let ultimoToque = null; // {x, y} do último toque aceito: só o segundo toque no mesmo ponto é barrado (tocar rápido em outro botão vale)
+window.addEventListener('click', (e) => {
+  if (!e.isTrusted || !e.detail) return; // (teclado e cliques do próprio jogo)
+  if (ultimoToque && e.timeStamp - telaMudouEm < 350 && Math.hypot(e.clientX - ultimoToque.x, e.clientY - ultimoToque.y) < 40) { e.preventDefault(); e.stopImmediatePropagation(); } else ultimoToque = { x: e.clientX, y: e.clientY };
+}, true);
 function mostrar(tela) {
+  telaMudouEm = performance.now();
   if (tela !== 'telaLoja' && tela !== 'telaInicio') vitrine?.desligar();
   for (const id of ['telaInicio', 'telaPausa', 'telaFim', 'telaTreino', 'telaLoja', 'telaClima', 'telaRanking']) $('#' + id).hidden = id !== tela;
   $('#hud').hidden = ['telaInicio', 'telaFim', 'telaTreino', 'telaLoja', 'telaClima', 'telaRanking'].includes(tela);
@@ -7057,12 +7104,14 @@ $('#parceiros').addEventListener('click', (ev) => {
 });
 
 // sem escolha (Recomeçar, Correr de novo): repete a última, para a previsão e a tela de carregamento dizerem a prova certa
+let desafioDaLargada = 0; // hora da largada quando a prova e a distância são as do Desafio do Dia (vira o dia no meio da corrida: vale o da largada)
 function abrirClima(escolha = ultimaEscolha) {
   escolhaDaLargada = escolha;
   const desafioDia = DD.desafioDeHoje(PROVAS_DO_DESAFIO);
   const eDesafioDia = escolha?.tipo === 'prova' &&
     PROVA_SLUG === desafioDia.prova?.slug &&
     escolha.distancia?.rotulo === desafioDia.distancia;
+  desafioDaLargada = eDesafioDia ? Date.now() : 0;
   climaDaLargada = eDesafioDia ? DD.climaDeHoje(CL.CLIMAS) : CL.sortearClima();
   aplicarClima(climaDaLargada);
   const c = climaDaLargada, x = CL.explicarClima(c, perfil.consumiveis || {});
@@ -7102,7 +7151,7 @@ let largando = false;
 // tela "Preparando a corrida": aparece no toque em LARGAR, mostra o progresso real (modelos 3D que ainda faltam,
 // montagem do percurso e preparo dos gráficos) e larga sozinha quando termina; fica pelo menos 5 s (dá tempo de ver a foto)
 async function largar(escolha, clima) {
-  if (largando) return;
+  if (largando || trocarVersao(escolha || ultimaEscolha)) return;
   largando = true;
   const inicio = performance.now();
   const ehProva = escolha?.tipo === 'prova', tela = $('#telaCarregando'), img = ehProva && IMAGEM_CARREGANDO[PROVA_SLUG];
@@ -7131,9 +7180,10 @@ async function largar(escolha, clima) {
   try {
     if (img) await Promise.race([imagemCarregando(PROVA_SLUG), esperar(1500)]);
     await quadro(); await quadro(); // a tela aparece antes de qualquer trabalho pesado
-    while (preparando.size) {
+    const limite = inicio + 25000; // um arquivo que não chega não prende o jogador: larga com o que já veio (o resto aparece quando chegar)
+    while (preparando.size && performance.now() < limite) {
       const lista = [...preparando];
-      await Promise.race(lista.map((p) => p.catch(() => {})));
+      await Promise.race([...lista.map((p) => p.catch(() => {})), esperar(1000)]);
       mostrarProgresso(total ? 0.7 * (total - preparando.size) / total : 0.7, `Carregando personagens 3D… ${total - preparando.size} de ${total}`);
       await quadro();
     }
@@ -7144,14 +7194,14 @@ async function largar(escolha, clima) {
     { const base = ultimaEscolha?.tipo === 'prova' && fichaDa(ultimaEscolha.distancia?.rotulo)?.mundo; // relevo real (Rústica)
       if (base) {
         mostrarProgresso(0.7, 'Baixando o relevo e o satélite…');
-        await prepararDadosMundo(base).catch((e) => { console.warn('mundo real:', e); semRelevoReal = true; });
-        const rot = ultimaEscolha?.distancia?.rotulo || '', cfg = fichaDa(rot), urb = URBANO && cfg?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await carregarUrbano(urb, cfg.malhaDe?.[rot] || rot).catch((e) => console.warn('urbano:', e)); }
-        const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await baixarCidade(cid.cidade3d).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
+        await PD.comLimite(prepararDadosMundo(base), 60000).catch((e) => { console.warn('mundo real:', e); semRelevoReal = true; });
+        const rot = ultimaEscolha?.distancia?.rotulo || '', cfg = fichaDa(rot), urb = URBANO && cfg?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await PD.comLimite(carregarUrbano(urb, cfg.malhaDe?.[rot] || rot), 45000).catch((e) => console.warn('urbano:', e)); }
+        const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await PD.comLimite(baixarCidade(cid.cidade3d), 45000).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
     { const cfg = ultimaEscolha?.tipo === 'prova' ? fichaDa(ultimaEscolha.distancia.rotulo)?.mundoVivo : null; // sem rede: fica com a torcida e o chão de sempre
-      if (cfg?.em.includes(ultimaEscolha.distancia.rotulo)) { mostrarProgresso(0.7, 'Chamando a torcida…'); await Promise.all([CF.carregarChao(cfg.calcada, nivel), TN.carregarTorcida(nivel), PROVAS.find((p) => p.slug === PROVA_SLUG)?.meiaSP && carregarMeiaSP()]).catch((e) => console.warn('torcida e chão novos (ficam os de sempre):', e)); } }
+      if (cfg?.em.includes(ultimaEscolha.distancia.rotulo)) { mostrarProgresso(0.7, 'Chamando a torcida…'); await PD.comLimite(Promise.all([CF.carregarChao(cfg.calcada, nivel), TN.carregarTorcida(nivel), PROVAS.find((p) => p.slug === PROVA_SLUG)?.meiaSP && carregarMeiaSP()]), 45000).catch((e) => console.warn('torcida e chão novos (ficam os de sempre):', e)); } }
     for (const proxima of passosDoPercurso(ultimaEscolha)) { n++; mostrarProgresso(0.7 + 0.16 * Math.min(1, n / ETAPAS), proxima); await quadro(); await quadro(); }
-    if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await osmPronto.catch((e) => console.warn('mapa:', e)); }
+    if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await PD.comLimite(osmPronto, 45000).catch((e) => console.warn('mapa:', e)); }
     iniciar(escolha, clima, { jaMontado: true });
     estado.modo = 'carregando'; // segura a contagem até a tela sair
     mostrarProgresso(0.93, 'Preparando os gráficos…'); await quadro(); await quadro();
@@ -7169,7 +7219,7 @@ async function largar(escolha, clima) {
 $('#btnClimaVoltar').addEventListener('click', () => {
   // voltou da previsão no meio da corrida (pausa): o céu volta a ser o da corrida em andamento
   if (estado.modo === 'pausa') { aplicarClima(estado.clima); mostrar('telaPausa'); return; }
-  if (estado.modo === 'fim') { aplicarClima(estado.clima); mostrar('telaFim'); return; } // veio do Correr de novo: volta ao resultado
+  if (estado.modo === 'fim') { largarMeuRecorde(); aplicarClima(estado.clima); mostrar('telaFim'); return; } // veio do Correr de novo: volta ao resultado
   const painel = $('#telaInicio').dataset.painel; // veio da lista de provas: volta para ela, com a mesma prova escolhida
   mostrarInicio();
   if (painel) abrirPainel(painel);
@@ -7243,7 +7293,7 @@ function passoContagem(dt) {
     else {
       hud.contagem.textContent = 'VAI!'; hud.contagem.className = 'vai'; som.largada();
       setTimeout(() => { hud.contagem.hidden = true; }, 700);
-      s.modo = 'jogando';
+      s.modo = 'jogando'; controles.consumirToques(); // (toques dados na contagem não viram o corredor na largada)
     }
     hud.contagem.hidden = false;
   }
@@ -7260,11 +7310,12 @@ function semaforoDeLargada(s) {
   if (n > 0) { hud.contagem.innerHTML = luzes(n); hud.contagem.className = 'com-semaforo'; bip(440, 0.16); return; }
   hud.contagem.innerHTML = `${luzes(0)}<b>VAI!</b>`; hud.contagem.className = 'com-semaforo vai'; som.largada();
   setTimeout(() => { hud.contagem.hidden = true; }, 900);
-  s.modo = 'jogando';
+  s.modo = 'jogando'; controles.consumirToques();
 }
 
 function pausar() {
-  if (estado.modo !== 'jogando') return;
+  if (estado.modo !== 'jogando' && estado.modo !== 'contagem') return;
+  estado.modoAntes = estado.modo; hud.contagem.hidden = true; // na contagem o botão está na tela: continuar volta para o 3-2-1
   estado.modo = 'pausa';
   tocarMusica(false);
   som.pausar(true);
@@ -7273,7 +7324,8 @@ function pausar() {
 
 function continuar() {
   if (estado.modo !== 'pausa') return;
-  estado.modo = 'jogando';
+  estado.modo = estado.modoAntes || 'jogando'; estado.ultimoNumero = null;
+  controles.consumirToques(); // toques na tela Pausado viravam o corredor ao continuar
   tocarMusica(true);
   som.pausar(false);
   mostrar(null);
@@ -7297,8 +7349,8 @@ let desafio = null; // { id, nome, prova, rotulo, tempo, passo, amostras }
 {
   const id = new URLSearchParams(location.search).get('desafio');
   if (id) {
-    history.replaceState(null, '', location.pathname);
     Conta.lerFantasma(id).then((f) => {
+      history.replaceState(null, '', location.pathname); // só depois de baixar: se a página recarregar antes, o desafio não se perde
       if (!f) { aviso('Desafio não encontrado', 'alerta', 2200); return; }
       desafio = { id, nome: f.nome, prova: f.prova, rotulo: f.rotulo, tempo: f.tempo_s, passo: f.passo_s, amostras: f.amostras };
       abrirDesafioQuandoPronto();
@@ -7316,6 +7368,8 @@ function abrirDesafioQuandoPronto() {
   aviso(`👻 ${desafio.nome} te desafiou no ${desafio.rotulo}: ${R.formatarTempo(desafio.tempo)}`, 'km', 3200);
   abrirClima({ tipo: 'prova', distancia: d });
 }
+// o fantasma do próprio recorde vale para a corrida pedida no botão: voltando da previsão ou saindo, a próxima larga sem ele (o do amigo fica até ser corrido)
+function largarMeuRecorde() { if (desafio?.meu) { desafio = null; estado.desafioAtivo = false; } }
 // boneco do fantasma: um corredor do pelotão, translúcido e azulado
 let fantasma3d = null;
 function desenharFantasma(dt) {
@@ -7339,35 +7393,60 @@ function desenharFantasma(dt) {
   const correndo = s.modo === 'jogando' && sf < (Number.isFinite(pista.total) ? pista.total : Infinity);
   fantasma3d.mixer.update(correndo ? dt * 1.1 : 0);
 }
+// envio do ritmo da corrida que acabou: um só, mesmo que o recorde e o botão Desafiar peçam juntos. `corridaDoFim` é a do resultado
+// na tela: resposta que chega depois de outra corrida não entra na nova
+let corridaDoFim = null; // { prova, rotulo, tempo, passo, amostras, id, envio }
+function enviarFantasma(c) {
+  if (c.id) return Promise.resolve(c.id);
+  c.envio ||= PD.comLimite(Conta.salvarFantasma(usuario, c)).then((id) => (c.id = id), (e) => { c.envio = null; throw e; });
+  return c.envio;
+}
+function religarDesafios() {
+  for (const [id, texto] of [['#btnDesafiar', null], ['#btnDesafiarRecorde', '🏅 Desafiar meu recorde']]) { const b = $(id); b.disabled = false; if (texto) b.textContent = texto; }
+}
 $('#btnDesafiar').addEventListener('click', async () => {
-  const s = estado;
   if (!usuario) { aviso('Entre com o Google (tela inicial) para desafiar seus amigos', 'alerta', 2600); return; }
-  if (!s.gravacao || !prova) return;
+  const c = corridaDoFim; if (!c) return;
   const b = $('#btnDesafiar'); b.disabled = true;
   try {
-    s.fantasmaSalvo ||= await Conta.salvarFantasma(usuario, { prova: PROVA_SLUG, rotulo: prova.rotulo, tempo: s.tempoReal, passo: s.gravacao.passo, amostras: s.gravacao.amostras });
-    const link = Conta.linkDesafio(s.fantasmaSalvo);
-    const texto = `👻 Te desafio no ${prova.rotulo} da ${prova.nome} no Mapmove Run! Fiz ${R.formatarTempo(s.tempoReal)}. Corre contra o meu fantasma: ${link}`;
-    if (navigator.share) { try { await navigator.share({ text: texto }); } catch { /* cancelou */ } }
-    else window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
-  } catch (e) { aviso(`Não deu para criar o desafio: ${e.message}`, 'alerta', 2600); }
-  b.disabled = false;
+    const id = c.id || await enviarFantasma(c); if (c !== corridaDoFim) return;
+    const texto = `👻 Te desafio no ${c.rotulo} da ${c.nome} no Mapmove Run! Fiz ${R.formatarTempo(c.tempo)}. Corre contra o meu fantasma: ${Conta.linkDesafio(id)}`;
+    // o celular só deixa compartilhar logo depois do toque: se o envio demorou, o link já está pronto e basta tocar de novo
+    let foi = true;
+    if (navigator.share) await navigator.share({ text: texto }).catch((e) => { foi = /AbortError|InvalidStateError/.test(e?.name); });
+    else foi = !!window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
+    if (!foi) aviso('Desafio pronto! Toque de novo em Desafiar amigos para enviar.', 'km', 3200);
+  } catch (e) { if (c === corridaDoFim) aviso(`Não deu para criar o desafio: ${motivo(e)}`, 'alerta', 2600); }
+  if (c === corridaDoFim) b.disabled = false;
 });
 $('#btnDesafiarRecorde').addEventListener('click', async () => {
   if (!prova) return;
-  const chvRec = RC.chave(PROVA_SLUG, prova.rotulo);
-  const rec = RC.lerRecorde(perfil, chvRec);
+  const rec = RC.lerRecorde(perfil, RC.chave(PROVA_SLUG, prova.rotulo)), fim = ultimoResultado;
   if (!rec?.fantasmaId) return;
   const b = $('#btnDesafiarRecorde');
   b.disabled = true; b.textContent = '🏅 Carregando…';
+  // a resposta só vale com o mesmo resultado ainda na tela: atrasada, ela abria a previsão por cima da corrida seguinte
+  const naTela = () => fim === ultimoResultado && estado.modo === 'fim' && !$('#telaFim').hidden && $('#cartaoTela').hidden;
   try {
-    const f = await Conta.lerFantasma(rec.fantasmaId);
+    const f = await PD.comLimite(Conta.lerFantasma(rec.fantasmaId));
     if (!f) throw new Error('fantasma não encontrado');
-    desafio = { id: rec.fantasmaId, nome: 'Meu recorde', prova: f.prova, rotulo: f.rotulo, tempo: f.tempo_s, passo: f.passo_s, amostras: f.amostras };
-    abrirClima();
-  } catch (e) { aviso(`Não deu para carregar o recorde: ${e.message}`, 'alerta', 2600); }
-  b.disabled = false; b.textContent = '🏅 Desafiar meu recorde';
+    if (naTela()) { desafio = { id: rec.fantasmaId, nome: 'Meu recorde', meu: true, prova: f.prova, rotulo: f.rotulo, tempo: f.tempo_s, passo: f.passo_s, amostras: f.amostras }; abrirClima(); }
+  } catch (e) { if (naTela()) aviso(`Não deu para carregar o recorde: ${motivo(e)}`, 'alerta', 2600); }
+  if (fim === ultimoResultado) { b.disabled = false; b.textContent = '🏅 Desafiar meu recorde'; }
 });
+// corrida terminada sem internet: fica guardada no aparelho e vai para o ranking depois (src/pendentes.js)
+let reenviando = false;
+async function reenviarPendentes() {
+  if (!usuario || reenviando || navigator.onLine === false) return;
+  reenviando = true; const u = usuario; let corridas = 0;
+  await PD.reenviar(u.id, async (p) => {
+    if (p.tipo === 'corrida') { await PD.comLimite(Conta.registrarCorridaNuvem(u, p.dados), 15000); corridas++; }
+    else if (RC.lerRecorde(perfil, p.id)?.tempo_s === p.dados.tempo) { RC.salvarFantasmaNoRecorde(perfil, p.id, await PD.comLimite(Conta.salvarFantasma(u, p.dados), 15000), p.dados.tempo); salvarPerfil(); } // (recorde já batido de novo: descarta)
+  }).catch((e) => console.warn('pendentes', e));
+  reenviando = false;
+  if (corridas && estado.modo === 'inicio') aviso(corridas > 1 ? `🏆 ${corridas} corridas guardadas foram para o ranking` : '🏆 A corrida guardada foi para o ranking', 'km', 3000);
+}
+window.addEventListener('online', reenviarPendentes);
 // ─── ARTE DO RESULTADO (compartilhar) ─────────────────────────────────────────
 // A imagem é gerada quando a janela abre, para o "Compartilhar" chamar navigator.share direto no toque (o iPhone só
 // aceita compartilhar arquivo dentro do gesto). Sem Web Share de arquivos: salvar a imagem (download) ou tocar e segurar.
@@ -7438,7 +7517,7 @@ async function mostrarCartao(modelo, cor) {
   const img = $('#cartaoImg'), previa = $('#cartaoPrevia');
   cartaoPronto = null;
   $('#btnCartaoCompartilhar').disabled = true; $('#btnCartaoSalvar').disabled = true;
-  $('#cartaoGerando').hidden = false; previa.setAttribute('aria-busy', 'true');
+  $('#cartaoGerando').textContent = 'Gerando a arte…'; $('#cartaoGerando').hidden = false; previa.setAttribute('aria-busy', 'true');
   try {
     const pronto = await imagemDoCartao(r, modelo, cor);
     if (ultimoResultado !== r || chaveDoCartao(modeloCartao, corCartao) !== vez || $('#cartaoTela').hidden) return;
@@ -7470,7 +7549,7 @@ document.querySelectorAll('.cartao-modelo').forEach((b) => b.addEventListener('c
 $('#btnCartaoCompartilhar').addEventListener('click', async () => {
   if (!cartaoPronto || !ultimoResultado) return;
   try { await navigator.share({ files: [cartaoPronto.arquivo], text: textoDoCartao(ultimoResultado) }); }
-  catch (e) { if (e?.name !== 'AbortError') aviso('Não deu para compartilhar agora. Use "Salvar imagem".', 'alerta', 2400); }
+  catch (e) { if (!/AbortError|InvalidStateError/.test(e?.name)) aviso('Não deu para compartilhar agora. Use "Salvar imagem".', 'alerta', 2400); }
 });
 $('#btnCartaoSalvar').addEventListener('click', () => {
   if (!cartaoPronto) return;
@@ -7519,10 +7598,11 @@ function terminar(titulo, concluiu = false) {
       : dif < 0 ? `👻 Você venceu o desafio de ${desafio.nome} por ${R.formatarTempo(seg)}!` : `👻 ${desafio.nome} ainda está ${R.formatarTempo(seg)} na frente. Tente de novo!`);
   }
   mot.hidden = !linhasMot.length;
-  mot.innerHTML = linhasMot.map((t) => `<span>${t}</span>`).join('');
+  mot.innerHTML = linhasMot.map((t) => `<span>${escapar(t)}</span>`).join('');
   if (s.gravacao && concluiu) s.gravacao.amostras.push(pista.total);
   $('#btnDesafiar').hidden = !(prova && concluiu && s.gravacao);
-  s.fantasmaSalvo = null;
+  corridaDoFim = prova && concluiu && s.gravacao ? { prova: PROVA_SLUG, nome: prova.nome, rotulo: prova.rotulo, tempo: s.tempoReal, passo: s.gravacao.passo, amostras: s.gravacao.amostras, id: null, envio: null } : null;
+  religarDesafios(); // um pedido da corrida anterior, ainda sem resposta, deixava os botões desligados
   $('#fimPlacar').innerHTML = [
     cel('Distância', `${R.formatarKm(dist)} km`), cel('Tempo', R.formatarTempo(s.tempoReal)),
     cel('Pace médio', paceMedio ? R.formatarPace(1000 / paceMedio) : '--:--'),
@@ -7547,16 +7627,11 @@ function terminar(titulo, concluiu = false) {
           queBrouRecorde = true;
           const melhora = RC.formatarMelhora(res.diff_s);
           rec = melhora ? `🏅 Novo recorde! ${melhora}` : '🏅 Primeiro recorde neste percurso!';
-          if (s.gravacao && usuario) {
-            (async () => {
-              try {
-                s.fantasmaSalvo ||= await Conta.salvarFantasma(usuario, { prova: PROVA_SLUG, rotulo: prova.rotulo, tempo: s.tempoReal, passo: s.gravacao.passo, amostras: s.gravacao.amostras });
-                RC.salvarFantasmaNoRecorde(perfil, chvRec, s.fantasmaSalvo);
-                salvarPerfil();
-                $('#btnDesafiarRecorde').hidden = false;
-              } catch { /* non-critical */ }
-            })();
-          }
+          const c = corridaDoFim, u = usuario;
+          if (c && u) enviarFantasma(c).then((id) => {
+            RC.salvarFantasmaNoRecorde(perfil, chvRec, id, c.tempo); salvarPerfil();
+            if (c === corridaDoFim) $('#btnDesafiarRecorde').hidden = false;
+          }).catch((e) => { if (!PD.recusado(e)) PD.guardar({ id: chvRec, uid: u.id, tipo: 'fantasma', dados: { prova: c.prova, rotulo: c.rotulo, tempo: c.tempo, passo: c.passo, amostras: c.amostras } }); });
         } else {
           const r = RC.lerRecorde(perfil, chvRec);
           const faltou = res.diff_s > 0 ? ` · faltou ${R.formatarTempo(Math.round(res.diff_s))}` : '';
@@ -7598,7 +7673,7 @@ function terminar(titulo, concluiu = false) {
         if (d) linhasMot.push(`🏆 Desafio concluído: ${d.nome}! +${d.moves} Move$`);
       }
       mot.hidden = false;
-      mot.innerHTML = linhasMot.map((t) => `<span>${t}</span>`).join('');
+      mot.innerHTML = linhasMot.map((t) => `<span>${escapar(t)}</span>`).join('');
     }
   }
   // dados para o cartão de compartilhar
@@ -7628,17 +7703,25 @@ function terminar(titulo, concluiu = false) {
     if (!real) r.cartao.mapa = null;
   }
   mostrarEvolucao(dist, concluiu);
+  buscaVersao = 0; setTimeout(procurarVersao, 1500);
   // corrida vale para o ranking de pontos (só com conta Google)
   if (usuario && pontos > 0 && dist > 50) {
-    const nc = s.nuvemCorrida;
-    Promise.resolve(nc?.sessao).then((sessao) => Conta.registrarCorridaNuvem(usuario, {
-      modo: prova ? prova.rotulo : 'treino', prova: prova ? PROVA_SLUG : null, pontos, km: dist / 1000, tempo: s.tempoReal, concluiu, sessao, clienteId: nc?.id
-    })).catch((e) => console.warn('ranking', e));
+    const nc = s.nuvemCorrida, u = usuario;
+    const dados = { modo: prova ? prova.rotulo : 'treino', prova: prova ? PROVA_SLUG : null, pontos, km: dist / 1000, tempo: s.tempoReal, concluiu, sessao: null, clienteId: nc?.id || null };
+    const guarda = () => dados.clienteId && PD.guardar({ id: dados.clienteId, uid: u.id, tipo: 'corrida', dados }); // sem o código próprio não guarda: poderia contar em dobro
+    guarda(); // antes de mandar: se o jogo for fechado agora, a corrida não se perde
+    PD.comLimite(Promise.resolve(nc?.sessao), 6000).catch(() => null).then((sessao) => {
+      dados.sessao = sessao; guarda();
+      return PD.comLimite(Conta.registrarCorridaNuvem(u, dados), 15000);
+    }).then(() => { PD.tirar(dados.clienteId); reenviarPendentes(); }).catch((e) => {
+      console.warn('ranking', e);
+      if (PD.recusado(e)) PD.tirar(dados.clienteId); else if (dados.clienteId && estado.modo === 'fim') setTimeout(() => aviso('📡 Sem internet: a corrida está guardada e vai para o ranking quando a conexão voltar', 'alerta', 4200), 1200);
+    });
   }
   // Interlagos entre os 3 primeiros: sobe no pódio, com confete, antes da tela de resultado
   const subiu = concluiu && prova?.interlagos && noPodio(s.posicao?.posicao);
   if (subiu) { s.y = podio.mostrar(s.x, emEst(s.s).y, s.z, s.ang, s.posicao.posicao); aviso(`🏆 ${s.posicao.posicao}º lugar! Pódio em Interlagos`, '', PODIO.ms - 500); }
-  setTimeout(() => { if (estado.modo === 'fim') mostrar('telaFim'); }, subiu ? PODIO.ms : concluiu ? 300 : 800);
+  setTimeout(() => { if (estado.modo === 'fim') { mostrar('telaFim'); $('#telaFim').scrollTop = 0; } }, subiu ? PODIO.ms : concluiu ? 300 : 800);
 }
 
 // ─── AÇÕES ────────────────────────────────────────────────────────────────────
@@ -7717,9 +7800,10 @@ function trocarCamera() {
   aviso(modoCamera === 'longe' ? '🎥 Câmera afastada' : '🎥 Câmera normal', '', 900);
 }
 
+let bebeuEm = -1e9;
 function acao(tipo) {
   const s = estado;
-  if (tipo === 'pausa') return s.modo === 'pausa' ? continuar() : pausar();
+  if (tipo === 'pausa') return s.modo !== 'pausa' ? pausar() : $('#telaPausa').hidden ? undefined : continuar(); // (tecla P com a previsão ou o carregamento na tela: nada)
   if (tipo === 'camera') return trocarCamera();
   if (s.modo !== 'jogando' || s.parado > 0) return;
   if (tipo === 'pular' && s.y > 0) s.puloPend = R.PULO_ANTECIPADO; // ainda no ar: pula assim que pousar
@@ -7741,11 +7825,13 @@ function acao(tipo) {
   }
   else if (tipo === 'agua') beber();
   else if (tipo === 'gel') usarGel();
-  else if (tipo === 'iso') tomarIsotonico();
-  else if (tipo === 'garrafa') tomarGarrafa();
+  else if (tipo === 'iso' || tipo === 'garrafa') { // toque duplo gastava dois da mochila
+    if (performance.now() - bebeuEm < 500) return;
+    bebeuEm = performance.now(); if (tipo === 'iso') tomarIsotonico(); else tomarGarrafa();
+  }
 }
 
-const controles = criarControles({ area: palco, onAcao: acao });
+const controles = criarControles({ area: palco, onAcao: acao, ativo: () => !$('#controles').hidden }); // (mostrar(null): só na corrida)
 for (const [id, tipo] of [['#btnGel', 'gel'], ['#btnIso', 'iso'], ['#btnGarrafa', 'garrafa'], ['#btnAgua', 'agua'], ['#btnCamera', 'camera'], ['#btnPular', 'pular'], ['#btnPular2', 'pular']]) {
   $(id).addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); acao(tipo); });
 }
@@ -8300,7 +8386,7 @@ function mostrarAbasProvas() {
   box.innerHTML = `<div class="seg-cidades">${cidades.map((c) => `<button data-cidade="${c}" class="${c === cidadeEscolhida ? 'ativa' : ''}"><svg><use href="#i-pino-simples"/></svg>${c}</button>`).join('')}</div>
     ${daCidade.length > 1 ? `<div class="linha-abas">${daCidade.map((p) => `<button data-slug="${p.slug}" class="${p.slug === PROVA_SLUG ? 'ativa' : ''}">${p.curto}<i class="ponto-dif dif-${p.dificuldade}" title="${DIFICULDADES[p.dificuldade]?.nome || ''}"></i></button>`).join('')}</div>` : ''}`;
   for (const b of box.querySelectorAll('button[data-cidade]')) b.addEventListener('click', () => {
-    if (b.dataset.cidade === cidadeEscolhida) return;
+    if (b.dataset.cidade === cidadeEscolhida) { recarregarProva(); return; }
     cidadeEscolhida = b.dataset.cidade;
     // ao trocar de cidade, abre a primeira prova dela
     const primeira = PROVAS.find((p) => p.cidade === cidadeEscolhida);
@@ -8308,25 +8394,45 @@ function mostrarAbasProvas() {
   });
   for (const b of box.querySelectorAll('button[data-slug]')) b.addEventListener('click', () => trocarProva(b.dataset.slug));
 }
+// a prova escolhida não carregou (sem internet): tenta de novo ao tocar nela, ao abrir a tela de provas e quando a internet volta
+function recarregarProva() {
+  if (dadosProva || provaCarregando) return;
+  $('#provaInfo').textContent = 'Carregando o percurso…'; carregarProva();
+}
+window.addEventListener('online', recarregarProva);
 function trocarProva(slug) {
   {
-    if (slug === PROVA_SLUG) { mostrarAbasProvas(); return; }
+    if (slug === PROVA_SLUG) { if (dadosProva || provaCarregando) mostrarAbasProvas(); else recarregarProva(); return; }
     PROVA_SLUG = slug; imagemCarregando(slug); carregarCapivara(slug); osmWorkerPrefetch(slug);
     try { localStorage.setItem('mapmove-prova', PROVA_SLUG); } catch { /* sem storage */ }
-    dadosProva = null;
+    dadosProva = null; const nome = PROVAS.find((p) => p.slug === slug)?.curto;
+    if (nome) $('#provaNome').textContent = nome; // (falhando a internet, ficava o nome da prova anterior)
     $('#provaInfo').textContent = 'Carregando o percurso…';
     $('#provaDistancias').innerHTML = '';
     limparPreviaProva();
     carregarProva();
   }
 }
+// a versão trocou no toque em LARGAR: volta para a previsão da mesma prova (ou do treino)
+function retomarDepoisDaTroca() {
+  let r = null; try { r = JSON.parse(sessionStorage.getItem('mapmove-retomar')); sessionStorage.removeItem('mapmove-retomar'); } catch { /* sem storage */ }
+  if (!r || r.slug !== PROVA_SLUG) return;
+  const d = r.rotulo && dadosProva.distancias.find((x) => x.rotulo === r.rotulo);
+  if (r.rotulo && !d) return;
+  $('#popupTreino').hidden = true; if (d) selecionarDistancia(d);
+  abrirClima(d ? { tipo: 'prova', distancia: d } : { tipo: 'treino' });
+  aviso('Jogo atualizado! Toque em LARGAR', 'km', 2600);
+}
+// cada pedido tem a sua vez: com a internet lenta, a resposta da prova anterior chegava depois e trocava o percurso da escolhida
+let pedidoProva = 0, provaCarregando = false;
 async function carregarProva() {
+  const slug = PROVA_SLUG, vez = ++pedidoProva; provaCarregando = true;
   mostrarAbasProvas();
-  const url = `${SUPABASE_URL}/rest/v1/corridas?slug=eq.${PROVA_SLUG}&select=nome,cidade,percurso_3d,corrida_distancias(rotulo,km,subida_m,percurso)`;
+  const url = `${SUPABASE_URL}/rest/v1/corridas?slug=eq.${slug}&select=nome,cidade,percurso_3d,corrida_distancias(rotulo,km,subida_m,percurso)`;
   const box = $('#provaDistancias');
   try {
     // prova sem GPS no Portal (ex.: Interlagos): percurso num arquivo do próprio jogo, no mesmo formato do Portal
-    const local = PROVAS.find((p) => p.slug === PROVA_SLUG)?.local, longas = PROVAS.find((p) => p.slug === PROVA_SLUG)?.longas;
+    const local = PROVAS.find((p) => p.slug === slug)?.local, longas = PROVAS.find((p) => p.slug === slug)?.longas;
     const r = local ? await fetch(local) : await fetch(url, { headers: { apikey: SUPABASE_KEY } });
     const c = local ? await r.json() : (await r.json())[0];
     // rótulos padronizados em maiúsculas (21k → 21K): XP, medalhas e recordes usam esse rótulo
@@ -8335,13 +8441,13 @@ async function carregarProva() {
     // GPS espaçado (ex.: 42K = 2 voltas do 21K com metade dos pontos) é encaixado na distância mais detalhada da
     // mesma prova: voltas caem no mesmo lugar e as curvas não são cortadas (src/refino.js; nada muda no Portal)
     // distância que é N voltas de outra (ver `voltas` em PROVAS): monta a partir da volta certa; o Portal não muda
-    for (const [alvo, [base, n]] of Object.entries(PROVAS.find((p) => p.slug === PROVA_SLUG)?.voltas || {})) {
+    for (const [alvo, [base, n]] of Object.entries(PROVAS.find((p) => p.slug === slug)?.voltas || {})) {
       const b = brutas.find((d) => d.rotulo === base); let a = brutas.find((d) => d.rotulo === alvo);
       if (!a && b) brutas.push(a = { ...b, rotulo: alvo, km: b.km * n }); // (distância que o Portal não tem: Ribeirão Preto, 10K)
       if (a && b) Object.assign(a, { percurso: repetirVolta(b.percurso, n), subida_m: b.subida_m != null ? b.subida_m * n : a.subida_m });
     }
     // chegada pelo mesmo caminho da largada (ver `chegadaNaLargada` em PROVAS): encosta o fim no começo
-    for (const [alvo, metros] of Object.entries(PROVAS.find((p) => p.slug === PROVA_SLUG)?.chegadaNaLargada || {})) {
+    for (const [alvo, metros] of Object.entries(PROVAS.find((p) => p.slug === slug)?.chegadaNaLargada || {})) {
       const a = brutas.find((d) => d.rotulo === alvo);
       if (a) a.percurso = chegadaNaLargada(a.percurso, metros);
     }
@@ -8349,21 +8455,22 @@ async function carregarProva() {
     const extras = longas ? await fetch(longas.local).then((q) => (q.ok ? q.json() : null)).then((j) => (j?.corrida_distancias || []).filter((d) => longas.em.includes(d.rotulo))).catch(() => []) : [];
     const refinadas = [...refinarDistancias(brutas), ...extras];
     // modo de teste: troca o percurso pelo ajustado às ruas do OSM onde houver (as brutas do Portal não mudam)
-    let dist = usaAjustado(MODO_PERCURSO, PROVA_SLUG) ? await aplicarPercursoAjustado(PROVA_SLUG, refinadas) : refinadas;
-    if (usaAjustado(MODO_PERCURSO, PROVA_SLUG) && usaRuasOSM(MODO_RUAS, PROVA_SLUG)) dist = await aplicarRuasOSM(PROVA_SLUG, dist);
+    let dist = usaAjustado(MODO_PERCURSO, slug) ? await aplicarPercursoAjustado(slug, refinadas) : refinadas;
+    if (usaAjustado(MODO_PERCURSO, slug) && usaRuasOSM(MODO_RUAS, slug)) dist = await aplicarRuasOSM(slug, dist);
+    if (vez !== pedidoProva) return;
     if (!dist.length) throw new Error('sem percurso');
     const marcadores = {};
     for (const [rot, v] of Object.entries(c.percurso_3d?.por || {})) marcadores[rot.toUpperCase()] = v.pontos || [];
-    const nome = NOME_NO_JOGO[PROVA_SLUG] || c.nome;
+    const nome = NOME_NO_JOGO[slug] || c.nome;
     dadosProva = { nome, distancias: dist, marcadores };
     $('#provaNome').textContent = nome;
-    $('#jogarProva').textContent = `${nome} · ${PROVAS.find((p) => p.slug === PROVA_SLUG)?.cidade}`;
+    $('#jogarProva').textContent = `${nome} · ${PROVAS.find((p) => p.slug === slug)?.cidade}`;
     $('#provaInfo').textContent = `${c.cidade} · percurso e altimetria reais`
-      + (dist.some((d) => d.ruas) ? ' · ruas do mapa (teste)' : '');
+      + (dist.some((d) => d.ruas) ? ' · ruas do mapa' : '');
     box.innerHTML = '';
     // distância selecionada: a última usada nesta prova (só neste aparelho) ou a mais longa
     let lembrada = null;
-    try { lembrada = localStorage.getItem(`mapmove-dist-${PROVA_SLUG}`); } catch { /* sem storage */ }
+    try { lembrada = localStorage.getItem(`mapmove-dist-${slug}`); } catch { /* sem storage */ }
     const inicial = dist.find((d) => d.rotulo === lembrada) || dist.filter((d) => !longas?.em.includes(d.rotulo)).at(-1) || dist[dist.length - 1];
     for (const d of dist) {
       const b = document.createElement('button');
@@ -8375,9 +8482,10 @@ async function carregarProva() {
     atualizarSelosRecorde();
     selecionarDistancia(inicial);
     buscarMeusTempos();
+    retomarDepoisDaTroca();
   } catch {
-    $('#provaInfo').textContent = 'Não foi possível carregar o percurso agora. Tente de novo mais tarde.';
-  }
+    if (vez === pedidoProva) $('#provaInfo').textContent = 'Não foi possível carregar o percurso agora. Confira a internet e toque na prova para tentar de novo.';
+  } finally { if (vez === pedidoProva) provaCarregando = false; }
 }
 
 // selo com o seu melhor tempo em cada distância: o menor entre este aparelho, o perfil e a conta (corridas de outro aparelho)
@@ -8528,6 +8636,8 @@ $('#btnProvasVoltar').addEventListener('click', () => abrirPainel(null));
 // ─── PERFIL DO CORREDOR (salvo no aparelho; conta e ranking vêm depois) ────────
 const CHAVE_PERFIL = 'mapmove-perfil-v1';
 let perfil = (() => { try { return P.lerPerfil(localStorage.getItem(CHAVE_PERFIL)); } catch { return P.perfilNovo(); } })();
+// o jogo aberto em outra aba (ou no app e no navegador) gravou: fica com o perfil de lá, senão esta aba apagava a corrida da outra
+addEventListener('storage', (e) => { if (e.key !== CHAVE_PERFIL || !e.newValue || perfilAntesDoAtalho) return; perfil = personagemValido(P.lerPerfil(e.newValue)); if (estado.modo === 'inicio') { mostrarPerfil(); mostrarTreinoDoDia(); mostrarMissoes(); } });
 // personagem que saiu do jogo (Corredor liso e Corredor de Colete, 12/2026) volta para o padrão
 const personagemValido = (p) => (p.personagem && !PERSONAGENS[p.personagem] ? { ...p, personagem: 'portal' } : p);
 perfil = personagemValido(perfil);
@@ -8580,7 +8690,7 @@ async function listarStrava() {
         : kmv < km ? ` · ${kmv.toFixed(1).replace('.', ',')} km valeram (limite do dia)` : '';
       return `<li><span>${ICONE_ATIV[a.tipo] || '🏃'}</span><span class="nome">${escHtml(a.nome || 'Atividade')}<small>${dia}/${mes} · ${km.toFixed(1).replace('.', ',')} km${limite}</small></span><span class="xp">+${xp} XP<br>+${Math.floor(kmv)} M$</span></li>`;
     }).join('');
-  } catch (e) { ul.innerHTML = `<li class="vazia">Não deu para carregar: ${escHtml(e.message)}</li>`; }
+  } catch (e) { ul.innerHTML = `<li class="vazia">Não deu para carregar: ${escHtml(motivo(e))}</li>`; }
 }
 async function sincronizarStrava(forcar = false, manual = false) {
   if (!usuario || !stravaConectado) return;
@@ -8601,7 +8711,7 @@ async function sincronizarStrava(forcar = false, manual = false) {
     aviso(`🟠 Strava: ${r.novas.length} ${r.novas.length > 1 ? 'atividades' : 'atividade'}, ${g.km.toFixed(1).replace('.', ',')} km · +${g.xp} XP +${g.moves} Move$${subiu}`, 'km', 4000);
     if (premios.length) setTimeout(() => aviso(premios[0], 'km', 3000), 4200);
     if (estado.modo === 'inicio') { mostrarPerfil(); mostrarTreinoDoDia(); mostrarMissoes(); }
-  } catch (e) { console.warn('strava', e); if (manual) aviso(`Não deu para buscar no Strava: ${e.message}`, 'alerta', 3500); }
+  } catch (e) { console.warn('strava', e); if (manual) aviso(`Não deu para buscar no Strava: ${motivo(e)}`, 'alerta', 3500); }
 }
 async function iniciarStrava() {
   if (!usuario) { stravaConectado = false; mostrarStrava(); return; }
@@ -8611,7 +8721,7 @@ async function iniciarStrava() {
     history.replaceState(null, '', window.location.pathname);
     if (q.get('code')) {
       try { const r = await Conta.stravaConectar(q.get('code'), q.get('scope')); aviso('🟠 Strava conectado! Corridas e caminhadas de hoje em diante viram XP.', 'km', 3500); stravaConectado = true; fotoStrava = r.foto || null; mostrarStrava(r.nome); if (fonteDaFoto() === 'strava') salvarPerfil(); fotoMudou(); }
-      catch (e) { aviso(`Não deu para conectar o Strava: ${e.message}`, 'alerta', 3500); }
+      catch (e) { aviso(`Não deu para conectar o Strava: ${motivo(e)}`, 'alerta', 3500); }
     }
   }
   try { const s = await Conta.stravaStatus(); stravaConectado = !!s.conectado; fotoStrava = s.foto || null; mostrarStrava(s.nome); fotoMudou(); } catch { mostrarStrava(); }
@@ -8686,9 +8796,10 @@ async function entrouNaConta(u) {
     const nuvem = await Conta.lerPerfilNuvem(u);
     perfil = personagemValido(Conta.mesclarPerfis(perfil, nuvem));
     salvarPerfil();
-    if (estado.modo === 'inicio') mostrarInicio();
+    if (estado.modo === 'inicio') { if (inicioLimpo()) mostrarInicio(); else { mostrarPerfil(); mostrarTreinoDoDia(); mostrarMissoes(); } } // com uma lista ou a previsão abertas só atualiza os números: a tela fechava na mão da pessoa
     if (perfil.personagem && corredor.atleta?.id !== perfil.personagem) carregarAtleta(corredor, perfil.personagem).catch(() => {});
   } catch (e) { console.warn('perfil na nuvem', e); $('#contaSync').textContent = '⚠️ sem conexão'; }
+  reenviarPendentes();
   conferirPopupTreino(); // depois de mesclar com a nuvem (ou sem conexão): o grátis de hoje já está certo
   aceitarConvitePendente();
   conferirTrofeuSemana();
@@ -8773,8 +8884,11 @@ function renderizarLinha(r, mostrarDivisao = false) {
     `<span class="nome">${r.eu ? 'Você' : escapar(r.nome)}${divBadge}<small>${r.corridas} ${Number(r.corridas) === 1 ? 'corrida' : 'corridas'}</small></span>` +
     `<span class="pts">⭐ ${Number(r.pontos).toLocaleString('pt-BR')}</span></li>`;
 }
+// falta de internet em português (o navegador diz "Failed to fetch")
+const motivo = (e) => (/failed to fetch|networkerror|load failed/i.test(e?.message || '') ? 'sem internet agora' : e?.message || 'tente de novo');
+let pedidoRanking = 0;
 async function carregarRanking() {
-  const { periodo, quem, prova } = filtroRanking;
+  const { periodo, quem, prova } = filtroRanking, vez = ++pedidoRanking; // (resposta atrasada de outra aba não entra nesta)
   for (const b of document.querySelectorAll('.aba-r[data-periodo]')) b.classList.toggle('ativa', b.dataset.periodo === periodo);
   for (const b of document.querySelectorAll('.aba-r[data-quem]')) b.classList.toggle('ativa', b.dataset.quem === quem);
   const dicaBase = periodo === 'semana' ? 'Soma dos pontos desde segunda. Top 3 ganha o Troféu da semana.' : 'Soma dos pontos dos últimos 30 dias.';
@@ -8788,13 +8902,13 @@ async function carregarRanking() {
   try {
     if (quem === 'amigos') {
       $('#rankingDica').textContent = dicaBase;
-      const lista = await Conta.ranking(periodo, true);
+      const lista = await Conta.ranking(periodo, true); if (vez !== pedidoRanking) return;
       if (!lista?.length) { ul.innerHTML = '<li class="vazio">Nenhum amigo correu ainda. Convide alguém!</li>'; return; }
       ul.innerHTML = lista.map((r) => renderizarLinha(r)).join('');
     } else {
       const divFiltro = quem === 'divisao' ? divisaoJogador : null;
       $('#rankingDica').textContent = quem === 'divisao' ? `${dicaBase} Divisão ${nomeDivisao}.` : dicaBase;
-      const lista = await Conta.rankingDivisao(periodo, divFiltro, prova || null);
+      const lista = await Conta.rankingDivisao(periodo, divFiltro, prova || null); if (vez !== pedidoRanking) return;
       if (!lista?.length) { ul.innerHTML = '<li class="vazio">Ninguém pontuou ainda. Seja o primeiro!</li>'; return; }
       ul.innerHTML = lista.map((r) => renderizarLinha(r, quem === 'geral')).join('');
       if (quem === 'divisao') {
@@ -8809,7 +8923,7 @@ async function carregarRanking() {
         }
       }
     }
-  } catch (e) { ul.innerHTML = `<li class="vazio">Não deu para carregar o ranking: ${escapar(e.message)}</li>`; }
+  } catch (e) { if (vez === pedidoRanking) ul.innerHTML = `<li class="vazio">Não deu para carregar o ranking: ${escapar(motivo(e))}</li>`; }
 }
 async function carregarAmigos() {
   try { $('#meuCodigo').textContent = await Conta.meuCodigo(); } catch { $('#meuCodigo').textContent = '—'; }
@@ -8835,7 +8949,7 @@ $('#btnConvidar').addEventListener('click', async () => {
   const codigo = $('#meuCodigo').textContent;
   if (!codigo || codigo.length !== 6) return;
   const texto = `Corre comigo no Mapmove Run! 🏃 Percursos reais de corrida no celular. Entra pelo meu convite (código ${codigo}): ${Conta.linkConvite(codigo)}`;
-  if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch { /* cancelou */ } }
+  if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e.name === 'AbortError') return; } } // (cancelou: não abre o WhatsApp)
   window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank');
 });
 $('#btnAddAmigo').addEventListener('click', async () => {
@@ -8856,7 +8970,7 @@ if (Conta.PREVIA) { // prévia da Vercel: aviso fixo de que nada é gravado (em 
   selo.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:9999;pointer-events:none;font:600 10px/1.4 system-ui,sans-serif;color:#fff;background:#c0392bcc;padding:2px 8px;border-radius:8px';
   document.body.appendChild(selo);
 }
-$('#btnGoogle').addEventListener('click', () => Conta.entrarComGoogle().catch((e) => aviso(`Não foi possível entrar: ${e.message}`, 'alerta', 3000)));
+$('#btnGoogle').addEventListener('click', () => Conta.entrarComGoogle().catch((e) => aviso(`Não foi possível entrar: ${motivo(e)}`, 'alerta', 3000)));
 $('#btnSairConta').addEventListener('click', async () => { await Conta.sair(); usuario = null; mostrarConta(); });
 $('#btnStravaBuscar').addEventListener('click', async (ev) => {
   const b = ev.currentTarget; b.disabled = true; b.textContent = '🔄 Buscando…';
@@ -8928,8 +9042,10 @@ function mostrarEvolucao(metros, concluiu) {
       copos: prova ? postos.length : 0, coposPegos: estado.coposPegos, geral: prova && estado.resultado ? estado.resultado.geral : 0 }));
   }
   if (concluiu && prova) {
-    const fonteTemp = DD.participouHoje(perfil) && DD.desafioDeHoje(PROVAS_DO_DESAFIO).prova?.slug === prova?.slug ? 'desafioDia' : 'corrida';
-    const pt = TMP.ganharPontos(perfil, fonteTemp);
+    const dia = desafioDaLargada ? DD.desafioDeHoje(PROVAS_DO_DESAFIO, desafioDaLargada) : null;
+    const doDesafio = dia?.prova?.slug === PROVA_SLUG && dia.distancia === prova.rotulo && !DD.participouHoje(perfil, desafioDaLargada);
+    const pt = TMP.ganharPontos(perfil, doDesafio ? 'desafioDia' : 'corrida');
+    if (doDesafio) { perfil = pt.perfil = DD.registrarParticipacao(pt.perfil, desafioDaLargada); salvarPerfil(); extras.push('📅 Desafio do Dia cumprido!'); }
     if (pt.ganhos) {
       perfil = pt.perfil;
       const { novos } = TMP.verificarMarcos(perfil);
@@ -9221,7 +9337,7 @@ function mostrarPrestigio() {
   if (!pode) return;
   const nivel = (perfil.prestigio || 0) + 1;
   $('#btnPrestigio').textContent = `✦ Ativar Prestígio (nível ${nivel})`;
-  $('#prestigioConfirmar').hidden = true;
+  $('#prestigioConfirmar').hidden = true; $('#btnPrestigio').hidden = false;
 }
 
 function mostrarVitrine() {
@@ -9301,6 +9417,7 @@ function abrirBau() {
   const tela = $('#bauTela');
   tela.classList.remove('aberto');
   tela.hidden = false;
+  telaMudouEm = performance.now(); // (toque duplo no botão não cai no Pegar)
   const reduzido = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   if (reduzido) tela.classList.add('aberto'); else setTimeout(() => tela.classList.add('aberto'), 700); // sacode e abre
   $('#btnBauOk').focus();
@@ -9309,7 +9426,7 @@ function abrirBau() {
 $('#btnMissoes').addEventListener('click', () => { mostrarMissoes(); abrirPainel('missoes'); });
 $('#btnAbrirBau').addEventListener('click', abrirBau);
 $('#btnBauOk').addEventListener('click', () => { $('#bauTela').hidden = true; });
-$('#bauTela').addEventListener('click', (e) => { if (e.target === e.currentTarget) $('#bauTela').hidden = true; });
+$('#bauTela').addEventListener('click', (e) => { if (e.target === e.currentTarget && e.currentTarget.classList.contains('aberto')) $('#bauTela').hidden = true; });
 $('#btnComprarFolga').addEventListener('click', () => {
   const r = TR.comprarFolga(perfil);
   if (r.erro) { aviso(r.erro, 'alerta', 2200); return; }
@@ -9537,6 +9654,7 @@ async function vestirAtleta() {
 
 // tela inicial: painéis (provas, treino do dia, conta, ajuda) abrem por cima da home, sem rolar a página
 function abrirPainel(nome) {
+  telaMudouEm = performance.now();
   const t = $('#telaInicio');
   if (nome) t.dataset.painel = nome; else delete t.dataset.painel;
   t.scrollTop = 0;
@@ -9550,7 +9668,7 @@ function mostrarHeroi() {
   vitrine.mostrar(PERSONAGENS[perfil.personagem] ? perfil.personagem : 'portal', { anim: 'correr', angulo: 0.75 });
   vitrine.ligar();
 }
-$('#btnJogar').addEventListener('click', () => { atualizarSelosRecorde(); abrirPainel('provas'); });
+$('#btnJogar').addEventListener('click', () => { recarregarProva(); atualizarSelosRecorde(); abrirPainel('provas'); });
 $('#btnTileTreino').addEventListener('click', () => abrirPainel('treino'));
 $('#btnTileConta').addEventListener('click', () => abrirPainel('conta'));
 $('#btnContaChip').addEventListener('click', () => abrirPainel('conta'));
@@ -9561,6 +9679,7 @@ $('#btnPersonagem').addEventListener('click', () => abrirLoja('personagem'));
 function mostrarInicio() {
   if (perfilAntesDoAtalho) { perfil = perfilAntesDoAtalho; perfilAntesDoAtalho = null; }
   abrirPainel(null);
+  largarMeuRecorde();
   estado.clima = null; aplicarClima(null); // tela inicial com o céu de sempre
   pelotao = []; estado.posicao = null;
   sincronizarStrava();
@@ -9597,15 +9716,20 @@ $('#btnComprarTreino').addEventListener('click', () => fazerTreino(true));
 $('#btnTreinoOk').addEventListener('click', () => { cancelAnimationFrame(rafTreino); mostrarInicio(); });
 $('#btnLoja').addEventListener('click', () => abrirLoja());
 $('#btnLojaVoltar').addEventListener('click', mostrarInicio);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pausar(); if (musica.el) tocarMusica(false); som.pausar(true); return; } // a música seguia tocando no resultado com o celular noutro aplicativo
+  if (estado.modo === 'pausa') return;
+  som.pausar(false); if (['carregando', 'contagem', 'jogando', 'fim'].includes(estado.modo)) tocarMusica(true);
+});
 
+let inicioLimpo = () => false; // tela inicial sem painel nem janela aberta
 // botão voltar do Android: aperta o "voltar" da tela que estiver aberta, a janela de cima primeiro (tela nova entra nesta lista).
 // Na corrida pausa, na pausa continua; no carregamento e na contagem não faz nada
 {
   const JANELAS = ['#cartaoTela', '#bauTela', '#popupTreino', '#convite'], inicio = $('#telaInicio');
   const BOTOES = ['#btnCartaoFechar', '#btnBauOk', '#btnPopupAgoraNao', '#btnConviteRecusar', '#btnContinuar', '#btnTrocar', '#btnTreinoOk', '#btnLojaVoltar',
     '#btnClimaVoltar', '#btnRankingVoltar', '#btnProvasVoltar', '#btnPainelVoltar', '#btnPausa'];
-  const naRaiz = () => !inicio.hidden && !inicio.dataset.painel && JANELAS.every((j) => $(j).hidden);
+  const naRaiz = inicioLimpo = () => !inicio.hidden && !inicio.dataset.painel && JANELAS.every((j) => $(j).hidden);
   const acertar = ligarVoltar({ naRaiz, voltar: () => {
     if (largando) return;
     const b = BOTOES.map((b) => $(b)).find((b) => b.getClientRects().length); b?.click();
@@ -9636,22 +9760,50 @@ $('#btnPrestigioOk')?.addEventListener('click', () => {
 $('#btnPrestigioCancelar')?.addEventListener('click', () => { $('#prestigioConfirmar').hidden = true; $('#btnPrestigio').hidden = false; });
 
 // ganchos para testes automatizados
-// versão nova do jogo: o service worker (vite-plugin-pwa, autoUpdate) baixa a versão nova em segundo plano e assume,
-// mas a página aberta continuava com o código antigo até ser aberta de novo (quem entrava logo depois de uma
-// publicação via a versão anterior). Ao voltar para o app ele procura atualização; quando a nova assume, recarrega
-// na tela inicial (nunca no meio de uma corrida nem durante o carregamento da largada)
-if ('serviceWorker' in navigator && !import.meta.env.DEV) {
-  const tinhaVersao = !!navigator.serviceWorker.controller;
-  let novaVersao = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinhaVersao) novaVersao = true; });
-  const procurar = () => navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {});
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') procurar(); });
-  setTimeout(procurar, 3000);
-  setInterval(() => { if (novaVersao && estado.modo === 'inicio' && !largando) location.reload(); }, 1500);
+// versão nova do jogo. Compara o arquivo principal da página do servidor com o que está rodando (a troca do service worker sozinha
+// não serve: ela também acontece com a página já nova, e o jogo recarregava à toa logo depois de abrir). Antes de marcar como pronta,
+// guarda a página e os arquivos novos: a recarga funciona até com a internet caindo. Troca só em dois lugares, sempre com o resultado já
+// salvo: na tela inicial sem nada aberto e no toque em LARGAR (volta sozinha para a previsão da mesma prova)
+const versaoRodando = document.querySelector('script[src*="/assets/main-"]')?.getAttribute('src');
+let versaoNova = null, buscaVersao = 0;
+async function procurarVersao() {
+  if (!versaoRodando || !('serviceWorker' in navigator) || versaoNova || navigator.onLine === false || Date.now() - buscaVersao < 30000) return;
+  buscaVersao = Date.now();
+  try {
+    const r = await fetch('/', { cache: 'no-store' }); if (!r.ok) return;
+    const pagina = r.clone(), html = await r.text(), nova = html.match(/\/assets\/main-[\w-]+\.js/)?.[0];
+    if (!nova) return;
+    if (nova === versaoRodando) { await (await caches.open('paginas')).put('/', pagina); return; } // guarda a página já na primeira visita: sem internet, quem abriu o jogo uma vez só não conseguia abrir de novo
+    const codigo = await caches.open('codigo');
+    await Promise.all([...new Set(html.match(/\/assets\/[\w.-]+/g))].map(async (u) => { if (!(await caches.match(u))) await codigo.add(u); }));
+    await (await caches.open('paginas')).put('/', pagina);
+    versaoNova = nova;
+    navigator.serviceWorker.getRegistration().then((g) => g?.update()).catch(() => {});
+  } catch { buscaVersao = Date.now() - 4.5 * 60000; /* sem internet: tenta de novo em 30 s */ }
 }
+let trocando = false;
+function trocarVersao(escolha) { // true = está recarregando
+  if (!versaoNova || desafio || location.search) return false; // desafio de um amigo ou volta do login: espera a próxima
+  try { // um pedido de recarga só por versão: repetir cancelava a recarga anterior e o jogo ficava recarregando em laço na internet lenta
+    if (!trocando && sessionStorage.getItem('mapmove-trocou') === versaoNova) return false;
+    sessionStorage.setItem('mapmove-trocou', versaoNova);
+    if (escolha) { sessionStorage.setItem('mapmove-retomar', JSON.stringify({ slug: PROVA_SLUG, rotulo: escolha.distancia?.rotulo || null })); aviso('Atualizando o jogo…', 'km', 15000); }
+  } catch { return false; }
+  if (!trocando) { trocando = true; setTimeout(() => { trocando = false; }, 15000); location.reload(); }
+  return true;
+}
+setTimeout(procurarVersao, 3000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { buscaVersao = 0; if (estado.modo !== 'jogando') procurarVersao(); } });
+setInterval(() => {
+  if (['inicio', 'fim', 'pausa'].includes(estado.modo) && Date.now() - buscaVersao > 5 * 60000) procurarVersao();
+  if (versaoNova && estado.modo === 'inicio' && !largando && inicioLimpo()) trocarVersao();
+}, 1500);
 
 window.__jogo = { L, aviaozinho, segredos, pira, mundo: () => mundo, urbano: () => urbano, ribeirao: () => ribeirao, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };
 
 // voltou para o jogo (ex.: depois de abrir o Strava): busca corridas novas
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && estado.modo === 'inicio') sincronizarStrava(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || estado.modo !== 'inicio') return;
+  sincronizarStrava(); mostrarTreinoDoDia(); mostrarMissoes(); mostrarDesafioDia(); // o dia pode ter virado com o jogo aberto
+});
 prepararInstalarApp(); // botão "Instalar o app" da tela inicial

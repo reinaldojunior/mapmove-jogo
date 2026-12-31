@@ -38,6 +38,10 @@ const treino = async (erros) => {
   await p.evaluate(() => document.querySelector('#btnTreino').click());
   await p.waitForSelector('#btnLargar', { state: 'visible', timeout: 30000 });
   await p.evaluate(() => document.querySelector('#btnLargar').click());
+  // pausa durante o 3-2-1: o botão está na tela e não respondia (12/2026)
+  await p.waitForFunction(() => window.__jogo.estado.modo === 'contagem', null, { timeout: 60000 });
+  const pausa = await p.evaluate(() => { const J = window.__jogo, m = []; for (const b of ['#btnPausa', '#btnContinuar']) { document.querySelector(b).click(); m.push(J.estado.modo); } return m.join(' '); });
+  if (pausa !== 'pausa contagem') erros.push(`pausar e continuar na contagem: ${pausa}`);
   // para de esperar assim que der erro: sem isso o defeito só aparecia como demora
   for (let k = 0; k < 80 && !erros.length && modo !== 'jogando'; k++) { await p.waitForTimeout(500); modo = await p.evaluate(() => window.__jogo.estado.modo); }
   if (modo !== 'jogando') erros.push(`não largou (modo ${modo})`);
@@ -78,14 +82,34 @@ const voltarDoAndroid = async (erros) => {
   for (const quer of ['provas', 'início']) { await p.keyboard.press('Escape'); await p.waitForTimeout(400); const foi = await onde(); if (foi !== quer) erros.push(`voltar do Android foi para ${foi}, e não ${quer}`); }
   await p.context().close(); return true;
 };
-const ultimo = P.XP_INICIO.at(-1), r = await Promise.all([
-  caso('treino larga e mostra o resultado', treino),
-  caso('sair de uma prova com a torcida nova', sairDaProva),
-  caso('voltar do Android', voltarDoAndroid),
-  caso('abre: jogador novo', provasCarregam({})),
-  caso('abre: último degrau do Elite', provasCarregam({ perfil: { xp: ultimo + 100, personagem: 'coelho' } })),
-  caso('abre: nível máximo', provasCarregam({ perfil: { xp: P.XP_TOTAL + 500 } })),
-  caso('abre: celular sem o segundo 3D', provasCarregam({ umSo3D: true }))
-]);
+// menus (12/2026): prova trocada com a internet lenta ficava com as distâncias da anterior, letras do código do amigo eram engolidas, cartões escondidos apareciam e o toque duplo no baú escondia o prêmio
+const menus = async (erros) => {
+  const p = await abrir(erros, { perfil: { xp: 4000, bausPendentes: [{ tipo: 'dia', ref: 'x' }] } }); let lento = true;
+  await p.waitForSelector('#provaDistancias button', { state: 'attached', timeout: 20000 });
+  await p.route(/corridas\?slug=eq\.|\/locais\/.*\.json/, async (r) => { if (lento) { lento = false; await new Promise((k) => setTimeout(k, 2500)); } await r.continue().catch(() => {}); });
+  const cidade = (c) => p.evaluate((c) => [...document.querySelectorAll('#provasAbas button[data-cidade]')].find((e) => e.textContent.includes(c)).click(), c);
+  await p.evaluate(() => document.querySelector('#btnJogar').click()); await cidade('Americana'); await p.waitForTimeout(200); await cidade('Campinas'); await p.waitForTimeout(4500);
+  const d = await p.evaluate(() => [...document.querySelectorAll('#provaDistancias button')].map((e) => e.dataset.rotulo).join(' ')); if (d !== '5K 10K') erros.push(`Americana e logo Campinas: distâncias ${d || 'nenhuma'}, e não 5K 10K`);
+  await p.evaluate(() => { document.querySelector('#btnProvasVoltar').click(); document.querySelector('#btnMissoes').click(); }); await p.waitForTimeout(500);
+  await p.locator('#btnAbrirBau').scrollIntoViewIfNeeded(); const q = await p.locator('#btnAbrirBau').boundingBox(); await p.mouse.dblclick(q.x + q.width / 2, q.y + q.height / 2); await p.waitForTimeout(1200);
+  if (await p.evaluate(() => document.querySelector('#bauTela').hidden)) erros.push('toque duplo no baú escondeu o prêmio');
+  await p.evaluate(() => { document.querySelector('#btnBauOk').click(); document.querySelector('#btnPainelVoltar').click(); document.querySelector('#btnRanking').click(); const c = document.querySelector('#codigoAmigo'); for (let e = c; e; e = e.parentElement) e.hidden = false; c.focus(); });
+  await p.keyboard.type('ACDEGS'); const v = await p.evaluate(() => document.querySelector('#codigoAmigo').value); if (v !== 'ACDEGS') erros.push(`código do amigo digitado ACDEGS virou "${v}"`);
+  const vazou = await p.evaluate(() => [...document.querySelectorAll('[hidden]')].filter((e) => getComputedStyle(e).display !== 'none').map((e) => e.id || e.className)); if (vazou.length) erros.push(`escondidos que aparecem: ${vazou.join(', ')}`);
+  await p.context().close(); return true;
+};
+// JUNTOS=2: poucos navegadores de cada vez, para máquina ocupada (com todos juntos a abertura passava dos 30 s e o teste falhava sem defeito no jogo)
+const ultimo = P.XP_INICIO.at(-1), r = [], CASOS = [
+  () => caso('treino larga e mostra o resultado', treino),
+  () => caso('sair de uma prova com a torcida nova', sairDaProva),
+  () => caso('voltar do Android', voltarDoAndroid),
+  () => caso('menus', menus),
+  () => caso('abre: jogador novo', provasCarregam({})),
+  () => caso('abre: último degrau do Elite', provasCarregam({ perfil: { xp: ultimo + 100, personagem: 'coelho' } })),
+  () => caso('abre: nível máximo', provasCarregam({ perfil: { xp: P.XP_TOTAL + 500 } })),
+  () => caso('abre: celular sem o segundo 3D', provasCarregam({ umSo3D: true }))
+];
+const fila = CASOS.map((c, i) => [c, i]).filter(([c]) => !process.env.SO || c.toString().includes(process.env.SO)); // SO=menus: só esse caso
+ await Promise.all(Array.from({ length: +process.env.JUNTOS || CASOS.length }, async () => { for (let v; (v = fila.shift());) r[v[1]] = await v[0](); }));
 await b.close();
 process.exit(r.every(Boolean) ? 0 : 1);

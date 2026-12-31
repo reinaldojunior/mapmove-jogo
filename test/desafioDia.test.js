@@ -82,3 +82,16 @@ test('rotuloDia: retorna dia da semana em pt-BR', () => {
   assert.ok(rot.includes('Terça'));
   assert.ok(rot.includes('8'));
 });
+
+test('desafioDeHoje: só pede distância que a prova tem, em todos os dias de um ano', () => {
+  const provas = Object.keys(D.DISTANCIAS).map((slug) => ({ slug }));
+  for (let d = 0; d < 366; d++) { const x = D.desafioDeHoje(provas, Date.UTC(2026, 11, 27 + d, 12)); assert.ok(D.DISTANCIAS[x.prova.slug].includes(x.distancia), `${x.prova.slug} ${x.distancia}`); }
+  assert.equal(D.distanciaPossivel('circuito-de-corridas-pague-menos-3-etapa-campinas-2027-2027-04-18', '21K'), '10K');
+  assert.equal(D.distanciaPossivel('corrida-em-interlagos', '10K'), '8K');
+});
+
+test('toda prova do sorteio tem as distâncias listadas', async () => {
+  const { readFileSync } = await import('node:fs'); const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
+  const bloco = main.slice(main.indexOf('const PROVAS = ['), main.indexOf('const PROVAS_DO_DESAFIO')), partes = bloco.split(/\n  \{ slug: '/).slice(1);
+  assert.ok(partes.length > 10); for (const p of partes) { const slug = p.slice(0, p.indexOf("'")); if (!p.includes('foraDoDesafio: true')) assert.ok(D.DISTANCIAS[slug], slug); }
+});

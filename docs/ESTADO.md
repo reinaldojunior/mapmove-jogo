@@ -42,6 +42,56 @@ Atualizado em 31/12/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 - **Moto batedora nova** (`src/motoBatedora.js`), em todas as provas: piloto de capacete. Pedido para o Meshy em `docs/personagens/moto-batedora/`.
 - **Tropeço, pouso do pulo e vibração do celular** (`src/impacto.js`), em todas as provas, publicado em 25/12/2026: só imagem e vibração, sem mudar regra.
 
+## Botões testados um a um (publicado em 31/12/2026, com o ok do dono)
+
+Menus (cada um falhava na versão anterior):
+- Trocar de prova com a internet lenta deixava as distâncias da prova anterior, e a corrida saía no percurso errado: cada pedido tem a sua vez (`pedidoProva`). Percurso que não carregou tenta de
+  novo ao tocar na mesma prova, em JOGAR e quando a internet volta.
+- Desafio do Dia pedia distância que a prova não tem e nunca contava os pontos: distâncias por prova em `DISTANCIAS` (`src/desafioDia.js`; **prova nova no sorteio entra ali**, há teste).
+- Fora da corrida os controles não prendem mais o dedo nem as teclas (girar o boneco; código do amigo saía sem A, C, D, E, G, P, S e W).
+- `[hidden]` esconde sempre: cartões vazios e a confirmação do Prestígio apareciam para quem não podia usar.
+- Sair da conta sem internet sai de verdade; lista do ranking é a da aba escolhida; cancelar o convite não abre o WhatsApp.
+- Toque duplo: o segundo toque no mesmo ponto, até 350 ms depois de a tela mudar, é ignorado (`telaMudouEm`).
+
+Entrada e troca de versão:
+- O celular ficava na versão antiga: só procurava versão nova ao abrir e ao voltar para o app, e "Correr de novo" nunca trocava. Agora `procurarVersao` compara o arquivo principal do servidor com o
+  que está rodando (ao abrir, ao voltar, no fim da corrida e a cada 5 min), guarda tudo antes e `trocarVersao` recarrega **uma vez**, só na tela inicial sem nada aberto ou no toque em LARGAR (volta
+  para a previsão da mesma prova). Nunca na corrida nem no resultado. A publicação que leva esta mudança ainda é recebida pelo código antigo; o ganho vale a partir da seguinte.
+- Página velha pedindo arquivo que já saiu do servidor (tela sem estilo e botões mortos): `index.html` limpa a página guardada e tenta de novo até 3 vezes; depois mostra "Tentar de novo".
+- Arquivo que não chega não prende mais o "Preparando a corrida": limites de 25 s (modelos) e 45 a 60 s (relevo, casas, ruas).
+- Letras do Google não seguram a abertura; site com armazenamento bloqueado abre; perfil com campo estragado não derruba a loja; a conta que sincroniza não fecha a tela aberta.
+
+Corrida e pausa ("Sair da corrida": 70 saídas nas 13 provas, sem falha):
+- Pausa funciona na contagem; toques dados na pausa ou na contagem não viram o corredor; sirene, trator, helicóptero e córrego param mesmo ao sair pela pausa; a música para com o celular em
+  segundo plano também na contagem e no resultado; toque duplo no isotônico ou na garrafinha gasta um só.
+
+Fim de prova:
+- **Corrida sem internet** fica guardada no aparelho e vai para o ranking depois (`src/pendentes.js`; o `cliente_id` impede contar em dobro; 7 dias, 20 itens). O fantasma do recorde também.
+- "Desafiar meu recorde": resposta atrasada não cobre mais a corrida seguinte, servidor sem resposta não deixa o botão morto, e corre contra o recorde atual, não o antigo.
+- Nomes de outros jogadores entram na tela sempre como texto (`escapar`).
+- O resultado abre no alto; o aviso aparece por cima da janela da arte; o desafio "Treineiro" pode ser cumprido.
+- **Decisão do dono, sem mexer**: 4K, 8K, 12K e 15K não têm bônus de prova completa (`BONUS_PROVA`, `MOVES_PROVA`, `MULT_PROVA`), então os 12K valem menos que os 10K.
+- Fica para depois: duas abas abertas ao mesmo tempo (a segunda pode gravar por cima, em parte resolvido); quem sai da conta deixa o perfil no aparelho para a próxima conta.
+
+- Conferido por `test/controles.test.js`, `test/desafioDia.test.js`, `test/pendentes.test.js` e `scripts/inspecao/largada.mjs` (casos "menus" e "treino"; `SO=menus` roda só ele).
+
+## Vikings Run refeita em cima da pista de verdade (publicada em 31/12/2026, com o ok do dono)
+
+- **Defeito**: os pontos do Portal cortavam as curvas do autódromo. O jogo fazia 4.923 m, com curva de 2,7 m de raio, 38 m de pista com raio menor que 6 m e, na primeira curva automática
+  (448 m), um ziguezague de 156°.
+- **Percurso novo**: `scripts/percurso/vikings.mjs` monta o caminho pelo desenho da pista no OpenStreetMap, na ordem do Portal, e grava `public/locais/vikings-run-2027-2027-01-23.json` e o
+  mesmo caminho no Mundo Real. 5.000 m, 96 m de subida (Portal 94), menor raio 7,1 m, nenhum trecho abaixo de 6 m. O Portal não foi alterado; a cópia dele está em `dados/percursos/`.
+- **Ida e volta em mãos separadas** (`maosSeparadas`), cada uma na sua metade da pista, 8,8 m entre os eixos: nunca se cruzam.
+- **Mundo Vivo** no autódromo (`src/autodromoVivo.js`): asfalto com textura, grama do próprio terreno na beira, discos baixos entre as mãos (sem batida), pneus só por fora das curvas fechadas,
+  as outras pistas do autódromo pintadas no chão, torcida nova. Saíram os pneus e eucaliptos antigos e a faixa branca entre as mãos.
+- **Pórtico das duas mãos** (`OBJ.porticoDuplo`): LARGADA e CHEGADA ficam no mesmo lugar da pista, uma lona para cada mão; km 1 e km 4 também quando caem juntos.
+- **Grito dos vikings**: continua o som de sempre. O dono ouviu a gravação feita no Higgsfield (27/12/2026) e não gostou: não usar.
+- **Lago do barco viking** (`lagoNoRelevo`): no modo realista o terreno passava por cima do lago e o barco ficava enterrado (só a vela aparecia). Agora o lago é cavado no contorno do mapa, com
+  água, e o grito só dispara onde o barco fica de frente (2,78 km).
+- Robô: prova inteira sem penalidade a 3:00/km e a 3:45/km. Inspetor: só copos do posto do km 4 no chão da outra mão (cosmético).
+- **Tempos antigos**: foram feitos num percurso 77 m mais curto e mais travado. Continuam no ranking como estão.
+- Teste: `test/vikings.test.js` (distância, subida, raio das curvas, mãos lado a lado, lago).
+
 ## Botão voltar e Correr de novo (26/12/2026)
 
 - Botão voltar do Android: fechava o jogo em qualquer tela. `src/voltar.js` recua um passo por vez (na corrida pausa; na tela inicial sai do jogo). Usa o CloseWatcher; no Android sem ele, o

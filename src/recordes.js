@@ -24,7 +24,7 @@ export function registrarResultado(perfil, chaveRec, tempo_s, pace_spm, data) {
       data: dia,
       corridas: (atual?.corridas || 0) + 1,
       anterior,
-      fantasmaId: atual?.fantasmaId || null,
+      fantasmaId: null, // o fantasma antigo é o do recorde anterior: "Desafiar meu recorde" corria contra o tempo velho
     };
     return { melhorou: true, diff_s: anterior ? anterior.tempo_s - tempo_s : null, anterior };
   } else {
@@ -43,8 +43,9 @@ export function todosRecordes(perfil) {
 }
 
 // Associa o ID do fantasma ao recorde (para o botão "Desafiar meu recorde").
-export function salvarFantasmaNoRecorde(perfil, chaveRec, fantasmaId) {
-  if (!perfil?.recordes?.[chaveRec]) return;
+// tempo_s (se vier): só associa se o recorde ainda for o dessa corrida.
+export function salvarFantasmaNoRecorde(perfil, chaveRec, fantasmaId, tempo_s = null) {
+  if (!perfil?.recordes?.[chaveRec] || (tempo_s != null && perfil.recordes[chaveRec].tempo_s !== tempo_s)) return;
   perfil.recordes[chaveRec] = { ...perfil.recordes[chaveRec], fantasmaId };
 }
 
