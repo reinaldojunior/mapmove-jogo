@@ -430,3 +430,16 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Torre do palco**: o laço vermelho virou flor de ipê-rosa (`ipe`, em `estacionamento.js`).
 - **Jardim iluminado**: as dez figuras de chifre viraram capivaras acesas, no mesmo lugar, tamanho e cor (`capivara`, em `boasFestas.js`; posições em `CAPIVARAS_L`). O real tem outro bicho: é troca nossa, pela regra 7.
 - Falta decidir: os círculos verdes de miolo vermelho na moldura dos telões também lembram guirlanda.
+
+## Quarteirão a leste da alça: velódromo, Secretaria e Fiec, 31/12/2026 (só na branch de teste)
+
+Da rua da alça (x = 600) até a Rua Miguel Domingues (x = 1180), entre as duas avenidas. Carrega sozinho quando a pessoa chega perto; `&leste=0` desliga.
+
+- **Medido:** ruas, lagoa, trilhas, bosque, velódromo e prédios no OpenStreetMap, conferidos no satélite; alturas do chão no satélite (Copernicus, um ponto a cada 30 m), numa grade pronta (`quarteirao.bin`, feita por `scripts/ecologico/relevo-do-quarteirao.mjs`). O satélite não enxerga o velódromo: a beira alta nas curvas, o buraco do meio, o túnel e os degraus saíram das fotos.
+- **Visto nas fotos do dono** (19 do velódromo, 14 da avenida e 4 da Fiec; só referência, não estão no projeto nem no jogo): pista inclinada com faixa azul e linhas, miolo verde com barranco de grama e duas rampas, "INDAIATUBA" no chão, túnel da avenida para o meio, arquibancada de oito degraus com telhado azul, entrada em meia-lua, fachada curva da Secretaria com os desenhos de esporte, portão, caixa d'água, guarita, calçada de bloquetes coloridos, ciprestes; na Fiec, painéis coloridos, parede de triângulos, entrada vermelha, arco azul, canteiros, mastros e pórtico vermelho do estacionamento.
+- **Aproximado:** inclinação da pista (12° na reta e 37° na curva, medida comum de velódromo de 250 m), alturas dos prédios e do túnel, desenho exato dos triângulos, número de janelas, lugar de cada árvore, vagas e carros, casas do outro lado das avenidas.
+- **A saída sul da alça** no jogo fica até 15 m fora do lugar de verdade; foi mantida para não mexer no que já estava pronto.
+- **Fora de propósito:** tendas, faixas, patrocinadores, bandeiras, pessoas, número da rua, marcas de carro e o banco de lama da lagoa. A água é a verde-azulada do parque. Os nomes dos prédios públicos estão em letra comum, sem logotipo.
+- **Andando:** a mureta e o portão valem, o túnel passa por baixo da pista com 2,45 m de altura livre e nada obriga a abaixar. Não se nada na lagoa de baixo.
+- **Peso** (triângulos na qualidade de celular): de 0,47 a 1,24 milhão dentro do quarteirão; a largada do parque, que já está no ar, tem 2,12. Abre em cerca de 2 s, em pedaços; a maior parada medida no computador é de 0,16 s. Não medido em celular de verdade.
+- **Arquivos:** `quarteirao*.js`, `velodromo*.js`, `beira-avenida.js`, `fiec*.js`, `formas.js`. Testes em `test/ecologicoQuarteirao.test.js`.

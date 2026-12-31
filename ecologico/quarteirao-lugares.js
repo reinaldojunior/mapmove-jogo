@@ -5,6 +5,8 @@
 import { EIXO_ALCA2, CALCADA, MEIA, dentroDe, naRua, paralela } from './alca-lugares.js';
 import { guiaLa } from './avenida-norte-lugares.js';
 import { curvaAv } from './entorno.js';
+import * as B from './velodromo-lugares.js';
+import * as F from './fiec-lugares.js';
 
 export { dentroDe, paralela };
 const li = (t) => Math.max(0, Math.min(1, t)); export const sv = (t) => { t = li(t); return t * t * (3 - 2 * t); };
@@ -32,6 +34,10 @@ export const LAGO_LESTE = [[1255.1, -220.5], [1208.2, -227.1], [1190, -240], [11
 
 // a segunda rua da alça é a barragem: a água sai por baixo dela numa caixa de concreto (satélite de 2026: x 593 a 610, z -90 a -74) e cai do lago de cima para o de baixo. Os degraus são APROXIMADOS: de cima só se vê a caixa escura e o murinho do sul.
 export const CAIXA = { x0: 592.4, x1: 611, z0: -90.4, z1: -73.6, degraus: 6 };
+/** pedaço das duas avenidas entre o fim do mapa antigo e o começo do novo: [linha, de, até] */
+export const EMENDA_MAPA = [[[650, 670, 690, 710, 730, 744].map((x) => [x, guiaLa(x)]), -14.6, 0], [[650, 670, 690, 706].map((x) => [x, curvaAv(x) + 11]), -5.3, 5.3]];
+/** altura da rua por cima da queda, lida dos dois lados do vão: no meio o chão está cavado até o fundo da lagoa */
+export const topoDaRua = (alto) => (alto(CAIXA.x0 - 1.4, CAIXA.z0 - 4) + alto(CAIXA.x0 - 1.4, CAIXA.z1 + 4)) / 2;
 // ─── ruas ───
 const OSM_N = [[797, -257], [828.5, -290.2], [851.7, -313.2], [872.2, -332.8], [903.7, -359.5], [925.7, -372.5], [945.4, -380], [965.7, -382.6], [1000, -382.4], [1033.9, -379], [1093.1, -377.8], [1155.9, -373.4], [1220, -376], [1340, -385]];
 /** guia da avenida de lá, do lado do parque: emenda na que já existe em x = 740 */
@@ -45,10 +51,10 @@ export const PISTA_O = macia([[1141, -14], [1144.6, -28.8], [1146.4, -45], [1145
 export const PISTA_L = macia([[1161, -31], [1159, -47.3], [1157, -63.7], [1156.8, -93.7], [1158, -143], [1161, -176], [1165.1, -207], [1168.4, -240.3], [1169.4, -277.5], [1170, -321], [1171, -345], [1171.4, -368]], 4);
 /** alça de saída da avenida do fundo para a avenida de lá */
 export const LIGA_N = macia([[1155.6, -318], [1151, -331], [1143.6, -340.6], [1132, -349.6], [1117, -356.8], [1103, -361.4], [1085, -365.8], [1062, -371], [1034, -376.6]], 4);
-/** ruas de serviço do quarteirão: [linha, largura, asfalto?] */
+/** a trilha de terra que sai da avenida e passa atrás do velódromo, e a rua que entra pelo estacionamento da arquibancada e desce até a Fiec */
 export const ANEL = macia([[1144, -178], [1138.8, -182.3], [1123, -189.6], [1108, -195.2], [1077.7, -201.6], [1056.3, -199.6], [1021.2, -188.4], [998.7, -177.3], [978.5, -163.9], [967.9, -150.3], [964.9, -133.6], [963.4, -108], [962.3, -90]], 3);
 export const ACESSO = macia([[1141, -101], [1128, -99.6], [1110, -97], [1086, -88], [1060, -80], [1030, -73], [1010, -69.5], [1001, -65.6], [997.4, -58], [996.6, -46], [996.6, -10], [997, 20], [997.6, 50], [999.4, 68]], 3);
-export const SERVICO = [[ANEL, 6.4], [ACESSO, 5.6]];
+export const SERVICO = [[ANEL, 3.2], [ACESSO, 5.6]];
 /** trilha de terra na margem sul da água e o caminho que corta o gramado do leste */
 export const TRILHA_B = macia([[598.6, -11.1], [596, -36], [595.4, -58], [599, -65], [610, -69], [622.5, -71], [634.8, -75.4], [667.2, -85.4], [696.6, -93.4], [740, -97.4], [790, -101.6], [839, -105], [854.4, -104.6], [866, -100.4], [880, -97.4], [896.7, -105], [916.2, -119.6], [930.3, -130], [943, -142], [961, -148.6]], 3);
 export const ATALHO = macia([[962.3, -92], [957, -88], [938, -80], [918, -56], [905, -28], [901, -4], [903, 20], [907, 46], [913, 68], [920.6, 97]], 3);
@@ -68,39 +74,13 @@ export const BOSQUE_N = [[646, -174], [688, -172], [728, -174], [748, -166], [74
 /** brejo: capim alto, taboa e arbustos */
 export const BREJO = [[874, -300], [888, -276], [902, -254], [916, -238], [918, -214], [890, -186], [862, -160], [836, -150], [800, -146], [810, -190], [838, -236], [858, -276]];
 
-// ─── velódromo ───
-// MEDIDO: linha do OpenStreetMap ajustada a duas retas e dois semicírculos com erro médio de 0,6 m: volta de 265 m no meio do piso, uns 250 m na beira de dentro.
-export const VELO = { x: 1042.33, z: -137.51, a: -0.3811, reta: 28.76, raio: 23.86, meia: 4, nivel: -2.3, avental: 4.6 };
-export const noVelo = (x, z) => { const c = Math.cos(VELO.a), s = Math.sin(VELO.a), dx = x - VELO.x, dz = z - VELO.z; return [dx * c + dz * s, -dx * s + dz * c]; }; // [ao longo, para o lado]
-export const doVelo = giro(VELO.x, VELO.z, VELO.a);
-/** distância com sinal até o meio da pista: negativa para dentro */
-export const daPista = (u, v) => Math.hypot(Math.max(0, Math.abs(u) - VELO.reta), v) - VELO.raio;
-/** inclinação: 11° nas retas e 24° no meio das curvas (aproximado, pista de concreto ao ar livre) */
-export const inclina = (u, v) => { const k = Math.max(0, Math.abs(u) - VELO.reta), t = k / (Math.hypot(k, v) || 1); return Math.tan((11 + 13 * sv(li((Math.abs(u) - VELO.reta + 14) / 14) * 0.45 + t * 0.55)) * Math.PI / 180); };
-/** altura do piso do velódromo acima do nível dele; null = fora da pista */
-export function altoVelo(x, z) { const [u, v] = noVelo(x, z); if (Math.abs(u) > 62 || Math.abs(v) > 34) return null; const d = daPista(u, v), M = VELO.meia; if (d > M + 0.35) return null; if (d < -M) return 0.05; return 0.05 + inclina(u, v) * Math.min(d + M, 2 * M) * (0.82 + 0.18 * li((d + M) / (2 * M))); }
-/** entradas por cima da beirada: a laje clara do nordeste (satélite) sobe até a borda da curva; a do sul, na frente da arquibancada, é APROXIMADA. [ao longo, para o lado] na borda, meia largura, metros de rampa */
-export const PORTOES = [[56.6, 0.8, 5.6, 13], [2, 28.6, 2.2, 3.6]];
-/** quanto a rampa sobe em (x, z), acima do nível do velódromo; null = fora dela */
-export const naRampa = (x, z) => { const [u, v] = noVelo(x, z); if (Math.abs(u) > 72 || Math.abs(v) > 48) return null; for (const [a, b, m, comp] of PORTOES) { const c = Math.max(-VELO.reta, Math.min(VELO.reta, a)), l = Math.hypot(a - c, b), nx = (a - c) / l, nz = b / l, d = (u - c) * nx + v * nz - VELO.raio - VELO.meia, s = -(u - c) * nz + v * nx; if (d >= -0.1 && d < comp && Math.abs(s) < m) { const r = VELO.raio + VELO.meia - 0.05; return altoVelo(...doVelo(c + nx * r, nz * r)) * (1 - Math.max(0, d) / comp); } } return null; };
-export const GRADE_VELO = (() => { const R = VELO.raio + VELO.meia + 0.45, P = [], n = 34; for (let i = 0; i <= n; i++) { const t = -Math.PI / 2 + i / n * Math.PI; P.push([VELO.reta + Math.cos(t) * R, Math.sin(t) * R]); } for (let k = 1; k < 20; k++) P.push([VELO.reta - k * VELO.reta / 10, R]); for (let i = 0; i <= n; i++) { const t = Math.PI / 2 + i / n * Math.PI; P.push([-VELO.reta + Math.cos(t) * R, Math.sin(t) * R]); } for (let k = 1; k < 20; k++) P.push([-VELO.reta + k * VELO.reta / 10, -R]); return P.map((p, i) => [p, P[(i + 1) % P.length]]).filter(([p, q]) => !PORTOES.some(([a, b, m]) => Math.hypot((p[0] + q[0]) / 2 - a, (p[1] + q[1]) / 2 - b) < m)).map((s) => s.map((p) => doVelo(...p))); })();
-export const LAJE_MEIO = { u: 2.2, v: -4.2, w: 17.6, d: 7.4 }; // laje clara no meio do gramado
-/** arquibancadas cobertas: a comprida, reta, ao sul (OpenStreetMap 1512614906) e a curva, a leste (1512614907) */
-export const ARQ_SUL = { p: [[1025, -96.9], [1086, -119.2]], fundo: 8.6, degraus: 6, nivel: -1.7 }, ARQ_LESTE = { p: [[1111.8, -125], [1113.8, -137], [1115.6, -149], [1118.6, -162.4]], fundo: 11, degraus: 6, nivel: -2 };
-export const REDONDO = [1060, -92.4, 9.4]; // pátio redondo de piso escuro atrás da arquibancada comprida
-export const CASINHA = { x: 1031.6, z: -170.4, w: 8.4, d: 6, a: -0.24, h: 3.2 };
-
-// ─── prédios de ensino, terreiro e estacionamentos ───
-const E = -0.241; // giro do conjunto
-/** [x, z, comprimento, largura, altura, giro, parede, telhado, nome do aviso] */
-export const PREDIOS_E = [[1035.5, -35.5, 53, 30, 5.4, E, 0xd8d2c4, 0x9c9c98], [1093.5, -47, 58, 34, 6.4, E, 0xe2dccd, 0xa6a6a2], [1078, -30, 26, 24, 7.4, E, 0xcfc8b9, 0xb0aea8], [1083, -14.6, 33, 15, 5, E, 0xd8d2c4, 0x9a9a96], [1048.6, -1.6, 39, 27, 8.8, E, 0xe9e7e0, 0xf2f2ee], [1015.8, 7.4, 16.8, 33.4, 6.8, E, 0xdcd6c8, 0x93938f]].map((p) => [...p]);
-export const NIVEL_ENSINO = 5.2;
-export const PATIO_ENSINO = [[1003, -46], [1030, -58], [1062, -70], [1122, -84], [1134, -78], [1134, -34], [1122, -18], [1098, -2], [1076, 22], [1052, 36], [1034, 38], [1004, 30]];
-export const TERREIRO_E = [[1007, -88], [1040, -84], [1050, -78], [1082, -86], [1110, -93], [1132, -96], [1134, -86], [1100, -80], [1062, -66], [1016, -60], [1006, -66]]; // chão claro de areia e pedrisco
+// ─── velódromo, arquibancada e Secretaria: velodromo-lugares.js; Fiec: fiec-lugares.js ───
+export { B, F };
+export const PREDIOS_E = F.PREDIOS_E;
 export const QUADRA_TERRA = [[929, -67], [962, -86], [980, -25], [938, -12]]; // terreiro de terra vermelha com as beiras gastas
-export const LOTES = [{ q: [[928.5, 17], [994, -1.6], [994.6, 46.6], [954.5, 66], [933.4, 66]] }, { q: [[1000.6, 33.4], [1030.8, 27.8], [1035, 40.4], [1002, 54]] }];
+export const LOTES = [{ q: [[928.5, 17], [995.4, -2], [995.6, 47], [954.5, 66], [933.4, 66]] }];
 /** fileiras de vagas: [começo, fim, para que lado abre (+1 = direita)]; os riscos e os carros parados são APROXIMADOS */
-const FILAS = [[[935, 19.4], [991, 3.4], 1], [[937, 39], [990, 24], -1], [[937, 40], [990, 25], 1], [[938, 62], [950, 60], -1], [[1003, 51.4], [1031, 40.6], -1], [[991, 122], [1022, 108], 1], [[1000, 100], [1030, 88], 1]];
+const FILAS = [[[935, 19.4], [991, 3.4], 1], [[937, 39], [990, 24], -1], [[937, 40], [990, 25], 1], [[938, 62], [950, 60], -1], [[991, 122], [1022, 108], 1], [[1000, 100], [1030, 88], 1]];
 export const VAGAS_L = (() => { const riscos = [], carros = []; FILAS.forEach(([a, b, s], f) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [-u[1] * s, u[0] * s], k = Math.floor(l / 2.6), em = (t, d) => [a[0] + u[0] * t + n[0] * d, a[1] + u[1] * t + n[1] * d]; for (let i = 0; i <= k; i++) { riscos.push({ a: em(i * 2.6, 0), b: em(i * 2.6, 4.9) }); if (i < k && acaso(i, f + 20) < 0.42) carros.push([...em((i + 0.5) * 2.6, 2.5), Math.floor(acaso(i, f + 30) * 6), Math.atan2(n[0], n[1]) + (acaso(i, f + 40) > 0.6 ? Math.PI : 0)]); } }); return { riscos, carros }; })();
 export const LOTE_FORA = [[1008.8, 158.8], [1024.7, 153.7], [1037.5, 112], [1058, 70], [1050.1, 73], [1034.2, 77.6], [980, 99], [966, 105], [983.8, 116.2], [999.4, 133.5]]; // do outro lado da avenida
 
@@ -124,21 +104,31 @@ const SOLTAS = [[626, 53, 3, 6.4], [631, 60, 3.2, 6.8], [642, 70, 3.2, 7], [651,
   [1050, -210, 3.2, 6.4], [1056, -213, 3.4, 6.6], [1070, -216, 3, 6], [1083, -215, 3.4, 6.8], [1098, -212, 3.4, 6.6], [1113, -210, 3.8, 7.2], [1119, -206, 3.4, 6.8], [1135, -204, 2.6, 5.6], [972, -176, 3, 6], [950, -160, 2.8, 5.8], [946, -92, 3, 6.4], [975, -100, 3.6, 7],
   [919.3, -329.2, 4, 7.4], [946, -343.3, 3.2, 6.6], [965, -337.2, 3.8, 7.2], [945, -355, 3, 6.4], [956, -326, 4, 7.4], [1007, -360.5, 3.2, 6.6], [1001, -334, 3, 6.2], [988, -318, 5, 8.6], [996, -313, 4.4, 8], [979, -319, 3.2, 6.4], [962.6, -293.8, 2.4, 5], [975, -341, 1.8, 4.2], [980, -330, 1.6, 4], [904, -320, 2, 4.8], [1037.4, -347.7, 3, 6.4], [1047.7, -353, 3.4, 6.8], [1093, -336, 3.4, 6.6], [1110, -337, 4.6, 8.2], [1119, -335, 4.4, 8], [1126, -340, 3, 6.2], [1062, -342, 2.8, 5.8], [1080, -340, 2.8, 5.8],
   [853, -262, 3.6, 7], [861, -285, 5.4, 9.4], [869, -280, 4.4, 8], [845, -270, 4.6, 8.4], [857, -271, 4, 7.6], [887, -291, 3, 6.4], [878, -250, 4.6, 8.4], [836, -258, 3.8, 7.4], [826, -246, 4.4, 8.2], [816, -238, 4.6, 8.4], [806, -224, 4, 7.6], [840, -232, 4.4, 8], [850, -238, 3.6, 7], [796, -214, 4.4, 8.2], [784, -206, 4, 7.6], [776, -198, 3.8, 7.4], [830, -222, 3.4, 6.8], [866, -226, 3.4, 6.6], [894, -224, 4, 7.4], [904, -230, 3.8, 7], [888, -214, 3.6, 6.6], [812, -206, 3.4, 6.8], [848, -204, 3.6, 7], [768, -184, 3.6, 7], [790, -186, 3.8, 7.2], [820, -180, 3.4, 6.6], [760, -160, 3.4, 6.8], [782, -156, 3.6, 7], [842, -174, 3, 6]];
-const CALCADAS = [...Array.from({ length: 14 }, (_, i) => PISTA_O[8 + i * 6]).filter(Boolean).map(([x, z], i) => { const e = ate(PISTA_L, x, z); return T((x + e[1]) / 2, (z + e[2]) / 2, 2.7, 8 + acaso(i, 9) * 2.4, 'palmeira'); }).filter(([, z]) => z > -198 || z < -318)];
+/** perto do velódromo e da Fiec valem as árvores medidas de novo (ARVORES_V e ARVORES_F), não estas */
+const refeito = (x, z) => { const [u, v] = B.noVelo(x, z), [p, q] = F.naFiec(x, z); return (u > -72 && u < 116 && v > -68 && v < 92) || (p > -40 && p < 116 && q > -40 && q < 62) || (p > -121 && p < -88 && q > 50 && q < 83); };
+/** ciprestes finos e altos em grupos no canteiro da avenida do fundo: [x, z, altura, raio]; os grupos são os das fotos, o lugar de cada um é APROXIMADO */
+export const CIPRESTES = (() => { const L = []; let s = 0; for (let i = 1; i < PISTA_O.length; i++) { const [x, z] = PISTA_O[i], e = ate(PISTA_L, x, z); s += Math.hypot(x - PISTA_O[i - 1][0], z - PISTA_O[i - 1][1]); if (z > -52 || z < -352 || (z < -200 && z > -312)) continue; const n = Math.floor(s / 4); if (n % 6 > 3 || acaso(n, 71) < 0.12) continue; const t = 0.42 + acaso(n, 72) * 0.16; L.push([x + (e[1] - x) * t, z + (e[2] - z) * t, 7.4 + acaso(n, 73) * 4.4, 0.62 + acaso(n, 74) * 0.3]); } return L; })();
+/** arvorezinhas tortas da calçada da avenida do fundo, uma a cada 15 m */
+const DA_CALCADA = PISTA_O.map(([x, z], i) => [x, z, i]).filter(([, z, i]) => i % 4 === 1 && z < -34 && z > -186 && Math.abs(z + 176) > 9 && Math.abs(z + 100) > 8).map(([x, z, i]) => T(x - 4.6 + acaso(i, 75) * 0.3, z, 1.7 + acaso(i, 76) * 0.8, 4.4 + acaso(i, 77) * 1.6, 'moca'));
+const MEDIDAS = [...B.ARVORES_V.map(([u, v, r, h], i) => T(...B.doVelo(u, v), r, h, ['larga', 'mangueira', 'sibipiruna', 'larga'][Math.floor(acaso(i, 78) * 4)])), ...F.ARVORES_F.map(([p, q, r, h, n]) => T(...F.daFiec(p, q), r, h, n)), ...F.PALMAS_F.map(([p, q, h]) => T(...F.daFiec(p, q), 2.7, h, 'palmeira')), ...F.PALMEIRAS_F.map(([p, q]) => T(...F.daFiec(p, q), 1.7, 4.3, 'palmeira'))];
 const DE_FORA = [...semeia([[752, -420], [820, -300], [850, -330], [905, -400], [905, -462], [752, -462]], 17, (x, z, n) => (RUAS_FORA.some(([P, l]) => longe(P, x, z) < l / 2 + 4) || longe(GUIA_N, x, z) < 22 ? null : T(x, z, 3.4 + acaso(n, 1) * 1.6, 7 + acaso(n, 2) * 3, 'larga'))), ...semeia([[836, 150], [940, 118], [985, 150], [994, 262], [836, 262], [826, 200]], 19, (x, z, n) => (longe(RUAS_FORA[3][0], x, z) < 9 ? null : T(x, z, 3.6 + acaso(n, 1) * 1.8, 7 + acaso(n, 2) * 3, ['tipuana', 'larga', 'seca'][n % 3]))), ...semeia([[706, 166], [732, 166], [742, 200], [766, 262], [706, 262]], 15, (x, z, n) => T(x, z, 3.4 + acaso(n, 1) * 1.6, 7 + acaso(n, 2) * 3, ['sibipiruna', 'larga', 'mangueira'][n % 3])), ...semeia([[1180, -360], [1250, -360], [1336, -330], [1336, -290], [1240, -270], [1188, -290]], 18, (x, z, n) => T(x, z, 3.6 + acaso(n, 1) * 1.6, 7 + acaso(n, 2) * 3, ['larga', 'sibipiruna'][n % 2])), ...semeia([[1182, -200], [1330, -190], [1330, -90], [1270, -84], [1262, -170], [1182, -172]], 20, (x, z, n) => T(x, z, 3.6 + acaso(n, 1) * 1.6, 7 + acaso(n, 2) * 3, ['larga', 'tipuana'][n % 2]))];
-export const ARVORES_L = [...MATA_L, ...MATA_N, ...SOLTAS.map((t, i) => T(...t, ['larga', 'sibipiruna', 'tipuana', 'larga', 'mangueira', 'sibipiruna'][Math.floor(acaso(i, 11) * 6)])).filter(([x, z]) => !naRuaS(x, z) && beira(LAGOA, x, z) > 1.4), ...CALCADAS, ...DE_FORA];
+export const ARVORES_L = [...MATA_L, ...MATA_N, ...SOLTAS.filter(([x, z]) => !refeito(x, z)).map((t, i) => T(...t, ['larga', 'sibipiruna', 'tipuana', 'larga', 'mangueira', 'sibipiruna'][Math.floor(acaso(i, 11) * 6)])).filter(([x, z]) => !naRuaS(x, z) && beira(LAGOA, x, z) > 1.4), ...MEDIDAS, ...DA_CALCADA, ...DE_FORA];
 /** arbustos: [x, z, raio]; beira da mata, brejo e barranco da água */
 export const MOITAS_L = [...semeia(BREJO, 7.4, (x, z, n) => (beira(LAGOA, x, z) < 0.6 || acaso(n, 8) < 0.3 ? null : [x, z, 1.5 + acaso(n, 1) * 1.9])), ...BOSQUE_L.flatMap(([x, z], i) => { const [a, b] = BOSQUE_L[(i + 1) % BOSQUE_L.length], k = Math.max(1, Math.round(Math.hypot(a - x, b - z) / 7)); return Array.from({ length: k }, (_, j) => [x + (a - x) * j / k + (acaso(i * 9 + j, 1) - 0.5) * 3, z + (b - z) * j / k + (acaso(i * 9 + j, 2) - 0.5) * 3, 1.5 + acaso(i * 9 + j, 3) * 1.6]); }).filter(([x, z]) => longe(TRILHA_B, x, z) > 3.4 && longe(CICLO_S, x, z) > 5), ...LAGOA.filter((_, i) => i % 3 === 0).map(([x, z], i) => [x, z, 1.3 + acaso(i, 5) * 1.7, i]).filter(([x, z, , i]) => acaso(i, 6) > 0.45 && x > 612 && x < 1130 && longe(TRILHA_B, x, z) > 5).map(([x, z, r]) => [x, z, r])];
 
 // ─── postes e placas ───
 const emLinha = (P, passo, d, de = 0) => { const L = []; let falta = de; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], u = P[i][0] - a, v = P[i][1] - b, l = Math.hypot(u, v); while (falta < l) { L.push([a + u * falta / l - v / l * d, b + v * falta / l + u / l * d, Math.atan2(v, u)]); falta += passo; } falta -= l; } return L; };
 /** [x, z, giro da rua] */
-export const POSTES_SUL = emLinha(CICLO_S, 34, 3.05, 26), POSTES_NORTE = emLinha(GUIA_N, 34, -15.1, 20).filter(([x]) => x < 1130), POSTES_FUNDO = PISTA_O.map(([x, z]) => { const e = ate(PISTA_L, x, z); return [(x + e[1]) / 2, (z + e[2]) / 2, Math.PI / 2]; }).filter(([, z], i) => i % 8 === 4 && z < -40), POSTES_ANEL = emLinha(ANEL, 30, 4.4, 12), POSTES_TRILHA_L = emLinha(ATALHO, 32, 2.2, 14);
+export const POSTES_SUL = emLinha(CICLO_S, 34, 3.05, 26), POSTES_NORTE = emLinha(GUIA_N, 34, -15.1, 20).filter(([x]) => x < 1130), POSTES_FUNDO = PISTA_O.map(([x, z]) => { const e = ate(PISTA_L, x, z); return [(x + e[1]) / 2, (z + e[2]) / 2, Math.PI / 2]; }).filter(([, z], i) => i % 8 === 4 && z < -40), POSTES_TRILHA_L = emLinha(ATALHO, 32, 2.2, 14);
 
 // ─── paredes: [ponto, ponto, nome] ───
 const quadro = (x, z, w, d, a) => { const g = giro(x, z, a); return [g(-w / 2, -d / 2), g(w / 2, -d / 2), g(w / 2, d / 2), g(-w / 2, d / 2)]; }, anel = (P, n) => P.map((p, i) => [p, P[(i + 1) % P.length], n]);
-export const MUROS_L = [...anel(BEIRA_LAGOA, ''), ...GRADE_VELO.map(([a, b]) => [a, b, '']), ...PREDIOS_E.flatMap(([x, z, w, d, , a]) => anel(quadro(x, z, w + 0.4, d + 0.4, a), '')), ...anel(quadro(CASINHA.x, CASINHA.z, CASINHA.w + 0.3, CASINHA.d + 0.3, CASINHA.a), '')];
+/** a grade da Secretaria e do estacionamento, na divisa com a calçada da avenida do fundo: do portão do túnel até o portão dos carros, e dali até a esquina da Fiec */
+const divisa = paralela(PISTA_O, -8), daDivisa = (v0, v1) => divisa.filter(([x, z]) => { const v = B.noVelo(x, z)[1]; return v > v0 && v < v1; });
+export const CERCA_AV = [[B.doVelo(96.4, 1.9), ...daDivisa(4, 56.6).reverse()], [...daDivisa(74.6, 132)].reverse()];
+const muros = (L) => L.flatMap((P) => P.slice(1).map((p, i) => [P[i], p, '']));
+export const MUROS_L = [...anel(BEIRA_LAGOA, ''), ...PREDIOS_E.flatMap(([x, z, w, d, , a]) => anel(quadro(x, z, w + 0.4, d + 0.4, a), '')), ...B.PAREDES_V.map(([a, b]) => [B.doVelo(...a), B.doVelo(...b), '']), ...muros(CERCA_AV), ...muros([B.CERCA_A.map((p) => B.doVelo(...p)), B.MURETA_E.map((p) => B.doVelo(...p)), ...F.GRADES_F.map((P) => P.map((p) => F.daFiec(...p))), ...F.CERCA_F.map((P) => P.map((p) => F.daFiec(...p)))])];
 /** lugares do mapa: [nome, x, z, raio] */
-export const LUGARES_L = [['Velódromo', 1042, -137, 52], ['Arquibancada do Velódromo', 1053, -105, 14], ['Pista de Aeromodelismo', 687, 8, 46], ['Mata do Córrego', 790, 0, 62], ['Trilha do Córrego', 740, -97.4, 20], ['Lagoa do Barnabé', 1040, -204, 46], ['Gramado do Leste', 898, 30, 34], ['Terreiro de Terra', 952, -48, 26]];
-export const VISTA_L = { 'Velódromo': [...doVelo(71.5, 0.8), ...doVelo(10, 0)], 'Arquibancada do Velódromo': [1040, -99.5, 1046, -130], 'Pista de Aeromodelismo': [697, 64, 687, 8], 'Mata do Córrego': [728, 22, 760, 10], 'Trilha do Córrego': [690, -91.4, 740, -112], 'Lagoa do Barnabé': [1030, -194, 1050, -250], 'Gramado do Leste': [908, 58, 900, -20], 'Terreiro de Terra': [936, -4, 954, -50] };
+export const LUGARES_L = [['Velódromo', 1044, -139, 50], ['Arquibancada do Velódromo', ...B.doVelo(1, 36), 14], ['Secretaria de Esportes', ...B.doVelo(78, 24), 26], ['Fiec', ...F.daFiec(24, 16), 48], ['Pista de Aeromodelismo', 687, 8, 46], ['Mata do Córrego', 790, 0, 62], ['Trilha do Córrego', 740, -97.4, 20], ['Lagoa do Barnabé', 1040, -204, 46], ['Gramado do Leste', 898, 30, 34], ['Terreiro de Terra', 952, -48, 26]];
+export const VISTA_L = { 'Velódromo': [...B.doVelo(13, 7), ...B.doVelo(-30, -8)], 'Arquibancada do Velódromo': [...B.doVelo(1, 40.4), ...B.doVelo(0, 0)], 'Secretaria de Esportes': [...B.doVelo(100.5, 22), ...B.doVelo(80, 26)], Fiec: [...F.daFiec(6, 46), ...F.daFiec(20, 20)], 'Pista de Aeromodelismo': [697, 64, 687, 8], 'Mata do Córrego': [728, 22, 760, 10], 'Trilha do Córrego': [690, -91.4, 740, -112], 'Lagoa do Barnabé': [1030, -194, 1050, -250], 'Gramado do Leste': [908, 58, 900, -20], 'Terreiro de Terra': [936, -4, 954, -50] };
 export const CREDITO = 'Quarteirão do velódromo: contornos © colaboradores do OpenStreetMap (ODbL); alturas Copernicus DEM';

@@ -1,47 +1,16 @@
-// O que fica em pé no quarteirão do velódromo: a pista inclinada, as arquibancadas cobertas, os prédios de ensino, a caixa da queda d'água, postes, muretas e os prédios do outro lado das avenidas.
-// MEDIDO: plantas pelo OpenStreetMap e satélite. APROXIMADO: tudo que o satélite não mostra de cima (alturas, janelas, estrutura dos telhados, inclinação da pista, degraus da queda d'água).
+// O que fica em pé no quarteirão do velódromo e junta tudo: o velódromo (velodromo.js), a Secretaria e a divisa da avenida (beira-avenida.js), a Fiec (fiec.js) e, aqui, a caixa da queda d'água, postes, muretas e os prédios do outro lado das avenidas.
+// MEDIDO: plantas pelo OpenStreetMap e satélite. APROXIMADO: tudo que o satélite não mostra de cima nos prédios de lá (alturas, janelas) e os degraus da queda d'água.
 import * as THREE from 'three';
 import { V, barra, caixa, pinta } from '../taquaral/pecas.js';
 import * as Q from './quarteirao-lugares.js';
+import { folhaDeLetreiros, telaBranca } from './formas.js';
+import { arquibancada, velodromo } from './velodromo.js';
+import { ciprestes, divisa, posteacao, secretaria } from './beira-avenida.js';
+import { DESENHOS, fiec } from './fiec.js';
 
-const { sv, VELO } = Q, li = (t) => Math.max(0, Math.min(1, t)), rnd = (i, k = 0) => Q.acaso(i, k + 50);
+const { sv, B, F } = Q, li = (t) => Math.max(0, Math.min(1, t)), rnd = (i, k = 0) => Q.acaso(i, k + 50);
 const malha = (T, cor) => { const g = new THREE.BufferGeometry(), c = new THREE.Color(cor); g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Float32Array.from(T, (_, i) => [c.r, c.g, c.b][i % 3]), 3)); g.computeVertexNormals(); return g; };
 const quatro = (T, a, b, c, d) => T.push(...a, ...b, ...c, ...a, ...c, ...d);
-
-// ─── velódromo ───
-/** ponto da volta: t de 0 a 1 no sentido da curva leste, r = raio */
-const volta = (n) => { const { reta: R } = VELO, L = []; for (let i = 0; i < 12; i++) L.push([-R + i / 12 * 2 * R, 0, -1]); for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * Math.PI; L.push([R, Math.cos(a), Math.sin(a)]); } for (let i = 0; i < 12; i++) L.push([R - i / 12 * 2 * R, 0, 1]); for (let i = 0; i < n; i++) { const a = Math.PI / 2 + i / n * Math.PI; L.push([-R, Math.cos(a), Math.sin(a)]); } L.push(L[0]); return L; };
-export function velodromo(P, nivel) {
-  const L = volta([30, 22, 16][nivel]), { raio: R, meia: M, nivel: Y, avental: A } = VELO, em = ([c, a, b], d, y) => { const u = c + a * (R + d), v = b * (R + d), [x, z] = Q.doVelo(u, v); return [x, Y + (y ?? Q.altoVelo(x, z) ?? 0.05), z]; };
-  const D = [-M, -M * 0.6, -M * 0.1, M * 0.4, M], conc = [], muro = [], topo = []; // o miolo da faixa é só cor: o concreto claro, com juntas
-  for (let i = 1; i < L.length; i++) { const a = L[i - 1], b = L[i]; for (let k = 1; k < D.length; k++) quatro(conc, em(a, D[k - 1]), em(a, D[k]), em(b, D[k]), em(b, D[k - 1])); const p = em(a, M), q = em(b, M), p2 = em(a, M + 0.35, p[1] - Y), q2 = em(b, M + 0.35, q[1] - Y); quatro(topo, p, p2, q2, q); quatro(muro, p2, em(a, M + 0.35, -0.4), em(b, M + 0.35, -0.4), q2); }
-  P.pista.push(malha(conc, 0xc3c6c2), malha(topo, 0xd9d9d4)); P.concreto.push(malha(muro, 0xb9b7ae));
-  const anel = (d0, d1, y, cor, mat, n = 2) => { const T = []; for (let i = 1; i < L.length; i++) for (let k = 0; k < n; k++) { const e = d0 + (d1 - d0) * k / n, f = d0 + (d1 - d0) * (k + 1) / n; quatro(T, em(L[i - 1], e, y), em(L[i - 1], f, y), em(L[i], f, y), em(L[i], e, y)); } P[mat].push(malha(T, cor)); };
-  anel(-M - A, -M, 0.05, 0xc8b79a, 'concreto'); // faixa bege de dentro (satélite)
-  // linhas da pista: a de dentro escura, a vermelha e a azul no lugar da regra do ciclismo (0,2 / 0,9 m e um terço da largura); a da chegada branca é a do satélite
-  const linha = (d, w, cor) => { const T = []; for (let i = 1; i < L.length; i++) { const s = (p, e) => { const q = em(p, e); q[1] += 0.014; return q; }; quatro(T, s(L[i - 1], d), s(L[i - 1], d + w), s(L[i], d + w), s(L[i], d)); } P.liso.push(malha(T, cor)); };
-  linha(-M + 0.2, 0.07, 0x2b2d30); linha(-M + 0.9, 0.07, 0xb23a34); linha(-M + 2.7, 0.07, 0x3a6ea8); { const T = [], [u0] = Q.noVelo(1066, -123), n = 6; for (let k = 0; k < n; k++) { const p = (u, d) => { const [x, z] = Q.doVelo(u, R + d); return [x, Y + Q.altoVelo(x, z) + 0.016, z]; }, d0 = -M + k * 2 * M / n, d1 = -M + (k + 1) * 2 * M / n; quatro(T, p(u0 - 0.35, d0), p(u0 - 0.35, d1), p(u0 + 0.35, d1), p(u0 + 0.35, d0)); } P.liso.push(malha(T, 0xf2f2ee)); }
-  { const { u, v, w, d } = Q.LAJE_MEIO, g = (a, b, y) => { const [x, z] = Q.doVelo(u + a, v + b); return [x, Y + y, z]; }, T = [], c = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]]; quatro(T, ...[3, 2, 1, 0].map((i) => g(...c[i], 0.24))); for (let i = 0; i < 4; i++) quatro(T, g(...c[i], 0.24), g(...c[i], -0.2), g(...c[(i + 1) % 4], -0.2), g(...c[(i + 1) % 4], 0.24)); P.concreto.push(malha(T, 0xe6e2d6)); }
-  // rampas de entrada
-  for (const [a, b, m, comp] of Q.PORTOES) { const c = Math.max(-VELO.reta, Math.min(VELO.reta, a)), l = Math.hypot(a - c, b), nx = (a - c) / l, nz = b / l, p = (s, d, y) => { const [x, z] = Q.doVelo(c + nx * (R + M + d) - nz * s, nz * (R + M + d) + nx * s); return [x, Y + y, z]; }, h = Q.altoVelo(...Q.doVelo(c + nx * (R + M - 0.05), nz * (R + M - 0.05))), T = [], S = []; for (let k = 0; k < 6; k++) { const d0 = k / 6 * comp - (k ? 0 : 0.1), d1 = (k + 1) / 6 * comp, y = (d) => h * (1 - Math.max(0, d) / comp) + 0.02; quatro(T, p(-m, d0, y(d0)), p(m, d0, y(d0)), p(m, d1, y(d1)), p(-m, d1, y(d1))); for (const s of [-m, m]) quatro(S, p(s, d0, y(d0)), p(s, d0, -0.4), p(s, d1, -0.4), p(s, d1, y(d1))); } P.concreto.push(malha(T, 0xd8cdb4), malha(S, 0xb9b2a0)); }
-  // grade no alto da beirada
-  for (const [a, b] of Q.GRADE_VELO) { const y = (p) => { const [u, v] = Q.noVelo(...p), c = Math.max(-VELO.reta, Math.min(VELO.reta, u)), l = Math.hypot(u - c, v); return Y + Q.altoVelo(...Q.doVelo(c + (u - c) / l * (R + M - 0.05), v / l * (R + M - 0.05))); }, ya = y(a), yb = y(b), F = 0x8f979b; P.liso.push(barra(V(a[0], ya - 0.1, a[1]), V(a[0], ya + 1.1, a[1]), 0.035, F, 0.035, 5)); for (const h of nivel > 1 ? [1.08] : [0.38, 0.73, 1.08]) P.liso.push(barra(V(a[0], ya + h, a[1]), V(b[0], yb + h, b[1]), 0.022, F, 0.022, 4)); }
-}
-
-// ─── arquibancadas cobertas ───
-const andar = (p, n) => Q.denso2(p, n);
-/** altura do degrau em (x, z), acima do nível dela; null = fora */
-export function degrau(A, x, z) { const [d, , , lado, s] = Q.ate(A.p, x, z), L = Q.comprimento(A.p); if (lado < 0 || d > A.fundo || d < 0.05 || s < 0.05 || s > L - 0.05) return null; return A.nivel + 0.42 * Math.min(A.degraus, Math.floor(d / (A.fundo / (A.degraus + 1))) + 1); }
-function arquibancada(P, A, nivel, tocos) {
-  const E = andar(A.p, 4.8), N = Q.normais(E), pas = A.fundo / (A.degraus + 1), em = (i, d, y) => [E[i][0] + N[i][0] * d, y, E[i][1] + N[i][1] * d], Y = A.nivel, C = 0xc9c5ba, T = [], S = []; const M = 0x8b9498;
-  for (let i = 1; i < E.length; i++) for (let k = 0; k <= A.degraus; k++) { const y = Y + 0.42 * Math.min(A.degraus, k + 1), y0 = Y + (k ? 0.42 * Math.min(A.degraus, k) : -0.6), d0 = k * pas, d1 = d0 + pas; if (y > y0) quatro(S, em(i - 1, d0, y), em(i - 1, d0, y0), em(i, d0, y0), em(i, d0, y)); quatro(T, em(i - 1, d0, y), em(i, d0, y), em(i, d1, y), em(i - 1, d1, y)); if (k === A.degraus) quatro(S, em(i, d1, y), em(i, d1, Y - 0.6), em(i - 1, d1, Y - 0.6), em(i - 1, d1, y)); }
-  for (const i of [0, E.length - 1]) for (let k = 0; k <= A.degraus; k++) { const y = Y + 0.42 * Math.min(A.degraus, k + 1), d0 = k * pas; quatro(S, em(i, d0, y), em(i, d0 + pas, y), em(i, d0 + pas, Y - 0.6), em(i, d0, Y - 0.6)); }
-  P.concreto.push(malha(T, C), malha(S, 0xada99e));
-  // cobertura de telha azul em balanço, com os pilares no fundo e no meio
-  const y1 = Y + 6.9, y2 = Y + 5.9, a = A.fundo * 0.24, b = A.fundo + 0.8, R = [], G = []; for (let i = 1; i < E.length; i++) { quatro(R, em(i - 1, a, y1), em(i, a, y1), em(i, b, y2), em(i - 1, b, y2)); quatro(G, em(i, a, y1 - 0.09), em(i - 1, a, y1 - 0.09), em(i - 1, b, y2 - 0.09), em(i, b, y2 - 0.09)); for (const [d, y] of [[a, y1], [b, y2]]) quatro(G, em(i - 1, d, y), em(i - 1, d, y - 0.2), em(i, d, y - 0.2), em(i, d, y)); } P.liso.push(malha(R, 0x34436e), malha(G, 0x9aa2ab));
-  E.forEach((_, i) => { if (i % 2 && i !== E.length - 1) return; for (const d of [A.fundo * 0.62, A.fundo + 0.25]) { const p = em(i, d, 0), q = Y + 0.42 * (d > A.fundo ? -1 : A.degraus * 0.62), t = y1 + (y2 - y1) * (d - a) / (b - a) - 0.1; P.liso.push(barra(V(p[0], q, p[2]), V(p[0], t, p[2]), 0.1, M, 0.1, 7)); tocos.push([p[0], p[2], 0.2]); } P.liso.push(barra(V(...em(i, a, y1 - 0.2)), V(...em(i, b, y2 - 0.2)), 0.07, M, 0.07, 5)); });
-  const F = nivel > 1 ? 9 : 3; for (let i = F; i < E.length; i += F) P.liso.push(barra(V(...em(i - F, a + 2.4, y1 - 0.38)), V(...em(i, a + 2.4, y1 - 0.38)), 0.05, M, 0.05, 4));
-}
 
 // ─── prédios ───
 /** corpo com faixas de janelas, platibanda e telhado de duas águas baixas */
@@ -80,9 +49,10 @@ export function queda({ P, uTempo, alto, topo }) {
 const poste = (P, x, y, z, a, h, l, dois) => { const c = 0xa9b0b4, X = Math.cos(a), Z = Math.sin(a); P.liso.push(barra(V(x, y - 0.2, z), V(x, y + h, z), 0.1, c, 0.06, 7)); for (const s of dois ? [-1, 1] : [1]) { P.liso.push(barra(V(x, y + h - 0.05, z), V(x + X * l * s, y + h + 0.35, z + Z * l * s), 0.045, c, 0.035, 5), caixa(0.75, 0.1, 0.28, [x + X * l * s, y + h + 0.33, z + Z * l * s], 0x43494e, -a)); } };
 export function postes(P, alto, tocos) {
   const L = [], luz = (x, y, z, f, r, chao = alto) => L.push(Object.assign([x, y, z, f, r], { chao: (u, v) => chao(u, v) + 0.12 })), um = ([x, z, a], h, l, dois, f, r) => { const y = alto(x, z); poste(P, x, y, z, a, h, l, dois); tocos.push([x, z, 0.3]); for (const s of dois ? [-1, 1] : [1]) luz(x + Math.cos(a) * l * s, y + h + 0.25, z + Math.sin(a) * l * s, f, r); };
-  for (const [x, z, a] of Q.POSTES_SUL) um([x, z, a + Math.PI / 2], 9.6, 2.6, false, 1, 11); for (const [x, z, a] of Q.POSTES_NORTE) um([x, z, a + Math.PI / 2], 9.6, 2.6, false, 0.9, 10); for (const [x, z] of Q.POSTES_FUNDO) um([x, z, 0], 10.4, 2.8, true, 0.9, 10); for (const [x, z, a] of Q.POSTES_ANEL) um([x, z, a - Math.PI / 2], 7.4, 1.6, false, 0.7, 8); for (const [x, z, a] of Q.POSTES_TRILHA_L) um([x, z, a - Math.PI / 2], 6.2, 1.2, false, 0.6, 7);
-  // quatro torres de luz do velódromo (as sombras delas não aparecem no satélite: APROXIMADO)
-  for (const [u, v] of [[-34, -32], [34, -32], [-40, 30.6], [40, 30.6]]) { const [x, z] = Q.doVelo(u, v), y = alto(x, z), [cx, cz] = Q.doVelo(u * 0.3, 0), a = Math.atan2(cz - z, cx - x); P.liso.push(barra(V(x, y - 0.2, z), V(x, y + 14, z), 0.17, 0x9aa1a5, 0.1, 8)); for (const k of [-0.9, 0, 0.9]) P.liso.push(caixa(0.3, 0.55, 0.7, [x + Math.cos(a) * 0.25 - Math.sin(a) * k, y + 14, z + Math.sin(a) * 0.25 + Math.cos(a) * k], 0x4a5055, -a)); tocos.push([x, z, 0.35]); luz(x + Math.cos(a) * 0.5, y + 14, z + Math.sin(a) * 0.5, 1.5, 15); }
+  for (const [x, z, a] of Q.POSTES_SUL) um([x, z, a + Math.PI / 2], 9.6, 2.6, false, 1, 11); for (const [x, z, a] of Q.POSTES_NORTE) um([x, z, a + Math.PI / 2], 9.6, 2.6, false, 0.9, 10); for (const [x, z] of Q.POSTES_FUNDO) um([x, z, 0], 10.4, 2.8, true, 0.9, 10); for (const [x, z, a] of Q.POSTES_TRILHA_L) um([x, z, a - Math.PI / 2], 6.2, 1.2, false, 0.6, 7);
+  // luz de dentro: debaixo do telhado da arquibancada, na marquise, na porta da Secretaria e na frente da Fiec
+  const N = B.VELO.nivel, uv = (u, v, y, f, r) => { const [x, z] = B.doVelo(u, v); L.push(Object.assign([x, N + y, z, f, r], { chao: (a, b) => N + (B.altoArq(a, b) ?? alto(a, b) - N) + 0.12 })); }; for (const u of [-18, -9, 12, 21]) uv(u, 34, 8.3, 0.9, 7); for (const u of [-8, 1.6, 11]) uv(u, 48, 8.3, 0.7, 6); uv(88, 5.4, 4.6, 0.6, 5);
+  for (const [p, q, h] of [[8, 31.6, 5.4], [22, 31.6, 5.4], [36, 31.6, 5.4], [-11, 37.4, 4.6], [64, 23.6, 5], [-99, 56, 4.3]]) { const [x, z] = F.daFiec(p, q); luz(x, alto(x, z) + h, z, 0.7, 7); }
   return L;
 }
 /** mureta branca dos dois lados do aterro, onde a avenida do fundo passa por cima da água */
@@ -90,9 +60,9 @@ function muretas(P, alto) { for (const [L, d] of [[Q.PISTA_O, -4.5], [Q.PISTA_L,
 /** sinais nas esquinas (os lugares são do OpenStreetMap; ficam só de enfeite) */
 function sinais(P, alto, tocos) { for (const [x, z, a] of [[1137.6, -27.6, 1.2], [1171, -20.6, -1.7], [1149.4, -379.4, 0.1], [1073.6, 38.4, 0.7]]) { const y = alto(x, z), X = Math.cos(a), Z = Math.sin(a), c = 0x5a6064; P.liso.push(barra(V(x, y - 0.2, z), V(x, y + 5.9, z), 0.1, c, 0.08, 7), barra(V(x, y + 5.7, z), V(x + X * 4.4, y + 5.9, z + Z * 4.4), 0.07, c, 0.05, 6)); for (const [u, h] of [[4.2, 5.35], [0.05, 2.9]]) { P.liso.push(caixa(0.34, 1, 0.3, [x + X * u, y + h, z + Z * u], 0x1f2326, -a)); [0xd03a30, 0xd9a52c, 0x2f9a58].forEach((k, i) => { for (const s of [-1, 1]) P.liso.push(caixa(0.2, 0.2, 0.04, [x + X * u - Z * 0.16 * s, y + h + 0.3 - i * 0.3, z + Z * u + X * 0.16 * s], k, -a)); }); } tocos.push([x, z, 0.3]); } }
 
-export function pecas({ alto, nivel, uTempo, topoDaRua }) {
-  const P = { pista: [], concreto: [], liso: [], parede: [] }, tocos = []; velodromo(P, nivel); for (const A of [Q.ARQ_SUL, Q.ARQ_LESTE]) arquibancada(P, A, nivel, tocos);
-  Q.PREDIOS_E.forEach((p, i) => predio(P, p, alto(p[0], p[1]), i, { faixa: i === 4 ? 0x5d7fa3 : 0x8a9aa6 })); { const c = Q.CASINHA; predio(P, [c.x, c.z, c.w, c.d, c.h, c.a, 0xf0eee6, 0xe9e7df], alto(c.x, c.z), 9); }
-  VISTA.forEach((p, i) => predio(P, p, alto(p[0], p[1]), i + 20, { telhado: !p[8] })); const luzes = postes(P, alto, tocos); muretas(P, alto); sinais(P, alto, tocos); const agua = queda({ P, uTempo, alto, topo: topoDaRua }); return { P, tocos, luzes, agua };
+export function pecas({ alto, nivel, uTempo, topoDaRua, mats }) {
+  const P = { pista: [], concreto: [], liso: [], parede: [], grama: [], bloquete: [], terra: [], fio: [] }, tocos = [], F1 = folhaDeLetreiros(nivel, 2048, 1172, DESENHOS); velodromo(P, nivel, alto, F1); arquibancada(P, nivel, alto, F1, tocos); secretaria(P, nivel, F1, tocos); const telas = [...divisa(P, nivel, alto, F1, tocos), ...fiec(P, nivel, alto, F1, tocos)]; posteacao(P, alto, tocos, nivel);
+  VISTA.forEach((p, i) => predio(P, p, alto(p[0], p[1]), i + 20, { telhado: !p[8] })); const luzes = postes(P, alto, tocos); muretas(P, alto); sinais(P, alto, tocos); const agua = queda({ P, uTempo, alto, topo: topoDaRua }); for (const [x, z, , r] of Q.CIPRESTES) tocos.push([x, z, r * 0.7]);
+  return { P, tocos, luzes, agua, soltas: [F1.malha(), telaBranca(P, telas), ciprestes(alto, mats, nivel)] };
 }
 export { pinta, li };

@@ -28,3 +28,8 @@ sons/orquestra-violinos.mp3, sons/orquestra-resto.mp3
   Notas soltas de violinos, violoncelos, clarinete, trompete e timpanos da VSCO 2 Community Edition (Versilian Studios),
   https://github.com/sgossner/VSCO-2-CE - licenca CC0 1.0 (dominio publico), conferida em 31/12/2026.
   Cortadas, niveladas e juntadas por scripts/ecologico/sons-orquestra.py.
+
+quarteirao.bin e quarteirao-lugares.js (quarteirao do velodromo)
+  Contornos de ruas, agua e predios: (c) colaboradores do OpenStreetMap, licenca ODbL 1.0, https://www.openstreetmap.org/copyright
+  Alturas do chao: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 e (c) Airbus Defence and Space GmbH 2014-2018, fornecido pelo programa COPERNICUS da Uniao Europeia e da ESA.
+  Predios, velodromo e desenhos: nossos. Nenhuma foto usada como textura.
