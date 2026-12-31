@@ -329,7 +329,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Quando:** de 1º de dezembro a 6 de janeiro, como o palco. `?festas=0` ou `1` força. De noite acende; de dia é a mangueira apagada.
 - **Arquivos:** `boasFestas-lugares.js` (posições), `boasFestas.js` (o desenho de cada peça), `fioDeLuz.js` (a mangueira de luz: um retângulo por pedaço, virado para a câmera, um desenho por região).
 - **Fontes:** 24 fotos de 2026 enviadas pelo dono (drone e vídeo a pé); nenhuma entrou no repositório. Posição, altura e direção medidas na foto de drone com a câmera calibrada no satélite: erro de uns 2 m no meio, maior na área do gelo.
-- **Trocado a pedido do dono (nada de Natal no jogo):** o letreiro diz BOAS FESTAS; no pedestal há uma estrela; as bengalas são colunas listradas com estrela; os pinheiros são flocos de gelo num mastro; a bola oca é um aro com estrela; as renas são cervos; os painéis dos postes têm estrela no lugar da bola. **Não é erro da réplica.**
+- **Trocado a pedido do dono (nada de Natal no jogo):** o letreiro diz BOAS FESTAS; no pedestal há uma estrela; as bengalas são colunas listradas com estrela; os pinheiros são flocos de gelo num mastro; a bola oca é um aro com estrela; as renas são capivaras acesas (31/12/2026); os painéis dos postes têm estrela no lugar da bola. **Não é erro da réplica.**
 - **Aproximado:** o avesso das peças, o lugar da caixa dourada, os desenhos menores das barracas, o ritmo em que as gôndolas e cadeirinhas acendem.
 - **Trem do canteiro (corrigido):** duas fotos de drone de 29/12/2026 mostram o trem inteiro: oito vagões, uns 99 m, da ponta sul até depois da faixa; fios do teto no comprido; vão aberto entre os vagões. O meu tinha 42 m e fios atravessados. Os postes da calçada foram para o lugar medido (um a cada 25 m) e entraram os do canteiro, aos pares.
 - **Corrigido por estas fotos:** entraram as duas cercas vivas compridas a leste do jardim e as moitas em volta delas (contorno medido, altura de 0,8 m aproximada); as moitas em (590, 118), (594, 93), (605, 124) e na fila de z 137 eram os brinquedos vistos do satélite, e saíram; o canteiro entre as ruas da alça não tem cerca viva da travessia para o sul.
@@ -423,3 +423,10 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Placas** (`placas.js`): a bege traz o mapa (o mesmo desenho do mapa do jogo) e "Você está aqui"; na foto antiga há um desenho do parque que não dá para ler. A preta é desenho nosso: boas-vindas de um lado, Meia de Indaiatuba do outro.
 - **Mergulho** (`poseMergulho.js`), **carinho no cachorro** (`carinho.js`), **câmera do motorhome** (nunca sai do veículo e esconde a pessoa quando chega perto demais), **surfe da academia** (de frente para o poste, prancha para os lados), **cintura no skate** (giro repartido em três ossos), **som do deck** (batida oca de madeira) e **sombra da noite** mais cinza.
 - **"Grande Figueira"** (era "Árvore Centenária"; nome novo aprovado pelo dono em 30/12/2026, nosso, não oficial): em três buscas na internet (30/12/2026) não apareceu fonte com espécie, idade ou tombamento. As páginas não foram abertas por inteiro (rede bloqueada). Por isso o jogo não fala mais em idade.
+
+## Três consertos pequenos, 31/12/2026 (na branch de teste, falta o ok do dono)
+
+- **Árvore da avenida de cima**: o tronco estava dentro do galpão de telha, em (228, -138). Foi para (235,2, -134,4), na grama ao lado (lugar aproximado).
+- **Torre do palco**: o laço vermelho virou flor de ipê-rosa (`ipe`, em `estacionamento.js`).
+- **Jardim iluminado**: as dez figuras de chifre viraram capivaras acesas, no mesmo lugar, tamanho e cor (`capivara`, em `boasFestas.js`; posições em `CAPIVARAS_L`). O real tem outro bicho: é troca nossa, pela regra 7.
+- Falta decidir: os círculos verdes de miolo vermelho na moldura dos telões também lembram guirlanda.

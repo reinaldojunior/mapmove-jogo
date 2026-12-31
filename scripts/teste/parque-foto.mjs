@@ -5,7 +5,7 @@
 //   await p.evaluate(() => { const e = __eco, k = e.cam; for (let i = 0; i < 8; i++) e.passo(1 / 30); k.clearViewOffset(); k.fov = 60; k.position.set(-38, -0.6, -55);
 //     k.lookAt(-52, -2.2, -58); k.updateProjectionMatrix(); k.updateMatrixWorld(); e.arv.atualizar(k); e.mirarSol(-52, -58); e.renderer.render(e.cena, k); });
 //   await p.screenshot({ path: 'ponte.png' });
-// Noite: await p.evaluate(() => __eco.noite.liga(true)). Barreiras: __eco.barrado(x0, z0, x, z). Altura do chão: __eco.piso(x, z).
+// Noite: await p.evaluate(() => __eco.noite.vai(1)). Barreiras: __eco.barrado(x0, z0, x, z). Altura do chão: __eco.piso(x, z).
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const acha = () => { for (const base of [import.meta.url, '/opt/node22/lib/node_modules/']) try { return createRequire(base)('playwright'); } catch { /* tenta o próximo */ } throw new Error('Playwright não encontrado'); };
