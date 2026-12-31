@@ -61,6 +61,20 @@ test('Fiec: os prédios ficam apoiados no chão, dentro do lote e longe da aveni
   assert.equal(F.VAOS.length, 10); for (const [p, q] of F.LISTRAS_F) assert.ok(!Object.values(F.BLOCOS).some((b) => p > b.p0 && p < b.p1 && q > b.q0 && q < b.q1));
 });
 
+test('Fiec: o pátio é plano e fica uns 2,5 m abaixo da calçada da avenida, com barranco no meio', () => {
+  const h = (p, q) => alto(...F.daFiec(p, q)), base = h(10, 36);
+  for (const [p, q] of [[-28, 50], [-18, 54], [-4, 53], [8, 51], [20, 47], [30, 44], [38, 38], [-10, 46]]) assert.ok(Math.abs(h(p, q) - base) < 0.35, `pátio torto em ${p},${q}: ${(h(p, q) - base).toFixed(2)}`);
+  for (const L of F.RUA_F) for (const [p, q] of L.filter(([p]) => p > -20)) assert.ok(h(p, q + 1) - base > 2 && h(p, q + 1) - base < 3.2, `calçada em ${p}: ${(h(p, q + 1) - base).toFixed(2)}`);
+  for (const [p, q] of F.LISTRAS_F) assert.ok(!F.SEGURA_F.flat().some(([a, b]) => Math.hypot(a - p, b - q) < 1.7), `faixa listrada presa em ${p},${q}`);
+});
+
+test('escada da Fiec: liga a calçada à faixa listrada, em degraus de altura normal, e o barranco não fura os degraus', () => {
+  const E = F.ESCADA_F, Y = F.pontasEscada(alto), sobe = (q, p = E.p) => F.altoEscadaF(...F.daFiec(p, q), Y), degrau = (Y[1] - Y[0]) / E.n; assert.ok(degrau > 0.14 && degrau < 0.2, `degrau de ${degrau.toFixed(3)}`);
+  let antes = Y[0]; for (let q = E.q0 + 0.01; q < E.q1 + 0.28; q += 0.05) { const y = sobe(q); assert.ok(y >= antes - 1e-9 && y - antes < 0.2, `salto em ${q.toFixed(2)}`); antes = y; for (const s of [-1, 0, 1]) assert.ok(alto(...F.daFiec(E.p + s * E.m, q)) < y + 0.06, `barranco por cima do degrau em ${q.toFixed(2)}: ${(alto(...F.daFiec(E.p + s * E.m, q)) - y).toFixed(2)}`); }
+  assert.ok(Math.abs(antes - Y[1]) < 0.01); assert.equal(sobe(E.q0 - 0.5), null); assert.equal(sobe(E.q0 + 2, E.p + E.m + 0.3), null);
+  for (const L of F.RUA_F) for (let i = 1; i < L.length; i++) assert.ok(Math.max(...[L[i - 1][0], L[i][0]]) < E.p - E.m + 0.2 || Math.min(L[i - 1][0], L[i][0]) > E.p + E.m - 0.2, 'cerca na boca da escada');
+});
+
 test('queda d’água: os degraus descem da altura da rua até a lagoa', () => {
   const t = Q.topoDaRua(alto); assert.ok(t > Q.NIVEL_LAGOA + 4 && t < 0, `topo ${t}`);
 });

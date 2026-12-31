@@ -37,7 +37,9 @@ const naVia = (h, v, x, z) => { if (x < v.c[0] || x > v.c[1] || z < v.c[2] || z 
 const PLATOS = [...fiec(), ...velodromo()];
 function caixa2(p0, p1, q0, q1) { return (p, q) => Math.hypot(Math.max(p0 - p, 0, p - p1), Math.max(q0 - q, 0, q - q1)); }
 /** Fiec: os fundos num nível, a ala da entrada subindo para a rua e o ginásio com a calçada da frente (alturas: as do satélite no meio de cada parte) */
-function fiec() { const em = (f) => (x, z) => f(...F.naFiec(x, z)); return [{ d: em(caixa2(-14, 43, -33, -2)), some: 6, y: 5.1 }, { d: em(caixa2(43, 112, -33, 25)), some: 8, y: em((p, q) => 5.2 + 1.6 * li((q + 33) / 57)) }, { d: em(caixa2(-27, 44, -1, 37)), some: 8, y: 6.2 }]; }
+function fiec() { const em = (f) => (x, z) => f(...F.naFiec(x, z)); return [{ d: em(caixa2(-14, 43, -33, -2)), some: 6, y: 5.1 }, { d: em(caixa2(43, 112, -33, 25)), some: 8, y: em((p, q) => 5.2 + 1.6 * li((q + 33) / 57)) }, { d: em((p, q) => Math.min(caixa2(-27, 43, -1, 34)(p, q), Math.max(0, beira(BAIXO_F, p, q)) * (p > 44 ? 2.6 : 1))), some: 7.5, y: em((p, q) => 6.2 + 0.25 * li((q - 36) / 20)) }]; }
+/** pátio da Fiec: plano até a beira de fora da faixa listrada; dali para a rua é barranco (fotos da rua e de drone) */
+const BAIXO_F = [[-41, 58.6], [-39, 40], [-28, 36], [-3, 33], [44, 32], [45.2, 36], [44.4, 40.4], [39.4, 45.4], [33, 48.6], [23, 52], [8, 54.8], [-4, 56.6], [-18, 58.6], [-31, 59.8]];
 /** o monte do velódromo, o nível do estacionamento atrás da arquibancada, o lote da Secretaria e o pátio da porta dela. Cada um: distância até onde é plano, metros para sumir e altura */
 function velodromo() {
   const V = B.VELO, abs = (y) => V.nivel + y, em = (f) => (x, z) => f(...B.noVelo(x, z)), caixa = caixa2, poli = (P) => (u, v) => beira(P, u, v);
@@ -57,6 +59,8 @@ export function chao(x, z) {
     // onde o parque já tem chão, o dele
     if (z >= curvaAv(x) - 1.5 && x < 703 || z <= guiaLa(x) + 6 && x < 742) h = z < -100 ? soloLonge(x, z) : solo(x, z);
   }
+  // debaixo da escada da Fiec o barranco desce um palmo: não fura os degraus
+  if (x > 1040 && x < 1076 && z > 16 && z < 56) { const [p, q] = F.naFiec(x, z), E = F.ESCADA_F, d = caixa2(E.p - 2.4, E.p + 2.4, E.q0, E.q1 - 1.2)(p, q); if (d < 2.6) { const t = li((q - E.q0) / (E.q1 - 2 - E.q0)); h = mix(Math.min(h, mix(6.42, 8.95, t) - 0.42), h, sv(d / 2.6)); } }
   // caixa da queda d'água, debaixo da rua: o chão some atrás dos muros
   const C = L.CAIXA; if (x < C.x1 + 6 && x > 560) { const fz = Math.max(C.z0 - z, z - C.z1, 0), fx = Math.max(0, x - C.x1); if (fz < 3 && x > C.x0 - 6) h = mix(Math.min(h, W - 1), h, Math.max(sv(fz / 2.6), sv(fx / 6))); }
   return h;

@@ -7,7 +7,7 @@ Atualizado em 31/12/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 **Parque Ecológico de Indaiatuba, publicado (botão "Conhecer o parque" da Meia de Indaiatuba). Passagem de 31/12/2026, com estrutura e pendências: `docs/PASSAGEM-2026-12-31.md`.**
 
-**Quarteirão do velódromo no Parque Ecológico (só no ramo de teste, falta o "publicar" do dono).** Da alça até a Rua Miguel Domingues: velódromo, Secretaria de Esportes e Fiec refeitos pelas fotos do dono, lagoa de baixo, bosque e trilhas. O que é medido, visto e aproximado está em `docs/ecologico/README.md`.
+**Quarteirão do velódromo no Parque Ecológico (só no ramo de teste, falta o "publicar" do dono).** Da alça até a Rua Miguel Domingues: velódromo, Secretaria de Esportes e Fiec refeitos pelas fotos do dono, lagoa de baixo, bosque e trilhas. A Fiec fica 2,6 m abaixo da calçada da avenida, com mureta, barranco e escada. Na pista de aeromodelismo (item 36 do mapa) dá para escolher entre quatro aviões, cada um com o seu jeito de voar (treinador, esportivo, biplano e planador), e cumprir o circuito de argolas. O que é medido, visto e aproximado está em `docs/ecologico/README.md`.
 
 **Parque Ecológico dentro da prova (só no ramo de teste, falta o "publicar" do dono).** O último 1,3 km da 21K da Meia de Indaiatuba (do metro 19.420 à chegada) usa o cenário
 de `/ecologico/` numa versão leve: `src/parqueNaProva.js` + pacote de 3,4 MB em `public/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/parque/`. Percurso, distância, alturas da pista,
