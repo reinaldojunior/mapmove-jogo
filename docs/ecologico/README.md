@@ -443,3 +443,18 @@ Da rua da alça (x = 600) até a Rua Miguel Domingues (x = 1180), entre as duas 
 - **Andando:** a mureta e o portão valem, o túnel passa por baixo da pista com 2,45 m de altura livre e nada obriga a abaixar. Não se nada na lagoa de baixo.
 - **Peso** (triângulos na qualidade de celular): de 0,47 a 1,24 milhão dentro do quarteirão; a largada do parque, que já está no ar, tem 2,12. Abre em cerca de 2 s, em pedaços; a maior parada medida no computador é de 0,16 s. Não medido em celular de verdade.
 - **Arquivos:** `quarteirao*.js`, `velodromo*.js`, `beira-avenida.js`, `fiec*.js`, `formas.js`. Testes em `test/ecologicoQuarteirao.test.js`.
+
+### Pista de aeromodelismo (item 36 do mapa), 31/12/2026 (só na branch de teste)
+
+Pedido do dono: "O item 36 é uma pista de aeromodelismo, da pra fazer o mesmo esquema do Taquaral", depois "der a opção de escolher o modelo de avião que quer voar" e "Cada um com suas características de voo".
+
+- **Medido:** só a pista (OpenStreetMap e satélite), com a inclinação do relevo. **Aproximado:** mesas, cadeiras, guarda-sol, biruta, placa, aviões e pessoas; no satélite não se vê nada em pé ali. Sem marcas.
+- **Quatro aviões** (`MODELOS`, em `voo.js`), escolhidos com o avião parado na pista (botões ◀ ▶ ou setas; o último fica guardado no aparelho):
+  - Treinador: 49 km/h, estável; a volta das 10 argolas leva perto de 68 s.
+  - Esportivo: 72 km/h, sobe forte, precisa de 15 m de pista; perto de 46 s.
+  - Biplano: 37 km/h, decola em 4 m, vira na metade do espaço, freia na subida e balança com o vento; perto de 89 s.
+  - Planador: sem motor, sai puxado por elástico até 34 m. Troca altura por velocidade e só sobe no ar quente (três lugares, marcados por folhas subindo, urubus girando e mancha laranja no mapa redondo). Tem volta própria, de 6 argolas.
+- **Pousar** é automático de qualquer ponto; na mão, vale qualquer chão firme. No pouso automático o planador segura a altura, para sempre chegar. Bater em copa, telhado ou água derruba; "Recomeçar" volta para a pista.
+- **O que está em pé** para a batida sai das próprias peças do quarteirão e das copas (`criarTopo`), feito na primeira vez que alguém entra no jogo.
+- **Para os outros jogadores** aparece a pessoa ao lado da pista, não o avião.
+- **Arquivos:** `aeromodelo.js`, `voo.js`, `test/ecologicoVoo.test.js`. O desenho dos aviões vem de `taquaral/aeromodelo.js`, sem mudar nada lá.
