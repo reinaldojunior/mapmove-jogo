@@ -424,7 +424,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Mergulho** (`poseMergulho.js`), **carinho no cachorro** (`carinho.js`), **câmera do motorhome** (nunca sai do veículo e esconde a pessoa quando chega perto demais), **surfe da academia** (de frente para o poste, prancha para os lados), **cintura no skate** (giro repartido em três ossos), **som do deck** (batida oca de madeira) e **sombra da noite** mais cinza.
 - **"Grande Figueira"** (era "Árvore Centenária"; nome novo aprovado pelo dono em 30/12/2026, nosso, não oficial): em três buscas na internet (30/12/2026) não apareceu fonte com espécie, idade ou tombamento. As páginas não foram abertas por inteiro (rede bloqueada). Por isso o jogo não fala mais em idade.
 
-## Três consertos pequenos, 31/12/2026 (na branch de teste, falta o ok do dono)
+## Três consertos pequenos, 31/12/2026 (publicados com o ok do dono)
 
 - **Árvore da avenida de cima**: o tronco estava dentro do galpão de telha, em (228, -138). Foi para (235,2, -134,4), na grama ao lado (lugar aproximado).
 - **Torre do palco**: o laço vermelho virou flor de ipê-rosa (`ipe`, em `estacionamento.js`).
