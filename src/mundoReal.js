@@ -597,7 +597,7 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
       const uv = g.attributes.uv, P = g.attributes.position;
       for (let i = 0; i < P.count; i++) uv.setXY(i, P.getX(i) + cx, P.getZ(i) + cz);
       const malha = new THREE.Mesh(g, m); malha.position.set(cx, nivelAgua, cz); malha.receiveShadow = true; grupo.add(malha);
-      espelhos.push({ cx, cz, w, h, y: nivelAgua });
+      espelhos.push({ cx, cz, w, h, y: nivelAgua, malha });
     }
   }
 
@@ -1153,6 +1153,8 @@ export function criarMundo({ gfx2 = false, scene, dados, pista, percurso, rotulo
       }
       if (mudou) { P.needsUpdate = C.needsUpdate = true; longe.g.computeVertexNormals(); }
     },
+    // espelhos d'água do satélite com o meio em dentro(x, z): saem (o parque no fim da 21K de Indaiatuba traz o lago dele)
+    tirarAgua(dentro) { for (let i = espelhos.length - 1; i >= 0; i--) if (dentro(espelhos[i].cx, espelhos[i].cz)) { grupo.remove(espelhos[i].malha); espelhos[i].malha.geometry.dispose(); espelhos.splice(i, 1); } },
     arvoresFixas(lista) { plantadas = lista; mundo.refazer(); },
     definirAjuste(f) { ajuste = f; afundarLonge(); mundo.alturaVista.limpar(); mundo.refazer(); },
     // altura da malha do chão perto do corredor (o que aparece na tela); usado pelo inspetor (scripts/inspecao)

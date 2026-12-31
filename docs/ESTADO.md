@@ -7,6 +7,12 @@ Atualizado em 31/12/2026. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 **Parque Ecológico de Indaiatuba, publicado (botão "Conhecer o parque" da Meia de Indaiatuba). Passagem de 31/12/2026, com estrutura e pendências: `docs/PASSAGEM-2026-12-31.md`.**
 
+**Parque Ecológico dentro da prova (só no ramo de teste, falta o "publicar" do dono).** O último 1,3 km da 21K da Meia de Indaiatuba (do metro 19.420 à chegada) usa o cenário
+de `/ecologico/` numa versão leve: `src/parqueNaProva.js` + pacote de 3,4 MB em `public/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/parque/`. Percurso, distância, alturas da pista,
+torcida, placas e obstáculos não mudam; quem se mexe é o cenário (até 8,5 m) para a avenida cair embaixo da pista. `?parque=0` mostra o cenário de antes, que também fica se o pacote não chegar ou
+se a pista mudar mais de 1,5 m. Refazer o pacote (parque mexido), com o servidor em 5191: `scripts/ecologico/na-prova/` `medir.mjs` → `extrair.mjs` → `montar.mjs` → `livre.mjs` (peça em cima da rua, buraco visto da pista).
+O inspetor ganhou `peca-na-rua` e `buraco-visto`. Celular (qualidade baixa): 283 a 441 mil triângulos, contra 225 a 299 mil. Falta: 6K e 10K (últimos ~300 m).
+
 **Parque Taquaral de mundo aberto, publicado em 28/12/2026 (botão "Conhecer o parque" da Corrida de Campinas): `docs/PARQUE-TAQUARAL.md`.**
 
 ## Publicado em 26/12/2026

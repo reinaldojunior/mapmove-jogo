@@ -11,6 +11,8 @@
 //                      na tela (manchas serrilhadas; ex.: largada da 6K com a malha, 84 m: asfalto 3 cm abaixo da calçada)
 //   chao-sobre-rua-urbana  o chão passa por cima do asfalto de uma rua da reconstrução urbana (até ~120 m da prova)
 //                      (ex.: buracos na rodovia perto do 6K, 240 m: o chão pegava a altura de outro ponto da rua em rampa)
+//   peca-na-rua        peça do cenário trazida de fora (parque no fim da 21K de Indaiatuba) em cima da rua ou da calçada da prova
+//   buraco-visto       buraco no chão do parque trazido para o fim da prova, visto da altura de quem corre (% da tela)
 //   fresta-urbana      buraco pequeno (< 40 m²) entre as superfícies da reconstrução urbana (asfalto, esquina, calçada,
 //                      grama) que deviam se encostar: aparece o chão no meio da rua (auditoria: 912 na largada da 6K)
 //   rua-no-muro        rua da reconstrução urbana chegando na prova onde ela está elevada (rampa do elevado): a rua
@@ -75,6 +77,7 @@
 // até 50 m depois dela, enquanto houver desenho da prova (a câmera da chegada mostra esse pedaço; ex.: calçada de rua
 // antiga no meio da rua transversal, 6K, 6,134 km).
 // Saída: lista de trechos (distância de início e fim, lado, quanto passou) e um resumo por tipo.
+import { LIVRE, buracosVistos, pecasNaRua } from './pecasNaRua.mjs';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { medirSuperficies, resumoSuperficies } from './superficies.mjs';
@@ -435,10 +438,14 @@ for (const slug of provas) {
         };
         const filtra = (l) => l.map((a) => ({ ...a, ...perto(a.x, a.z) })).filter((a) => a.dist <= VISTA && a.s >= DE && a.s <= ATE); // (com --de/--ate, só o trecho pedido: o que está montado na largada não conta)
         sup = { frestas: filtra(m.frestas), sobreposto: filtra(m.sobreposto), invasao: filtra(m.invasao), ilhas: filtra(m.ilhas), area: m.area, ms: Date.now() - t0, tris: tris.length / 10 };
+        // na beirada do parque trazido para o fim da prova (src/parqueNaProva.js) a rua da cidade acaba e quem fecha o chão é ele: ali vale o buraco-visto, abaixo
+        { const L = sup.frestas, noParque = await p.evaluate((P) => { const F = window.__jogo.parqueFim?.(); return P.map(([x, z]) => !!F && [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]].some(([a, b]) => F.peso(x + a, z + b) > 0)); }, L.map((a) => [a.x, a.z])); sup.frestas = L.filter((_, i) => !noParque[i]); }
         const tipo = { frestas: 'fresta-urbana', sobreposto: 'asfalto-sobreposto', invasao: 'calcada-sobre-asfalto' };
         for (const [k, nome] of Object.entries(tipo)) for (const a of sup[k]) r.achados.push({ tipo: nome, s: a.s, d: 0, mais: a.m2, m2: true });
       }
     }
+    { const R = await p.evaluate(pecasNaRua); for (const [k, c] of Object.entries(R)) if (c.d < LIVRE && +k.slice(3) * 1000 >= DE - 10 && +k.slice(3) * 1000 <= ATE + 10) r.achados.push({ tipo: 'peca-na-rua', s: +k.slice(3) * 1000, d: c.d, mais: c.h1 }); }
+    for (const [s, , pct] of await p.evaluate(buracosVistos)) if (s >= DE && s <= ATE) r.achados.push({ tipo: 'buraco-visto', s, d: 0, mais: pct });
     // junta em trechos: mesmo tipo, mesmo lado, pontos a até 6 m
     const trechos = [];
     for (const a of r.achados.sort((u, v) => u.tipo.localeCompare(v.tipo) || u.s - v.s)) {

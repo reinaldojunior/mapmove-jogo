@@ -1,0 +1,20 @@
+// Peça do cenário (parque no fim da prova) entre 0,35 e 4,5 m de altura em cima da rua ou da calçada da prova. Roda dentro da página: p.evaluate(pecasNaRua).
+// Devolve { 'km 20.38': { d: distância até o meio da rua, h0 e h1: alturas, n: pontos } }. Defeito: d < 6,9 (a beirada da calçada, de 6,9 a 7,6 m, aceita muro encostado)
+export const LIVRE = 6.9;
+export function pecasNaRua() {
+  const J = window.__jogo, P = J.pista(), F = J.parqueFim?.(), conta = {}; if (!F) return conta; F.grupo.updateMatrixWorld(true);
+  const ver = (x, y, z) => { const q = P.pertoDe(x, z, 60); if (q.dist > 7.3 || q.s < 19420 || q.s > P.total) return; const h = y - P.em(q.s).y; if (h < 0.35 || h > 4.5) return; const c = (conta[`km ${(q.s / 1000).toFixed(2)}`] ||= { d: 9, h0: 9, h1: 0, n: 0 }); c.n++; c.d = Math.min(c.d, +q.dist.toFixed(1)); c.h0 = Math.min(c.h0, +h.toFixed(1)); c.h1 = Math.max(c.h1, +h.toFixed(1)); };
+  F.grupo.traverse((o) => { if (!o.isMesh || !/^parque: (alto|imagem|chao)/.test(o.name)) return; const A = o.geometry.attributes.position, I = o.geometry.index.array, e = o.scale.x, V = (i) => [A.getX(i) * e + o.position.x, A.getY(i) * e + o.position.y, A.getZ(i) * e + o.position.z];
+    for (let k = 0; k < I.length; k += 3) { const [a, b, c] = [V(I[k]), V(I[k + 1]), V(I[k + 2])], n = Math.min(14, 1 + Math.ceil(Math.max(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]), Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2])) / 1.1)); for (let u = 0; u <= n; u++) for (let v = 0; u + v <= n; v++) { const w = n - u - v; ver(...[0, 1, 2].map((i) => (a[i] * u + b[i] * v + c[i] * w) / n)); } } });
+  return conta;
+}
+/** buraco no chão do parque visto por quem corre: a cena sem o céu e sem o chão de sempre (que passa por baixo e disfarçaria), com o fundo em cor de teste; conta o que sobra dela onde o olhar bate no chão do parque. Devolve [[metro, giro, % da tela]], a partir de 0,06% (menos que isso é fio de beirada) */
+export function buracosVistos(PASSO = 15) {
+  const D = window.__dbg, J = window.__jogo, F = J.parqueFim?.(); if (!F) return []; const { THREE } = D, cena = D.cena(), r = D.renderer(), P = J.pista(), W = 200, H = 260, alvo = new THREE.WebGLRenderTarget(W, H), px = new Uint8Array(W * H * 4), cam = new THREE.PerspectiveCamera(62, W / H, 0.2, 3000), R = [];
+  const some = []; cena.traverse((o) => { if (o.isMesh && o.visible && (o.material?.uniforms?.uSol || /mundoReal/.test(o.name + ' ' + o.parent?.name) || o.isSkinnedMesh || o.material?.transparent)) { some.push(o); o.visible = false; } }); const fundo = cena.background, nevoa = cena.fog, antes = r.getRenderTarget(), cor = r.getClearColor(new THREE.Color()), alfa = r.getClearAlpha(), som = r.shadowMap.enabled; cena.background = null; cena.fog = null;
+  for (let s = 19430; s < P.total - 2; s += PASSO) for (const g of [-0.9, 0, 0.9]) { const q = P.em(s), a = q.ang + g; cam.position.set(q.x - Math.sin(q.ang) * 5.5, q.y + 3.2, q.z + Math.cos(q.ang) * 5.5); cam.lookAt(cam.position.x + Math.sin(a) * 10, cam.position.y - 1.6, cam.position.z - Math.cos(a) * 10); cam.updateMatrixWorld(); r.setRenderTarget(alvo); r.setClearColor(0xff00ff, 1); r.clear(); r.render(cena, cam); r.readRenderTargetPixels(alvo, 0, 0, W, H, px);
+    let n = 0; const v = new THREE.Vector3(), C = cam.position; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4; if (!(px[k] > 225 && px[k + 1] < 30 && px[k + 2] > 225)) continue; v.set((i + 0.5) / W * 2 - 1, (j + 0.5) / H * 2 - 1, 0.5).unproject(cam).sub(C).normalize(); if (v.y > -0.02) continue;
+      let y = q.y, x = 0, z = 0; for (let m = 0; m < 4; m++) { const t = (C.y - y) / -v.y; x = C.x + v.x * t; z = C.z + v.z * t; const h = F.altura(x, z); if (!Number.isFinite(h)) { x = NaN; break; } y = h; } if (Number.isFinite(x) && F.peso(x, z) > 0.8 && P.pertoDe(x, z, 60).dist > 7.4) n++; }
+    if (n > 31) R.push([s, g, +(n / (W * H) * 100).toFixed(2)]); }
+  for (const o of some) o.visible = true; cena.background = fundo; cena.fog = nevoa; r.setRenderTarget(antes); r.setClearColor(cor, alfa); r.shadowMap.enabled = som; alvo.dispose(); return R;
+}

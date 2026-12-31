@@ -82,6 +82,12 @@ export function amaciar(ruas, nos, g, preso, dist, voltas = 400) {
 // lado da estrada de terra da Rústica, a 9–27 m dela) segue o relevo, alisado, e não é puxada para o nível da prova:
 // antes ela pegava a altura da faixa onde o chão passa do nível da estrada ao relevo (4,8 a 22 m do eixo), subia e
 // descia com a distância até a prova e tombava para o lado dela (Rústica 6K, 240 m: 1,1 m de um lado ao outro)
+// tira os triângulos e as bordas com o meio dentro da área (os vértices ficam: ninguém os usa)
+function semArea(d, fora, lugar) {
+  const F = new Map(), f = (i) => { let v = F.get(i); if (v === undefined) F.set(i, v = fora(...lugar(i))); return v; }, t = [];
+  for (let k = 0; k < d.t.length; k += 3) if (f(d.t[k]) + f(d.t[k + 1]) + f(d.t[k + 2]) < 2) t.push(d.t[k], d.t[k + 1], d.t[k + 2]);
+  d.t = t; if (d.p) d.p = d.p.filter(([a, b]) => !(f(a) && f(b)));
+}
 export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null, perto, dyDe = () => 0, chaveDe = () => 0, BEIRA = 7.4, MEIA = 4.3, A = 0.08, C = 0.2, S = 1.5, fimProva = null, outra = null, ladeira = 0, preso = BEIRA + 2, DIF = 0.15, RAMPA = 0.12, corte = 0, livre = null }) {
   const t0 = performance.now(), E = malha.escala || 1000;
 
@@ -169,6 +175,7 @@ export function montarMalhaUnificada({ malha, deDados, altB: altB0, altR = null,
   let nVert = 0, nTri = 0;
   for (const [cam, superf] of Object.entries(malha.camadas || {})) for (const [cl, bruta] of Object.entries(superf)) {
     const d = decodificar(bruta), nv = d.r.length;
+    if (malha.fora) semArea(d, malha.fora, (i) => deDados(d.v[2 * i] / E, d.v[2 * i + 1] / E)); // área com cenário próprio (src/parqueNaProva.js)
     const X = new Float32Array(nv), Z = new Float32Array(nv), Y = new Float32Array(nv), H = new Float32Array(nv), DY = new Float32Array(nv), F = new Float32Array(nv);
     const B = new Uint8Array(nv), DD = new Float32Array(nv), G = new Float32Array(nv).fill(-1e9), O = new Float32Array(nv).fill(1e3), PS = new Float32Array(nv).fill(NaN), AX = new Float32Array(nv), AZ = new Float32Array(nv);
     for (let i = 0; i < nv; i++) {

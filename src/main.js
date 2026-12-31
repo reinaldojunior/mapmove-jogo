@@ -26,7 +26,7 @@ import { criarCeu } from './ceu.js';
 import * as TX from '../teste-grafico/texturas.js';
 import * as CF from './chaoFoto.js';
 import * as TN from './torcida.js';
-import { criarCidade, baixarCidade, cidadePronta, modoCidade, usaCidadeNova } from './cidade/index.js';
+import { criarCidade, baixarCidade, cidadePronta, linhaFora, modoCidade, usaCidadeNova } from './cidade/index.js';
 import { montarFachadas, mapaCalcado, materialDasFachadas } from './cidade/fachadas.js';
 import { CARROS_NOVOS, arquivoDoCarro, vestirCarro } from './carrosNovos.js';
 import { repetirPecas, juntarPecas, soltarPecas, congelar } from './cidade/leve.js';
@@ -92,6 +92,7 @@ import { fatiar } from './fatiar.js';
 import { malhaDeJuncao } from './juncao.js';
 import { criarMotoBatedora } from './motoBatedora.js';
 import { criarSombraLonga, receberSombraLonga, forcaDaSombraLonga } from './sombraLonga.js';
+import { criarParqueNaProva, carregarParque, parquePronto, mesmaPista } from './parqueNaProva.js';
 import { criarMeiaSP, carregarMeiaSP, meiaSPPronta, placasDaMeiaSP, tintaGasta } from './meiaSP.js';
 import { POSTOS, coresDaProva, lugaresDosPostos, noPosto, naFrenteDoPosto, predioNoPosto, entradaDoPosto, baseDoPosto } from './postos.js';
 import { rigarVaqueiro, animarVaqueiro } from '../rustica-nova/vaqueiro.js';
@@ -111,6 +112,7 @@ const DIFICULDADES = { facil: { nome: 'Fácil', n: 1 }, media: { nome: 'Média',
 const PROVAS = [
   { slug: '1-meia-maratona-de-indaiatuba-2026-12-13', cidade: 'Indaiatuba', mundo: '/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/', urbano: '/urbano/1-meia-maratona-de-indaiatuba-2026-12-13/percurso.json', elevados: true, nome: 'Meia de Indaiatuba', curto: 'Meia de Indaiatuba', dificuldade: 'media',
     passeio: '/ecologico/', passeioTxt: 'Passeie, nade e ande de skate, sem pressa, antes da largada', passeioFoto: '/ui/parque-ecologico.webp', // botão "Conhecer o parque": Parque Ecológico (página à parte)
+    parqueFim: { pasta: 'mundo/1-meia-maratona-de-indaiatuba-2026-12-13/parque', em: ['21K'] }, // o mesmo Parque Ecológico no último 1,3 km
     curvaAutomaticaEm: ['6K', '10K', '21K'] }, // retornos em U de raio curto (10K km 3,2; 21K km 2,7, 3,2, 5,6, 8,0 e 8,5) e esquina de 121° no 6K (km 0,28): a 3:00–5:00/km não dava para fazer no dedo
   { slug: 'corrida-upar-2026-11-28', cidade: 'Indaiatuba', mundo: '/mundo/corrida-upar-2026-11-28/', urbano: '/urbano/corrida-upar-2026-11-28/percurso.json', beiraDagua: true, curvasFechadas: true, nome: 'Corrida no Parque do Mirim', curto: 'Parque do Mirim', relevo: 0, // plano: com relevo a grama cobria os lagos
     dificuldade: 'facil', // plano, sem carros e sem retorno
@@ -237,6 +239,9 @@ let meiaSP = null, plantandoSP = false; // árvores e marcos da Meia de São Pau
 let ribeirao = null; // canal e viadutos de Ribeirão Preto (src/ribeirao.js)
 let lugaresPosto = []; // postos de combustível da prova (src/postos.js): lugar reservado antes das casas
 let cidadeNova = null;
+let parqueFim = null; // Parque Ecológico no fim da 21K da Meia de Indaiatuba (src/parqueNaProva.js); ?parque=0 desliga
+const PARQUE_FIM = new URLSearchParams(location.search).get('parque') !== '0';
+const pastaDoParque = (cfg, rotulo) => (PARQUE_FIM && cfg?.parqueFim?.em.includes(rotulo) ? cfg.parqueFim.pasta : null);
 // ?cidade=nova&largar=11.3 (km): atalho para olhar o cenário sem correr a prova toda. A corrida feita por ele não conta para nada:
 // nem recorde, ranking, XP, desafio, fantasma ou gasto da mochila (ver iniciar, salvarPerfil e terminar)
 const LARGAR_KM = modoCidade() === 'nova' ? Math.max(0, Number(new URLSearchParams(location.search).get('largar')) || 0) : 0;
@@ -297,7 +302,7 @@ function aplicarQualidade(n) {
   try { localStorage.setItem('mapmove-qualidade', String(n)); } catch { /* sem storage */ }
   if (typeof poeira !== 'undefined' && poeira) poeira.nivel(n);
   if (typeof montarTufos === 'function' && typeof estado !== 'undefined') montarTufos();
-  mundo?.definirNivel(n); urbano?.definirNivel(n); cidadeNova?.definirNivel(n); torcidaNova?.definirNivel(n); // relevo real: o chão e a mata seguem a qualidade (remontados aos poucos)
+  mundo?.definirNivel(n); urbano?.definirNivel(n); cidadeNova?.definirNivel(n); parqueFim?.definirNivel(n); torcidaNova?.definirNivel(n); // relevo real: o chão e a mata seguem a qualidade (remontados aos poucos)
   if (typeof redimensionar === 'function') redimensionar();
 }
 
@@ -4973,7 +4978,7 @@ function construirOSM() {
   // Corrida de Americana: o prédio do mapa que cai em cima da fábrica, do lago ou do trilho não é desenhado
   const predios = fechado ? null : prediosDaProva(osm.predios.filter((b) => !locais.some((l) => pontoNoPoligono(l.x, l.z, b.pts))
     && !(urbano && urbano.cobrePredio(b.pts.reduce((t, q) => t + q[0], 0) / b.pts.length, b.pts.reduce((t, q) => t + q[1], 0) / b.pts.length)) // já desenhado pela camada urbana
-    && !predioNoPosto(lugaresPosto, b.pts)
+    && !predioNoPosto(lugaresPosto, b.pts) && !parqueFim?.cobrePredio(b.pts)
     && !(prova?.piracicaba && b.pts.some(([x, z]) => pira.ocupaPonto(x, z, 8))) // galpões do Engenho: src/engenho.js
     && !(prova?.americana && americana.faixas.some((f) => AM.predioNaFaixa(pista, f, b.pts)))
     && !(prova?.campinas && campinas.faixas.some((f) => CP.predioNaFaixa(pista, f, b.pts)))
@@ -5674,7 +5679,7 @@ function colocarLocais() {
   const usados = [], grupo = cidadeNova ? new THREE.Group() : grupoOSM;
   for (const [i, l] of (osm.locais || []).entries()) {
     const perto = pista.pertoDe(l.x, l.z, 200);
-    if (perto.dist > 130 || perto.dist < 16) continue;
+    if (perto.dist > 130 || perto.dist < 16 || parqueFim?.ocupa(l.x, l.z)) continue;
     if (prova?.piracicaba && pira.ocupaPonto(l.x, l.z, 8)) continue;
     if (prova?.meiaSP && l.tipo !== 'posto') continue; // escola, igreja e comércio: fica o prédio de verdade do mapa
     if (lugaresPosto.length && l.tipo === 'posto') { usados.push(l); continue; } // o prédio do mapa sai e entra o posto no lote livre (montarPostos)
@@ -6341,10 +6346,10 @@ const chegadaAoLado = (cfg) => { if (!cfg?.maosSeparadas || !Number.isFinite(pis
 // relevo real (src/mundoReal.js): só na prova que tem `mundo` em PROVAS e com os dados já baixados (prepararDadosMundo).
 // O chão, a mata, o capim e os açudes vêm dos dados; a estrada e a jogabilidade continuam as do jogo. A altura do desenho
 // do percurso passa a ser a do leito da estrada no relevo (a inclinação da corrida continua vindo do GPS)
-function montarMundo(escolha, semCidade = false) {
+function montarMundo(escolha, semCidade, semParque = false) {
   let naCidade = false;
   vistasRio = []; pontes = escolha ? PT.pontesDaProva(pista, fichaDa(escolha.distancia.rotulo)?.pontesDoRio) : [];
-  autodromo?.descartar(); autodromo = null; mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; meiaSP?.descartar(); meiaSP = null; sombraSP?.descartar(); sombraSP = null; segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
+  autodromo?.descartar(); autodromo = null; parqueFim?.descartar(); parqueFim = null; mundo?.descartar(); mundo = null; urbano?.descartar(); urbano = null; cidadeNova?.descartar(); cidadeNova = null; meiaSP?.descartar(); meiaSP = null; sombraSP?.descartar(); sombraSP = null; segredos.limpar(); pira.limpar(); ribeirao?.descartar(); ribeirao = null; lugaresPosto = []; definirTabuleirosDeFora(null);
   const base = escolha && fichaDa(escolha.distancia.rotulo)?.mundo, dados = base && dadosProntos(base);
   if (dados) {
     try {
@@ -6361,7 +6366,7 @@ function montarMundo(escolha, semCidade = false) {
       lugaresPosto = lugaresDosPostos(pista, POSTOS[PROVA_SLUG]);
       if (cfg?.piracicaba) pira.definir(); // antes do mundo: casa, árvore e torcida deixam o lugar livre
       mundo = criarMundo({ soNasQuinas: !!cid || !!cfg?.rioNoPercurso, semPredios: !!cid || !!cfg?.chaoLimpo, noite: !!cid && !!cfg.noite, gfx2: gfx2(), scene, dados, pista, percurso: escolha.distancia.percurso, rotulo: escolha.distancia.rotulo, nivel, semArvore: () => areasSemArvore,
-        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : cfg?.interlagos ? (x, z, f) => semArvoreNaCidade(x, z, f) || arvoreNaRuaDaMalha(x, z, 1) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!cidadeNova?.ocupa(x, z) || noPosto(lugaresPosto, x, z, 5) || (!!cfg?.piracicaba && pira.ocupaPonto(x, z, 6)),
+        cidade: !cfg?.terra, bloqueado: cfg?.terra ? semArvoreNaTerra : faixasAm ? (x, z, f) => semArvoreNaCidade(x, z, f) || naSurpresa(x, z, f) : cfg?.interlagos ? (x, z, f) => semArvoreNaCidade(x, z, f) || arvoreNaRuaDaMalha(x, z, 1) : semArvoreNaCidade, semCasa: (x, z) => !!urbano?.cobre(x, z) || !!parqueFim?.ocupa(x, z) || !!cidadeNova?.ocupa(x, z) || noPosto(lugaresPosto, x, z, 5) || (!!cfg?.piracicaba && pira.ocupaPonto(x, z, 6)),
         lagos: URBANO && cfg?.urbano ? urbanoPronto(cfg.urbano)?.aguas : null, vaos: [...vaosDoParque(), ...vaosDoRio()], leitoDoPercurso: !!cfg?.leitoDoPercurso, corDaAgua: cfg?.corDaAgua, beiraDagua: !!cfg?.beiraDagua, rioEmDesnivel: !!cfg?.rioEmDesnivel, rioNoPercurso: !!cfg?.rioNoPercurso, curvasFechadas: !!cfg?.curvasFechadas,
         matas: cfg?.interlagos ? (x, z) => arvoreDeInterlagos(x, z) : null,
         circuito: !!cfg?.interlagos, encostasSuaves: !!cfg?.interlagos || !!cfg?.encostasSuaves, passadasNivel: cfg?.passadasNivel || 1, buscaLarga: !!cfg?.buscaLarga,
@@ -6371,6 +6376,8 @@ function montarMundo(escolha, semCidade = false) {
       pista.yChao = pista.vale ? mundo.alturasPista.map((v, i) => v - pista.vale[i]) : mundo.alturasPista; pista.y = pista.elev ? pista.yChao.map((v, i) => v + pista.elev[i]) : pista.yChao;
       let urb = URBANO && cfg?.urbano && urbanoPronto(cfg.urbano, cfg.malhaDe?.[escolha.distancia.rotulo] || escolha.distancia.rotulo);
       if ((cfg?.ribeirao || cfg?.viadutosPorCima) && urb) { ribeirao = prepararRibeirao({ dados: urb, mundo, pista }); if (cfg.ribeirao) segredos.definir(); } // canal no canteiro e viadutos por cima da prova
+      { const pasta = !semParque && pastaDoParque(cfg, escolha.distancia.rotulo), pacote = pasta && parquePronto(pasta);
+        if (pacote && mesmaPista(pista, pacote.ficha)) try { parqueFim = criarParqueNaProva({ scene, renderer, mundo, pista, nivel, pacote, sol: SOL_OFFSET }); if (urb) urb = parqueFim.semAArea(urb, linhaFora); } catch (e) { console.warn('parque no fim da prova (fica o cenário de sempre):', e); return montarMundo(escolha, semCidade, true); } }
       if (cid) { naCidade = true; cidadeNova = criarCidade({ scene, renderer, mundo, pista, dados: cid, nivel }); if (urb) urb = cidadeNova.semAArea(urb); }
       if (cfg?.meiaSP && meiaSPPronta()) meiaSP = criarMeiaSP({ scene, pista, mundo, nivel, maos: MAOS_SP }), meiaSP.nivelarPraca(); // antes das ruas; montada junto com o mapa (construirOSM): as árvores desviam dos prédios
       // fimProva: linha final (não em circuito, onde a chegada cai na largada); a malha unificada não é cortada depois dela
@@ -6433,7 +6440,7 @@ function noAsfaltoDoMapa(x, z, r) {
   return (idxRuas.g.get(Math.floor(x / 25) * 100003 + Math.floor(z / 25)) || []).some(([ax, az, dx, dz]) => { const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < r; });
 }
 function semArvoreNaCidade(x, z, folga = 0) {
-  if (cidadeNova?.ocupa(x, z)) return true; // as árvores da área nova são as dela
+  if (cidadeNova?.ocupa(x, z) || parqueFim?.ocupa(x, z)) return true; // as árvores da área nova são as dela
   if (meiaSP && !plantandoSP && meiaSP.semMata(x, z)) return true; // perto da prova as árvores são as da referência
   if (ribeirao?.ocupa(x, z, folga)) return true; // nem dentro do canal nem debaixo do viaduto
   if (noPosto(lugaresPosto, x, z, 1 + folga)) return true; // nem no lote dos postos
@@ -7199,6 +7206,7 @@ async function largar(escolha, clima) {
         mostrarProgresso(0.7, 'Baixando o relevo e o satélite…');
         await PD.comLimite(prepararDadosMundo(base), 60000).catch((e) => { console.warn('mundo real:', e); semRelevoReal = true; });
         const rot = ultimaEscolha?.distancia?.rotulo || '', cfg = fichaDa(rot), urb = URBANO && cfg?.urbano; if (urb) { mostrarProgresso(0.7, 'Baixando as casas do bairro…'); await PD.comLimite(carregarUrbano(urb, cfg.malhaDe?.[rot] || rot), 45000).catch((e) => console.warn('urbano:', e)); }
+        const pasta = pastaDoParque(cfg, rot); if (pasta) { mostrarProgresso(0.7, 'Trazendo o Parque Ecológico…'); await PD.comLimite(carregarParque(pasta), 45000).catch((e) => console.warn('parque no fim da prova (fica o cenário de sempre):', e)); }
         const cid = PROVAS.find((p) => p.slug === PROVA_SLUG); if (usaCidadeNova(cid)) { mostrarProgresso(0.7, 'Baixando os prédios da cidade…'); await PD.comLimite(baixarCidade(cid.cidade3d), 45000).catch((e) => console.warn('cidade nova (fica o cenário original):', e)); }
       } }
     { const cfg = ultimaEscolha?.tipo === 'prova' ? fichaDa(ultimaEscolha.distancia.rotulo)?.mundoVivo : null; // sem rede: fica com a torcida e o chão de sempre
@@ -7207,6 +7215,7 @@ async function largar(escolha, clima) {
     if (osmPronto) { mostrarProgresso(0.87, 'Desenhando as ruas do mapa…'); await quadro(); await PD.comLimite(osmPronto, 45000).catch((e) => console.warn('mapa:', e)); }
     iniciar(escolha, clima, { jaMontado: true });
     estado.modo = 'carregando'; // segura a contagem até a tela sair
+    if (parqueFim) await PD.comLimite(parqueFim.pronto, 15000).catch(() => {}); // as árvores do parque
     mostrarProgresso(0.93, 'Preparando os gráficos…'); await quadro(); await quadro();
     try { renderer.compile(scene, camera); } catch { /* segue */ }
     mostrarProgresso(1, 'Tudo pronto! Largada em instantes…');
@@ -8303,7 +8312,7 @@ function desenhar(dt) {
   if (mundo) mundo.atualizar(s.x, s.z, Math.min(dt || 0.016, 0.05));
   torcidaNova?.atualizar(camera, s, performance.now() / 1000, Math.min(dt || 0.016, 0.05));
   urbano?.atualizar(s.x, s.z);
-  cidadeNova?.atualizar(s.x, s.z);
+  cidadeNova?.atualizar(s.x, s.z); parqueFim?.atualizar(camera, s.x, s.z, performance.now() / 1000);
   ribeirao?.atualizar(performance.now() / 1000); meiaSP?.atualizar(s.x, s.z, performance.now() / 1000);
   if (prova?.piracicaba) pira.atualizar(Math.min(dt || 0.016, 0.05));
   if (sombraSP) { if (!sombraSP.vestida) { sombraSP.vestida = true; scene.traverse((o) => { if (o.isMesh && !SEM_SOMBRA_LONGA.test(o.name) && o.material !== matFachadasDia) for (const m of [].concat(o.material)) { receberSombraLonga(m); const c = TOM_URBANO_SP[m.name]; if (c) { const b = m.userData.sp ||= m.color.clone(), k = estado.clima?.chuva && c[0] < 1.1 && c[0] > 0.9 ? 0.78 : 1; m.color.setRGB(b.r * c[0] * k, b.g * c[1] * k, b.b * c[2] * k); } } }); } sombraSP.atualizar(s.x, s.z); }
@@ -9802,7 +9811,7 @@ setInterval(() => {
   if (versaoNova && estado.modo === 'inicio' && !largando && inicioLimpo()) trocarVersao();
 }, 1500);
 
-window.__jogo = { L, aviaozinho, segredos, pira, mundo: () => mundo, urbano: () => urbano, ribeirao: () => ribeirao, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };
+window.__jogo = { L, parqueFim: () => parqueFim, aviaozinho, segredos, pira, mundo: () => mundo, urbano: () => urbano, ribeirao: () => ribeirao, curvas: () => curvasDaPista(), vestirAtleta, abrirLoja, ACESSORIOS_3D, corredor, camera, perfil: () => perfil, P, TR, fazerTreino, definirPerfil: (p) => { perfil = p; salvarPerfil(); mostrarInicio(); }, criar: { cone, barreira, cachorro }, osm: () => osm, zonas: () => zonas, chunks: () => chunksArvores.length, qualidade: () => NIVEIS[nivel].nome, aplicarQualidade, atleta: () => corredor.atleta, estado, entidades: () => entidades, postos: () => postos, travessas: () => travessas, placas: () => placas, semaforos: () => semaforos, atualizarPlacas, passo, acao, iniciar, dados: () => dadosProva, pista: () => pista, info: renderer.info, controles };
 
 // voltou para o jogo (ex.: depois de abrir o Strava): busca corridas novas
 document.addEventListener('visibilitychange', () => {
