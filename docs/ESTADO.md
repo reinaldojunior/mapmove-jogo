@@ -3,7 +3,9 @@
 Resumo para quem continuar o projeto (pessoa ou Claude em outra conta/sessão). Leia também o `CLAUDE.md`
 (regras de personagens 3D e de jogo) e o `docs/ideias.md` (ideias guardadas).
 
-Atualizado em 25/11/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
+Atualizado em 31/12/2026. **Passagem de 27/11/2026 (o que foi feito depois e o que falta): `docs/PASSAGEM-2026-11-27.md`.**
+
+**Parque Ecológico de Indaiatuba, publicado (botão "Conhecer o parque" da Meia de Indaiatuba). Passagem de 31/12/2026, com estrutura e pendências: `docs/PASSAGEM-2026-12-31.md`.**
 
 **Parque Taquaral de mundo aberto, publicado em 28/12/2026 (botão "Conhecer o parque" da Corrida de Campinas): `docs/PARQUE-TAQUARAL.md`.**
 
