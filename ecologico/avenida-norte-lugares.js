@@ -9,13 +9,17 @@ export const LARGURA_AV = 14.6; // da boca da alça para o leste: três faixas e
 // ruas que sobem e as duas de cima: [linha do meio, meia largura, calçada]
 export const RUAS_N = [
   [[[-72.5, -103.3], [-72.8, -155], [-74, -262]], 4.3, 2.4], [[[-9, -99], [-6.4, -151], [-3.4, -262]], 3.9, 2.4], [[[53.6, -92], [56.4, -149], [61, -262]], 3.9, 2.4], [[[111, -90.6], [113, -149], [118, -262]], 4.3, 2.6], [[[178, -149], [182, -262]], 3.7, 2.2], [[[240, -148], [246, -266]], 3.7, 2.2],
-  [[[-231, -158], [-160, -157], [-88, -155.6], [0, -151], [60, -149], [110, -149], [180, -149], [235, -148.4], [262, -147.6], [280, -151], [296, -156], [303, -162], [306, -171], [310, -209], [317, -260]], 4.4, 2.2],
+  [[[-231, -169], [-160, -168], [-88, -158.6], [0, -151], [60, -149], [110, -149], [180, -149], [235, -148.4], [262, -147.6], [280, -151], [296, -156], [303, -162], [306, -171], [310, -209], [317, -260]], 4.4, 2.2],
   [[[246, -266], [317, -260], [375, -254], [450, -244], [504, -246], [548, -249]], 4.2, 2.2],
-  [[[-152, -88.5], [-157.4, -99.5], [-158, -157], [-156, -262]], 3.9, 2.4], [[[-159, -100.2], [-170, -102.7], [-182, -104.3], [-231, -107.3]], 3.9, 2.2]];
+  [[[-152, -99.5], [-157.4, -110.5], [-158, -168], [-156, -262]], 3.9, 2.4], [[[-159, -111.2], [-170, -113.7], [-182, -115.3], [-231, -118.3]], 3.9, 2.2]];
 // a avenida depois da esquina da ponte, para oeste: [linha do meio] e meia largura, medidas guia a guia no satélite de 2026 (as 40 telas encaixadas entre si, erro de 1 a 2 m). Larga até x = -155 porque a faixa que vem da ponte ainda corre junto. Só vista
-export const AVENIDA_O = [[-71, -94.3], [-85, -92.6], [-100, -91.2], [-120, -90.5], [-140, -87.6], [-155, -84.6], [-170, -81.4], [-180, -78.4], [-200, -69.2], [-231, -55]], MEIA_O = [9, 9.4, 10.4, 10.5, 10.3, 9.8, 8, 6.2, 6, 5.8];
-export const CURVA_PONTE = [[-78.2, -75.4], [-79.2, -78], [-82.6, -80.2], [-90, -80.9], [-100, -80.8]]; // guia da faixa que sai da ponte e entra na avenida
-export const CASA_ARCOS = { x0: -97, x1: -80.6, z0: -120, z1: -106.4 }; // dois andares, branca, janelas em arco no de cima; VISTA de longe em duas telas de abril de 2025
+// CORRIGIDO em 31/12/2026: tudo isto estava 11 m ao sul do lugar (conferido no satélite e no mapa aberto, que batem entre si). A leste a avenida acompanha a margem do lago do jogo, que fica como está; por isso o acerto entra aos poucos, da esquina da ponte até x = -155
+const ACERTO = [[-71, 0], [-85, 2.5], [-100, 5.2], [-120, 8.4], [-140, 10.6], [-155, 11]];
+/** quantos metros para o norte o lado oeste foi levado, em cada x */
+export const acerto = (x) => { if (x >= -71) return 0; for (let i = 1; i < ACERTO.length; i++) if (x >= ACERTO[i][0]) { const [a, b] = [ACERTO[i - 1], ACERTO[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); } return 11; };
+export const AVENIDA_O = [[-71, -94.3], [-85, -92.6], [-100, -91.2], [-120, -90.5], [-140, -87.6], [-155, -84.6], [-170, -81.4], [-180, -78.4], [-200, -69.2], [-231, -55]].map(([x, z]) => [x, z - acerto(x)]), MEIA_O = [9, 9.4, 10.4, 10.5, 10.3, 9.8, 8, 6.2, 6, 5.8];
+export const CURVA_PONTE = [[-78.2, -75.4], [-78.7, -79.6], [-80.6, -83], [-84.4, -85.2], [-90, -86], [-100, -86]]; // guia da faixa que sai da ponte e entra na avenida
+export const CASA_ARCOS = { x0: -97, x1: -80.6, z0: -124.8, z1: -111.2 }; // dois andares, branca, janelas em arco no de cima; VISTA de longe em duas telas de abril de 2025
 export const BOCAS = [[-76.8, -68.2], [-13, -5], [49.6, 57.6], [106.6, 115.4]]; // onde a calçada da avenida se abre
 // canto redondo de cada boca: [rua, lado (-1 = oeste), onde a guia da avenida começa a virar, x da guia da rua, z da guia da avenida, quanto entra, largura da calçada]. O raio (2 a 3,4 m) é nosso: no satélite o canto é redondo, mas a copa e a sombra não deixam medir
 const GP = guiaNorte(-36) - 0.35;
@@ -45,7 +49,7 @@ export const zPoste = (x) => (x > 640 ? guiaLa(x) - 15.2 : g(x) - (x < -40 ? 1.1
 // nada da cidade genérica em cima disto
 const longe = (P, x, z) => { let m = 1e9; for (let i = 1; i < P.length; i++) { const [a, b] = [P[i - 1], P[i]], u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); m = Math.min(m, Math.hypot(x - a[0] - u * t, z - a[1] - v * t)); } return m; };
 export const longeDaRuaN = (x, z) => Math.min(...RUAS_N.map(([P, l]) => longe(P, x, z) - l), longe(LADO_A, x, z), longe(CANTEIRO_LADO, x, z) - 9, longe(LADO_B, x, z));
-export const livreNorte = (x, z, r = 0) => longeDaRuaN(x, z) > r + 1.6 && !(x > 306 - r && x < 520 + r && z > -250 - r) && !(z > -146 - r && x > -84) && !(x > 540 && x < 720 && z > -252 - r) && !(x > 66 - r && x < 104 + r && z > -196) && !(x > 122 - r && x < 172 + r && z > -198);
+export const livreNorte = (x, z, r = 0) => longeDaRuaN(x, z) > r + 1.6 && !(x > 306 - r && x < 520 + r && z > -250 - r) && !(z > -146 - r && x > -84) && !(x > -210 - r && x < -126 + r && z > -166) /* terreno e pátio do galpão */ && !(x > 540 && x < 720 && z > -252 - r) && !(x > 66 - r && x < 104 + r && z > -196) && !(x > 122 - r && x < 172 + r && z > -198);
 // [x, z, raio, altura, , tom, espécie]
 const rua = (x, r, h, e) => [x, g(x) - 1.5, r, Math.max(e === 'mangueira' ? 7 : 6.4, h), 3, undefined, e]; // na foto há mudas mais baixas; aqui a copa passa acima da cabeça de quem anda na calçada
 export const ARVORES_NORTE = [

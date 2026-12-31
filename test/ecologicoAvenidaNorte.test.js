@@ -52,3 +52,11 @@ test('a avenida de lá segue descendo depois do supermercado, como no satélite,
   const muro = (x) => N.patioMercado(x) - altoNorte(x); assert.ok(muro(585) > 1.3 && muro(585) < 1.9 && muro(695) > 2 && muro(695) < 2.7, 'o pátio é plano e o muro cresce para o leste, como nas fotos'); for (const [x, z] of N.CARROS_MERCADO) assert.ok(Math.abs(soloLonge(x, z) - N.patioMercado(x)) < 0.05, 'carro fora do nível do pátio: ' + x);
 });
 test('avenida norte: os oito cantos de rua são redondos e a calçada não invade a rua', () => { assert.equal(N.CANTOS_N.length, 8); for (const [i, s, xa, xe, g, r, w] of N.CANTOS_N) { const [P, l] = N.RUAS_N[i]; assert.ok(Math.sign(xe - xa) === -s && r < w && Math.abs(xe - xa) > 2); assert.ok(Math.abs(Math.abs(xe - P[0][0]) - l) < 0.6, `rua ${i}`); if (!g || i === 0) continue; assert.equal(N.pisoDaAvenida(xe + s * 0.15, g(xe) - 0.4), 0.1, 'a ponta virou asfalto'); assert.ok(N.pisoDaAvenida(xa + s * 0.5, g(xa) - 0.6) > 0.2, 'calçada inteira antes da curva'); assert.ok(N.pisoDaAvenida(xe + s * 0.3, g(xe) - r - 0.4) > 0.2, 'e depois dela'); } });
+test('avenida a oeste da ponte no lugar do mapa aberto e do satélite, sem rua, muro ou casa em cima dela', () => {
+  // meio entre a pista principal e a faixa que vem da ponte, no mapa aberto (OpenStreetMap), levado para as medidas do jogo
+  const REAL = [[-140, -98.7], [-155, -95.4], [-170, -90.8], [-200, -81]], meio = (x) => { const P = N.AVENIDA_O; let i = 1; while (P[i][0] > x) i++; const [a, b] = [P[i - 1], P[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
+  for (const [x, z] of REAL) assert.ok(Math.abs(meio(x) - z) < 2.5, `avenida em ${x}: ${meio(x).toFixed(1)} e ${z}`);
+  for (let x = -72; x > -230; x -= 2) { const d = (meio(x - 2) - meio(x)) / 2; assert.ok(Math.abs(d) < 0.62, `cotovelo em ${x}`); assert.ok(Math.abs(N.acerto(x) - N.acerto(x - 2)) < 0.5); }
+  const L = N.AVENIDA_O.map(([x, z], i) => [x, z - N.MEIA_O[i]]), guia = (x) => { let i = 1; while (i < L.length - 1 && L[i][0] > x) i++; const [a, b] = [L[i - 1], L[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
+  for (const x of [N.CASA_ARCOS.x0, N.CASA_ARCOS.x1]) assert.ok(N.CASA_ARCOS.z1 < guia(x) - 2.8, 'casa de arcos em cima da calçada');
+});
