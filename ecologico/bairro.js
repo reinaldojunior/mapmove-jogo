@@ -12,6 +12,8 @@ import { acabar } from './acabamento.js';
 const rnd = (i, k) => { const v = Math.sin((i + 1) * 78.23 + k * 37.7) * 43758.5453; return v - Math.floor(v); };
 const interp = (P) => (q) => { if (q <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (q <= P[i][0]) { const [a, b] = P[i - 1], [c, d] = P[i]; return b + (d - b) * (q - a) / (c - a); } return P[P.length - 1][1]; };
 // encaixe na avenida do jogo, alisado: sem isso a rua Rita ondula onde o encaixe muda depressa
+/** ruas do sul para o mapa: [[x, z], ...] e largura, já encaixadas na avenida do jogo */
+export const ruasDoMapa = () => [...RUAS_B.map(([P, l]) => [P.map(([z, x]) => [x, z + A(x)]), l]), [RITA.map(([x, z]) => [x, z + A(x)]), 9.6]];
 const A0 = (x) => (x < 105 ? 0 : AFASTA(x)), A = (x) => { let s = 0; for (let d = -24; d <= 24; d += 6) s += A0(x + d); return s / 9; };
 // o morro desenhado começa numa elipse em volta do parque (horizonte.js): nada passa dela
 export const dentroDoVale = (x, z) => Math.hypot((x - 175) / 585, (z + 10) / 440) < 0.965;

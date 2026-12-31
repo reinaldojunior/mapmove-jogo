@@ -60,3 +60,9 @@ test('avenida a oeste da ponte no lugar do mapa aberto e do satélite, sem rua, 
   const L = N.AVENIDA_O.map(([x, z], i) => [x, z - N.MEIA_O[i]]), guia = (x) => { let i = 1; while (i < L.length - 1 && L[i][0] > x) i++; const [a, b] = [L[i - 1], L[i]]; return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); };
   for (const x of [N.CASA_ARCOS.x0, N.CASA_ARCOS.x1]) assert.ok(N.CASA_ARCOS.z1 < guia(x) - 2.8, 'casa de arcos em cima da calçada');
 });
+test('sombra dos fios: com menos triângulos, a fita continua no mesmo lugar, guia e degrau também', async () => {
+  const { fitasDosFios, enxugaFitas } = await import('../ecologico/sombraFios.js'), sol = { x: -0.29, y: 0.63, z: 0.72 }, piso = (x) => (x > 12 ? 0.15 : 0) + (x > 20 ? (x - 20) * 0.03 : 0);
+  const g = fitasDosFios([[[0, 9, 0], [34, 9, 2], 0.03], [[0, 7, 5], [34, 7, 5], 0.02]], sol, piso), n = enxugaFitas(g), p = n.attributes.position, I = n.index.array; assert.ok(I.length < g.index.count / 3, `${I.length} de ${g.index.count}`);
+  const meio = (a, x) => { let m = null; for (let i = 0; i < a.index.count; i += 12) { const q = a.attributes.position, L = [...a.index.array.slice(i, i + 12)], u = Math.min(...L) + 1, v = Math.max(...L) - 1; if (Math.min(q.getX(u), q.getX(v)) <= x && Math.max(q.getX(u), q.getX(v)) >= x) { const t = (x - q.getX(u)) / (q.getX(v) - q.getX(u) || 1); m = [q.getY(u) + (q.getY(v) - q.getY(u)) * t, q.getZ(u) + (q.getZ(v) - q.getZ(u)) * t]; break; } } return m; };
+  for (let x = 6; x < 32; x += 0.37) { const a = meio(g, x), b = meio(n, x); assert.ok(a && b && Math.abs(a[0] - b[0]) < 0.012 && Math.abs(a[1] - b[1]) < 0.02, `em ${x}: ${a} e ${b}`); } assert.ok(p.count < g.attributes.position.count / 3);
+});
