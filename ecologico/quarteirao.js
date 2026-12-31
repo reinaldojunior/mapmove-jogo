@@ -1,0 +1,78 @@
+// O quarteirão a leste da alça: aeromodelismo, mata, Córrego Barnabé, velódromo e prédios de ensino. Chega depois que o parque já abriu (a primeira tela não fica mais pesada);
+// se a rede falhar, continua valendo a vista antiga de longe. Lugares e fontes: quarteirao-lugares.js. O que é medido, visto e aproximado: docs/ecologico/README.md.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as Q from './quarteirao-lugares.js';
+import { FINA, lerAlturas } from './quarteirao-relevo.js';
+import { criarPisos, criarTerrenoNovo, porPisos } from './quarteirao-chao.js';
+import { casario, degrau, pecas } from './quarteirao-pecas.js';
+import { criarAgua, ESPELHO_L } from './lago.js';
+import { criarMascara } from './vivo.js';
+import { horizonte } from './horizonte.js';
+import { NIVEL_LAGO } from './alturas.js';
+import { estacionar } from './carros.js';
+import { fatiar } from './fatias.js';
+
+const respira = () => new Promise((f) => setTimeout(f)), T0 = { x0: 575, z0: -392, k: 2, w: 1230, h: 1130 };
+// ─── o que já estava desenhado na área: some o que era só vista de longe ───
+const FICA = /^(terreno|horizonte|água|lago|céu|noite|árvores|vegetação|pé das árvores|sombra das árvores|carro|sombra dos fios)/;
+/** corta das malhas paradas os triângulos que caem na área nova; o terreno antigo desce, em vez de ser cortado, para a emenda ficar escondida debaixo da calçada */
+function limpar(cena, alto, poupa) {
+  const feitas = new Set(), baixa = (p) => { for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); if (x < 575 || !Q.noNovo(x, z, 0)) continue; const fundo = Q.noNovo(x, z, 7) ? 4.5 : 0.3; p.setY(i, Math.min(p.getY(i), alto(Math.min(1330, x), Math.max(-465, Math.min(255, z))) - fundo)); } p.needsUpdate = true; };
+  cena.traverse((o) => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || poupa(o)) return; const g = o.geometry, p = g.attributes.position; if (!p || p.isInterleavedBufferAttribute) return;
+    if (/^terreno/.test(o.name) || o.name === 'horizonte') { if (!feitas.has(p)) { feitas.add(p); baixa(p); } if (o.userData.fatia) { g.boundingSphere = null; g.computeBoundingSphere(); } return; }
+    if (FICA.test(o.name) || o.matrixWorld.elements[12] || o.matrixWorld.elements[14]) return; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere; if (b.center.x + b.radius < 600) return;
+    const ix = g.index, n = ix ? ix.count : p.count, I = []; for (let k = 0; k + 2 < n; k += 3) { const q = ix ? [ix.getX(k), ix.getX(k + 1), ix.getX(k + 2)] : [k, k + 1, k + 2], x = (p.getX(q[0]) + p.getX(q[1]) + p.getX(q[2])) / 3, z = (p.getZ(q[0]) + p.getZ(q[1]) + p.getZ(q[2])) / 3; if (x < 600 || !Q.noNovo(x, z, 0.4)) I.push(...q); }
+    if (I.length < n) { g.setIndex(I); if (!I.length) o.visible = false; } });
+}
+
+/** quem está longe demais para se ver sai do desenho: o quarteirão visto do parque antigo e o parque antigo visto daqui. Prédio, morro, água e terreno ficam sempre */
+const GRANDE = /^(terreno|horizonte|água|torres|prédios|céu|folhas do lado|muros e casas|casas d|telhados d|copas d|Prefeitura|sombra das árvores|árvores)/, ALCANCE = [520, 420, 340];
+function vigia(cena, novo, nivel) {
+  const L = [], v = new THREE.Vector3(), R = ALCANCE[nivel]; cena.updateMatrixWorld(true); cena.traverse((o) => { if (!o.isMesh || o.isSkinnedMesh || !o.frustumCulled || !(o.layers.mask & 1) || GRANDE.test(o.name) || GRANDE.test(o.parent?.name)) return; if (o.isInstancedMesh) { if (!o.boundingSphere) return; } else if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const b = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere; if (!b || b.radius > 170) return; v.copy(b.center).applyMatrix4(o.matrixWorld); let p = o, meu = false; while (p) { if (p === novo) meu = true; p = p.parent; } L.push([o, v.x, v.z, b.radius, meu]); });
+  let ux = 1e9, uz = 0; return (cam) => { const { x, z } = cam.position; if (Math.hypot(x - ux, z - uz) < 4) return; ux = x; uz = z; const la = x > 640; for (const [o, a, b, r, meu] of L) if ((meu || la) && Math.hypot(a - x, b - z) - r > R) o.layers.mask &= ~1; else o.layers.mask |= 1; };
+}
+
+export async function criarQuarteirao({ cena, mats, nivel, uTempo, ambiente, arv, gramado, noite, loader, vias, pisosVelhos, mascaraVelha }) {
+  const r = await fetch('/ecologico/quarteirao.bin'); if (!r.ok) throw new Error('quarteirao.bin ' + r.status); const { fina, alto } = lerAlturas(await r.arrayBuffer()); await respira();
+  const g = new THREE.Group(); g.name = 'quarteirão do velódromo'; const pisos = criarPisos(alto); porPisos(pisos); await respira();
+  // ── planta vista de cima, 2 pontos por metro: vermelho = altura do piso em milímetros; verde = grama não nasce
+  const c = document.createElement('canvas'); c.width = T0.w; c.height = T0.h; const x2 = c.getContext('2d', { willReadFrequently: true }), traca = (k, P) => { k.beginPath(); P.forEach(([x, z], i) => (i ? k.lineTo(x, z) : k.moveTo(x, z))); k.closePath(); k.fill(); };
+  x2.setTransform(T0.k, 0, 0, T0.k, -T0.x0 * T0.k, -T0.z0 * T0.k); x2.fillStyle = '#000'; x2.fillRect(T0.x0, T0.z0, T0.w, T0.h); x2.globalCompositeOperation = 'lighten'; for (const { Q: P, h } of pisos.contornos) { x2.fillStyle = `rgb(${Math.round(h * 1000)},0,0)`; traca(x2, P); }
+  const D = x2.getImageData(0, 0, T0.w, T0.h).data, ALT = new Uint8Array(T0.w * T0.h); for (let i = 0; i < ALT.length; i++) ALT[i] = D[i * 4];
+  const doPiso = (x, z) => { const i = Math.floor((x - T0.x0) * T0.k), j = Math.floor((z - T0.z0) * T0.k); return i >= 0 && j >= 0 && i < T0.w && j < T0.h ? ALT[j * T0.w + i] / 1000 : 0; };
+  // debaixo do piso o terreno desce um palmo: triângulo grande de terreno não fura asfalto
+  const baixa = (x, z) => (doPiso(x, z) || doPiso(x + 1.6, z) || doPiso(x - 1.6, z) || doPiso(x, z + 1.6) || doPiso(x, z - 1.6) ? 0.1 : 0);
+  g.add(criarTerrenoNovo({ alto, material: mats.grama, nivel, baixa })); await respira();
+  const obra = pecas({ alto, nivel, uTempo, topoDaRua: alto(Q.CAIXA.x0 - 1.4, (Q.CAIXA.z0 + Q.CAIXA.z1) / 2) }); await respira();
+  const malha = (L, mat, nome) => { const o = new THREE.Mesh(mergeGeometries(L.map((q) => { const n = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'color'].includes(k)) n.deleteAttribute(k); return n; })), mat); if (mat.defines?.COM_PE !== undefined) o.geometry.setAttribute('aPe', new THREE.Float32BufferAttribute(new Float32Array(o.geometry.attributes.position.count).fill(9), 1)); o.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 2), 2)); o.castShadow = o.receiveShadow = true; o.name = nome; return o; };
+  const solidas = Object.entries(obra.P).filter(([, L]) => L.length).map(([m, L]) => malha(L, mats[m], 'peças do quarteirão: ' + m)); g.add(...pisos.malhas(mats), ...solidas, obra.agua, casario(alto, nivel)); await respira();
+  // ── água: o lago de baixo tem espelho próprio; os dois do fundo são só vista
+  const perto = (p) => p.x > 585 && p.x < 1175 && p.z > -330 && p.z < 60, xs = Q.LAGOA.map((p) => p[0]), zs = Q.LAGOA.map((p) => p[1]), q0 = [Math.floor(Math.min(...xs)) - 6, Math.floor(Math.min(...zs)) - 6]; g.add(criarAgua({ contorno: Q.LAGOA, y: Q.NIVEL_LAGOA, quadro: [...q0, Math.ceil(Math.max(...xs)) + 6 - q0[0], Math.ceil(Math.max(...zs)) + 6 - q0[1]], uTempo, ambiente, nivel, perto, camada: ESPELHO_L, nome: 'água do quarteirão' }));
+  { const G = [[Q.LAGO_SUL, Q.NIVEL_SUL], [Q.LAGO_LESTE, Q.NIVEL_LESTE]].map(([P, y]) => new THREE.ShapeGeometry(new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2).translate(0, y, 0)), m = new THREE.Mesh(mergeGeometries(G), new THREE.MeshStandardMaterial({ color: 0x4f6a70, roughness: 0.12, metalness: 0.1 })); m.name = 'água do quarteirão, ao longe'; g.add(m); }
+  let velho = null; cena.traverse((o) => { if (o.name === 'horizonte' && !velho) velho = o; });
+  const horiz = horizonte([165, -10], nivel, { prancha: [velho.material.map, velho.material.emissiveMap], leva: (x, z) => { const k = Q.sv((x - 420) / 260); return [x + 560 * k, z < 0 ? z - 110 * k : z + 40 * k]; } }); horiz.name = 'horizonte'; await respira();
+  // ── troca: sai a vista antiga, entra o quarteirão
+  arv.tira((x, z) => Q.noNovo(x, z, -1)); velho.visible = false; horiz.material.dispose(); horiz.material = velho.material;
+  limpar(cena, alto, (o) => o === velho); for (const o of [...solidas, ...g.children.filter((o) => /^piso/.test(o.name))]) fatiar(o, 160); cena.add(g, horiz); await respira();
+  const novas = arv.acrescenta({ arvores: Q.ARVORES_L, moitas: Q.MOITAS_L.map(([x, z, r], i) => ({ x, z, y: alto(x, z) - 0.15, a: r * 0.42, h: 0.85 + (i * 13 % 7) / 14, c: (i * 29 % 11) / 11 })), altura: alto, vias: [...vias, Q.TRILHA_B, Q.ATALHO, Q.PASSEIO_N, Q.CICLO_S, Q.GUIA_N, Q.ANEL, Q.ACESSO, Q.EIXO_S], semPe: (x, z) => Q.beira(Q.BOSQUE_L, x, z) < 1 || Q.beira(Q.BOSQUE_N, x, z) < 1, noEspelho: (x, z) => Q.beira(Q.LAGOA, x, z) < 34, camada: ESPELHO_L }); await respira();
+  const carros = await estacionar({ loader, solo: (x, z) => alto(x, z) + 0.075, nivel, vagas: Q.VAGAS_L.carros, chao: (x, z) => alto(x, z) + 0.075 }); g.add(carros.g); noite.tira((x, z) => Q.noNovo(x, z, 0)); noite.acrescenta(obra.luzes, g);
+  // ── grama: nasce onde não há piso, água, prédio nem chão de mata fechada
+  const X0 = 570, Z0 = -396, LADO = 612, semLamina = (k) => { k.fillStyle = k.strokeStyle = '#f00'; k.lineWidth = 0.3; for (const { Q: P } of pisos.contornos) { traca(k, P); k.stroke(); } traca(k, Q.LAGOA); for (const P of [Q.LAGO_SUL, Q.LAGO_LESTE]) traca(k, P);
+    for (const [x, z, w, d, , a] of Q.PREDIOS_E) { k.save(); k.translate(x, z); k.rotate(a); k.fillRect(-w / 2 - 0.4, -d / 2 - 0.4, w + 0.8, d + 0.8); k.restore(); } { const { x, z, w, d, a } = Q.CASINHA; k.save(); k.translate(x, z); k.rotate(a); k.fillRect(-w / 2 - 0.3, -d / 2 - 0.3, w + 0.6, d + 0.6); k.restore(); }
+    { const { x, z, a, reta, raio, meia, avental } = Q.VELO, anel = (r) => { k.beginPath(); k.arc(reta, 0, r, -Math.PI / 2, Math.PI / 2); k.arc(-reta, 0, r, Math.PI / 2, Math.PI * 1.5); k.closePath(); }; k.save(); k.translate(x, z); k.rotate(a); anel(raio + meia + 0.5); k.fill(); k.fillStyle = '#000'; anel(raio - meia - avental); k.fill(); k.fillStyle = '#f00'; const { u, v, w, d } = Q.LAJE_MEIO; k.fillRect(u - w / 2 - 0.1, v - d / 2 - 0.1, w + 0.2, d + 0.2); for (const [b, e, m, comp] of Q.PORTOES) { const cc = Math.max(-reta, Math.min(reta, b)), t = Math.atan2(e, b - cc); k.save(); k.translate(cc, 0); k.rotate(t); k.fillRect(raio + meia, -m, comp, 2 * m); k.restore(); } k.restore(); }
+    for (const A of [Q.ARQ_SUL, Q.ARQ_LESTE]) { const N = Q.normais(A.p); traca(k, [...A.p, ...A.p.map(([x, z], i) => [x + N[i][0] * (A.fundo + 0.5), z + N[i][1] * (A.fundo + 0.5)]).reverse()]); }
+    for (const P of [Q.BOSQUE_L, Q.BOSQUE_N]) { const cx = P.reduce((s, p) => s + p[0], 0) / P.length, cz = P.reduce((s, p) => s + p[1], 0) / P.length; traca(k, P.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz), f = 1 - 3.5 / l; return [cx + (x - cx) * f, cz + (z - cz) * f]; })); }
+    for (const [x, z, ra, rb, a, , f] of Q.TERRAS) if (f > 0.6) { k.beginPath(); k.ellipse(x, z, ra * 0.62, rb * 0.62, a, 0, 7); k.fill(); } for (const [x, z, r] of Q.ARVORES_L) { k.beginPath(); k.arc(x, z, Math.min(0.9, r * 0.2), 0, 7); k.fill(); } }, M = criarMascara(pisosVelhos, { X0, Z0, LADO, ate: 612, extra: (k) => { k.fillStyle = '#000'; k.beginPath(); for (let z = Z0; z < Z0 + LADO; z += 1) for (let x = 596; x < 720; x += 1) if (Q.noNovo(x + 0.5, z + 0.5, 0.6)) k.rect(x, z, 1.05, 1.05); k.fill(); semLamina(k); } });
+  { const { tP, uP } = mascaraVelha, k = tP.image.getContext('2d'), v = uP.value; k.save(); k.setTransform(tP.image.width / v.z, 0, 0, tP.image.width / v.z, -v.x * tP.image.width / v.z, -v.y * tP.image.width / v.z); k.fillStyle = '#000'; k.beginPath(); for (let z = Math.max(v.y, -205); z < 170; z += 1) for (let x = 596; x < 720; x += 1) if (Q.noNovo(x + 0.5, z + 0.5, 0.6)) k.rect(x, z, 1.05, 1.05); k.fill(); semLamina(k); k.restore(); tP.needsUpdate = true; gramado.corrige((x, z) => (Q.noNovo(x, z, -1) ? alto(x, z) - 0.03 : null)); } // a beira de cá da rua, vista de lá
+  { const h = new Uint16Array(FINA.nx * FINA.nz); for (let i = 0; i < h.length; i++) h[i] = THREE.DataUtils.toHalfFloat(fina[i] - 0.03); const t = new THREE.DataTexture(h, FINA.nx, FINA.nz, THREE.RedFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; gramado.outroRelevo(t, FINA); }
+  // ── chão de quem anda
+  const quadros = [...Q.PREDIOS_E.map(([x, z, w, d]) => [x, z, Math.hypot(w, d) / 2])], piso = (x, z) => { const v = Q.altoVelo(x, z); if (v !== null) return Q.VELO.nivel + v; const m = Q.naRampa(x, z); if (m !== null) return Q.VELO.nivel + m; for (const A of [Q.ARQ_SUL, Q.ARQ_LESTE]) if (x > 1015 && z < -90 && z > -170) { const d = degrau(A, x, z); if (d !== null) return d; } return alto(x, z) + doPiso(x, z); };
+  const longe = vigia(cena, g, nivel);
+  /** no mapa: o mesmo desenho dos pisos, com a água, a mata, o velódromo e os telhados */
+  const noMapa = (b) => { b.save(); b.beginPath(); b.rect(560, -400, 700, 620); b.clip(); b.fillStyle = '#8dbb62'; b.beginPath(); for (let z = -400; z < 220; z += 4) for (let x = 580; x < 1200; x += 4) if (Q.noNovo(x + 2, z + 2, 0)) b.rect(x, z, 4.2, 4.2); b.fill(); b.fillStyle = '#d8d2c6'; traca(b, [[744, -400], [1200, -400], [1200, -380], [1040, -389], [980, -386], [920, -366], [860, -320], [800, -256], [744, -222]]); traca(b, [[1172, -380], [1200, -380], [1200, 220], [1010, 220], [1050, 90], [1090, 40], [1150, -6], [1172, -40]]);
+    for (const P of [Q.BOSQUE_L, Q.BOSQUE_N]) { b.fillStyle = '#5f9443'; traca(b, P); } for (const { Q: P, mapa } of pisos.contornos) if (mapa) { b.fillStyle = mapa; traca(b, P); } b.fillStyle = '#6fa34c'; for (const [x, z, R] of Q.ARVORES_L) { b.beginPath(); b.arc(x, z, R, 0, 7); b.fill(); } b.fillStyle = '#5b98a8'; for (const P of [Q.LAGOA, Q.LAGO_SUL, Q.LAGO_LESTE]) traca(b, P);
+    { const { x, z, a, reta, raio, meia, avental } = Q.VELO; b.save(); b.translate(x, z); b.rotate(a); const anel = (R, k) => { b.fillStyle = k; b.beginPath(); b.arc(reta, 0, R, -Math.PI / 2, Math.PI / 2); b.arc(-reta, 0, R, Math.PI / 2, Math.PI * 1.5); b.closePath(); b.fill(); }; anel(raio + meia, '#e8e6df'); anel(raio - meia, '#c9b796'); anel(raio - meia - avental, '#7fb157'); b.restore(); }
+    for (const A of [Q.ARQ_SUL, Q.ARQ_LESTE]) { const N = Q.normais(A.p); b.fillStyle = '#4d5b94'; traca(b, [...A.p, ...A.p.map(([x, z], i) => [x + N[i][0] * A.fundo, z + N[i][1] * A.fundo]).reverse()]); } b.fillStyle = '#b9b3a6'; for (const [x, z, w, d, , a] of [...Q.PREDIOS_E, [Q.CASINHA.x, Q.CASINHA.z, Q.CASINHA.w, Q.CASINHA.d, 0, Q.CASINHA.a]]) { b.save(); b.translate(x, z); b.rotate(a); b.fillRect(-w / 2, -d / 2, w, d); b.restore(); } b.restore(); };
+  return { g, alto, piso, nivelDaAgua: Q.NIVEL_LAGOA, dentro: (x, z) => x > 580 && Q.noNovo(x, z, 0), pode: Q.noLimiteL, mascara: M, tocos: [...obra.tocos, ...Q.ARVORES_L.map(([x, z, r]) => [x, z, r > 4 ? 0.65 : 0.4]), ...Q.VAGAS_L.carros.flatMap(([x, z, , a]) => [-1.3, 0, 1.3].map((d) => [x + d * Math.sin(a), z + d * Math.cos(a), 1.1]))], troncos: Q.ARVORES_L.map(([x, z, r]) => [x, z, (r > 4 ? 0.65 : 0.4) + 0.45]), muros: Q.MUROS_L, lugares: Q.LUGARES_L, vista: Q.VISTA_L, noMapa, credito: Q.CREDITO, firme: (x, z) => Q.noLimiteL(x, z) && !Q.dentroDe(Q.BEIRA_LAGOA, x, z) && !quadros.some(([a, b, R]) => Math.hypot(a - x, b - z) < R), luzes: obra.luzes, atualizar(cam) { carros.atualizar(cam); longe(cam); }, novas, quadros };
+}
