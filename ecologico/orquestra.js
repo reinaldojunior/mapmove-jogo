@@ -1,5 +1,6 @@
 // Orquestra no palco e plateia nas cadeiras. Os instrumentos são feitos no código e a música é sintetizada na hora, nota por nota, de obras em
-// domínio público (partituras.js). Nenhuma gravação é usada.
+// domínio público (partituras.js). Cada nota é uma gravação curta de instrumento de verdade, da VSCO 2 Community Edition (CC0, domínio público);
+// a música em si é montada aqui, nota por nota. Se os sons não carregarem, toca a versão feita na conta.
 import { OBRAS, nota, segundos } from './partituras.js';
 import * as THREE from 'three';
 import { DIA } from './dia.js';
@@ -65,13 +66,36 @@ export function criarOrquestra({ solo, nivel = 0 }) {
   const musica = criarMusica(), api = { g, gente, musica, /** alguém daqui está regendo: o regente do cenário sai, e a batuta vai para a mão da pessoa */ regendo: false, batuta: null, atualizar(t, dt, J, cam) { const d = Math.hypot(cam.position.x - PALCO.x, cam.position.z - PALCO.z); g.visible = d < 260; if (d < 90) tocar(t); musica.atualizar(J); return d < 140 ? (api.regendo ? gente.slice(1) : gente) : []; } }; tocar(0); return api;
 }
 
-// ─── a música: notas de verdade (partituras.js), tocadas por osciladores ───
+// ─── a música: notas de verdade (partituras.js), tocadas por instrumentos gravados ───
+const SONS = '/ecologico/sons/orquestra-'; const baixa = async (f, como) => { const r = await fetch(SONS + f); if (!r.ok) throw new Error(`${f} ${r.status}`); return r[como](); };
+/** baixa os sons (1 MB, só perto do palco) */
+export const baixaSons = async () => { const [notas, v, r] = await Promise.all([baixa('notas.json', 'json'), baixa('violinos.mp3', 'arrayBuffer'), baixa('resto.mp3', 'arrayBuffer')]); return { notas, v, r }; };
+export const abreSons = async (X, { notas, v, r }) => { const [bv, br] = await Promise.all([X.decodeAudioData(v), X.decodeAudioData(r)]); return { notas, v: bv, r: br }; };
+/** as gravações mais perto de uma altura, da melhor para a pior */
+export const maisPerto = (L, f) => [...L].sort((a, b) => Math.abs(Math.log2(a[3] / f)) - Math.abs(Math.log2(b[3] / f)));
+/** toca com as gravações: v = violinos sustentados, a = ataque curto dos violinos, c = violoncelos, l = clarinete, t = trompete, p = tímpano */
+export const grave = (f) => { while (f > 440) f /= 2; return f; }; // o violoncelo não sobe até lá: toca uma ou duas oitavas abaixo
+function deVerdade(X, geral, B) {
+  let vez = 0; const solta = (tipo, f, t, dur, g, { qual = 0, ini = 0, sobe = 0.02, cai = 0.14, pan = 0, corte = 0 } = {}) => {
+    const [arq, em, tem, f0] = maisPerto(B.notas[tipo], f)[qual], s = X.createBufferSource(), k = X.createGain(), lado = X.createStereoPanner(), vel = f / f0, cabe = (tem - ini) / vel - 0.03, fim = Math.min(dur, cabe - cai); s.buffer = B[arq]; s.playbackRate.value = vel; lado.pan.value = pan;
+    k.gain.setValueAtTime(0, t); k.gain.linearRampToValueAtTime(g * 0.92, t + sobe); k.gain.linearRampToValueAtTime(g, t + Math.max(sobe + 0.01, fim * 0.4)); k.gain.linearRampToValueAtTime(g * 0.86, t + Math.max(sobe + 0.02, fim)); k.gain.linearRampToValueAtTime(0, t + Math.max(sobe + 0.02, fim) + cai); let ultimo = s; if (corte) { const q = X.createBiquadFilter(); q.type = 'lowpass'; q.frequency.value = corte; s.connect(q); ultimo = q; } ultimo.connect(k).connect(lado).connect(geral); s.start(t, em + ini, tem - ini); s.stop(t + Math.max(sobe + 0.02, fim) + cai + 0.02); };
+  return function toca(voz, f, t, dur, vol) { vez++; const r = (n) => ((vez * 0.618 + n * 0.37) % 1);
+    if (voz === 'timpano') return solta('p', f, t, 1.4, vol * 0.8, { cai: 0.3 });
+    if (voz === 'cello' || (voz === 'cordas' && f < 190)) return solta('c', grave(f), t, dur, vol * (voz === 'cello' ? 0.95 : 0.7), { sobe: 0.03, cai: 0.16, pan: 0.32 });
+    if (voz === 'clarinete') return solta('l', f, t, dur, vol * 0.5, { sobe: 0.03, pan: -0.1 }); if (voz === 'trompete') return solta('t', f, t, dur, vol * 0.45, { sobe: 0.03, pan: 0.25, corte: 1900 });
+    const curta = dur < 0.24;
+    if (voz === 'violino') { // dois grupos, cada um com outra gravação, para soar naipe cheio; o ataque do arco vem da nota curta
+      solta('a', f, t, Math.max(0.16, Math.min(dur, 0.32)), vol * (curta ? 1.25 : 0.7), { qual: vez % 2, cai: 0.16, sobe: 0.006, pan: -0.28 }); solta('v', f, t, dur, vol * (curta ? 0.6 : 1), { ini: r(0) * 0.5, sobe: curta ? 0.02 : 0.055, pan: -0.42 }); solta('v', f, t + 0.012, dur, vol * (curta ? 0.4 : 0.85), { qual: 1, ini: r(1) * 0.5, sobe: curta ? 0.025 : 0.075, pan: -0.05 }); return; }
+    if (dur < 0.4) solta('a', f, t, 0.24, vol * 0.8, { qual: vez % 2, cai: 0.14, sobe: 0.006, pan: 0.2 }); solta('v', f, t + 0.008, dur, vol * (voz === 'segundos' ? 0.72 : 0.5), { qual: vez % 2, ini: r(2) * 0.5, sobe: 0.07, cai: 0.18, pan: voz === 'segundos' ? 0.12 : 0.3 }); };
+}
+// ─── reserva, sem as gravações: osciladores ───
 // quanto pesa cada harmônico, do som fundamental para cima: é o que separa corda, clarinete e trompete
 const TIMBRE = { corda: [1, 0.72, 0.6, 0.46, 0.4, 0.26, 0.2, 0.17, 0.12, 0.09, 0.07, 0.05], clarinete: [1, 0.05, 0.62, 0.06, 0.34, 0.08, 0.18, 0.06, 0.09, 0.03], trompete: [0.75, 0.95, 1, 0.86, 0.7, 0.52, 0.4, 0.28, 0.2, 0.14, 0.09, 0.06] };
 //             timbre, brilho, ataque, ganho, vibrato, arcos (quantos tocam juntos e a afinação de cada um)
 const VOZ = { violino: ['corda', 3700, 0.07, 0.078, 9, [-14, -7, 1, 7, 13]], segundos: ['corda', 2900, 0.1, 0.058, 7, [-8, 9]], cello: ['corda', 1500, 0.09, 0.11, 7, [-6, 5]], cordas: ['corda', 1500, 0.16, 0.034, 6, [-8, 7]], clarinete: ['clarinete', 2400, 0.05, 0.052, 3, [0]], trompete: ['trompete', 3600, 0.035, 0.044, 5, [0]] };
 /** devolve a função que toca uma nota nesse contexto de áudio; serve para o jogo e para gravar um teste */
-export function instrumentos(X, geral) {
+export function instrumentos(X, geral, banco = null) {
+  if (banco) return deVerdade(X, geral, banco);
   const onda = Object.fromEntries(Object.entries(TIMBRE).map(([k, h]) => [k, X.createPeriodicWave(new Float32Array(h.length + 1), Float32Array.from([0, ...h]))]));
   return function toca(voz, f, t, dur, vol) { if (voz === 'timpano') { const o = X.createOscillator(), k = X.createGain(); o.frequency.setValueAtTime(f * 1.25, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.06); k.gain.setValueAtTime(0.0001, t); k.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.01); k.gain.exponentialRampToValueAtTime(0.0008, t + 1.1); o.connect(k).connect(geral); o.start(t); o.stop(t + 1.15); return; }
     const [tipo, corte, ataque, ganho, balanco, arcos] = VOZ[voz], filtro = X.createBiquadFilter(), k = X.createGain(), v = vol * ganho * 4.4 / Math.sqrt(arcos.length), fim = t + dur * 0.96, sobe = Math.min(ataque, dur * 0.35), c = Math.max(corte, f * 2.6); filtro.type = 'lowpass'; filtro.frequency.setValueAtTime(c * 0.55, t); filtro.frequency.linearRampToValueAtTime(c, t + sobe * 1.6); filtro.frequency.linearRampToValueAtTime(c * 0.8, Math.max(t + sobe * 1.7, fim)); // o brilho abre no ataque
@@ -81,7 +105,8 @@ export function instrumentos(X, geral) {
 /** as notas de uma obra em segundos: [quando, quanto dura, voz, frequência, volume] */
 export const notasDa = (O) => [...O.vozes.flatMap(([v, L, vol]) => L.map(([t, d, n]) => [segundos(O, t), segundos(O, t + d) - segundos(O, t), v, nota(n), vol])), ...O.acordes.flatMap(([t, d, N]) => N.map((n, i) => [segundos(O, t), segundos(O, t + d) - segundos(O, t), i || N.length > 1 && N.length < 4 ? 'cordas' : 'cello', nota(n), i ? 0.42 : 0.34])), /* segundos violinos: as duas notas de cima de cada acorde */ ...O.acordes.flatMap(([t, d, N]) => (N.length > 2 ? N.slice(-2) : []).map((n) => [segundos(O, t), segundos(O, t + d) - segundos(O, t), 'segundos', nota(n), 0.42]))].sort((a, b) => a[0] - b[0]);
 function criarMusica() {
-  let S = null, obra = Math.random() * OBRAS.length | 0 /* cada visita começa por uma */, t0 = 0, fila = [], vivo = false, prox = 0, regida = false, forca = 1, aplauso = 1;
+  let S = null, obra = Math.random() * OBRAS.length | 0 /* cada visita começa por uma */, t0 = 0, fila = [], vivo = false, prox = 0, regida = false, forca = 1, aplauso = 1, sons = null, passou = 0; // sons: null, a promessa dos arquivos, 'pronto' ou 'sem'
+  const falhou = (e) => { console.warn('sons da orquestra', e); sons = 'sem'; };
   function montar() { const X = contexto(), geral = X.createGain(), lados = X.createStereoPanner(), eco = X.createConvolver(), molha = X.createGain(), n = X.sampleRate * 1.6 | 0, b = X.createBuffer(2, n, X.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3; } eco.buffer = b; molha.gain.value = 0.3; geral.gain.value = 0; geral.connect(lados); geral.connect(eco); eco.connect(molha).connect(lados); lados.connect(saida()); return { X, geral, lados, toca: instrumentos(X, geral) }; }
   function palmas(t) { const { X, geral } = S, n = X.sampleRate * 5 | 0, b = X.createBuffer(1, n, X.sampleRate), d = b.getChannelData(0); for (let i = 0; i < 420; i++) { const c = (Math.random() ** 0.8) * 4.8 * X.sampleRate | 0, forca = 0.25 + Math.random() * 0.5, m = X.sampleRate * 0.012 | 0; for (let k = 0; k < m && c + k < n; k++) d[c + k] += (Math.random() * 2 - 1) * forca * (1 - k / m) ** 2 * Math.min(1, (n - c) / X.sampleRate); } const s = X.createBufferSource(), f = X.createBiquadFilter(), k = X.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1500; f.Q.value = 0.7; k.gain.value = 0.35 * aplauso; s.connect(f).connect(k).connect(geral); s.start(t); }
   function comeca(t = S.X.currentTime + 0.4) { t0 = t; fila = notasDa(OBRAS[obra]); prox = t0 + segundos(OBRAS[obra], OBRAS[obra].tempos); }
@@ -92,7 +117,7 @@ function criarMusica() {
     /** força da orquestra (cai quando quem rege erra) e tamanho do aplauso no fim */
     brilho(k, a = 1) { forca = k; aplauso = 0.35 + 1.1 * a; },
     /** em que segundo da obra o ouvido está; null sem som */
-    relogio: () => (vivo && S.X.state === 'running' && t0 ? S.X.currentTime - t0 - (S.X.outputLatency || S.X.baseLatency || 0) : null), atualizar(J) { const d = Math.hypot(J.p.x - PALCO.x, J.p.z - PALCO.z); if (d > 130) { if (vivo) { S.geral.gain.setTargetAtTime(0, S.X.currentTime, 0.2); vivo = false; } return; } if (!vivo) { if (!saida()) return; /* o navegador só deixa tocar depois do primeiro toque */ S ||= montar(); if (S.X.state !== 'running') return; vivo = true; if (regida) { fila = []; prox = Infinity; t0 = 0; } else comeca(); }
+    relogio: () => (vivo && S.X.state === 'running' && t0 ? S.X.currentTime - t0 - (S.X.outputLatency || S.X.baseLatency || 0) : null), atualizar(J) { const d = Math.hypot(J.p.x - PALCO.x, J.p.z - PALCO.z); if (d < 220 && !sons) { sons = baixaSons(); sons.catch(falhou); } if (d > 130) { if (vivo) { S.geral.gain.setTargetAtTime(0, S.X.currentTime, 0.2); vivo = false; } return; } if (!vivo) { if (!saida()) return; /* o navegador só deixa tocar depois do primeiro toque */ if (!S) { S = montar(); if (typeof sons === 'object') sons.then((q) => abreSons(S.X, q)).then((b) => { S.toca = instrumentos(S.X, S.geral, b); sons = 'pronto'; }).catch(falhou); passou = S.X.currentTime; } if (S.X.state !== 'running') return; if (typeof sons === 'object' && S.X.currentTime - passou < 12) return; /* espera os instrumentos chegarem */ vivo = true; if (regida) { fila = []; prox = Infinity; t0 = 0; } else comeca(); }
     const X = S.X, v = alcance(d, 14, 130); if (!(S.muda > X.currentTime)) S.geral.gain.setTargetAtTime(v * 0.8 * forca, X.currentTime, regida ? 0.12 : 0.25); S.lados.pan.setTargetAtTime(lado(PALCO.x - J.p.x, PALCO.z - J.p.z, J.giro) * Math.min(1, d / 20) * 0.7, X.currentTime, 0.2); while (fila.length && t0 + fila[0][0] < X.currentTime + 0.4) { const [t, dur, voz, f, vol] = fila.shift(); if (t0 + t > X.currentTime - 0.05) S.toca(voz, f, Math.max(X.currentTime, t0 + t), dur, vol); } if (X.currentTime > prox - 0.4) { palmas(prox); if (regida) prox = Infinity; else { obra = (obra + 1) % OBRAS.length; comeca(prox + 6); } } } };
 }
 export { OBRAS, nota };

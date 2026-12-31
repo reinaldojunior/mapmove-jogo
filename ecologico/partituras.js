@@ -1,4 +1,4 @@
-// O que a orquestra do palco toca, nota por nota. Só obras em domínio público (todos os autores morreram há mais de 100 anos); o arranjo para a nossa orquestra é nosso, sem gravação de ninguém.
+// O que a orquestra do palco toca, nota por nota. Só obras em domínio público (todos os autores morreram há mais de 100 anos); o arranjo para a nossa orquestra é nosso.
 // Melodias conferidas em partitura (projeto Mutopia, 30/12/2026): Vivaldi op. 8 n. 1, Mozart K. 525, Strauss op. 314, Bizet (prelúdio de Carmen), Grieg op. 46 n. 4. As partituras não entram no jogo.
 const RE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
 export const nota = (n) => { const [, a, o] = /^([A-G]#?)(\d)$/.exec(n); return 440 * 2 ** ((RE[a] - 9) / 12 + (+o - 4)); };
