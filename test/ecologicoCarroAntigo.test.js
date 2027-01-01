@@ -24,7 +24,7 @@ test('a bicicleta tem medida de bicicleta e três níveis', () => {
 });
 
 test('a bicicleta fica fora do chão, atrás do para-choque e sem encostar no carro', () => {
-  const g = mergeGeometries(pecasEstrada(1)).rotateY(-Math.PI / 2).translate(0, BICI.sobe, BICI.z); g.computeBoundingBox(); assert.ok(g.boundingBox.min.y > 0.2); const p = g.attributes.position; let perto = -9; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.75) perto = Math.max(perto, p.getZ(i)); assert.ok(perto < -2.05, `peça de baixo a ${perto}`); assert.ok(TUBO_ALTO[0] + BICI.sobe > 1);
+  const g = mergeGeometries(pecasEstrada(1)).scale(BICI.k, BICI.k, BICI.k).rotateY(-Math.PI / 2).translate(BICI.x, BICI.sobe, BICI.z); g.computeBoundingBox(); assert.ok(g.boundingBox.min.y > 0.2); assert.ok(g.boundingBox.min.x > -0.786 && g.boundingBox.max.x < 0.786, `não sobra dos lados do carro: ${g.boundingBox.min.x} a ${g.boundingBox.max.x}`); const p = g.attributes.position; let perto = -9; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.75) perto = Math.max(perto, p.getZ(i)); assert.ok(perto < -2.05, `peça de baixo a ${perto}`); assert.ok(TUBO_ALTO[0] * BICI.k + BICI.sobe > 0.95);
   // a corrente fica para fora: na bicicleta ela está em x negativo, que aqui vira z mais longe do carro
   const v = new THREE.Vector3(-0.06, 0.27, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2); assert.ok(v.z < 0); assert.ok(RODA.raio > RODA.aro);
 });
