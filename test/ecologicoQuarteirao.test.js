@@ -75,8 +75,21 @@ test('escada da Fiec: liga a calçada à faixa listrada, em degraus de altura no
   for (const L of F.RUA_F) for (let i = 1; i < L.length; i++) assert.ok(Math.max(...[L[i - 1][0], L[i][0]]) < E.p - E.m + 0.2 || Math.min(L[i - 1][0], L[i][0]) > E.p + E.m - 0.2, 'cerca na boca da escada');
 });
 
-test('queda d’água: os degraus descem da altura da rua até a lagoa', () => {
-  const t = Q.topoDaRua(alto); assert.ok(t > Q.NIVEL_LAGOA + 4 && t < 0, `topo ${t}`);
+test('queda d’água: laje lisa, sem degraus, da boca debaixo da rua até as pedras, e o chão não fura a laje', async () => {
+  const { laje } = await import('../ecologico/queda-da-alca.js'), { fim, m } = Q.QUEDA; let antes = laje(0);
+  for (let u = 0.1; u <= fim; u += 0.1) { const y = laje(u); assert.ok(y <= antes && antes - y < 0.02, `degrau em ${u.toFixed(1)}`); antes = y; }
+  assert.ok(antes > Q.NIVEL_LAGOA + 0.5 && antes < Q.NIVEL_LAGOA + 1.5, `a ponta cai ${(antes - Q.NIVEL_LAGOA).toFixed(2)} m`);
+  for (let u = 0; u <= fim; u += 0.5) for (let v = -m; v <= m; v += 0.5) { const [x, z] = Q.daQueda(u, v); if (x > Q.beiraDaQueda(z)) assert.ok(alto(x, z) < laje(u) - 0.1, `chão por cima da laje em ${u}, ${v}: ${alto(x, z).toFixed(2)}`); }
+  for (let z = -88; z <= -71; z += 1) { const t = Q.topoDaRua(alto, z); assert.ok(t > Q.NIVEL_LAGOA + 4 && t < 0, `topo ${t}`); }
+  const [u, v] = Q.naQueda(...Q.daQueda(7, -3)); assert.ok(Math.abs(u - 7) < 1e-3 && Math.abs(v + 3) < 1e-3);
+});
+
+test('queda d’água: quem anda não chega na laje por nenhum lado', () => {
+  const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]), cruza = (a, b, c, d) => o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0, P = 0.5, X = 570.011, Z = -129.987, NX = 140, NZ = 150;
+  const M = Q.MUROS_L.filter(([a, b]) => Math.min(a[0], b[0]) < 645 && Math.min(a[1], b[1]) < -50 && Math.max(a[1], b[1]) > -135), ponto = (i, j) => [X + i * P, Z + j * P], meio = Q.daQueda(6, 0), fila = [[Math.round((meio[0] - X) / P), Math.round((meio[1] - Z) / P)]], visto = new Set([fila[0].join()]);
+  while (fila.length) { const [i, j] = fila.pop(); assert.ok(i > 0 && j > 0 && i < NX && j < NZ, `vazou em ${ponto(i, j)}`); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const q = [i + a, j + b]; if (q[0] * P + X > 640 || visto.has(q.join()) || M.some(([c, d]) => cruza(ponto(i, j), ponto(...q), c, d))) continue; visto.add(q.join()); fila.push(q); } }
+  for (const [x, z] of [[591, -80], [602, -100], [600, -66], [592, -92], [592, -69]]) assert.ok(!visto.has([Math.round((x - X) / P), Math.round((z - Z) / P)].join()), `${x}, ${z}`);
+  for (const [x, z, r] of Q.MOITAS_L.slice(-46)) assert.ok(x > 594.5 || z > -70 || z < -92, `moita em cima da calçada: ${x.toFixed(1)}, ${z.toFixed(1)}, ${r.toFixed(1)}`);
 });
 
 test('lugares do quarteirão: nomes curtos, sem repetir, todos dentro do limite de quem anda', () => {

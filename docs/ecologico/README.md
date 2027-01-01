@@ -475,6 +475,16 @@ Pedido do dono: "O item 36 é uma pista de aeromodelismo, da pra fazer o mesmo e
 - **Para os outros jogadores** aparece a pessoa ao lado da pista, não o avião.
 - **Arquivos:** `aeromodelo.js`, `voo.js`, `test/ecologicoVoo.test.js`. O desenho dos aviões vem de `taquaral/aeromodelo.js`, sem mudar nada lá.
 
+#### Queda d'água da alça, 01/01/2027 (só na versão de teste)
+
+Pedido do dono, com duas fotos tiradas à noite (só referência, não estão no projeto): "Não tem degraus". `queda-da-alca.js`, lugares em `quarteirao-lugares.js` (`QUEDA`, `BALAUSTRE_QUEDA`).
+
+- **Visto nas fotos:** laje lisa de concreto com a água em lençol fino, canto seco do lado do norte, pedras grandes com espuma na ponta, mato sobre os muros dos lados, mureta de balaústres em cima do muro liso da rua, cano na margem do sul e pedras claras na grama. Saíram os seis degraus, os muros em degrau e a mureta branca fechada.
+- **Medido no satélite de 2026:** lugar e giro da laje (23°), 13,6 m de comprimento por 12,4 m de largura, e a fileira de espuma na ponta.
+- **Aproximado:** altura da laje (tirada da perspectiva das fotos, erro de uns 50 cm), as três bocas debaixo da rua (no escuro não se veem), altura dos muros e lugar de cada pedra e moita. A luz colorida da água à noite é desenho nosso e faz parte das águas dançantes; não está nas fotos.
+- **Chão:** `relevo-do-quarteirao.mjs --so 587,622,-106,-62` refez só o entorno. O gerador estava dando altura sem número desde que entraram as ruas do bairro do sul; foi consertado e agora para com erro em vez de gravar o arquivo. Rodar sem `--so` ainda muda outros pontos, porque o arquivo publicado é de antes de alguns caminhos.
+- Quem anda não entra na laje por nenhum lado (teste).
+
 #### Drone com visão de óculos, 01/01/2027 (só na versão de teste)
 
 Pedido do dono: "colocar a opção de trone também, e quem esta jogando ve em POV oculos". É o quinto da lista, depois dos quatro aviões.

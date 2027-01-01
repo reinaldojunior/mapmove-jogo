@@ -1,5 +1,5 @@
-// O que fica em pé no quarteirão do velódromo e junta tudo: o velódromo (velodromo.js), a Secretaria e a divisa da avenida (beira-avenida.js), a Fiec (fiec.js) e, aqui, a caixa da queda d'água, postes, muretas e os prédios do outro lado das avenidas.
-// MEDIDO: plantas pelo OpenStreetMap e satélite. APROXIMADO: tudo que o satélite não mostra de cima nos prédios de lá (alturas, janelas) e os degraus da queda d'água.
+// O que fica em pé no quarteirão do velódromo e junta tudo: o velódromo (velodromo.js), a Secretaria e a divisa da avenida (beira-avenida.js), a Fiec (fiec.js), a queda d'água da alça (queda-da-alca.js) e, aqui, postes, muretas e os prédios do outro lado das avenidas.
+// MEDIDO: plantas pelo OpenStreetMap e satélite. APROXIMADO: tudo que o satélite não mostra de cima nos prédios de lá (alturas, janelas).
 import { torresDeLuz } from './velodromo-luz.js';
 import * as THREE from 'three';
 import { V, barra, caixa, pinta } from '../taquaral/pecas.js';
@@ -9,6 +9,7 @@ import { arquibancada, velodromo } from './velodromo.js';
 import { ciprestes, divisa, posteacao, secretaria } from './beira-avenida.js';
 import { DESENHOS, fiec } from './fiec.js';
 import { avenidaLeste } from './avenida-leste.js';
+import { queda } from './queda-da-alca.js';
 
 const { sv, B, F } = Q, li = (t) => Math.max(0, Math.min(1, t)), rnd = (i, k = 0) => Q.acaso(i, k + 50);
 const malha = (T, cor) => { const g = new THREE.BufferGeometry(), c = new THREE.Color(cor); g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Float32Array.from(T, (_, i) => [c.r, c.g, c.b][i % 3]), 3)); g.computeVertexNormals(); return g; };
@@ -38,18 +39,6 @@ export function casario(alto, nivel, outro) {
   const inst = (geo, L) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.95 }), L.length), o = new THREE.Object3D(); L.forEach(([x, y, z, w, h, d, a, k, t], i) => { o.position.set(x, y, z); o.rotation.set(0, a, 0); o.scale.set(w, h, d); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, C.set(k).multiplyScalar(t)); }); m.receiveShadow = true; m.computeBoundingSphere(); m.name = 'casas do quarteirão'; g.add(m); }, cx = new THREE.BoxGeometry(1, 1, 1); inst(cx, casas); inst(new THREE.ConeGeometry(0.7071, 1, 4, 1).rotateY(Math.PI / 4), telhas); if (lajes.length) inst(cx, lajes); return g;
 }
 
-// ─── queda d'água ───
-const GLSL_CORRE = (m, uTempo) => { const acesa = m.userData.acesa = { uL: { value: 0 }, uTl: { value: 0 } }; /* luz da noite (aguasDancantes.js) */ m.onBeforeCompile = (s) => { s.uniforms.uT = uTempo; Object.assign(s.uniforms, acesa); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 corre; varying vec2 vCo;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCo = corre;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uT, uL, uTl; varying vec2 vCo; float hQ(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float nQ(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hQ(i), hQ(i + vec2(1, 0)), f.x), mix(hQ(i + vec2(0, 1)), hQ(i + 1.0), f.x), f.y); }').replace('#include <color_fragment>', '#include <color_fragment>\nfloat fq = nQ(vec2(vCo.x * 3.4, vCo.y * 0.9 - uT * 2.6)) * 0.6 + nQ(vec2(vCo.x * 9.0, vCo.y * 2.2 - uT * 4.2)) * 0.4; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.9, 0.9), smoothstep(0.42, 0.78, fq) * 0.85);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec3 k = mix(vec3(0.04, 0.5, 1.0), vec3(0.8, 0.16, 0.95), 0.5 + 0.5 * sin(uTl * 0.3 + vCo.x * 0.06)); totalEmissiveRadiance += uL * k * 0.6 * (0.1 + 0.9 * smoothstep(0.38, 0.8, fq)); }'); }; m.customProgramCacheKey = () => 'queda-do-quarteirao'; return m; };
-export function queda({ P, uTempo, alto, topo }) {
-  const { x0, x1, z0, z1, degraus: n } = Q.CAIXA, W = Q.NIVEL_LAGOA, K = 0xb9b5a9, A = topo - 1.35 /* a água sai por três bocas, embaixo da calçada */, d = (x1 - x0 - 1.5) / n, h = (A - W + 0.15) / n, cz = (z0 + z1) / 2, lz = z1 - z0, T = [], C = [], poe = (w, H, l, x, y, z, cor, m = 'concreto') => P[m].push(caixa(w, H, l, [x, y + H / 2, z], cor));
-  poe(0.5, topo - W + 1.4, lz + 3.4, x0 + 0.1, W - 1.3, cz, K); for (const z of [z0 + 3, cz, z1 - 3]) poe(0.16, 1.3, 4.1, x0 + 0.34, A - 0.35, z, 0x1b2225); // parede debaixo da rua e as três bocas
-  for (let k = 0; k < n; k++) poe(d + 0.02, 0.3 + A - h * k - W + 1, lz, x0 + 1.5 + d * (k + 0.5) - 1.2, W - 1.2, cz, 0x8f8c81); // degraus
-  for (const [z, s] of [[z0, -1], [z1, 1]]) { const m = 8; for (let k = 0; k < m; k++) { const x = x0 + (x1 - x0 + 1) * (k + 0.5) / m, y = Math.max(W + 0.9, topo + 0.1 - (topo - W - 1) * sv(k / (m - 1))); poe((x1 - x0 + 1) / m + 0.02, y - W + 1.3, 0.45, x, W - 1.3, z + s * 0.22, K); poe((x1 - x0 + 1) / m + 0.04, 0.12, 0.6, x, y, z + s * 0.22, 0xd2cec2); } } // muros de ala, que descem com o barranco
-  const agua = (x, y, z, s) => { T.push(x, y, z); C.push(z, s); }; let s = 0; const passo = (xa, ya, xb, yb) => { const l = Math.hypot(xb - xa, yb - ya), q = [[xa, ya, z0, s], [xa, ya, z1, s], [xb, yb, z1, s + l], [xa, ya, z0, s], [xb, yb, z1, s + l], [xb, yb, z0, s + l]]; for (const [x, y, z, r] of q) agua(x, y, z, r); s += l; };
-  for (let k = 0; k < n; k++) { const xa = x0 + 0.3 + d * k, y = A - h * k + 0.16; passo(xa, y, xa + d, y - 0.04); passo(xa + d, y - 0.04, xa + d + 0.14, y - h); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(T, 3)); g.setAttribute('corre', new THREE.Float32BufferAttribute(C, 2)); g.computeVertexNormals(); const m = new THREE.Mesh(g, GLSL_CORRE(new THREE.MeshStandardMaterial({ color: 0x4c7074, roughness: 0.25, side: THREE.DoubleSide }), uTempo)); m.name = "queda d'água da alça"; m.receiveShadow = true; return m;
-}
-
 // ─── postes, muretas e sinais ───
 export const poste = (P, x, y, z, a, h, l, dois) => { const c = 0xa9b0b4, X = Math.cos(a), Z = Math.sin(a); P.liso.push(barra(V(x, y - 0.2, z), V(x, y + h, z), 0.1, c, 0.06, 7)); for (const s of dois ? [-1, 1] : [1]) { P.liso.push(barra(V(x, y + h - 0.05, z), V(x + X * l * s, y + h + 0.35, z + Z * l * s), 0.045, c, 0.035, 5), caixa(0.75, 0.1, 0.28, [x + X * l * s, y + h + 0.33, z + Z * l * s], 0x43494e, -a)); } };
 export function postes(P, alto, tocos) {
@@ -63,9 +52,9 @@ export function postes(P, alto, tocos) {
 /** sinais nas esquinas (os lugares são do OpenStreetMap; ficam só de enfeite) */
 function sinais(P, alto, tocos) { for (const [x, z, a] of [[1137.6, -27.6, 1.2], [1172.4, -19.6, -1.7], [1149.4, -379.4, 0.1], [1075.4, 39.9, 0.7]]) { const y = alto(x, z), X = Math.cos(a), Z = Math.sin(a), c = 0x5a6064; P.liso.push(barra(V(x, y - 0.2, z), V(x, y + 5.9, z), 0.1, c, 0.08, 7), barra(V(x, y + 5.7, z), V(x + X * 4.4, y + 5.9, z + Z * 4.4), 0.07, c, 0.05, 6)); for (const [u, h] of [[4.2, 5.35], [0.05, 2.9]]) { P.liso.push(caixa(0.34, 1, 0.3, [x + X * u, y + h, z + Z * u], 0x1f2326, -a)); [0xd03a30, 0xd9a52c, 0x2f9a58].forEach((k, i) => { for (const s of [-1, 1]) P.liso.push(caixa(0.2, 0.2, 0.04, [x + X * u - Z * 0.16 * s, y + h + 0.3 - i * 0.3, z + Z * u + X * 0.16 * s], k, -a)); }); } tocos.push([x, z, 0.3]); } }
 
-export function pecas({ alto, nivel, uTempo, topoDaRua, mats }) {
+export function pecas({ alto, nivel, uTempo, mats }) {
   const P = { pista: [], concreto: [], liso: [], parede: [], grama: [], bloquete: [], terra: [], fio: [] }, tocos = [], F1 = folhaDeLetreiros(nivel, 2048, 1172, DESENHOS); velodromo(P, nivel, alto, F1); arquibancada(P, nivel, alto, F1, tocos); secretaria(P, nivel, F1, tocos); const telas = [...divisa(P, nivel, alto, F1, tocos), ...fiec(P, nivel, alto, F1, tocos)]; posteacao(P, alto, tocos, nivel);
-  VISTA.forEach((p, i) => predio(P, p, alto(p[0], p[1]), i + 20, { telhado: !p[8] })); const luzes = postes(P, alto, tocos), vidro = torresDeLuz(P, alto, tocos); sinais(P, alto, tocos); const sebes = avenidaLeste({ P, alto, tocos, nivel, mats, luzes }); const agua = queda({ P, uTempo, alto, topo: topoDaRua }); for (const [x, z, , r] of Q.CIPRESTES) tocos.push([x, z, r * 0.7]);
+  VISTA.forEach((p, i) => predio(P, p, alto(p[0], p[1]), i + 20, { telhado: !p[8] })); const luzes = postes(P, alto, tocos), vidro = torresDeLuz(P, alto, tocos); sinais(P, alto, tocos); const sebes = avenidaLeste({ P, alto, tocos, nivel, mats, luzes }); const agua = queda({ P, uTempo, alto, tocos, nivel }); for (const [x, z, , r] of Q.CIPRESTES) tocos.push([x, z, r * 0.7]);
   return { P, tocos, luzes, vidro, agua, soltas: [F1.malha(), telaBranca(P, telas), ciprestes(alto, mats, nivel), sebes] };
 }
 export { pinta, li };
