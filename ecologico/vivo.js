@@ -69,7 +69,7 @@ export function gramadoNoBarranco(mascara, uTempo, nivel) {
   g.material.customProgramCacheKey = () => 'gramado-ecologico';
   const centro = mascara.uP.value; /** troca a altura das lâminas no relevo velho onde f(x, z) der um número: a mesma beira vista dos dois lados fica igual */
   g.corrige = (f) => { const t = tRe.value, h = t.image.data; let n = 0; for (let i = 0; i < h.length; i++) { const x = G.x0 + (i % G.nx) * G.p, z = G.z0 + Math.floor(i / G.nx) * G.p, y = x > 98 ? f(x, z) : null; if (y !== null) { h[i] = THREE.DataUtils.toHalfFloat(y - basePerto(x, z)); n++; } } t.needsUpdate = true; return n; };
-  g.outroRelevo = (tex, G) => { tRe2.value = tex; uRe2.value.set(G.x0, G.z0, G.p, 0); uRe3.value.set(G.nx, G.nz); }; g.trocar = (m, p, la = 0) => { if (atual === m) return; atual = m; uRe2.value.w = la; centro.copy(p); for (const u of usos) u.tP.value = m.tP; }; return g; // a leste vale outra imagem, para não perder nitidez
+  g.outroRelevo = (tex, G, la = 0) => { tRe2.value = tex; uRe2.value.set(G.x0, G.z0, G.p, la); uRe3.value.set(G.nx, G.nz); }; g.trocar = (m, p, la = 0) => { if (atual === m) return false; atual = m; uRe2.value.w = la; centro.copy(p); for (const u of usos) u.tP.value = m.tP; return true; }; return g; // a leste vale outra imagem, para não perder nitidez
 }
 
 // ─── árvores: lugar, raio e altura lidos nas fotos; a espécie é escolha nossa ───
