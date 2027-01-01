@@ -432,6 +432,13 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Buraco na calçada da alça** (`relevo.js`, `alca.js`): o chão debaixo da calçada seguia o fundo do lago. Agora a calçada é inteira até a mureta, que ficou contínua, sem degraus, com três bocas de água embaixo (`BOCAS_LAGO`; número e tamanho **aproximados**).
 - **Som da água** (`sonsDoParque.js`; `scripts/ecologico/sons-agua.py`): o chiado feito na conta saiu. Entraram água correndo (nas bocas da rua, no córrego e na ponte do oeste) e marola na beira do lago, montadas com duas gravações livres que o jogo já tinha. Licenças em `public/ecologico/LICENCAS.txt`. Conferido por medida (volume e faixas); de ouvido, só o dono.
 
+## Robô dos sons, skate sem lata, rolamento e lista de lugares, 01/01/2027 (pedidos do dono; só na branch de teste)
+
+- **Robô dos sons** (`scripts/sons/robo.mjs` e `mede.py`; `npm run sons` com o servidor de dev no ar): toca cada som do jogo num aparelho de áudio de mentira, em uns 15 segundos, e acusa lata, estouro, estalo, atraso, silêncio, nota fixa na água ou no vento, chiado parado e laço curto. Passa pelas receitas do parque, pelas gravações, pelos sons da corrida e por uma volta de skate com salto, corrimão e tombo. Não passa pelos sons de dentro do Taquaral (skate, kart, bonde, avião). Ele mede, não tem gosto: aponta os suspeitos e quem decide é quem escuta.
+- **Skate** (`sonsGerados.js`): o dono ouviu "barulho de lata quando cai", e o robô acusou os mesmos dois sons, pouso e tombo: notas finas de metal que demoravam a morrer. A batida agora é um estalo de madeira por faixas largas com um baque grave; só o corrimão continua cantando, e menos. Aprovado de ouvido pelo dono ("ficaram ótimos os sons"), junto com o da água.
+- **Rolamento** (`rolamento.js`): quem cai de 2,8 m ou mais, contados do alto do pulo, rola e sai de pé. É o movimento que os personagens já fazem nas corridas ao pular carro, e está no arquivo de todos eles. Pulo no plano, da mureta ou do degrau não rola. Vale também para quem aparece on-line.
+- **Lista de lugares**: saíram Salas de Material, Banheiros e Arquibancada; na área do skate ficam Pista de Skate e Half Pipe. Os prédios continuam no lugar.
+
 ## Três consertos pequenos, 31/12/2026 (publicados com o ok do dono)
 
 - **Árvore da avenida de cima**: o tronco estava dentro do galpão de telha, em (228, -138). Foi para (235,2, -134,4), na grama ao lado (lugar aproximado).
