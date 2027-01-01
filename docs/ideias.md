@@ -191,6 +191,6 @@ Higgsfield e 35 do Meshy cada.
 **Atrações da noite no quarteirão do velódromo** (feitas, escolhidas pelo dono, 01/01/2027; só na versão de teste): velódromo aceso com três ciclistas de luz, show de drones ao lado da pista de aeromodelismo e águas dançantes na lagoa, perto do velódromo.
 
 **Ideias dos dois agentes de propostas para o quarteirão do velódromo** (01/01/2027; só propostas, esperando o dono escolher):
-- Luz: balizas na trilha da lagoa e no caminho em volta do velódromo (hoje quase pretos à noite, como a rua de acesso do velódromo), jardim de luz no gramado ao lado da trilha, balizamento da pista de aeromodelismo, prédios da Fiec e da Secretaria acesos, túnel do velódromo com luz azul, cone de luz nos postes da avenida.
+- Luz (as balizas da trilha da lagoa e do caminho em volta do velódromo, e os postes da rua de acesso, já foram feitos em 01/01/2027): jardim de luz no gramado ao lado da trilha, balizamento da pista de aeromodelismo, prédios da Fiec e da Secretaria acesos, túnel do velódromo com luz azul, cone de luz nos postes da avenida.
 - Vida: torcida na arquibancada durante as provas, lagoa com patos, garças e capivaras, gente e bicicletas nos caminhos, seis carimbos novos no guia, ciclistas treinando no velódromo quando ninguém joga, foguete de garrafa PET no pátio da Fiec, buzina do carro antigo e joão-de-barro no poste.
 - Já feitas: velódromo aceso e cascata acesa. O som da mata e da lagoa era defeito e foi consertado.

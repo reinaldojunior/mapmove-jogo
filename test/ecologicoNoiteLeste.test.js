@@ -43,3 +43,11 @@ test('águas dançantes: todos os bicos dentro da lagoa, longe da margem, e cada
 test('atrações da noite: nenhuma luz de verdade a mais e nenhuma imagem de fora', () => {
   for (const f of ['pontosDeLuz', 'velodromo-luz', 'drones', 'aguasDancantes']) { const s = readFileSync(new URL(`../ecologico/${f}.js`, import.meta.url), 'utf8'); assert.ok(!/PointLight|SpotLight|DirectionalLight|TextureLoader|fetch\(/.test(s), f); }
 });
+
+test('luz dos três caminhos: balizas e postes fora do piso, da água, dos troncos e uns dos outros, sem trecho escuro', () => {
+  const L = Q.BALIZAS_L, pisos = [[Q.TRILHA_B, 0.8], [Q.ANEL, 1.35], [Q.ATALHO, 0.75], [Q.PASSEIO_N, 1.15], [Q.ACESSO, 2.8]]; assert.ok(L.length >= 40 && L.length <= 60, `${L.length} balizas`);
+  for (const [x, z] of [...L, ...Q.POSTES_ACESSO]) { for (const [P, m] of pisos) assert.ok(perto(P, x, z) > m + 0.3, `luz em cima do piso em ${x},${z}`); assert.ok(Q.beira(Q.LAGOA, x, z) > 1, `luz na água em ${x},${z}`); for (const [a, b] of Q.ARVORES_L) assert.ok(Math.hypot(a - x, b - z) > 1, `luz no tronco em ${x},${z}`); }
+  L.forEach(([x, z], i) => L.slice(i + 1).forEach(([a, b]) => assert.ok(Math.hypot(a - x, b - z) > 9, `balizas coladas em ${x},${z}`)));
+  const luzes = [...L.map((q) => [q[0], q[1], 16]), ...Q.POSTES_TRILHA_L.map((q) => [q[0], q[1], 20]), ...Q.POSTES_ACESSO.map((q) => [q[0], q[1], 26]), ...TORRES.map(([u, v]) => [...B.doVelo(u, v), 30])];
+  for (const P of [Q.TRILHA_B, Q.ANEL]) for (const [x, z] of P) { if (x < 612) continue; /* a ponta já é iluminada pelos postes da Rua da Alça */ assert.ok(luzes.some(([a, b, r]) => Math.hypot(a - x, b - z) < r), `trecho escuro em ${x.toFixed(0)},${z.toFixed(0)}`); }
+});

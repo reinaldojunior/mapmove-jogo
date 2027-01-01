@@ -27,7 +27,7 @@ const giro = (cx, cz, a) => (u, v) => [cx + u * Math.cos(a) - v * Math.sin(a), c
 
 // ─── água ───
 export const NIVEL_LAGOA = -7.8; // satélite: 7,8 m abaixo da pista de skate, 4,3 m abaixo do lago de cima
-export const LAGOA = macia([[593, -90], [593, -74], [602, -73], [609, -73.6], [616, -74], [640, -81], [667.2, -90], [725, -99], [785.2, -108.1], [830, -111.6], [855.2, -111.1], [878.8, -104.6], [908.5, -122.4], [934.7, -150], [954.2, -172], [991, -187.6], [1043.4, -214.3], [1075.8, -222.3], [1105, -218], [1129.6, -213], [1136, -219], [1138.4, -246.6], [1139.4, -270], [1135.3, -303.1], [1127, -326], [1101.4, -328.8], [1047.7, -328.6], [1028, -320], [1000.4, -304.1], [980.5, -290.2], [962.9, -274.7], [951, -267.8], [941, -271], [926.6, -288.5], [907.4, -303.1], [891, -317.6], [883.4, -320], [872.4, -308.4], [880.1, -293.7], [889.4, -278.1], [899.3, -261.6], [914.8, -242.8], [921.6, -228], [920.4, -213.1], [905, -196], [890.5, -180.1], [867.8, -157.6], [846.4, -142.8], [826.9, -137], [780, -130], [729.8, -122.9], [690, -120.4], [654.1, -118.4], [634.4, -108.2], [623.2, -102], [612, -97.4], [607, -91.4], [600, -90.6]], 5).slice(0, -1);
+export const LAGOA = macia([[593, -90], [593, -74], [602, -73], [609, -73.6], [616, -74], [632, -79.4], [643, -85.6], [645.6, -88.6], [641, -90.4], [632, -93], [628.6, -96.4], [632, -99.2], [645, -100.6], [657, -100.8], [665.4, -99], [669, -95.8], [675, -93.6], [690, -94.6], [725, -99], [785.2, -108.1], [830, -111.6], [855.2, -111.1], [878.8, -104.6], [908.5, -122.4], [934.7, -150], [954.2, -172], [991, -187.6], [1043.4, -214.3], [1075.8, -222.3], [1105, -218], [1129.6, -213], [1136, -219], [1138.4, -246.6], [1139.4, -270], [1135.3, -303.1], [1127, -326], [1101.4, -328.8], [1047.7, -328.6], [1028, -320], [1000.4, -304.1], [980.5, -290.2], [962.9, -274.7], [951, -267.8], [941, -271], [926.6, -288.5], [907.4, -303.1], [891, -317.6], [883.4, -320], [872.4, -308.4], [880.1, -293.7], [889.4, -278.1], [899.3, -261.6], [914.8, -242.8], [921.6, -228], [920.4, -213.1], [905, -196], [890.5, -180.1], [867.8, -157.6], [846.4, -142.8], [826.9, -137], [780, -130], [729.8, -122.9], [690, -120.4], [654.1, -118.4], [634.4, -108.2], [623.2, -102], [612, -97.4], [607, -91.4], [600, -90.6]], 5).slice(0, -1);
 /** por onde ninguém passa: 1,6 m para fora da água */
 export const BEIRA_LAGOA = LAGOA.filter((_, i) => i % 2 === 0).map(([x, z], i, L) => { const a = L[(i + L.length - 1) % L.length], b = L[(i + 1) % L.length], u = b[0] - a[0], v = b[1] - a[1], l = Math.hypot(u, v) || 1; return [x - v / l * 1.6, z + u / l * 1.6]; }).map(([x, z]) => [Math.max(593.2, x), z]);
 /** contorno fechado com os cantos arredondados */
@@ -65,6 +65,8 @@ export const LIGA_N = paralela(BEIRA_N, -N.LARGA_ALCA / 2).filter(([x]) => x > 1
 /** a trilha de terra que sai da avenida e passa atrás do velódromo, e a rua que entra pelo estacionamento da arquibancada e desce até a Fiec */
 export const ANEL = macia([[1144, -178], [1138.8, -182.3], [1123, -189.6], [1108, -195.2], [1077.7, -201.6], [1056.3, -199.6], [1021.2, -188.4], [998.7, -177.3], [978.5, -163.9], [967.9, -150.3], [964.9, -133.6], [963.4, -108], [962.3, -90]], 3);
 export const ACESSO = macia([[1141, -101], [1128, -99.6], [1110, -97], [1086, -88], [1060, -80], [1030, -73], [1010, -69.5], [1001, -65.6], [997.4, -58], [996.6, -46], [996.6, -10], [997, 20], [997.6, 50], [999.4, 68]], 3);
+/** trilhas de terra do gramado a leste da avenida do fundo (mapa aberto; a primeira aparece no satélite) */
+export const TRILHAS_O = [[[1170, -297], [1201, -289], [1244, -279], [1289, -269], [1325, -260]], [[1163, -165], [1165, -171], [1178, -178], [1190, -180], [1225, -180.6], [1260, -181]], [[1165, -202], [1170, -196], [1178, -186], [1190, -180]]];
 export const SERVICO = [[ANEL, 3.2], [ACESSO, 5.6]];
 /** trilha de terra na margem sul da água e o caminho que corta o gramado do leste */
 export const TRILHA_B = macia([[598.6, -11.1], [596, -36], [595.4, -58], [599, -65], [610, -69], [622.5, -71], [634.8, -75.4], [667.2, -84.6], [696.6, -90.6], [740, -96.4], [790, -101.6], [839, -105], [854.4, -104.6], [866, -100.4], [880, -97.4], [896.7, -105], [916.2, -119.6], [930.3, -130], [943, -142], [961, -148.6], [967.9, -150.3]], 3);
@@ -96,7 +98,7 @@ export const BREJO = [[874, -300], [888, -276], [902, -254], [916, -238], [918, 
 // ─── velódromo, arquibancada e Secretaria: velodromo-lugares.js; Fiec: fiec-lugares.js ───
 export { B, F, N };
 export const PREDIOS_E = F.PREDIOS_E;
-export const QUADRA_TERRA = [[929, -67], [962, -86], [980, -25], [938, -12]]; // terreiro de terra vermelha com as beiras gastas
+export const QUADRA_TERRA = [[926.5, -62], [935, -72], [947, -79], [962, -86], [971, -70], [976, -46], [980, -25], [953, -16], [936, -10], [927, -13], [922, -38]]; // terreiro de terra vermelha com as beiras gastas
 export const LOTES = [{ q: [[928.5, 17], [995.4, -2], [995.6, 47], [954.5, 66], [933.4, 66]] }];
 /** fileiras de vagas: [começo, fim, para que lado abre (+1 = direita)]; os riscos e os carros parados são APROXIMADOS */
 const FILAS = [[[935, 19.4], [991, 3.4], 1], [[937, 39], [990, 24], -1], [[937, 40], [990, 25], 1], [[938, 62], [950, 60], -1], [[991, 122], [1022, 108], 1], [[1000, 100], [1030, 88], 1]];
@@ -109,6 +111,8 @@ const kS = paralela(CICLO_S, 2.35), kN = paralela(BEIRA_N, 0.45);
 export const LIMITE_L = [[600, -185.4], ...[620, 640, 660, 680, 700, 716, 728].map((x) => [x, guiaLa(x) + 0.45]), ...kN.filter(([x]) => x > 739), ...paralela(PISTA_O, -3.9).reverse().filter(([, z]) => z > -317 && z < -31), ...[...kS].reverse().filter(([x]) => x > 704 && x < 1131), ...[700, 690, 680, 670, 660, 640, 600, 560].map((x) => [x, curvaAv(x) + 4.3]), ...paralela(EIXO_ALCA2, -MEIA - 1.4).filter(([, z]) => z < 138 && z > -178)];
 export const noLimiteL = (x, z) => x > 560 && x < 1160 && z > -385 && z < 152 && dentroDe(LIMITE_L, x, z);
 /** onde o chão novo substitui o velho: a leste da calçada da segunda rua da alça */
+/** debaixo da segunda rua da alça e da calçada dela, na beira do quarteirão: o gramado antigo desce ali, senão os triângulos dele furam o gramado novo em dentes escuros */
+export const sobACalcada = (x, z) => { if (x < 575 || x > 700 || z > 60 && z > curvaAv(x) - 9 || z < -100 && z < guiaLa(x) + 16) return false; const [d, , , lado] = naRua(RUA2, x, z); return lado > 0 && d > 1.2; };
 export const noNovo = (x, z, folga = 0) => { if (x < 560) return false; if (x >= 744) return true; if (z > 60 && z > curvaAv(x) - 0.6 - folga) return x > 703 + folga; if (z < -100 && z < guiaLa(x) + 6.2 + folga) return x > 742 + folga; if (x > 700) return true; const [d, , , lado] = naRua(RUA2, x, z); return lado > 0 && d > MEIA + CALCADA - 0.4 + folga; };
 
 // ─── árvores: [x, z, raio, altura, forma, tinta, espécie] ───
@@ -146,6 +150,13 @@ export const MOITAS_L = [...N.MOITAS_LA, ...semeia(BREJO, 7.4, (x, z, n) => (bei
 const emLinha = (P, passo, d, de = 0) => { const L = []; let falta = de; for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], u = P[i][0] - a, v = P[i][1] - b, l = Math.hypot(u, v); while (falta < l) { L.push([a + u * falta / l - v / l * d, b + v * falta / l + u / l * d, Math.atan2(v, u)]); falta += passo; } falta -= l; } return L; };
 /** [x, z, giro da rua] */
 export const POSTES_SUL = emLinha(CICLO_S, 34, 3.05, 26), POSTES_FUNDO = PISTA_O.map(([x, z]) => { const e = ate(PISTA_L, x, z); return [(x + e[1]) / 2, (z + e[2]) / 2, Math.PI / 2]; }).filter(([, z], i) => i % 8 === 4 && z < -40 && z > -196), POSTES_TRILHA_L = emLinha(ATALHO, 32, 2.2, 14);
+// luz dos três caminhos que ficavam escuros (pedido do dono, 01/01/2027; lugares nossos, no padrão do lado antigo): postes na rua de acesso do velódromo e balizas de 0,7 m, a cada 15 m, na trilha da lagoa e no anel em volta do velódromo
+/** calçada do lado de fora do muro: do estacionamento da Fiec até o pátio do velódromo, a 3 m do eixo da rua (APROXIMADO: no satélite a rua do mapa cobre a beira) */
+export const temCalcadaA = ([x, z]) => x < 1016 && z < -4.5, CALCADA_A = [3.02, 4.8];
+/** poste com a base fora da calçada e o braço mais comprido onde ela passa: [x, z, rumo, braço] */
+export const POSTES_ACESSO = emLinha(ACESSO, 30, 3.6, 22).map((p, i) => [p, emLinha(ACESSO, 30, 5.5, 22)[i]]).filter(([[, z]]) => z < 52).map(([p, q]) => (temCalcadaA(p) ? [...q, 3.9] : [...p, 2.2]));
+export const BALIZAS_L = [[TRILHA_B, 0.8], [ANEL, 1.35]].flatMap(([P, meia]) => { const L = [], livre = ([x, z]) => beira(LAGOA, x, z) > 1.5 && ![[TRILHA_B, 0.8], [ANEL, 1.35], [ATALHO, 0.75], [PASSEIO_N, 1.15], [ACESSO, 3]].some(([R, m]) => longe(R, x, z) < m + 0.6) && !ARVORES_L.some(([a, b]) => Math.hypot(a - x, b - z) < 1.2) && !POSTES_TRILHA_L.some(([a, b]) => Math.hypot(a - x, b - z) < 9) && !L.some(([a, b]) => Math.hypot(a - x, b - z) < 11);
+  const A = emLinha(P, 2.5, meia + 0.9, 3), C = emLinha(P, 2.5, -meia - 0.9, 3); for (let i = 0, falta = 0; i < A.length; i++) { if (i < falta) continue; const q = [C[i], A[i]].find((o) => o && livre(o)); if (q) { L.push([+q[0].toFixed(1), +q[1].toFixed(1), 'baliza']); falta = i + 6; } } return L; });
 
 // ─── paredes: [ponto, ponto, nome] ───
 const quadro = (x, z, w, d, a) => { const g = giro(x, z, a); return [g(-w / 2, -d / 2), g(w / 2, -d / 2), g(w / 2, d / 2), g(-w / 2, d / 2)]; }, anel = (P, n) => P.map((p, i) => [p, P[(i + 1) % P.length], n]);

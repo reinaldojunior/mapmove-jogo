@@ -5,11 +5,12 @@
 export const FIEC = { x: 1023.4, z: -12.6, a: -0.241 };
 const C = Math.cos(FIEC.a), S = Math.sin(FIEC.a);
 export const daFiec = (p, q) => [FIEC.x + p * C - q * S, FIEC.z + p * S + q * C], naFiec = (x, z) => { const a = x - FIEC.x, b = z - FIEC.z; return [a * C + b * S, -a * S + b * C]; };
-/** blocos: canto e canto na planta, altura, faixa azul do alto (metros) e tinta dela */
-export const AZUL = 0x1b2f7d, AZUL_VIVO = 0x2453b8;
+/** blocos: canto e canto na planta, altura, faixa azul do alto (metros) e tinta dela.
+ * MEDIDO em 01/01/2027: os telhados de trás, com a foto de drone do dono achatada na altura deles e posta ao lado do satélite (câmera refeita por oito cantos conhecidos, erro de até 4 pixels). `laje` é a laje clara mais alta, de parede azul; entre `lesteO` e `lesteE` fica o pátio aberto; `arcos` é a torre bege. APROXIMADO: altura dos anexos do fundo (`fundoA`, `fundoB`) e dos telhados baixos */
+export const AZUL = 0x1b2f7d, AZUL_VIVO = 0x2453b8, AZUL_CLARO = 0x3f86c6;
 export const BLOCOS = {
   ginasio: { p0: 0, p1: 42.2, q0: 0, q1: 30, h: 8.2, faixa: 2.3, cor: AZUL }, ponta: { p0: -20, p1: -3, q0: -1, q1: 36, h: 6.4, faixa: 1.5, cor: AZUL }, anexo: { p0: -26, p1: -20, q0: 22, q1: 35.6, h: 3.5, faixa: 0.95, cor: AZUL }, maquinas: { p0: -25, p1: -20, q0: 14.4, q1: 21, h: 2.4 },
-  norte: { p0: 0, p1: 43, q0: -32, q1: -2.4, h: 5.9, faixa: 0.8, cor: AZUL_VIVO }, oeste: { p0: -13, p1: 0, q0: -28, q1: -2.4, h: 4.7, faixa: 0.8, cor: AZUL }, meio: { p0: 43, p1: 78, q0: -32, q1: 5, h: 5.6, faixa: 1, cor: AZUL_VIVO }, entrada: { p0: 46, p1: 80, q0: 5, q1: 17.5, h: 4.5, faixa: 1.4, cor: AZUL_VIVO }, leste: { p0: 78, p1: 112, q0: -33, q1: -1, h: 5.7, faixa: 1.7, cor: AZUL }, arco: { p0: 80.4, p1: 85.6, q0: -1, q1: 3, h: 10.4 }, vermelho: { p0: 60.4, p1: 68.2, q0: 17.3, q1: 22.4, h: 7.5 } };
+  norte: { p0: 0, p1: 43, q0: -32, q1: -2.4, h: 5.9, faixa: 0.8, cor: AZUL_VIVO }, oeste: { p0: -13, p1: 0, q0: -28, q1: -2.4, h: 4.7, faixa: 0.8, cor: AZUL }, baixo: { p0: 43, p1: 55, q0: -32, q1: 5, h: 5, faixa: 0.9, cor: AZUL_VIVO }, laje: { p0: 55, p1: 70, q0: -34.6, q1: 3.4, h: 7.6, faixa: 2.3, cor: AZUL_CLARO }, meio: { p0: 70, p1: 78, q0: -33.4, q1: 5, h: 5.5, faixa: 1, cor: AZUL_VIVO }, fundoA: { p0: 44.4, p1: 54.8, q0: -37, q1: -32, h: 4.6, faixa: 1.2, cor: AZUL }, fundoB: { p0: 57.6, p1: 72, q0: -38.8, q1: -34.6, h: 4.9, faixa: 1, cor: AZUL }, entrada: { p0: 46, p1: 80, q0: 5, q1: 17.5, h: 4.5, faixa: 1.4, cor: AZUL_VIVO }, leste: { p0: 78, p1: 112, q0: -33, q1: -11.4, h: 5.7, faixa: 1.7, cor: AZUL }, lesteO: { p0: 78, p1: 83.4, q0: -11.4, q1: -1, h: 5.25, faixa: 1.7, cor: AZUL }, lesteE: { p0: 89, p1: 112, q0: -11.4, q1: -1, h: 5.25, faixa: 1.7, cor: AZUL }, arco: { p0: 80.4, p1: 85.6, q0: -1, q1: 3, h: 10.4 }, arcos: { p0: 112.3, p1: 116.1, q0: -20.4, q1: -14.6, h: 9.6 }, vermelho: { p0: 60.4, p1: 68.2, q0: 17.3, q1: 22.4, h: 7.5 } };
 /** no formato dos outros prédios: [x, z, comprimento, largura, altura, giro] */
 export const PREDIOS_E = Object.values(BLOCOS).map((b) => [...daFiec((b.p0 + b.p1) / 2, (b.q0 + b.q1) / 2), b.p1 - b.p0, b.q1 - b.q0, b.h, FIEC.a]);
 /** cilindro branco alto, no canto dos fundos */
@@ -44,7 +45,7 @@ export const PALMAS_F = [[-86, 72, 8.2], [-68, 67.4, 7.6], [-122, 78, 8]];
 /** cerca branca do estacionamento */
 export const CERCA_F = [[[-96, 60.4], [-88, 60.4], [-80, 58.8], [-62, 56.6], [-52, 57.6], [-46, 61.4], [-44.6, 56.4]] /* a última ponta é o portão de correr, aberto: a rua do velódromo sai na avenida (satélite) */, [[-109.4, 55], [-103, 6], [-68, 2.6], [-33, 1]]];
 /** cerca da rua: em cima da mureta azul-clara, na beira da calçada (satélite e foto da rua). O vão é a cabeça da escada */
-export const RUA_F = [[[-41, 66.4], [-31, 67.4], [-15, 65.3], [0, 63.3], [12, 61.4], [20, 60], [23.3, 59.3]], [[25.9, 58.7], [34, 56.4], [43.6, 52.4]]], MURETA_F = 0.36;
+export const RUA_F = [[[-38, 66.7], [-31, 67.4], [-15, 65.3], [0, 63.3], [12, 61.4], [20, 60], [23.3, 59.3]], [[25.9, 58.7], [34, 56.4], [43.6, 52.4]]], MURETA_F = 0.36;
 /** calçada da avenida, da cerca até a ciclovia (a beira de fora é a própria beira dela) */
 export const PASSEIO_F = [[-36.6, 67.2], [-31, 67.5], [-15, 65.4], [0, 63.4], [12, 61.5], [20, 60.1], [34, 56.5], [43.6, 52.5], [50, 48.8]];
 /** escada da calçada até a faixa listrada, com corrimão branco dos dois lados. VISTO: o desnível, a mureta e o corrimão (fotos da rua) e a mancha de concreto no barranco (satélite, p = 25 a 27). APROXIMADO: largura, número de degraus e o patamar do meio */

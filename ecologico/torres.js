@@ -10,7 +10,7 @@ export const PREDIOS_LONGE = [
 // Atrás do supermercado e do muro marrom: seis torres medidas nas telas do Street View de 2025 cruzadas com o satélite (base com erro de 2 a 4 m, altura de 5%). Três de vidro com uns 105 m e três brancas de coroa laranja com uns 55 m. Altura aqui já é a de verdade.
 export const TORRES_PERTO = [[660, -281, 25, 21, 105, 'vidro', 0], [705, -281, 25, 21, 105, 'vidro', 0], [755, -279, 25, 21, 105, 'vidro', 0], [680, -335, 20, 19, 55, 'branco', 0], [735, -330, 20, 19, 55, 'branco', 0], [788, -323.5, 20, 19, 55, 'branco', 0],
   // fecham a Rua das Primaveras: direção e altura aparente pela tela; APROXIMADO: distância (trazidas para dentro do mapa, menores na mesma proporção)
-  [622, -403, 21, 17, 70, 'tijolo', 0.5], [654, -426, 20, 17, 62, 'laranja', 0.5], [732, -436, 15, 13, 36, 'bege', 0.4], [754, -440, 14, 13, 34, 'bege', 0.5]];
+  [622, -403, 21, 17, 70, 'tijolo', 0.5], [654, -426, 20, 17, 62, 'laranja', 0.5], [732, -436, 15, 13, 36, 'bege', 0.4], [729, -459, 14, 13, 34, 'bege', 0.5] /* estava em cima da rua */];
 // [parede, vidro, outra cor, faixa, guarda-corpo]
 const CORES = { vidro: ['#eef1ee', '#7f9ea6', '#f7f9f6', '#f4f6f3', '#a6d4d0'], laranja: ['#ead9bd', '#4f595e', '#c4814f', '#f3ead8', '#d9c3a0'], branco: ['#ece9e1', '#525c63', '#cfc8ba', '#b7ada0', '#f6f4ee'], bege: ['#e0cca8', '#545d62', '#c7a87c', '#f1e6cf', '#e9d9ba'], cinza: ['#d7d5cd', '#5b666d', '#a9aaa6', '#8f9698', '#e6e4dd'], amarelo: ['#ecd7a2', '#47525a', '#d59a45', '#f8f3e6', '#f3e4bd'], tijolo: ['#b8694a', '#434c53', '#e6d9c4', '#d9c6ab', '#d8c8b0'], escura: ['#6b5a55', '#36414a', '#cfc5bb', '#8d7b73', '#9fb0b6'] };
 const ESTILOS = Object.keys(CORES), MAX = 26, VAO = 4.4; // andares da prancha e largura de um vão da fachada

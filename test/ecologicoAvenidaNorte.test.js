@@ -75,3 +75,9 @@ test('ponte: a água sai por vãos abertos, corre por cima da laje, cai no lago,
   const agua = G.getObjectByName('água da ponte').geometry.attributes, p = agua.position, c = agua.corre; for (let i = 0; i < p.count; i++) { const s = c.getX(i), d = c.getY(i); assert.ok(p.getY(i) >= NIVEL_LAGO, 'água abaixo do lago'); if (d < 0 && d > -2) assert.ok(p.getY(i) > alturaDaLaje(s, d) - 0.02, 'água dentro da laje'); } assert.ok(avanco(1) > 5 && avanco(9) < 2);
   assert.ok(Math.hypot(MUROS_BOCA[0][0][0] - MURETA[0][0], MUROS_BOCA[0][0][1] - MURETA[0][1]) < 0.5); MUROS_BOCA.slice(1).forEach(([a], i) => assert.deepEqual(a, MUROS_BOCA[i][1]));
 });
+test('atrás do supermercado: nenhum prédio, torre, casa ou loja em cima das ruas do mapa', async () => {
+  const { PREDIOS } = await import('../ecologico/predios.js'), { TORRES_PERTO } = await import('../ecologico/torres.js'), ruas = N.RUAS_N.slice(-4); assert.equal(ruas.length, 4);
+  const perto = (P, x, z) => Math.min(...P.slice(1).map((b, i) => { const a = P[i], u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * u + (z - a[1]) * v) / (u * u + v * v))); return Math.hypot(x - a[0] - u * t, z - a[1] - v * t); }));
+  const caixas = [...PREDIOS.map(([x, z, w, d]) => [x, z, w, d, 0]), ...TORRES_PERTO.map(([x, z, w, d]) => [x, z, w, d, 0]), ...N.CASAS_M.map(([x, z, w, d]) => [x, z, w, d, 0])];
+  for (const [x, z, w, d] of caixas) if (x > 500 && x < 780 && z < -240 && z > -470) for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const px = x + a * w / 2 * 0.95, pz = z + b * d / 2 * 0.95; for (const [P, meia] of ruas) if (pz < -262) assert.ok(perto(P, px, pz) > meia - 0.6, `prédio de ${x},${z} na rua em ${px.toFixed(0)},${pz.toFixed(0)}`); }
+});

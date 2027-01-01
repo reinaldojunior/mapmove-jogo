@@ -63,7 +63,7 @@ export const POSTES_LA = [[780.9, -250.5, 9.8, 0, 1], [814.8, -284.9, 9.8, 0, 1]
 export const POSTES_SOLTOS = [[839.3, -321.5, 10.4], [976.6, -401.1, 10], [921, -390, 9.4], [1148.6, -361, 9.6]];
 export const MADEIRAS = [[833.4, -315.1, 7.9], [850.9, -330.4, 6.2], [1145.1, -327.9, 6.5]];
 /** postes de arco azul: do lado do parque, no gramado de cima e no canteiro da avenida do fundo */
-export const ARCOS_L = [[789.8, -234.2], [829.7, -274.3], [847.2, -333], [890, -332.8], [926, -360.3], [962.5, -373.3], [951.3, -395.2], [1007, -375], [1050, -371.2], [1100.1, -359.5]];
+export const ARCOS_L = [[791.3, -232.7], [829.7, -274.3], [847.2, -333], [890, -332.8], [926, -360.3], [962.5, -373.3], [951.3, -395.2], [1007.3, -373], [1050, -371.2], [1100.1, -359.5]];
 /** canteiro da avenida do fundo (telas de 2025 e satélite): z de cada cipreste e de cada poste de arco */
 export const CANTEIRO_L = { ciprestes: [-354, -343.5, -335.5, -326.6, -318, -309, -289.4, -281, -273, -268.4, -261, -247, -240.5, -226, -217.5, -208, -200.5], arcos: [-362, -335, -297.7, -262.5, -227] };
 /** mureta de balaústres dos dois lados da avenida do fundo, onde ela passa por cima da água: [z de, z até] */
