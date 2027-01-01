@@ -15,7 +15,7 @@ import { solo, soloLonge, texturaDoRelevo, RELEVO_GLSL } from './relevo.js';
 import { HALF } from './skatepark.js';
 import { SOLO_GLSL } from './oeste.js';
 import { CAMINHOS_O, MOITAS_O } from './lago-oeste-lugares.js';
-import { CAMINHO_N, CAMINHO_N2, CICLO_N } from './norte.js';
+import { CAMINHO_N, CICLO_N } from './norte.js';
 import { CAMINHO_ESTACIONA, VOLTA_LAGO } from './caminhos.js';
 import { MOITAS } from './lago.js';
 import { ARQ, GIRO, paraMundo } from './leste-lugares.js';
@@ -72,7 +72,7 @@ export function gramadoNoBarranco(mascara, uTempo, nivel) {
 
 // ─── árvores: lugar, raio e altura lidos nas fotos; a espécie é escolha nossa ───
 const parque = (extra = {}) => ({ D: { arvores: [], linha: [], limite: [], ...extra }, altura: solo, margem: () => 99, aguas: [], moitas: [], bancos: [] });
-export const VIAS_A_PE = [CAMINHO, CORREGO, VOLTA_LAGO, CAMINHO_ESTACIONA, CICLO_N, CAMINHO_N, CAMINHO_N2, ...PASSARELAS, CALCADA_ALCA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, TRAVESSIA, ...CAMINHOS_O]; // onde a copa tem de deixar passar gente
+export const VIAS_A_PE = [CAMINHO, CORREGO, VOLTA_LAGO, CAMINHO_ESTACIONA, CICLO_N, CAMINHO_N, ...PASSARELAS, CALCADA_ALCA, CAMINHO_JARDIM, CAMINHO_JARDIM_N, TRAVESSIA, ...CAMINHOS_O]; // onde a copa tem de deixar passar gente
 export async function plantar(uTempo, nivel, renderer, sol) {
   const moitas = [...MOITAS, ...MOITAS_ILHA, ...MOITAS_O].map(([x, z, a, y = -0.25], i) => ({ x, y: y > -1 ? solo(x, z) + y : y, z, a: a * 0.42, h: 0.85 + (i * 13 % 7) / 14, c: (i * 29 % 11) / 11 }));
   const casca = vestir(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), CAM.casca, 1.3, { relevo: 1.3, folha: true }); casca.color.setScalar(0.66); return criarVegetacao({ arvores: ARVORES, moitas, altura: (x, z) => (z < -84 || x < -66 && z < -40 ? soloLonge(x, z) : solo(x, z)), uTempo, nivel, casca, renderer, sol, vias: VIAS_A_PE, semPe: (x, z) => x > -30 && x < 76 && z > 4 && z < 64 }); // em volta da pista de skate o pé das árvores já tem desenho próprio (detalhesArvores.js)
@@ -91,7 +91,7 @@ export async function povoar(uTempo, nivel, naGrama, mais = []) { // mais = outr
   for (const [id, x, i, a, m] of [['f001', 16.2, 1, 0.1], ['m007', 16.95, 1, -0.15], ['f022', 21.4, 0, 0], ['f014', 22.2, 0, 0.2], ['m019', 28.6, 2, 0], ['m012', 38.1, 1, 0.1], ['f012', 38.9, 1, -0.1], ['m026', 44.7, 0, -0.1], ['f006', 45.4, 0, 0.15], ['m002', 50.9, 1, 0.05]]) LISTA.push([id, x, sobe(i), fila(i), PI + a, m || S]);
   for (const [id, x, i] of [['f013', -22.6, 2], ['m006', -21.8, 2], ['m019', -18.4, 1]]) { const [y, z] = peq(i); LISTA.push([id, x, y, z, PI, S]); }
   // torcida na arquibancada do bicicross
-  for (const [id, s, i, a, m] of [['f012', -17, 2, 0], ['m019', -16.1, 2, 0.1], ['m007', -12.4, 4, 0], ['f001', -4.6, 1, 0.1], ['m002', -3.7, 1, -0.1], ['f022', 1.2, 3, 0], ['m026', 2.1, 3, 0.1], ['cm012', 3, 3, 0], ['f014', 10.6, 2, -0.1], ['m006', 14.8, 4, 0], ['f006', 15.7, 4, 0.1], ['m012', 19.2, 1, 0]]) { const t = ARQ.t1 - (i + 0.3) * (ARQ.t1 - ARQ.t0) / 7, [x, z] = paraMundo(s, t); LISTA.push([id, x, noDegrau(s, t) - 0.45, z, GIRO + a, m || S]); }
+  for (const [id, s, i, a, m] of [['f012', -16.3, 2, 0], ['m019', -15.4, 2, 0.1], ['m007', -12.4, 4, 0], ['f001', -4.6, 1, 0.1], ['m002', -3.7, 1, -0.1], ['f022', 1.2, 3, 0], ['m026', 2.1, 3, 0.1], ['cm012', 3, 3, 0], ['f014', 10.6, 2, -0.1], ['m006', 14.8, 4, 0], ['f006', 15.7, 4, 0.1], ['m012', 19.2, 1, 0]]) { const t = ARQ.t1 - (i + 0.3) * (ARQ.t1 - ARQ.t0) / 7, [x, z] = paraMundo(s, t); LISTA.push([id, x, noDegrau(s, t) - 0.45, z, GIRO + a, m || S]); }
   LISTA.push(['m012', HALF.deckD - 0.7, topo, 18.6, -PI / 2, I], ['f022', HALF.deckD - 0.7, topo, 20.3, -PI / 2, B], ['m007', HALF.deckE + 0.9, topo, 17.4, PI / 2, I], ['m026', 2.5, 2.12, 39.4, PI / 2, I], ['f014', 2.4, 2.12, 44.6, PI / 2, C], ['m019', 30.6, 1.66, 24.8, -PI / 2, I], ['m002', 34, 1.18, 26.6, PI, I], ['f006', 66, 2.76, 44.3, -PI / 2, B], ['m006', 33.2, 0, 48.3, 2.6, C], ['f012', 34.1, 0, 48.5, -2.7, I], ['f001', 25.6, 0.03, 50.55, PI, B], ['cm012', 26.4, 0.03, 50.5, PI, I], ['m007', 52.2, 0.03, 50.9, PI, C], ['m012', -8.4, 0.05, 43.4, 0.4, I], ['f013', -5.9, 0.05, 45.6, 2.2, I]);
   // no deck: olhando o lago, encostados e sentados nos bancos (fotos de 2022 e sem data)
   for (const [id, x, z, a, m, h] of [['f001', 371.2, 39.1, PI * 0.9, I, 0], ['m007', 372.1, 39.2, -PI * 0.92, B, 0], ['f022', 394.6, 39.8, PI, S, 0.05], ['m019', 395.5, 39.8, PI, S, 0.05], ['m026', 383.2, 41.9, PI, S, 0.05], ['f014', 404.6, 39, PI, C, 0], ['m002', 409.8, 41.4, 0.4, I, 0], ['f006', 408.9, 41.9, 1.2, I, 0]]) LISTA.push([id, x, DECK.y + h, z, a, m]);

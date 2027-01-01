@@ -132,6 +132,7 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
   com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
   `docs/cenario-50m/README.md` (só na branch). Falta medir o fps em celular de verdade e decidir o que entra nas provas.
 - **Karts no kartódromo de Interlagos** (`src/karts.js`, só na branch): fora do jogo por decisão do dono ("Sem os karts").
+- **Parque Ecológico, acertos do dono (publicados em 01/01/2027)**: pista de pedestres larga e separada da ciclovia, percurso da milha no chão com o ritmo do personagem, calçada do lago sem buraco, som de água de verdade, robô que confere os sons (`npm run sons`), skate sem som de lata, rolamento ao cair de lugar alto e lista de lugares mais curta. Detalhes em `docs/ecologico/README.md`. O velódromo e o resto da parte nova continuam só na branch.
 
 ## O que é
 

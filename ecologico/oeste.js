@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { V, pinta, caixa, barra } from '../taquaral/pecas.js';
 import { lixeira } from './lixeira.js';
-import { CICLO_N, MURETA, norte } from './norte.js';
+import { CICLO_N, MURETA, meiaCiclo, norte, separada } from './norte.js';
 import { cruzamento } from './cruzamento.js';
 import { conjunto } from './alturas.js';
 
@@ -55,9 +55,13 @@ export function oeste(L, { CORES, marca, curvaAv }) {
   const asf = (g, c = CORES.asfalto) => marca(g, c), con = (g) => marca(g, CORES.concreto), BR = 0xe9e9e6;
   const entrada = (z) => z > -3.4 && z < 3.2, semCalcada = (z) => entrada(z) || z < -8;
   // ── ciclovia, guia e calçada
-  L.push(asf(faixa(-1.95, 1.95, 0.02, CORES.ciclo), CORES.ciclo), faixa(-1.9, -1.72, 0.032, CORES.vermelho, -160, 99, entrada), faixa(abre(1.66, 0.5), abre(1.9, 0.66), 0.032, CORES.vermelho, -160, 99, entrada), faixa(abre(1.9, 0.68), abre(1.91, 0.82), 0.032, BR, -160, 99, entrada), faixa(1.74, 1.86, 0.032, BR, -160, 99, (z) => entrada(z) || (z > -11.3 && z < -8.1)));
-  for (const s of [-2.4, -1.95]) { const f = faixa(s, s + 0.001, 0.13, 0xb9b6ac, -160, 99, entrada), p = f.attributes.position; for (let i = 0; i < p.count; i += 6) { const a = [p.getX(i), p.getY(i), p.getZ(i)], b = [p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)]; [[a, 0], [a, 0.26], [b, 0.26], [a, 0], [b, 0.26], [b, 0]].forEach(([q, d], k) => p.setXYZ(i + k, q[0], q[1] - d, q[2])); } f.computeVertexNormals(); L.push(con(f)); } // frente da guia, dos dois lados
-  L.push(con(faixa(-2.4, -1.95, 0.13, CORES.concreto, -160, 99, entrada)), con(faixa(1.87, abre(2.5, 5, 10), 0.07, CORES.concreto, -8, 99, semCalcada)), con(faixa(1.95, 2.25, 0.07, CORES.concreto, -46, -14)));
+  // até x = 96 a pista é dividida com o pedestre (risco vermelho e branco no meio); dali para o leste ele tem caminho próprio, e a ciclovia fica com a borda vermelha dos dois lados e o tracejado amarelo no meio (Street View de abril de 2025)
+  const meia = (i) => meiaCiclo(EIXO[i][0]), so = (i) => separada(EIXO[i][0]), vai = (f, d) => (i) => f(i) + (meia(i) - d - f(i)) * so(i), dividida = (z, x) => entrada(z) || x > 92, borda = (i) => meia(i) + 0.45 - 0.25 * so(i);
+  L.push(asf(faixa((i) => -meia(i), meia, 0.02, CORES.ciclo), CORES.ciclo), faixa((i) => 0.05 - meia(i), (i) => 0.23 - meia(i), 0.032, CORES.vermelho, -190, 99, entrada), faixa(vai(abre(1.66, 0.5), 0.23), vai(abre(1.9, 0.66), 0.05), 0.032, CORES.vermelho, -190, 99, entrada), faixa(abre(1.9, 0.68), abre(1.91, 0.82), 0.032, BR, -190, 99, dividida), faixa(1.74, 1.86, 0.032, BR, -190, 99, (z, x) => dividida(z, x) || (z > -11.3 && z < -8.1)));
+  // guia baixa de concreto entre a ciclovia e a grama do caminho dos pedestres
+  const semGuia = (z, x) => z > -60 || x < 112 || x > 462; L.push(con(faixa(meia, (i) => meia(i) + 0.2, 0.11, CORES.concreto, -190, 99, semGuia)));
+  for (const [s, corte] of [[(i) => -borda(i), entrada], [(i) => -meia(i), entrada], [meia, semGuia], [(i) => meia(i) + 0.2, semGuia]]) { const f = faixa(s, (i) => s(i) + 0.001, corte === semGuia ? 0.11 : 0.13, 0xb9b6ac, -190, 99, corte), p = f.attributes.position; for (let i = 0; i < p.count; i += 6) { const a = [p.getX(i), p.getY(i), p.getZ(i)], b = [p.getX(i + 2), p.getY(i + 2), p.getZ(i + 2)]; [[a, 0], [a, 0.26], [b, 0.26], [a, 0], [b, 0.26], [b, 0]].forEach(([q, d], k) => p.setXYZ(i + k, q[0], q[1] - d, q[2])); } f.computeVertexNormals(); L.push(con(f)); } // frente da guia, dos dois lados
+  L.push(con(faixa((i) => -borda(i), (i) => -meia(i), 0.13, CORES.concreto, -190, 99, entrada)), con(faixa(1.87, abre(2.5, 5, 10), 0.07, CORES.concreto, -8, 99, semCalcada)), con(faixa(1.95, 2.25, 0.07, CORES.concreto, -46, -14)));
   for (let i = 0; i < 9; i++) { const [a, b] = [EIXO[2 + i * 3], EIXO[3 + i * 3]]; L.push(risco([a[0] - 0.5 * NORMAL[2 + i * 3][0], a[1] - 0.5 * NORMAL[2 + i * 3][1]], [b[0] - 0.5 * NORMAL[3 + i * 3][0], b[1] - 0.5 * NORMAL[3 + i * 3][1]], 0.12, alturaOeste(a[1]) + 0.035, 0xe6b63a, alturaOeste(b[1]) + 0.035)); }
   // rampa da ciclovia para a faixa vermelha da travessia (Street View de abril de 2025)
   { const P = [], q = (i, s, dy) => [EIXO[i][0] + NORMAL[i][0] * s, alturaOeste(EIXO[i][1]) + dy, EIXO[i][1] + NORMAL[i][1] * s]; for (let i = 1; i < EIXO.length; i++) if (EIXO[i][0] < -51.6 && EIXO[i - 1][0] > -57.4 && EIXO[i][1] > 50) for (const [s0, h0, s1, h1] of [[-1.9, 0.024, -2.0, 0.136], [-2.0, 0.136, -2.35, 0.136], [-2.35, 0.136, -3.3, 0.012]]) P.push(...q(i - 1, s0, h0), ...q(i, s0, h0), ...q(i, s1, h1), ...q(i - 1, s0, h0), ...q(i, s1, h1), ...q(i - 1, s1, h1)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); if (g.attributes.normal.getY(7) < 0) throw new Error('rampa virada'); const r = pinta(g, 0xd8d3c6); r.userData.piso = true; L.push(con(r)); }

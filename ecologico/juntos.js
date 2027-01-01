@@ -4,6 +4,7 @@ import { PERSONAGENS } from '../src/personagens.js';
 import { itensDoCorpo } from '../src/itensPadrao.js';
 import { apontar, alcancar } from '../taquaral/nado.js';
 import { posarPulo } from '../taquaral/pulo.js';
+import { comecaRola, tocaRola, vaiRolar } from './rolamento.js';
 import { prancha, DECK } from '../taquaral/skate.js';
 import { criarNado } from './nadar.js';
 import { esquece, som } from './corpo.js';
@@ -75,10 +76,10 @@ export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTe
     if (c.preso) { c.j.p.copy(c.o.f.position); c.j.noAr = c.j.nada = false; c.gesto = null; guardaMoto(c); if (c.tab) c.tab.visible = false; enfeite(c); return; } // na disputa quem mexe o corpo é o futebol
     const { p, j, o } = c, t = roda.agora - p.t, [x, y, z] = previsto(p.e, t), m = p.e[5], longe = Math.hypot(x - j.p.x, z - j.p.z), k = longe > 14 ? 1 : Math.min(1, dt * 7), vai = t < 2.5 && m !== MODO.parado ? p.e[4] : 0; j.p.x += (x - j.p.x) * k; j.p.z += (z - j.p.z) * k; j.v += (vai - j.v) * Math.min(1, dt * 8); j.ang += giroCerto(p.e[3] - j.ang) * Math.min(1, dt * 9);
     const chao = piso(j.p.x, j.p.z); j.nada = m === MODO.agua; if (m === MODO.ar && !j.noAr && !c.voou) { j.noAr = c.voou = true; j.vy = 6.6; j.tAr = 0; j.y0 = j.p.y; } if (m !== MODO.ar) c.voou = false; j.pousa += dt;
-    if (j.noAr) { j.tAr += dt; j.vy -= 17 * dt; j.p.y += j.vy * dt; if (j.vy < 0 && (j.p.y <= chao || m === MODO.agua || j.tAr > 3)) { j.noAr = false; j.pousa = 0; } } else { const a = m === MODO.agua || m === MODO.skate ? y : chao; j.p.y += (a - j.p.y) * (Math.abs(a - j.p.y) > 3 ? 1 : Math.min(1, dt * 14)); }
+    j.topo = j.noAr ? Math.max(j.topo ?? j.p.y, j.p.y) : j.p.y; j.rola = Math.max(0, (j.rola || 0) - dt); if (j.noAr) { j.tAr += dt; j.vy -= 17 * dt; j.p.y += j.vy * dt; if (j.vy < 0 && (j.p.y <= chao || m === MODO.agua || j.tAr > 3)) { j.noAr = false; j.pousa = 0; if (m !== MODO.agua && vaiRolar(j.topo, chao)) comecaRola(j); } } else { const a = m === MODO.agua || m === MODO.skate ? y : chao; j.p.y += (a - j.p.y) * (Math.abs(a - j.p.y) > 3 ? 1 : Math.min(1, dt * 14)); }
     if (m === MODO.skate) { if (!c.tab) { c.tab = prancha(); cena.add(c.tab); } c.tab.visible = true; c.tab.position.copy(j.p); c.tab.rotation.set(0, Math.PI - j.ang, 0); } else if (c.tab) c.tab.visible = false;
     if (m === MODO.eletrica) { if (!c.moto) motinhas.push(c.moto = { m: new THREE.Matrix4(), tinta: 0xe9e9e6, roda: 0, farol: true }); c.moto.roda += j.v * dt / 0.215; c.giro = j.ang; matrizE(c.moto.m, j.p.x, j.p.y, j.p.z, j.ang, 0, 0); sentarNaEletrica(o, c.moto.m, dt); c.gesto = null; enfeite(c); return; } guardaMoto(c);
-    if (j.noAr || j.nada || m === MODO.skate) o.toca('Parado', 1, 0.1); else if (j.v > 3.4) o.toca('Run_02', j.v / 6); else if (j.v > 0.25) o.toca('Walking', j.v / 1.7); else o.toca('Parado');
+    if (j.noAr || j.nada || m === MODO.skate) o.toca('Parado', 1, 0.1); else if (j.rola > 0) tocaRola(o); else if (j.v > 3.4) o.toca('Run_02', j.v / 6); else if (j.v > 0.25) o.toca('Walking', j.v / 1.7); else o.toca('Parado');
     let lado = j.ang; const G = c.gesto, com = G?.com && daPessoa(G.com); if (com && j.v < 0.5) lado = Math.atan2(com.x - j.p.x, -(com.z - j.p.z)); c.giro = (c.giro ?? lado) + giroCerto(lado - (c.giro ?? lado)) * Math.min(1, dt * 10);
     o.f.position.copy(j.p); o.f.rotation.set(0, Math.PI - (com ? c.giro : j.ang) + (m === MODO.skate ? Math.PI / 2 : 0), 0); c.nado.postura(dt, pe); if (!j.nada) { if (m === MODO.skate) deSkate(o); else posarPulo(o, j); }
     if (G) { G.t += dt; if (G.t > GESTOS[G.g].dura || j.nada || (G.g !== 'aceno' && j.v > 0.8)) c.gesto = null; else posarGesto(o, G.g, G.t, G.g === 'bate' && com ? encontro(j.p, com) : null); }

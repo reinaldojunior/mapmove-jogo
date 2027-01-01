@@ -1,5 +1,5 @@
 // Os sons do Parque Ecológico: natureza conforme o lugar e a hora, passos, skate (o seu e o da turma) e bicicross. As receitas ficam em sonsGerados.js; as gravações (sabiá, bem-te-vi,
-// pato, passos, mergulho) são as livres que o Taquaral já usa (public/taquaral/sons/LICENCAS.md). Um contexto só, o do Taquaral: o botão de som cala tudo, a orquestra inclusive.
+// pato, passos, mergulho) são as livres que o Taquaral já usa (public/taquaral/sons/LICENCAS.md); a água que corre e a que bate na beira vêm de duas delas (scripts/ecologico/sons-agua.py). Um contexto só, o do Taquaral: o botão de som cala tudo, a orquestra inclusive.
 import { AVES, alcance, contexto, criarSons, lado, passada, saida } from '../taquaral/sons.js';
 import { RECEITAS, SR } from './sonsGerados.js';
 
@@ -70,19 +70,26 @@ export function criarSomBmx() {
 }
 
 // ─── natureza, passos e a turma da pista ───
+// onde a água corre: as três bocas da rua da alça e as do outro lado dela, o córrego que segue depois da rua e a queda da ponte do oeste
+export const CORRENTES = [[[560.2, -75.5], [561.6, -68]], [[594.4, -75], [594.4, -63]], [[597, -69], [690, -69]], [[-48.6, -54.3], [-47, -64.1]]];
+// a gravação vira laço sem estalo: tira o silêncio que o mp3 põe nas pontas e funde o fim com o começo
+function emLaco(b) { const r = b.sampleRate, d = b.getChannelData(0), i0 = Math.round(r * 0.06), m = Math.round(r * 0.5), n = d.length - 2 * i0 - m, o = c.createBuffer(1, n, r), q = o.getChannelData(0); for (let i = 0; i < n; i++) { const k = i < m ? i / m : 1; q[i] = d[i0 + i] * Math.sqrt(k) + (k < 1 ? d[i0 + n + i] * Math.sqrt(1 - k) : 0); } return o; }
 export function criarSonsDoParque({ agua, agua2 = [], arvores, naGrama, naMadeira = () => false, orquestra = () => 0, base = '/taquaral/sons/' }) {
   const botao = criarSons({ margem: () => 99, naGrama, lugares: [] }); // só o botão de som (mudo); nada dele é ligado
-  let N = null, tLonge = 0, M = [0, 0, 0], A = [99, 0, 0], tAve = 2, tPato = 5, tCig = 3, tGrilo = 1, tSapo = 0, pe = 0, ultima = '', noAr = false, vy = 0, turma = null; const G = {}, r = Math.random;
+  let N = null, tLonge = 0, M = [0, 0, 0], A = [99, 0, 0], tAve = 2, tPato = 5, tCig = 3, tGrilo = 1, tSapo = 0, pe = 0, ultima = '', noAr = false, vy = 0, turma = null, R = [1e9, 0, 0]; const G = {}, r = Math.random;
   const carrega = (n) => (G[n] ||= fetch(`${base}${n}.mp3`).then((q) => (q.ok ? q.arrayBuffer() : Promise.reject(new Error(n)))).then((a) => new Promise((ok, no) => { c.decodeAudioData(a, ok, no)?.catch?.(() => {}); })).then((b) => (G[n] = b)).catch(() => (G[n] = 'falta'))), mp3 = (n, o) => { const b = G[n]; if (!b) carrega(n); if (!b?.duration || o.vol < 0.004) return false; um(b, o); conta(n); return true; };
   // cada sapo mora num ponto da margem e tem a sua voz e o seu tempo
   const sapos = []; for (const lago of [agua, agua2]) { const agua = lago; let s = 0; for (let i = 1; i < agua.length; i++) { s += Math.hypot(agua[i][0] - agua[i - 1][0], agua[i][1] - agua[i - 1][1]); if (s > 9) { s = 0; const k = sapos.length, q = Math.sin(k * 12.99) * 43758.5, v = q - Math.floor(q); sapos.push({ x: agua[i][0], z: agua[i][1], tipo: ['perereca', 'cururu', 'perereca', 'ferreiro', 'perereca', 'perereca'][k % 6], taxa: 0.9 + v * 0.22, prox: v * 6 }); } } }
-  function liga() { if (!prepara() || N) return; N = { S: ganho(1, saida()) }; pede('folhas', 'folhas2', 'marola', 'tenis', 'passoMadeira', 'rangido', 'cigarra', ...Object.keys(RECEITAS)); for (const n of ['passo1', 'passo2', 'grama1', 'grama2', 'pato1', 'pato2', 'mergulho', 'bracada', ...AVES.map((a) => a[0])]) carrega(n); }
+  const aguas = [agua, agua2].filter((P) => P.length);
+  function liga() { if (!prepara() || N) return; N = { S: ganho(1, saida()) }; for (const n of ['aguaCorre', 'aguaBeira']) fetch(`/ecologico/sons/${n}.mp3`).then((q) => q.arrayBuffer()).then((a) => new Promise((ok, no) => { c.decodeAudioData(a, ok, no)?.catch?.(() => {}); })).then((b) => { B[n] = emLaco(b); }).catch((e) => console.warn('som da água', e)); pede('folhas', 'folhas2', 'tenis', 'rolamento', 'passoMadeira', 'rangido', 'cigarra', ...Object.keys(RECEITAS)); for (const n of ['passo1', 'passo2', 'grama1', 'grama2', 'pato1', 'pato2', 'mergulho', 'bracada', ...AVES.map((a) => a[0])]) carrega(n); }
   function natureza(dt, J, giro, n) {
-    if (!N.folhas) { if (!B.folhas || !B.folhas2 || !B.marola) return; const o = { pan: true, corte: 9000 }; N.folhas = [voz('folhas', N.S, o), voz('folhas2', N.S, o)]; N.agua = voz('marola', N.S, { pan: true, corte: 5000 }); }
-    if ((tLonge -= dt) < 0) { tLonge = 0.25; M = mata(arvores, J.p.x, J.p.z); A = margemPerto(agua, J.p.x, J.p.z); if (agua2.length) { const q = margemPerto(agua2, J.p.x, J.p.z); if (q[0] < A[0]) A = q; } /* vale a margem mais perto */ }
+    if (!N.folhas) { if (!B.folhas || !B.folhas2) return; const o = { pan: true, corte: 9000 }; N.folhas = [voz('folhas', N.S, o), voz('folhas2', N.S, o)]; }
+    if (!N.agua && B.aguaBeira) N.agua = voz('aguaBeira', N.S, { pan: true, corte: 6000 }); if (!N.corre && B.aguaCorre) N.corre = voz('aguaCorre', N.S, { pan: true, corte: 6000 });
+    if ((tLonge -= dt) < 0) { tLonge = 0.25; M = mata(arvores, J.p.x, J.p.z); A = [1e9, 0, 0]; for (const P of aguas) { const q = margemPerto(P, J.p.x, J.p.z); if (q[0] < A[0]) A = q; } /* vale a margem mais perto */ R = [1e9, 0, 0]; for (const P of CORRENTES) { const q = margemPerto(P, J.p.x, J.p.z); if (q[0] < R[0]) R = q; } }
     const t = c.currentTime, para = N.S, rajada = 0.5 + 0.5 * Math.sin(t * 0.23) * Math.sin(t * 0.131 + 1.7) + 0.16 * Math.sin(t * 0.71), vento = Math.min(0.06, (J.modo ? 0.6 : 1) * J.v * 0.005), lm = M[1] * Math.cos(giro) + M[2] * Math.sin(giro); vai(N.S.gain, (1 - 0.45 * orquestra(J)) * (J.modo === 'skate' || J.modo === 'bmx' ? 0.8 : 1), 0.8);
     N.folhas.forEach((f, i) => { const l = i ? 0.75 : -0.75; vai(f.g, (0.028 + M[0] * (0.05 + 0.1 * rajada) + vento) * (1 + 0.45 * l * lm * M[0]), 0.7); vai(f.p, l, 0.2); vai(f.f, 2600 + 5200 * M[0] * rajada + 2000 * (1 - M[0]), 0.7); vai(f.r, (i ? 0.97 : 1.03) * (0.9 + 0.16 * rajada), 1); });
-    const da = A[0]; vai(N.agua.g, alcance(da, 1.5, 34) * 0.26, 0.4); vai(N.agua.p, lado(A[1] - J.p.x, A[2] - J.p.z, giro) * 0.7 * Math.min(1, da / 4), 0.3); vai(N.agua.f, 1200 + 3800 * alcance(da, 1, 30), 0.4);
+    const da = A[0], dr = R[0]; if (N.agua) { vai(N.agua.g, alcance(da, 1.5, 34) * 0.3, 0.4); vai(N.agua.p, lado(A[1] - J.p.x, A[2] - J.p.z, giro) * 0.7 * Math.min(1, da / 4), 0.3); vai(N.agua.f, 1400 + 6000 * alcance(da, 1, 30), 0.4); }
+    if (N.corre) { vai(N.corre.g, alcance(dr, 4, 60) * 0.42, 0.4); vai(N.corre.p, lado(R[1] - J.p.x, R[2] - J.p.z, giro) * 0.7 * Math.min(1, dr / 5), 0.3); vai(N.corre.f, 1300 + 11000 * alcance(dr, 4, 55), 0.4); } // água passando: cheia e clara de perto, abafada de longe
     const deOnde = (a, b) => { const P = arvores.filter(([x, z]) => { const d = Math.hypot(x - J.p.x, z - J.p.z); return d > a && d < b; }); if (P.length) return P[r() * P.length | 0]; const g = r() * 6.283, d = a + r() * (b - a); return [J.p.x + Math.sin(g) * d, J.p.z + Math.cos(g) * d]; }, dia = horaDo.aves(n), tarde = passa(0.08, 0.3, n);
     if ((tAve -= dt) < 0) { tAve = (2.2 + r() * 6.5) * (1 - 0.45 * tarde) * (1.25 - 0.4 * M[0]); if (r() < dia) { const L = AVES.filter((a) => a[0] !== ultima && !(tarde > 0.5 && a[0].startsWith('bem') && r() < 0.6)), a = L[r() * L.length | 0], [x, z] = deOnde(8, 46); ultima = a[0]; if (mp3(a[0], { ...doLugar(x, z, J, giro, a[1], 6, 66), taxa: 0.96 + r() * 0.08, para })) conta('aves'); } }
     if ((tPato -= dt) < 0) { tPato = 5 + r() * 11; if (da < 30 && dia > 0.3 && !naMadeira(J.p.x, J.p.z)) { const k = 5 + r() * 10, dx = A[1] - J.p.x, dz = A[2] - J.p.z, d = Math.hypot(dx, dz) || 1; mp3(r() < 0.5 ? 'pato1' : 'pato2', { ...doLugar(A[1] + dx / d * k + (r() - 0.5) * 16, A[2] + dz / d * k + (r() - 0.5) * 16, J, giro, 0.5, 5, 48), taxa: 0.94 + r() * 0.12, para }); } }
@@ -94,7 +101,7 @@ export function criarSonsDoParque({ agua, agua2 = [], arvores, naGrama, naMadeir
   function passos(dt, J) {
     if (J.modo) { pe = 0; noAr = false; return; } if (J.nada) { noAr = false; if (J.v > 0.4 && (pe += dt) > 1.15) { pe = 0; mp3('bracada', { vol: 0.28 + r() * 0.1, taxa: 0.92 + r() * 0.2 }); } return; }
     const mad = naMadeira(J.p.x, J.p.z), pisa = (vol, taxa) => { if (mad) { um('passoMadeira', { vol: vol * 1.25, taxa: 0.9 + r() * 0.2 }); if (r() < 0.09) um('rangido', { vol: 0.09, taxa: 0.85 + r() * 0.3, em: 0.05 }); } else mp3((naGrama(J.p.x, J.p.z) ? 'grama' : 'passo') + (r() < 0.5 ? 1 : 2), { vol: vol * 0.62, taxa }); };
-    if (J.noAr) vy = J.vy; if (J.noAr !== noAr) { noAr = J.noAr; if (noAr) { if (J.vy > 1) um('tenis', { vol: 0.3, taxa: 1.1 }); } else { const b = Math.min(1, Math.abs(vy) / 9); pisa(0.35 + b * 0.35, 0.86); um('tenis', { vol: 0.15 + b * 0.3, taxa: 0.85, em: 0.012 }); } }
+    if (J.noAr) vy = J.vy; if (J.noAr !== noAr) { noAr = J.noAr; if (noAr) { if (J.vy > 1) um('tenis', { vol: 0.3, taxa: 1.1 }); } else { const b = Math.min(1, Math.abs(vy) / 9); pisa(0.35 + b * 0.35, 0.86); um('tenis', { vol: 0.15 + b * 0.3, taxa: 0.85, em: 0.012 }); if (J.rola > 0) um('rolamento', { vol: 0.5 }); } }
     if (!J.noAr && J.v > 0.5 && (pe += J.v * dt) > passada(J.v)) { pe = 0; conta('passos'); pisa(0.2 + Math.min(0.3, J.v * 0.05), 0.92 + r() * 0.16); }
   }
   // os skatistas que andam sozinhos: rodas baixinho de perto e o toque do eixo na boca da rampa
@@ -103,6 +110,6 @@ export function criarSonsDoParque({ agua, agua2 = [], arvores, naGrama, naMadeir
     L.forEach((o, i) => { const l = onde[i], v = turma[i], s = Math.min(8, o.v); vai(v.g, l.vol * (0.03 + s * 0.036), 0.08); vai(v.p, l.pan, 0.1); vai(v.f, Math.min(l.corte, 900 + s * 600), 0.1); vai(v.r, 0.62 + s * 0.066, 0.08); if (v.rumo && v.rumo !== o.rumo) { um('emenda', { ...l, vol: l.vol * 0.3, taxa: 0.95 + i * 0.05 }); um('emenda', { ...l, vol: l.vol * 0.24, taxa: 0.9 + i * 0.05, em: 0.07 }); } v.rumo = o.rumo; }); }
   return { liga, get mudo() { return botao.mudo; }, silencia: (v) => botao.silencia(v), contagem,
     mergulho(forca = 1) { if (N) mp3('mergulho', { vol: Math.min(1, 0.35 + forca * 0.5), taxa: 1.18 - Math.min(0.35, forca * 0.22) }); },
-    nivel: () => ({ folhas: N?.folhas?.map((f) => f.g.value), agua: N?.agua?.g.value, mata: M[0], margem: A[0], estado: c?.state }),
+    nivel: () => ({ folhas: N?.folhas?.map((f) => f.g.value), agua: N?.agua?.g.value, corrente: N?.corre?.g.value, mata: M[0], margem: A[0], estado: c?.state }),
     atualizar(dt, J, giro, { hora = 0, skatistas = null } = {}) { if (!N || c.state !== 'running') return; if (filaB.length) onda(filaB.shift()); /* uma receita por quadro, para não engasgar */ natureza(dt, J, giro, hora); passos(dt, J); osOutros(skatistas, J, giro); } };
 }
