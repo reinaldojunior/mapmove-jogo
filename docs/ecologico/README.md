@@ -446,7 +446,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Jardim iluminado**: as dez figuras de chifre viraram capivaras acesas, no mesmo lugar, tamanho e cor (`capivara`, em `boasFestas.js`; posições em `CAPIVARAS_L`). O real tem outro bicho: é troca nossa, pela regra 7.
 - Falta decidir: os círculos verdes de miolo vermelho na moldura dos telões também lembram guirlanda.
 
-## Quarteirão a leste da alça: velódromo, Secretaria e Fiec, 31/12/2026 (só na branch de teste)
+## Quarteirão a leste da alça: velódromo, Secretaria e Fiec, 31/12/2026 (publicado em 01/01/2027)
 
 Da rua da alça (x = 600) até a Rua Miguel Domingues (x = 1180), entre as duas avenidas. Carrega sozinho quando a pessoa chega perto; `&leste=0` desliga.
 
@@ -460,7 +460,7 @@ Da rua da alça (x = 600) até a Rua Miguel Domingues (x = 1180), entre as duas 
 - **Peso** (triângulos na qualidade de celular): de 0,47 a 1,5 milhão dentro do quarteirão (o maior é na ciclofaixa em frente à Fiec) e 0,8 milhão pilotando o aviãozinho; a largada do parque, que já está no ar, tem 2,12. Abre em cerca de 2 s, em pedaços; a maior parada medida no computador é de 0,16 s. Não medido em celular de verdade.
 - **Arquivos:** `quarteirao*.js`, `velodromo*.js`, `beira-avenida.js`, `fiec*.js`, `formas.js`. Testes em `test/ecologicoQuarteirao.test.js`.
 
-### Pista de aeromodelismo (item 36 do mapa), 31/12/2026 (só na branch de teste)
+### Pista de aeromodelismo (item 36 do mapa), 31/12/2026 (publicado em 01/01/2027)
 
 Pedido do dono: "O item 36 é uma pista de aeromodelismo, da pra fazer o mesmo esquema do Taquaral", depois "der a opção de escolher o modelo de avião que quer voar" e "Cada um com suas características de voo".
 
@@ -475,7 +475,7 @@ Pedido do dono: "O item 36 é uma pista de aeromodelismo, da pra fazer o mesmo e
 - **Para os outros jogadores** aparece a pessoa ao lado da pista, não o avião.
 - **Arquivos:** `aeromodelo.js`, `voo.js`, `test/ecologicoVoo.test.js`. O desenho dos aviões vem de `taquaral/aeromodelo.js`, sem mudar nada lá.
 
-### O outro lado da avenida até a esquina do velódromo e a Rua Miguel Domingues, 01/01/2027 (só na branch de teste)
+### O outro lado da avenida até a esquina do velódromo e a Rua Miguel Domingues, 01/01/2027 (publicado em 01/01/2027)
 
 Refeito pelas 45 telas do Google Street View que o dono mandou (abril de 2025 e uma de março de 2023; só referência, não estão no projeto nem no jogo).
 Cada tela foi marcada no mapa e o jogo foi fotografado do mesmo ponto e na mesma direção, lado a lado, até bater.
@@ -488,7 +488,7 @@ Cada tela foi marcada no mapa e o jogo foi fotografado do mesmo ponto e na mesma
 - **Novo para quem anda:** o caminho de blocos da beira da lagoa vai da alça até o velódromo; a mureta segura.
 - **Peso** (quatro vistas da avenida): na qualidade de computador, 679 mil a 1,68 milhão de triângulos, contra 609 mil a 1,62 milhão antes (até 14% a mais). Na qualidade de celular, 469 mil a 1,13 milhão (sem medida de antes). Não medido em celular de verdade.
 
-### Bicicleta no velódromo, 01/01/2027 (pedido do dono, as quatro modalidades; só na branch de teste)
+### Bicicleta no velódromo, 01/01/2027 (pedido do dono, as quatro modalidades; publicado em 01/01/2027)
 
 Perto da pista aparece o botão "Pedalar no velódromo". Ele abre um cartão com quatro provas e o nível dos rivais (leve, médio, forte).
 
@@ -507,7 +507,7 @@ Perto da pista aparece o botão "Pedalar no velódromo". Ele abre um cartão com
 - **Peso:** as quatro bicicletas com gente somam uns 25 mil triângulos (perto de 50 mil com as sombras), na qualidade de celular. A vista da reta de trás já era pesada pelo cenário do parque: 1,05 a 1,25 milhão sem as bicicletas. Não medido em celular de verdade.
 - **Arquivos:** `pista-conta.js` (pista, força, rivais e provas, só contas), `pista-bici.js` (bicicleta, capacete, pose e cavalete), `pista-jogo.js` (tela e comandos), `test/ecologicoPista.test.js`. As linhas pintadas do `velodromo.js` ganharam mais pontos para não sumirem na torção da rampa.
 
-### Carro antigo com a bicicleta no suporte, 01/01/2027 (pedido do dono; só na branch de teste)
+### Carro antigo com a bicicleta no suporte, 01/01/2027 (pedido do dono; publicado em 01/01/2027)
 
 Parado na vaga 21 do estacionamento do velódromo, em frente à entrada, com o nariz para a mureta: a bicicleta fica virada para quem chega.
 
@@ -517,7 +517,7 @@ Parado na vaga 21 do estacionamento do velódromo, em frente à entrada, com o n
 - **Peso:** de perto, mais 46 mil triângulos no celular e 117 mil no computador, contando a sombra; a 20 m, 15 mil no celular. Não foi medido num telefone de verdade.
 - **Consertado junto:** os carros dos estacionamentos novos estavam atravessados nas vagas, um entrando no outro; agora ficam no comprimento da vaga, e um teste confere.
 
-### Provas oficiais de pista no velódromo, 01/01/2027 (pedido do dono: "colocar quais as modalidades que existem"; só na branch de teste)
+### Provas oficiais de pista no velódromo, 01/01/2027 (pedido do dono: "colocar quais as modalidades que existem"; publicado em 01/01/2027)
 
 O cartão do velódromo agora tem dois grupos: as seis provas oficiais e "Treino e desafios" (contra o relógio, volta livre, perseguição individual e corrida de 3 voltas, que já existiam). Regras em `pista-provas.js`, tela em `pista-jogo.js`, testes em `test/ecologicoProvas.test.js`.
 
@@ -539,7 +539,7 @@ O cartão do velódromo agora tem dois grupos: as seis provas oficiais e "Treino
 - **Peso no nível de celular:** o velódromo com um ciclista tem 1,35 milhão de triângulos; no madison, com oito, 1,48 milhão. Não foi medido num telefone de verdade.
 - **Regras conferidas em:** UCI (https://www.uci.org/discipline/track/1du7QkAFLchuURUZw3eool), Cyclingnews (https://www.cyclingnews.com/features/track-cycling-guide-paris-olympics/) e NBC (https://www.nbcolympics.com/news/cycling-101-rules). A página que o dono mandou não abre daqui.
 
-### Revisão vista de cima e das provas, 01/01/2027 (pedido do dono: "vendo de cima tem bastante coisa errada", "falta caminho de pedestre"; só na branch de teste)
+### Revisão vista de cima e das provas, 01/01/2027 (pedido do dono: "vendo de cima tem bastante coisa errada", "falta caminho de pedestre"; publicado em 01/01/2027)
 
 Conferido de cima com o satélite do dono ao lado do jogo, andando pelos caminhos e jogando as provas. Ruas e calçadas que faltavam vieram do OpenStreetMap (ODbL, já citado nos créditos).
 
@@ -555,7 +555,7 @@ Conferido de cima com o satélite do dono ao lado do jogo, andando pelos caminho
   - **Tirados**: dois postes em pé dentro da ciclovia do norte, a ponta da mureta da Fiec que entrava na rua, a laje do velódromo que parecia solta do chão e os dentes escuros na beira da calçada da Rua da Alça (o gramado antigo furava o novo).
 - **Ficou de fora, para decidir**: a boca sul da segunda rua da alça está de 13 a 17 m a leste do mapa. É peça já publicada, e em volta dela estão os enfeites da virada, as letras, o trânsito e o limite do parque.
 
-### Vida no quarteirão do velódromo, 01/01/2027 (só na branch de teste)
+### Vida no quarteirão do velódromo, 01/01/2027 (publicado em 01/01/2027)
 Pedido do dono: torcida na arquibancada durante as provas, patos e capivaras na lagoa, gente e bicicletas nos caminhos, **nada para apertar**. Quantidades, lugares e comportamento são **nossos**, não levantados em foto.
 - **Torcida** (`vida-leste.js`): 132 pessoas no computador, 66 no celular e 30 no leve, em turmas, com as escadas livres. Ficam sentadas, levantam na largada, quando alguém passa na frente, na última volta e na chegada. Sem prova (e na Volta livre) a arquibancada fica vazia. O som é a torcida que o jogo já tinha.
 - **Patos** (`patos.js`, modelo feito aqui em código): cinco bandos de irerê e pato branco, um deles com filhotes em fila; nadam, mergulham o bico, fogem de quem chega perto e deixam esteira. Cinco descansam na grama.
@@ -563,7 +563,7 @@ Pedido do dono: torcida na arquibancada durante as provas, patos e capivaras na 
 - **Gente e bicicletas**: as mesmas pessoas do resto do parque (`taquaral/povo.js`), que passam a usar também a trilha da lagoa, os passeios, a volta do velódromo, a calçada e a ciclovia. O número de pessoas vivas não aumenta. Quem pedala está de capacete.
 - Testes em `test/ecologicoVidaLeste.test.js`. Não conferido: celular de verdade e o volume da torcida.
 
-### Atrações da noite, 01/01/2027 (só na branch de teste)
+### Atrações da noite, 01/01/2027 (publicado em 01/01/2027)
 Escolhidas pelo dono em 01/01/2027. **Desenho de luz nosso**: o velódromo e a lagoa de verdade não têm nada disto. Nenhuma luz de verdade a mais na cena, nenhuma imagem de fora, nenhum crédito gasto.
 - **Velódromo aceso** (`velodromo-luz.js`): quatro torres de refletor de 16 m fora da mureta (acesas só à noite), linha azul em cima da mureta com um brilho que corre a volta, e três ciclistas de luz com rastro. Eles andam a 9,2 m/s e, para quem pedala na Volta livre a menos de 30 m, acertam o passo para irem juntos; nas outras provas somem. O clarão na pista, na grama e na arquibancada é conta direta em `quentes.js` (`refletor`), feita só perto da pista.
 - **Show de drones** (`drones.js`, `drones-figuras.js`, `fogosDoShow.js`): refeito em 01/01/2027 a pedido do dono ("tem que ser nesse nível", com quatro prints de um grande show de drones; **só o nível serviu de referência**, os desenhos são nossos e nenhum print entrou no repositório). 9.000 luzes no computador, 6.000 no celular e 2.400 no leve (eram 220, 200 e 160). Quem põe cada luz no lugar é a placa de vídeo; o processador só diz o segundo do show. Lugar escolhido pelo dono: ao lado da pista de aeromodelismo. Sobem do gramado entre a pista e a Rua da Alça, 10 s depois que a noite fecha, até cima da ponta da lagoa, em volta de (700, −96).
@@ -575,7 +575,7 @@ Escolhidas pelo dono em 01/01/2027. **Desenho de luz nosso**: o velódromo e a l
 - Conferir: `__eco.noite.vai(1)` fecha a noite; `__eco.novo.show.drones.vai(20)` pula para o segundo 20 do show. Testes em `test/ecologicoNoiteLeste.test.js`.
 - Não conferido: celular de verdade e o som (o volume foi acertado só na conta).
 
-### Lago dos Pedalinhos, 01/01/2027 (pedido do dono: "vamos para o próximo quarteirão"; só na branch de teste, em construção)
+### Lago dos Pedalinhos, 01/01/2027 (pedido do dono: "vamos para o próximo quarteirão"; publicado em 01/01/2027, em construção)
 
 Da Rua Miguel Domingues até pouco depois da ponte onde começa a raia de remo (uns 550 m). O dono pediu o relevo primeiro; as fotos chegam lugar por lugar e trocam o que é provisório.
 
@@ -586,7 +586,7 @@ Da Rua Miguel Domingues até pouco depois da ponte onde começa a raia de remo (
 - **Arquivos:** `pedalinhos-lugares.js` (dados), `pedalinhos-relevo.js`, `pedalinhos-chao.js`, `pedalinhos-pecas.js`, `pedalinhos.js`, `test/ecologicoPedalinhos.test.js`. Mudou contorno ou nível: rode `node scripts/ecologico/relevo-dos-pedalinhos.mjs` (o teste acusa arquivo velho).
 - **Peso no nível de celular:** 0,4 a 1,25 milhão de triângulos por quadro; o pior é olhar o parque inteiro da ponta da raia. Não medido num telefone de verdade.
 
-#### Parque da Criança, 01/01/2027 (22 fotos do dono; só na branch de teste)
+#### Parque da Criança, 01/01/2027 (22 fotos do dono; publicado em 01/01/2027)
 
 Medidas em `crianca-lugares.js`, num quadro próprio (u, v) com o zero no canto da piscina; montagem em `crianca.js` (pisos `crianca-chao.js`, peças `crianca-pecas.js`, bichos `crianca-bichos.js` com a escultura de `esculpir.js`, água `crianca-agua.js`). Nenhum arquivo de terceiros, nenhum crédito gasto.
 
@@ -598,7 +598,7 @@ Medidas em `crianca-lugares.js`, num quadro próprio (u, v) com o zero no canto 
 - **Peso no nível de celular:** 0,9 a 1,8 milhão de triângulos por quadro. Não medido num telefone de verdade.
 - **Testes:** `test/ecologicoCrianca.test.js` (labirinto com saída, patamares, piscina rasa, calha que só desce, nada em cima de nada, sem marcas).
 
-#### CIAEI e Secretaria de Educação, 01/01/2027 (fotos do dono; só na branch de teste)
+#### CIAEI e Secretaria de Educação, 01/01/2027 (fotos do dono; publicado em 01/01/2027)
 
 **Por fora** (`ciaei-lugares.js`, `ciaei.js`): plateia em curva, torre vermelha do palco, saguão de vidro com a caixa roxa, bloco da Secretaria sobre pilares, anexo, guarita, pátio de baixo com a escada e gramado. Planta pelo OpenStreetMap; o pátio de baixo (−3 m) é aproximado pelas fotos, porque o satélite não o mostra.
 

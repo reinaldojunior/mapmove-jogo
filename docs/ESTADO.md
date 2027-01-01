@@ -7,15 +7,15 @@ Atualizado em 01/01/2027. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 **Parque Ecológico de Indaiatuba, publicado (botão "Conhecer o parque" da Meia de Indaiatuba). Passagem de 31/12/2026, com estrutura e pendências: `docs/PASSAGEM-2026-12-31.md`.**
 
-**Quarteirão do velódromo no Parque Ecológico (só no ramo de teste, falta o "publicar" do dono).** Da alça até a Rua Miguel Domingues: velódromo, Secretaria de Esportes e Fiec refeitos pelas fotos do dono, lagoa de baixo, bosque e trilhas. A Fiec fica 2,6 m abaixo da calçada da avenida, com mureta, barranco e escada. Na pista de aeromodelismo (item 36 do mapa) dá para escolher entre quatro aviões, cada um com o seu jeito de voar (treinador, esportivo, biplano e planador), e cumprir o circuito de argolas. O que é medido, visto e aproximado está em `docs/ecologico/README.md`.
+**Quarteirão do velódromo no Parque Ecológico (publicado em 01/01/2027).** Da alça até a Rua Miguel Domingues: velódromo, Secretaria de Esportes e Fiec refeitos pelas fotos do dono, lagoa de baixo, bosque e trilhas. A Fiec fica 2,6 m abaixo da calçada da avenida, com mureta, barranco e escada. Na pista de aeromodelismo (item 36 do mapa) dá para escolher entre quatro aviões, cada um com o seu jeito de voar (treinador, esportivo, biplano e planador), e cumprir o circuito de argolas. O que é medido, visto e aproximado está em `docs/ecologico/README.md`.
 
-**O outro lado da avenida, do supermercado à esquina do velódromo, e a Rua Miguel Domingues (só no ramo de teste, falta o "publicar" do dono).** Refeitos pelas telas do Street View do dono, sem nome de loja nem marca. Medidas, o que é aproximado e peso: `docs/ecologico/README.md`.
+**O outro lado da avenida, do supermercado à esquina do velódromo, e a Rua Miguel Domingues (publicado em 01/01/2027).** Refeitos pelas telas do Street View do dono, sem nome de loja nem marca. Medidas, o que é aproximado e peso: `docs/ecologico/README.md`.
 
-**Provas oficiais de pista no velódromo (só no ramo de teste, falta o "publicar" do dono).** Velocidade, velocidade por equipes, keirin com moto, perseguição por equipes, omnium (quatro provas) e madison, além das quatro que já havia. Regras, o que foi encurtado e peso: `docs/ecologico/README.md`.
+**Provas oficiais de pista no velódromo (publicado em 01/01/2027).** Velocidade, velocidade por equipes, keirin com moto, perseguição por equipes, omnium (quatro provas) e madison, além das quatro que já havia. Regras, o que foi encurtado e peso: `docs/ecologico/README.md`.
 
-**Carro antigo com a bicicleta azul no suporte, no estacionamento do velódromo (só no ramo de teste, falta o "publicar" do dono).** Feito pelas telas do dono, sem marca. Junto foi consertado o giro dos carros, que estavam atravessados nas vagas. Detalhes: `docs/ecologico/README.md`.
+**Carro antigo com a bicicleta azul no suporte, no estacionamento do velódromo (publicado em 01/01/2027).** Feito pelas telas do dono, sem marca. Junto foi consertado o giro dos carros, que estavam atravessados nas vagas. Detalhes: `docs/ecologico/README.md`.
 
-**Bicicleta no velódromo do Parque Ecológico (só no ramo de teste, falta o "publicar" do dono).** Quatro provas: contra o relógio, volta livre, perseguição e corrida de 3 voltas com vácuo, rivais em três níveis. A melhor volta fica só no aparelho, sem ranking. Regras e arquivos: última parte de `docs/ecologico/README.md`.
+**Bicicleta no velódromo do Parque Ecológico (publicado em 01/01/2027).** Quatro provas: contra o relógio, volta livre, perseguição e corrida de 3 voltas com vácuo, rivais em três níveis. A melhor volta fica só no aparelho, sem ranking. Regras e arquivos: última parte de `docs/ecologico/README.md`.
 
 **Parque Ecológico dentro da prova (só no ramo de teste, falta o "publicar" do dono).** O último 1,3 km da 21K da Meia de Indaiatuba (do metro 19.420 à chegada) usa o cenário
 de `/ecologico/` numa versão leve: `src/parqueNaProva.js` + pacote de 3,4 MB em `public/mundo/1-meia-maratona-de-indaiatuba-2026-12-13/parque/`. Percurso, distância, alturas da pista,
@@ -148,9 +148,9 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
   com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
   `docs/cenario-50m/README.md` (só na branch). Falta medir o fps em celular de verdade e decidir o que entra nas provas.
 - **Karts no kartódromo de Interlagos** (`src/karts.js`, só na branch): fora do jogo por decisão do dono ("Sem os karts").
-- **Parque Ecológico, revisão e atrações da noite (01/01/2027)**: caminhos de pedestres e consertos da vista de cima; velódromo aceso com três ciclistas de luz, show de drones ao lado da pista de aeromodelismo e águas dançantes na lagoa, perto do velódromo. Detalhes em `docs/ecologico/README.md`. Espera o "publicar" do dono junto com o quarteirão do velódromo.
+- **Parque Ecológico, revisão e atrações da noite (publicado em 01/01/2027)**: caminhos de pedestres e consertos da vista de cima; velódromo aceso com três ciclistas de luz, show de drones ao lado da pista de aeromodelismo e águas dançantes na lagoa, perto do velódromo. Detalhes em `docs/ecologico/README.md`.
 - **Parque Ecológico, acertos do dono (publicados em 01/01/2027)**: pista de pedestres larga e separada da ciclovia, percurso da milha no chão com o ritmo do personagem, calçada do lago sem buraco e som de água de verdade; robô que confere os sons (`npm run sons`), skate sem som de lata e rolamento ao cair de lugar alto. Detalhes em `docs/ecologico/README.md`.
-- **Parque Ecológico, Lago dos Pedalinhos (01/01/2027, em construção)**: relevo, ruas e caminhos do quarteirão novo e o Parque da Criança inteiro pelas fotos do dono. CIAEI e Secretaria de Educação prontos por fora e por dentro: entra-se no teatro, senta-se na plateia e assiste-se à orquestra. Próximos: ponte branca, tirolesa, drone com visão de óculos. Detalhes em `docs/ecologico/README.md`.
+- **Parque Ecológico, Lago dos Pedalinhos (publicado em 01/01/2027, em construção)**: relevo, ruas e caminhos do quarteirão novo e o Parque da Criança inteiro pelas fotos do dono. CIAEI e Secretaria de Educação prontos por fora e por dentro: entra-se no teatro, senta-se na plateia e assiste-se à orquestra. Próximos: ponte branca, tirolesa, drone com visão de óculos. Detalhes em `docs/ecologico/README.md`.
 
 ## O que é
 
