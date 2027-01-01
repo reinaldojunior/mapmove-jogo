@@ -43,3 +43,8 @@ pedalinhos.bin e pedalinhos-mapa.js (quarteirao do Lago dos Pedalinhos)
   Alturas do chao: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 e (c) Airbus Defence and Space GmbH 2014-2018, fornecido pelo programa COPERNICUS da Uniao Europeia e da ESA.
   Copas de arvores: ESA WorldCover 10 m 2021 v200, (c) ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0
   Predios, pontes e brinquedos: nossos. Nenhuma foto usada como textura.
+
+sons/aguaCorre.mp3, sons/aguaBeira.mp3
+  Feitos a partir de duas gravacoes CC0 1.0 (dominio publico) do Freesound que ja estavam no jogo:
+  chafariz, de giddster (https://freesound.org/s/387955/), e remada, de EpicWizard (https://freesound.org/s/316585/).
+  Desaceleradas, filtradas e somadas a bolhas feitas na conta por scripts/ecologico/sons-agua.py. Nenhum credito gasto.

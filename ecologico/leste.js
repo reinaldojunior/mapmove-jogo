@@ -4,27 +4,28 @@ import * as THREE from 'three';
 import { V, pinta, caixa, barra } from '../taquaral/pecas.js';
 import { lixeira } from './lixeira.js';
 import { conjunto } from './alturas.js';
-import { CAMINHO_N, CAMINHO_N2, zCiclo } from './norte.js';
+import { longeDoCaminho, CAMINHO_N, LARGO_N, zCiclo } from './norte.js';
 import { ARQ, CAMPO, GOLS, paraMundo } from './leste-lugares.js';
+import { ESCADAS } from './bicicross-tracado.js';
 
 const mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], [SO, NO, NE, SE] = CAMPO;
-export const POSTES_LESTE = [[148, 3.1], [184, 3.1], [219, 3.1], [252, 3.1], [297, -2.9], [344, 3.1], [379, 3.1], [412, 3.1]].map(([x, d]) => [x, zCiclo(x) + d]).concat([[683, -182.8]] /* em frente ao supermercado */), PLACA = [207, zCiclo(207) + 2.7], PAINEL = [462, -166.2];
-export const CERCA_BMX = [[-22.5, -36.4], [-41, -33.4], [-54.6, -20.6], [-56.4, 2], [-55.4, 16], [-50, 25]].map((p) => paraMundo(...p));
+export const POSTES_LESTE = [[148, 3.1], [184, 3.1], [219, 3.1], [252, 3.1], [304, 2.35], [323, 2.35], [344.6, 2.4] /* na faixa de grama, ao lado do bicicross (satélite) */, [379, 3.1], [412, 3.1]].map(([x, d]) => [x, zCiclo(x) + d]).concat([[683, -182.8]] /* em frente ao supermercado */), PLACA = [207, zCiclo(207) + 2.7], PAINEL = [462, -166.2];
+export const CERCA_BMX = [[-20, -36.4], [-41, -33.4], [-54.6, -20.6], [-56.4, 2], [-55.4, 16], [-50, 25]].map((p) => paraMundo(...p));
 // a grade que separa o caminho dos pedestres da pista (foto da rua): mourões brancos e tela, da ponta da arquibancada até depois dos chorões. Dali ela desce até a rampa da largada,
 // com o portão do lado do estacionamento (portão escuro de duas folhas visto numa foto antiga da entrada; o lugar exato é aproximado)
-export const GRADE_BMX = [paraMundo(ARQ.s1, ARQ.t0 + 0.2), [343, -142.9], [350, -143.4], [364, -145.2], [376.4, -148.2], [386, -150.7], [396, -153.1], [393.6, -139.6]], GRADE_BMX2 = [[392.3, -133.2], [391.6, -125.6]];
+export const GRADE_BMX = [paraMundo(ARQ.s1, ARQ.t0 + 0.2), [343, -139.9], [350, -142.2], [364, -145.3], [376.4, -148.2], [386, -150.7], [396, -153.1], [393.6, -139.6]], GRADE_BMX2 = [[392.3, -133.2], [391.6, -125.6]];
 const PORTAO_BMX = [[GRADE_BMX.at(-1), [396.6, -139.2]], [GRADE_BMX2[0], [395.3, -132.6]]]; // as duas folhas, abertas para fora
 export { GOLS };
 // muros para quem anda: as telas do fundo e do lado do lago; o lado da ciclovia é aberto
 export const MUROS_LESTE = [[mix(SO, NO, 0.93), SO, ''], [SO, SE, ''], [SE, mix(SE, NE, 0.93), ''], ...[CERCA_BMX, GRADE_BMX, GRADE_BMX2].flatMap((P) => P.slice(1).map((b, i) => [P[i], b, ''])), ...PORTAO_BMX.map(([a, b]) => [a, b, ''])], TOCOS_LESTE = [...POSTES_LESTE.map(([x, z]) => [x, z, 0.3]), [...PLACA, 0.2], [...PAINEL, 1], ...GOLS.flatMap(({ p, d }) => [-1, 1].map((k) => [p[0] - d[1] * 2.6 * k, p[1] + d[0] * 2.6 * k, 0.2]))];
 
+
 export function leste(L, telas, { CORES, marca, fita, arcoAzul, solo }) {
   const verde = 0x2d5f45, fixa = (g) => { g.userData.fixo = true; L.push(g); return g; }, b = (p, q, r, cor) => fixa(barra(V(...p), V(...q), r, cor, r, 5));
-  // caminho de asfalto escuro dos pedestres (2,4 m), que se junta à ciclovia ao lado da arquibancada
-  const curva = new THREE.CatmullRomCurve3(CAMINHO_N.map(([x, z]) => V(x, 0, z))).getPoints(110).map((p) => [p.x, p.z]); { const f = fita(curva, 2.4, 0.07, CORES.ciclo); f.userData.piso = true; L.push(f); }
-  { const D = new THREE.CatmullRomCurve3(CAMINHO_N2.map(([x, z]) => V(x, 0, z))).getPoints(120).map((p) => [p.x, p.z]), lado = (d) => D.map((p, i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(D.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; }); for (const f of [fita(D, 2.8, 0.07, CORES.ciclo), fita(lado(1.3).slice(10, -14), 0.12, 0.085, 0xdcdcd4), fita(lado(-1.3).slice(16, -14), 0.12, 0.085, 0xdcdcd4)]) { f.userData.piso = true; L.push(f); } }
-  // calçada estreita entre a ciclovia e a mureta da arquibancada da pista
-  { const P = [], q = (s) => { const [x, z] = paraMundo(s, ARQ.t0 - 0.1), b = zCiclo(x) + 1.95; return [[x, solo(x, b) + 0.05, Math.min(z, b)], [x, solo(x, b) + 0.05, Math.max(z, b)]]; }; for (let s = ARQ.s0; s < ARQ.s1 - 0.1; s += 1.5) { const [a, b] = q(s), [c, d] = q(s + 1.5); P.push(...a, ...b, ...d, ...a, ...d, ...c); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); g.userData.fixo = true; L.push(marca(pinta(g, CORES.concreto), CORES.concreto)); }
+  // caminho de asfalto escuro dos pedestres, de ponta a ponta. As linhas brancas da beira só aparecem na foto da entrada da alça
+  { const D = new THREE.CatmullRomCurve3(CAMINHO_N.map(([x, z]) => V(x, 0, z))).getPoints(300).map((p) => [p.x, p.z]), lado = (d) => D.map((p, i) => { const a = D[Math.max(0, i - 1)], b = D[Math.min(D.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [p[0] - (b[1] - a[1]) / l * d, p[1] + (b[0] - a[0]) / l * d]; }), m = LARGO_N / 2 - 0.1, entrada = ([x]) => x > 452 && x < 474; for (const f of [...[-1, 0, 1].map((k) => fita(lado(k), LARGO_N / 3 + 0.02, 0.07, CORES.ciclo)) /* três tiras: numa só, a grama aparecia no meio onde o chão é abaulado */, fita(lado(m).filter(entrada), 0.12, 0.085, 0xdcdcd4), fita(lado(-m).filter(entrada), 0.12, 0.085, 0xdcdcd4)]) { f.userData.piso = true; L.push(f); } }
+  // faixa cimentada entre o caminho e o muro da arquibancada, de ponta a ponta
+  { const P = [], fundo = ARQ.t0 - 0.1, n = Math.ceil((ARQ.s1 - ARQ.s0) / 1.2), beira = (s) => { let t = fundo; while (t > fundo - 4 && longeDoCaminho(...paraMundo(s, t)) > LARGO_N / 2 - 0.15) t -= 0.05; return t; }, q = (i, k) => { const s = ARQ.s0 + (ARQ.s1 - ARQ.s0) * i / n, b = beira(s), [x, z] = paraMundo(s, b + (fundo - b) * k); return [x, solo(x, z) + 0.05, z]; }; for (let i = 0; i < n; i++) for (const k of [0, 0.5]) P.push(...q(i, k), ...q(i, k + 0.5), ...q(i + 1, k + 0.5), ...q(i, k), ...q(i + 1, k + 0.5), ...q(i + 1, k)); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.computeVertexNormals(); g.userData.fixo = true; L.push(marca(pinta(g, CORES.concreto), CORES.concreto)); }
   // entrada pela alça: o asfalto em que o caminho e a ciclovia se juntam, a placa com o desenho do parque e a lixeira verde
   // o asfalto da boca do estacionamento está em alca.js (BOCA_N)
   { const [x, z] = PAINEL, n = L.length, gira = (g) => { g.rotateY(1.94); g.translate(x, 0, z); return g; }; L.push(gira(caixa(0.09, 1.9, 0.09, [-0.7, 0.7, 0], 0x8a6a4c)), gira(caixa(0.09, 1.9, 0.09, [0.7, 0.7, 0], 0x8a6a4c)), gira(caixa(2.5, 1.35, 0.08, [0, 1.55, 0], 0xf0ece0))); /* o mapa do parque está em placas.js */ L.push(...lixeira(-1.7, 0, 0, Math.PI).map(gira)); conjunto(L, n, x, z); }

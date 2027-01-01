@@ -54,7 +54,7 @@ export const alturas = () => (mapa ||= gera());
 export function alturaPista(s, t) { const H = alturas(), u = (s - AREA.s0) / PASSO, v = (t - AREA.t0) / PASSO; if (u < 0 || v < 0 || u >= NS - 1 || v >= NT - 1) return 0; const i = u | 0, j = v | 0, a = u - i, b = v - j, n = j * NS + i; return (H[n] * (1 - a) + H[n + 1] * a) * (1 - b) + (H[n + NS] * (1 - a) + H[n + NS + 1] * a) * b; }
 
 // ── arquibancada: sete degraus de concreto do gramado até a calçada da avenida
-export const DEGRAUS = 7, ALTO_ARQ = 2.9, PASSO_ARQ = 0.48; // a mureta vermelha do alto termina na altura da avenida, do satélite
+export const DEGRAUS = 7, ALTO_ARQ = 3.4, PASSO_ARQ = 0.48; // o último degrau fica quase na altura do caminho dos pedestres, para entrar por ali sem pular
 export const ESCADAS = [[5.4, 8.6], [-9, -7], [21, 23]]; // escadas vermelhas: s de, s até
 export const noDegrau = (s, t) => { const p = (ARQ.t1 - ARQ.t0) / DEGRAUS, i = Math.min(DEGRAUS - 1, Math.floor((ARQ.t1 - t) / p)), topo = ALTO_ARQ - (DEGRAUS - 1 - i) * PASSO_ARQ; return ESCADAS.some(([a, b]) => s > a && s < b) && ((ARQ.t1 - t) / p) % 1 < 0.5 ? topo - PASSO_ARQ / 2 : topo; };
 // chão para quem anda: null fora da pista

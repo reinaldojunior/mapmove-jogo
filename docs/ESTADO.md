@@ -149,6 +149,7 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
   `docs/cenario-50m/README.md` (só na branch). Falta medir o fps em celular de verdade e decidir o que entra nas provas.
 - **Karts no kartódromo de Interlagos** (`src/karts.js`, só na branch): fora do jogo por decisão do dono ("Sem os karts").
 - **Parque Ecológico, revisão e atrações da noite (01/01/2027)**: caminhos de pedestres e consertos da vista de cima; velódromo aceso com três ciclistas de luz, show de drones ao lado da pista de aeromodelismo e águas dançantes na lagoa, perto do velódromo. Detalhes em `docs/ecologico/README.md`. Espera o "publicar" do dono junto com o quarteirão do velódromo.
+- **Parque Ecológico, acertos do dono (01/01/2027, só na branch de teste)**: pista de pedestres larga e separada da ciclovia, percurso da milha no chão com o ritmo do personagem, calçada do lago sem buraco e som de água de verdade. Detalhes em `docs/ecologico/README.md`.
 - **Parque Ecológico, Lago dos Pedalinhos (01/01/2027, em construção)**: relevo, ruas e caminhos do quarteirão novo e o Parque da Criança inteiro pelas fotos do dono. Próximos: CIAEI com a plateia, ponte branca, tirolesa, drone com visão de óculos. Detalhes em `docs/ecologico/README.md`.
 
 ## O que é
