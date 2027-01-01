@@ -23,8 +23,18 @@ test('a bicicleta tem medida de bicicleta e três níveis', () => {
   assert.ok(tri[0] < 2200 && tri[1] < 10000 && tri[2] < 20000, `${tri}`); assert.equal(EIXO_T[0], RAIO); assert.equal(EIXO_F[0], RAIO); assert.ok(EIXO_F[1] - EIXO_T[1] > 0.96 && EIXO_F[1] - EIXO_T[1] < 1.02, 'entre-eixos');
 });
 
-test('a bicicleta fica fora do chão, atrás do para-choque e sem encostar no carro', () => {
-  const g = mergeGeometries(pecasEstrada(1)).scale(BICI.k, BICI.k, BICI.k).rotateY(-Math.PI / 2).translate(BICI.x, BICI.sobe, BICI.z); g.computeBoundingBox(); assert.ok(g.boundingBox.min.y > 0.2); assert.ok(g.boundingBox.min.x > -0.786 && g.boundingBox.max.x < 0.786, `não sobra dos lados do carro: ${g.boundingBox.min.x} a ${g.boundingBox.max.x}`); const p = g.attributes.position; let perto = -9; for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.75) perto = Math.max(perto, p.getZ(i)); assert.ok(perto < -2.05, `peça de baixo a ${perto}`); assert.ok(TUBO_ALTO[0] * BICI.k + BICI.sobe > 0.95);
+/** até onde a traseira vem em cada ponto (x, y): devolve fundo(x, y), em metros, 9 onde não tem carro */
+function traseira() {
+  const d = readFileSync(arq), n = d.readUInt32LE(12), j = glb(), bin = d.subarray(28 + n), pr = j.meshes[j.nodes[0].mesh].primitives[0], A = j.accessors[pr.attributes.POSITION], va = j.bufferViews[A.bufferView], I = j.accessors[pr.indices], vi = j.bufferViews[I.bufferView], H = 0.01, W = 180, Y = 150, D = new Float32Array(W * Y).fill(9);
+  const ponto = (t) => { const o = (va.byteOffset || 0) + (A.byteOffset || 0) + bin.readUInt16LE((vi.byteOffset || 0) + (I.byteOffset || 0) + t * 2) * (va.byteStride || 12); return [0, 4, 8].map((k) => bin.readFloatLE(o + k)); };
+  for (let t = 0; t < I.count; t += 3) { const [a, b, c] = [ponto(t), ponto(t + 1), ponto(t + 2)]; if (Math.min(a[2], b[2], c[2]) > -0.9) continue; const k = 12; for (let u = 0; u <= k; u++) for (let v = 0; v <= k - u; v++) { const w = k - u - v, q = [0, 1, 2].map((e) => (a[e] * u + b[e] * v + c[e] * w) / k), i = Math.round((q[0] + 0.9) / H), h = Math.round(q[1] / H); if (i >= 0 && i < W && h >= 0 && h < Y) D[h * W + i] = Math.min(D[h * W + i], q[2]); } }
+  return (x, y) => { let m = 9; const i = Math.round((x + 0.9) / H), h = Math.round(y / H); for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) { const a = i + p, b = h + q; if (a >= 0 && a < W && b >= 0 && b < Y) m = Math.min(m, D[b * W + a]); } return m; };
+}
+
+test('a bicicleta fica reta, encostada na traseira, com as rodas em cima do para-choque e sem entrar no carro', () => {
+  const g = mergeGeometries(pecasEstrada(1)).scale(BICI.k, BICI.k, BICI.k).rotateY(-Math.PI / 2).translate(BICI.x, BICI.sobe, BICI.z); g.computeBoundingBox(); const { min, max } = g.boundingBox; assert.ok(min.x > -0.786 && max.x < 0.786, `não sobra dos lados do carro: ${min.x} a ${max.x}`);
+  const fundo = traseira(), p = g.attributes.position; let folga = 9; for (let i = 0; i < p.count; i++) { const f = fundo(p.getX(i), p.getY(i)); if (f < 5) folga = Math.min(folga, f - p.getZ(i)); } assert.ok(folga > 0.01, `entra ${folga} m no carro`); assert.ok(folga < 0.1, `longe do carro: ${folga} m`);
+  for (const e of [EIXO_T, EIXO_F]) { const x = BICI.x - e[1] * BICI.k; let topo = 0; for (let y = 0.2; y < 0.5; y += 0.005) if (fundo(x, y) < BICI.z) topo = y; assert.ok(topo > 0.3 && BICI.sobe - topo < 0.04, `roda a ${BICI.sobe - topo} m do para-choque`); } assert.ok(TUBO_ALTO[0] * BICI.k + BICI.sobe > 0.95);
   // a corrente fica para fora: na bicicleta ela está em x negativo, que aqui vira z mais longe do carro
   const v = new THREE.Vector3(-0.06, 0.27, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2); assert.ok(v.z < 0); assert.ok(RODA.raio > RODA.aro);
 });

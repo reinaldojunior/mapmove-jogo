@@ -6,9 +6,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V } from '../taquaral/pecas.js';
 import { acabar } from './acabamento.js';
 import { encolher } from './carros.js';
-import { pecasEstrada, veste, cano, mangueira, CROMO, ESCOVADO, FOSCO, PLASTICO, TUBO_ALTO } from './bici-estrada.js';
+import { pecasEstrada, veste, cano, mangueira, CROMO, ESCOVADO, FOSCO, PLASTICO, TUBO_ALTO, RAIO, EIXO_T, EIXO_F } from './bici-estrada.js';
 
-export const TINTA_CARRO = 0x38565f, RODA = { raio: 0.318, aro: 0.222, z: [1.33, -1.112], fora: 0.752, largura: 0.19 }, BICI = { z: -2.285, sobe: 0.3, k: 0.87, x: 0.08 }; // BICI: plano da bicicleta atrás do para-choque, quanto as rodas ficam do chão, tamanho e centro. Na medida real (1,68 m) ela sobrava dos lados do carro e parecia grande demais (dono, 01/01/2027)
+export const TINTA_CARRO = 0x38565f, RODA = { raio: 0.318, aro: 0.222, z: [1.33, -1.112], fora: 0.752, largura: 0.19 }, BICI = { z: -1.895, sobe: 0.385, k: 0.87, x: 0.08 }; // BICI: plano da bicicleta, encostada na traseira com as rodas em cima do para-choque; quanto elas ficam do chão, tamanho e centro. Na medida real (1,68 m) ela sobrava dos lados e, na altura do para-choque, ficava 40 cm para fora (dono, 01/01/2027)
 const PRATA = 0xd9dcde, PRETO = 0x141517, FAROL = [0.527, 0.523, 1.802, 0.096]; // farol: lado, altura, frente, raio
 
 /** material das peças em código: cor por vértice e, em mr, metal e aspereza de cada uma */
@@ -54,10 +54,12 @@ function pecasFixas(det, { borrachas = [], fios = [] } = {}) {
   if (det) poe(mangueira([V(0, 0.56, 1.845), V(0, 0.55, 1.885), V(0, 0.51, 1.925), V(0, 0.47, 1.932), V(0, 0.45, 1.91)], 0.0085, PRATA, CROMO, 4, n)); // puxador do capô
   if (det) for (const B of borrachas) { const P = []; for (let i = 0; i < B.length; i += 3) P.push(V(B[i], B[i + 1], B[i + 2])); poe(veste(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, true), det > 1 ? 64 : 26, 0.0085, det > 1 ? 6 : 4, true), 0x101113, [0, 0.6])); }
   for (const B of fios) { const P = []; for (let i = 0; i < B.length; i += 3) P.push(V(B[i], B[i + 1], B[i + 2])); poe(veste(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), [12, 33, 66][det], 0.0042, det > 1 ? 6 : 4), 0xd8cc62, [0, 0.35])); } // linha amarela
-  // suporte de porta-malas: pés no para-choque, moldura, ganchos na tampa e dois braços com berço de borracha
-  const c = (x, y, z) => V(x, y, z), yb = (TUBO_ALTO[0] - 0.0265) * BICI.k + BICI.sobe, zb = BICI.z, X = [-0.19, 0.15]; /* onde os braços pegam o tubo de cima */
-  for (const x of X) { poe(mangueira([c(x, 0.375, -1.962), c(x, 0.5, -2.0), c(x, 0.84, -1.95), c(x, yb - 0.03, -1.9), c(x, yb, -1.93), c(x, yb, -2.05), c(x, yb, zb - 0.02), c(x, yb + 0.012, zb - 0.07), c(x, yb + 0.05, zb - 0.085)], 0.0125, 0x1b1c1e, PLASTICO, det ? 5 : 2, n)); poe(cano(c(x, 0.62, -1.995), c(x, yb - 0.01, -2.1), 0.008, 0.008, 0x1b1c1e, PLASTICO, n)); poe(mangueira([c(x, yb - 0.06, -1.9), c(x, 0.99, -1.62), c(x, 0.985, -1.42)], 0.007, 0x1b1c1e, PLASTICO, det ? 5 : 2, n)); poe(caixa(x, yb + 0.004, zb, 0.034, 0.03, 0.05, 0x0f0f10, FOSCO), caixa(x, yb + 0.034, zb, 0.026, 0.008, 0.038, 0xb3262a, PLASTICO), caixa(x, 0.37, -1.962, 0.05, 0.03, 0.07, 0x0f0f10, FOSCO)); }
-  for (const y of [0.62, 0.93]) poe(cano(c(X[0] - 0.02, y, y < 0.7 ? -1.998 : -1.922), c(X[1] + 0.02, y, y < 0.7 ? -1.998 : -1.922), 0.0105, 0.0105, 0x1b1c1e, PLASTICO, n));
+  // suporte de porta-malas: dois montantes rente à tampa, com pé no para-choque e ganchos em cima, berço no tubo de cima e um calço para cada roda
+  const c = (x, y, z) => V(x, y, z), yb = (TUBO_ALTO[0] - 0.0265) * BICI.k + BICI.sobe, zb = BICI.z, X = [-0.2, 0.1], zm = -1.8, R = RAIO * BICI.k, PT = [0x1b1c1e, PLASTICO]; // X: onde os braços pegam o tubo; zm: plano dos montantes
+  for (const x of X) { poe(mangueira([c(x, 0.37, -1.95), c(x, 0.415, -1.905), c(x, 0.47, -1.84), c(x, 0.55, zm), c(x, 0.8, zm), c(x, yb - 0.04, zm), c(x, yb, zm - 0.03), c(x, yb, zb), c(x, yb + 0.03, zb - 0.032)], 0.0125, ...PT, det ? 5 : 2, n)); poe(mangueira([c(x, yb - 0.05, zm), c(x, 1.01, -1.6), c(x, 0.99, -1.41)], 0.007, ...PT, det ? 5 : 2, n)); poe(caixa(x, yb + 0.004, zb, 0.034, 0.03, 0.05, 0x0f0f10, FOSCO), caixa(x, yb + 0.034, zb, 0.026, 0.008, 0.038, 0xb3262a, PLASTICO), caixa(x, 0.368, -1.955, 0.05, 0.022, 0.06, 0x0f0f10, FOSCO), caixa(x, 0.68, zm + 0.055, 0.04, 0.05, 0.1, 0x0f0f10, FOSCO)); }
+  for (const y of [0.56, 0.98]) poe(cano(c(X[0] - 0.02, y, zm), c(X[1] + 0.02, y, zm), 0.0105, 0.0105, ...PT, n));
+  poe(cano(c(BICI.x - 0.588 * BICI.k - 0.07, 0.373, zb), c(BICI.x + 0.4 * BICI.k + 0.07, 0.373, zb), 0.0105, 0.0105, ...PT, n)); // barra dos calços
+  for (const x of [BICI.x - EIXO_F[1] * BICI.k, BICI.x - EIXO_T[1] * BICI.k]) { const arco = (r, z, q) => Array.from({ length: 5 }, (_, i) => { const a = (i / 4 - 0.5) * q; return c(x + Math.sin(a) * r, BICI.sobe + R - Math.cos(a) * r, zb + z); }); for (const z of [-0.017, 0.017]) poe(mangueira(arco(R - 0.004, z, 0.62), 0.006, ...PT, det ? 3 : 1, n)); poe(mangueira(arco(R + 0.005, 0, 0.62), 0.007, ...PT, det ? 3 : 1, n)); poe(caixa(x, BICI.sobe + 0.016, zb, 0.02, 0.044, 0.036, 0xb3262a, PLASTICO)); } // calço em arco e cinta
   // a bicicleta fica de lado, com a corrente para fora e a frente para a direita do carro
   for (const g of pecasEstrada(det)) poe(g.scale(BICI.k, BICI.k, BICI.k).rotateY(-Math.PI / 2).translate(BICI.x, BICI.sobe, BICI.z));
   return L;
