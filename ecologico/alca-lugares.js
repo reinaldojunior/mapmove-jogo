@@ -36,7 +36,7 @@ const macio = (P, n) => { const L = []; for (let i = 0; i + 1 < P.length; i++) {
 export const RUA1 = macio(EIXO_ALCA, 2), RUA2 = macio(EIXO_ALCA2, 2), RAMAL = macio(RAMO, 2);
 export const CALCADA_ALCA = paralela(EIXO_ALCA, MEIA + CALCADA / 2).slice(1, -1);
 // caminho do jardim, ao lado da ciclovia, e o do lado da avenida de lá
-export const CAMINHO_JARDIM = [[531, 141.6], [560, 140.9], [597, 139.8], [640, 138.6], [664, 137.6]], CAMINHO_JARDIM_N = [[513, -181.4], [526, -181.4], [540, -181], [557, -180.2], [568, -179.2], [584, -177], [602, -174.4], [614, -171.4], [624, -167.6]];
+export const CAMINHO_JARDIM = [[531, 141.6], [560, 140.9], [597, 139.8], [640, 138.6], [664, 137.6]], CAMINHO_JARDIM_N = [[513, -181.4], [526, -181.4], [540, -181], [557, -180.2], [568, -179.2], [584, -177], [602, -174.4], [614, -171.4], [622, -168.9], [626, -167.9], [630.9, -167.6]]; // termina na faixa de pedestres da rua da alça
 export const AVENIDA_N = [[466, -184.2], [474, -186], [482, -187.2], [490, -188], [500, -188.3], [512, -188], [526, -187], [541, -186.4], [560, -186.2], [620, -186.2], [640, -186.2], [650, -186.5], [660, -187.1], [670, -188.1], [680, -189.5], [690, -191.3], [700, -193.6], [712, -196.8], [726, -201.5], [740, -206.9]]; // guia sul da avenida de lá, depois da boca da alça
 export const TRAVESSIA = [[573, -3.6], [600, -4.6]]; // faixa de pedestres nas duas ruas, com a passagem no meio
 // canteiros em forma de folha: contorno das duas metades de cada uma

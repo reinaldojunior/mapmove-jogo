@@ -42,11 +42,11 @@ export const ENTRADA_F = [[-109.6, 51], [-97, 51], [-96.8, 62], [-94, 71], [-87,
 /** palmeiras altas no gramado, junto da ciclovia: lugares APROXIMADOS */
 export const PALMAS_F = [[-86, 72, 8.2], [-68, 67.4, 7.6], [-122, 78, 8]];
 /** cerca branca do estacionamento */
-export const CERCA_F = [[[-96, 60.4], [-88, 60.4], [-80, 58.8], [-62, 56.6], [-52, 57.6], [-46, 61.4], [-41, 66.4]], [[-109.4, 55], [-103, 6], [-68, 2.6], [-33, 1]]];
+export const CERCA_F = [[[-96, 60.4], [-88, 60.4], [-80, 58.8], [-62, 56.6], [-52, 57.6], [-46, 61.4], [-44.6, 56.4]] /* a última ponta é o portão de correr, aberto: a rua do velódromo sai na avenida (satélite) */, [[-109.4, 55], [-103, 6], [-68, 2.6], [-33, 1]]];
 /** cerca da rua: em cima da mureta azul-clara, na beira da calçada (satélite e foto da rua). O vão é a cabeça da escada */
 export const RUA_F = [[[-41, 66.4], [-31, 67.4], [-15, 65.3], [0, 63.3], [12, 61.4], [20, 60], [23.3, 59.3]], [[25.9, 58.7], [34, 56.4], [43.6, 52.4]]], MURETA_F = 0.36;
 /** calçada da avenida, da cerca até a ciclovia (a beira de fora é a própria beira dela) */
-export const PASSEIO_F = [[-41, 66.6], [-31, 67.5], [-15, 65.4], [0, 63.4], [12, 61.5], [20, 60.1], [34, 56.5], [43.6, 52.5], [50, 48.8]];
+export const PASSEIO_F = [[-36.6, 67.2], [-31, 67.5], [-15, 65.4], [0, 63.4], [12, 61.5], [20, 60.1], [34, 56.5], [43.6, 52.5], [50, 48.8]];
 /** escada da calçada até a faixa listrada, com corrimão branco dos dois lados. VISTO: o desnível, a mureta e o corrimão (fotos da rua) e a mancha de concreto no barranco (satélite, p = 25 a 27). APROXIMADO: largura, número de degraus e o patamar do meio */
 export const ESCADA_F = { p: 24.6, m: 1.2, q0: 51.2, q1: 59.1, n: 14, piso: 0.32, patamar: 1.5 };
 /** lances e patamares: [q de, q até, degraus já subidos no começo, no fim] */

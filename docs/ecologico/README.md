@@ -523,3 +523,13 @@ O cartão do velódromo agora tem dois grupos: as seis provas oficiais e "Treino
 - **Guardado:** só vitórias, no aparelho. Nada vai para ranking, conta ou Supabase.
 - **Peso no nível de celular:** o velódromo com um ciclista tem 1,35 milhão de triângulos; no madison, com oito, 1,48 milhão. Não foi medido num telefone de verdade.
 - **Regras conferidas em:** UCI (https://www.uci.org/discipline/track/1du7QkAFLchuURUZw3eool), Cyclingnews (https://www.cyclingnews.com/features/track-cycling-guide-paris-olympics/) e NBC (https://www.nbcolympics.com/news/cycling-101-rules). A página que o dono mandou não abre daqui.
+
+### Revisão vista de cima e das provas, 01/01/2027 (pedido do dono: "vendo de cima tem bastante coisa errada", "falta caminho de pedestre"; só na branch de teste)
+
+Conferido de cima com o satélite do dono ao lado do jogo, andando pelos caminhos e jogando as provas. Ruas e calçadas que faltavam vieram do OpenStreetMap (ODbL, já citado nos créditos).
+
+- **Caminhos**: passeio do lado de cá da avenida do norte, passeio de baixo (do estacionamento à trilha), calçada da ponta norte com ilha e faixas, faixas e ilha no cruzamento das duas avenidas, trilha do jardim ligada por faixa à trilha do quarteirão. A trilha do lago encostava na barreira invisível por 14 m: afastada 2 m.
+- **Ruas**: bocas arredondadas, guias cortadas onde entra carro, contorno da casa de cultura, ruas do bairro do sul com fileiras de casas (a posição de cada casa é aproximada), casas que estavam em cima da rua tiradas dali.
+- **Água**: contorno dos lagos sem quinas; a margem saía em dente de serra porque o quadrinho do terreno cortava sempre na mesma diagonal; o barro da beira usava a altura de outro lago.
+- **Provas**: a vitória vale pelo nível da largada; cartão das provas cabe na tela do celular em pé e deitado; "Sair" logo depois de "De novo" não se perde mais; o recado do Madison não cobre o desenho da pista; se a rede cair ao abrir o quarteirão, ele tenta outra vez; a mata e a lagoa novas têm som.
+- **Sem conserto, de propósito**: atrás do supermercado o satélite tem ruas onde o jogo, já publicado, tem prédios. Só se vê do aviãozinho.

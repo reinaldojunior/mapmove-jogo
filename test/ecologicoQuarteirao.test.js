@@ -83,3 +83,10 @@ test('lugares do quarteirão: nomes curtos, sem repetir, todos dentro do limite 
   const nomes = Q.LUGARES_L.map((l) => l[0]); assert.equal(new Set(nomes).size, nomes.length);
   for (const [n, x, z, r] of Q.LUGARES_L) { assert.ok(n.length <= 26, n); assert.ok(r > 5); assert.ok(Q.noLimiteL(x, z), `${n} fora do limite`); }
 });
+
+test('caminhos do quarteirão: longe da barreira da lagoa e sem tronco no meio', () => {
+  for (const k of ['TRILHA_B', 'PASSEIO_N', 'PASSEIO_S', 'ATALHO', 'ANEL', 'CICLO_S']) {
+    for (const [x, z] of Q[k]) assert.ok(!Q.dentroDe(Q.BEIRA_LAGOA, x, z) && Q.beira(Q.BEIRA_LAGOA, x, z) > 1.2, `${k} encosta na barreira em ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    for (const [x, z] of Q.ARVORES_L) assert.ok(Q.ate(Q[k], x, z)[0] > 1.5, `árvore em cima de ${k}: ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  }
+});
