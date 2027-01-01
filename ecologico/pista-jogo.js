@@ -1,5 +1,6 @@
 // Pedalar no velódromo (pedido do dono, 01/01/2027): as seis provas oficiais de pista (regras em pista-provas.js) e, para treinar, contra o relógio, volta livre, perseguição e corrida de três voltas.
 // Tempo e vitórias ficam só no aparelho (localStorage 'eco-pista'): não vão para ranking nem para conta. As contas estão em pista-conta.js; a bicicleta e a pose, em pista-bici.js.
+import { VELODROMO_ACESO } from './quentes.js';
 import * as THREE from 'three';
 import { VELO, PORTAO, doVelo, largura, naVolta, noVelo } from './velodromo-lugares.js';
 import { NIVEIS, PROVAS, VOLTA, criarProva, dif, ponto, relogio } from './pista-conta.js';
@@ -45,7 +46,7 @@ export function criarPista({ J, eu, meu, painel, nivel = 1, pessoa, entra, sai, 
   const fecha = () => { cartao.classList.remove('on'); document.documentElement.classList.remove('comCartao'); cartao.replaceChildren(); }, abre = (h) => { const d = document.createElement('div'); d.innerHTML = h; cartao.replaceChildren(d); cartao.classList.add('on'); document.documentElement.classList.add('comCartao'); };
   const recorde = (k) => (k === 'relogio' ? (dados.melhor ? `Melhor volta: ${relogio(dados.melhor.t)}` : '') : dados.ganhou[k] ? (() => { const n = dados.ganhou[k][dados.nivel]; return n ? `${n} ${n > 1 ? 'vitórias' : 'vitória'} no nível ${NIVEIS[dados.nivel].nome}` : ''; })() : '');
   const lista = (L) => `<div class="l">${L.map(([k, t, d]) => `<button data-m="${k}">${t}<small>${d}</small>${recorde(k) ? `<em>${recorde(k)}</em>` : ''}</button>`).join('')}</div>`, niveis = () => `<div class="n"><span>Rivais:</span>${NIVEIS.map((n, i) => `<button data-n="${i}" aria-pressed="${i === dados.nivel}">${n.nome[0].toUpperCase() + n.nome.slice(1)}</button>`).join('')}</div>`; let tela = 'todas';
-  function escolhe() { tela = 'todas'; abre(`<h2>Velódromo</h2>${niveis()}<h3>Provas oficiais de pista</h3>${lista(PROVAS_OFICIAIS)}<h3>Treino e desafios</h3>${lista(MODOS)}<div class="f fica"><button data-f="fecha">${dentro ? 'Voltar' : 'Agora não'}</button></div>`); }
+  function escolhe() { tela = 'todas'; MODOS[1][2] = VELODROMO_ACESO.uV.value > 0.5 ? 'Pedale junto com os três ciclistas de luz' : 'Sem tempo: ande por onde quiser'; abre(`<h2>Velódromo</h2>${niveis()}<h3>Provas oficiais de pista</h3>${lista(PROVAS_OFICIAIS)}<h3>Treino e desafios</h3>${lista(MODOS)}<div class="f fica"><button data-f="fecha">${dentro ? 'Voltar' : 'Agora não'}</button></div>`); }
   function escolheOmnium() { tela = 'omnium'; abre(`<h2>Omnium</h2><p>Nas três primeiras, 40 pontos para quem vence, 38 para o segundo, 36 para o terceiro.\nA corrida por pontos soma com isso e decide.</p>${niveis()}<div class="f" style="margin:8px 0 4px"><button class="v" data-m="omniumTudo">Fazer as quatro provas</button></div><h3>Ou uma prova só</h3>${lista(ETAPAS)}<div class="f fica"><button data-f="outra">Voltar</button></div>`); }
   const nomes = (i) => S.grupo[i].nome, somaOmnium = () => om.soma.map((n, i) => [n, i]).sort((a, b) => b[0] - a[0]);
   function resultado() {

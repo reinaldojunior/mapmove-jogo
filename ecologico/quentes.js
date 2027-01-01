@@ -1,11 +1,20 @@
-// O mapa de luz quente da noite. Fica sozinho neste arquivo, sem importar nada do parque, porque o piso, a grama e as árvores precisam dele.
+// O mapa de luz quente da noite. Fica sozinho neste arquivo, sem importar nada do parque, porque o piso, a grama e as árvores precisam dele (de fora só vêm as medidas do velódromo).
 import * as THREE from 'three';
+import { VELO } from './velodromo-lugares.js';
+
+// ─── refletores do velódromo (velodromo-luz.js): quatro torres, a linha azul da mureta e a luz dos três ciclistas, em conta direta, sem mapa. uV = força; uVc = onde está cada ciclista e a força dele
+export const VELODROMO_ACESO = { uV: { value: 0 }, uVc: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } };
+const n3 = (v) => v.toFixed(3), REFLETOR_GLSL = /* glsl */`uniform float uV; uniform vec4 uVc[3];
+  vec3 refletor(vec3 p) { if (uV < 0.01) return vec3(0.0); vec2 q = p.xz - vec2(${n3(VELO.x)}, ${n3(VELO.z)}); if (dot(q, q) > 9000.0) return vec3(0.0); q = vec2(q.x * ${n3(Math.cos(VELO.a))} + q.y * ${n3(Math.sin(VELO.a))}, q.y * ${n3(Math.cos(VELO.a))} - q.x * ${n3(Math.sin(VELO.a))});
+    float d = length(vec2(max(0.0, abs(q.x) - ${n3(VELO.reta)}), q.y)) - ${n3(VELO.raio)}, h = p.y - ${n3(VELO.nivel)}; vec2 a = abs(q); vec4 x2 = vec4(a.x - 46.5, a.x + 46.5, a.x - 46.5, a.x + 46.5), y2 = vec4(a.y - 28.6, a.y - 28.6, a.y + 28.6, a.y + 28.6), r2 = x2 * x2 + y2 * y2 + (16.0 - h) * (16.0 - h);
+    vec3 l = vec3(0.21, 0.24, 0.3) * dot(1.0 / (1.0 + r2 / 700.0), vec4(1.0)) * (1.0 - smoothstep(3.0, 24.0, d)) * (1.0 - smoothstep(8.0, 17.0, h)); float b = d - 7.0; l += vec3(0.04, 0.26, 1.0) * 1.1 * exp(-b * b * 0.5) * exp(-max(0.0, h - 5.5));
+    for (int i = 0; i < 3; i++) { vec3 k = p - uVc[i].xyz; l += uVc[i].w * (i == 0 ? vec3(0.1, 0.8, 1.0) : i == 1 ? vec3(1.0, 0.5, 0.08) : vec3(1.0, 0.15, 0.5)) * 2.2 * exp(-dot(k, k) * 0.28); } return uV * l; }`;
 
 // ─── luz quente das lâmpadas baixas (luzes.js): um mapa do parque visto de cima diz quanto de luz chega em cada ponto, e tudo que está ali (piso, grama, tronco, copa, banco) clareia na própria cor.
 // R = luz para baixo (some acima de 1 m), G = luz para cima (vai do pé até a copa), B = altura do chão. Uma leitura de textura, só de noite; nenhuma luz de verdade a mais.
-export const QUENTES = { tQ: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uQ: { value: 0 } }, LQ = { x0: -72, z0: -212, w: 664, d: 364 }, MW = 1328, MH = 728;
-export const QUENTES_GLSL = /* glsl */`uniform sampler2D tQ; uniform float uQ;
-  vec3 quente(vec3 p) { if (uQ < 0.01) return vec3(0.0); vec2 q = (p.xz - vec2(${LQ.x0}.0, ${LQ.z0}.0)) / vec2(${LQ.w}.0, ${LQ.d}.0); if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return vec3(0.0); vec4 o = textureLod(tQ, q, 0.0); float h = max(0.0, p.y - (o.b * 24.0 - 12.0)); return uQ * (vec3(1.0, 0.62, 0.3) * o.r * o.r * exp(-h * 0.9) + vec3(1.0, 0.66, 0.34) * o.g * o.g * mix(0.75, 2.0, smoothstep(0.1, 1.6, h)) * exp(-h * 0.13)); }`;
+export const QUENTES = { ...VELODROMO_ACESO, tQ: { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, uQ: { value: 0 } }, LQ = { x0: -72, z0: -212, w: 664, d: 364 }, MW = 1328, MH = 728;
+export const QUENTES_GLSL = /* glsl */`uniform sampler2D tQ; uniform float uQ; ${REFLETOR_GLSL}
+  vec3 quente(vec3 p) { if (p.x > ${LQ.x0 + LQ.w}.0) return refletor(p); if (uQ < 0.01) return vec3(0.0); vec2 q = (p.xz - vec2(${LQ.x0}.0, ${LQ.z0}.0)) / vec2(${LQ.w}.0, ${LQ.d}.0); if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return vec3(0.0); vec4 o = textureLod(tQ, q, 0.0); float h = max(0.0, p.y - (o.b * 24.0 - 12.0)); return uQ * (vec3(1.0, 0.62, 0.3) * o.r * o.r * exp(-h * 0.9) + vec3(1.0, 0.66, 0.34) * o.g * o.g * mix(0.75, 2.0, smoothstep(0.1, 1.6, h)) * exp(-h * 0.13)); }`;
 // árvore com refletor só dela (luzes.js): o canal A do mapa guarda, no pé dela, de que lado está a luz (1 a 255 = uma volta; 0 = nenhuma). O tronco e a copa dessa árvore acendem do lado da luz e as vizinhas continuam no escuro.
 export const QUENTE_ARVORE_GLSL = /* glsl */`vec3 quenteArvore(vec3 p, vec3 pe) { if (uQ < 0.01) return vec3(0.0); vec3 l = quente(p); float a = textureLod(tQ, (pe.xz - vec2(${LQ.x0}.0, ${LQ.z0}.0)) / vec2(${LQ.w}.0, ${LQ.d}.0), 0.0).a * 255.0; if (a < 0.5) return l;
   float g = (a - 1.0) / 254.0 * 6.2831853, h = max(0.0, p.y - pe.y), w = mix(0.3, 3.2, smoothstep(1.5, 6.0, h)), lado = smoothstep(-w, w, dot(p.xz - pe.xz, vec2(cos(g), sin(g)))); return l + uQ * vec3(1.0, 0.66, 0.34) * 0.62 * mix(0.75, 2.0, smoothstep(0.1, 1.6, h)) * exp(-h * 0.15) * mix(0.05, 1.0, lado); }`;

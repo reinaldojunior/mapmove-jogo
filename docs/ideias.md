@@ -187,3 +187,5 @@ Higgsfield e 35 do Meshy cada.
 **Carro antigo com a bicicleta no suporte** (feito, pedido do dono, 01/01/2027; só na versão de teste): vaga em frente à entrada do velódromo.
 
 **Bicicleta no velódromo** (feita, pedido do dono, 01/01/2027; só na versão de teste): contra o relógio, volta livre, perseguição e corrida de 3 voltas com vácuo. Guardado para depois, se ele quiser: duas pessoas de verdade na mesma corrida e os outros jogadores verem quem pedala.
+
+**Atrações da noite no quarteirão do velódromo** (feitas, escolhidas pelo dono, 01/01/2027; só na versão de teste): velódromo aceso com três ciclistas de luz, show de drones e águas dançantes na lagoa.

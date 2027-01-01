@@ -148,6 +148,7 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
   com sala atrás da janela, árvores, céu e marcas de uso, tudo de licença livre. Origem, peso e como levar para as provas:
   `docs/cenario-50m/README.md` (só na branch). Falta medir o fps em celular de verdade e decidir o que entra nas provas.
 - **Karts no kartódromo de Interlagos** (`src/karts.js`, só na branch): fora do jogo por decisão do dono ("Sem os karts").
+- **Parque Ecológico, revisão e atrações da noite (01/01/2027)**: caminhos de pedestres e consertos da vista de cima; velódromo aceso com três ciclistas de luz, show de drones e águas dançantes na lagoa. Detalhes em `docs/ecologico/README.md`. Espera o "publicar" do dono junto com o quarteirão do velódromo.
 
 ## O que é
 

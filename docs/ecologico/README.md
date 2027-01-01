@@ -533,3 +533,11 @@ Conferido de cima com o satélite do dono ao lado do jogo, andando pelos caminho
 - **Água**: contorno dos lagos sem quinas; a margem saía em dente de serra porque o quadrinho do terreno cortava sempre na mesma diagonal; o barro da beira usava a altura de outro lago.
 - **Provas**: a vitória vale pelo nível da largada; cartão das provas cabe na tela do celular em pé e deitado; "Sair" logo depois de "De novo" não se perde mais; o recado do Madison não cobre o desenho da pista; se a rede cair ao abrir o quarteirão, ele tenta outra vez; a mata e a lagoa novas têm som.
 - **Sem conserto, de propósito**: atrás do supermercado o satélite tem ruas onde o jogo, já publicado, tem prédios. Só se vê do aviãozinho.
+
+### Atrações da noite, 01/01/2027 (só na branch de teste)
+Escolhidas pelo dono em 01/01/2027. **Desenho de luz nosso**: o velódromo e a lagoa de verdade não têm nada disto. Nenhuma luz de verdade a mais na cena, nenhuma imagem de fora, nenhum crédito gasto.
+- **Velódromo aceso** (`velodromo-luz.js`): quatro torres de refletor de 16 m fora da mureta (acesas só à noite), linha azul em cima da mureta com um brilho que corre a volta, e três ciclistas de luz com rastro. Eles andam a 9,2 m/s e, para quem pedala na Volta livre a menos de 30 m, acertam o passo para irem juntos; nas outras provas somem. O clarão na pista, na grama e na arquibancada é conta direta em `quentes.js` (`refletor`), feita só perto da pista.
+- **Show de drones** (`drones.js`): 220 luzes no computador, 200 no celular e 160 no leve. Sobem do meio da pista 10 s depois que a noite fecha, formam círculos, ciclista, aviãozinho, garça e ipê (amarelo que vira rosa), e descem; recomeça 75 s depois. A figura fica de frente para quem olha e se vê do parque antigo. O aviso "Show de drones!" aparece uma vez por noite no parque antigo e a cada show para quem está no quarteirão.
+- **Águas dançantes** (`aguasDancantes.js`): 38 bicos na parte larga da lagoa, em volta de (1062, −266), em quatro danças de 15 s, com reflexo, clarão na água e som de chafariz (gerado, `sonsGerados.js`). A cascata da alça acende em azul e roxo.
+- Conferir: `__eco.noite.vai(1)` fecha a noite; `__eco.novo.show.drones.vai(20)` pula para o segundo 20 do show. Testes em `test/ecologicoNoiteLeste.test.js`.
+- Não conferido: celular de verdade e o som (o volume foi acertado só na conta).
