@@ -116,7 +116,7 @@ export function criarJuntos({ J, eu, quem, cena, cam, pessoa, piso, limites, uTe
       roda.anda(dt, estado()); if (pedido && (pedido.t += dt) > GESTOS.toca.dura) pedido = null;
       if ((junto += dt) > 0.3) { junto = 0; mostra(vizinho() ? 'toca' : 'aceno'); }
       const L = [...corpos.values()].filter((c) => c.j).map((c) => [Math.hypot(c.p.e[0] - J.p.x, c.p.e[2] - J.p.z), c]).sort((a, b) => a[0] - b[0]);
-      L.forEach(([d, c], i) => { const v = i < VEMOS && d < 160 && c.p.e[5] !== MODO.oculto && J.modo !== 'fundo' && J.modo !== 'motorhome'; if (v || c.o.f.visible) { if (v) mexe(c, dt); else { if (c.tab) c.tab.visible = false; guardaMoto(c); } } c.o.f.visible = v && c.o.f.position.distanceTo(cam.position) > 1.3; c.marca.visible = v; });
+      L.forEach(([d, c], i) => { const v = i < VEMOS && d < 160 && c.p.e[5] !== MODO.oculto && J.modo !== 'fundo' && J.modo !== 'motorhome' && J.modo !== 'teatro'; if (v || c.o.f.visible) { if (v) mexe(c, dt); else { if (c.tab) c.tab.visible = false; guardaMoto(c); } } c.o.f.visible = v && c.o.f.position.distanceTo(cam.position) > 1.3; c.marca.visible = v; });
     },
     // o gesto de quem joga: chamar depois da pose do corpo
     posarEu(dt) { if (!meuGesto) return; const G = meuGesto; G.t += dt; if (G.t > GESTOS[G.g].dura || J.modo || J.noAr || J.nada || (G.g !== 'aceno' && J.v > 0.8)) { meuGesto = null; return; } const com = G.com && daPessoa(G.com); if (com && J.v < 0.5) { J.ang += giroCerto(Math.atan2(com.x - J.p.x, -(com.z - J.p.z)) - J.ang) * Math.min(1, dt * 10); eu.f.rotation.y = Math.PI - J.ang; } posarGesto(eu, G.g, G.t, G.g === 'bate' && com ? encontro(J.p, com) : null); },

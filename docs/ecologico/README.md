@@ -597,3 +597,20 @@ Medidas em `crianca-lugares.js`, num quadro próprio (u, v) com o zero no canto 
 - **Anda-se** em tudo: portão, labirinto até o centro, piscina (meio metro de água), escada dos quiosques, lanchonete, alto do toboágua. Descer o toboágua ainda não existe: perguntar ao dono.
 - **Peso no nível de celular:** 0,9 a 1,8 milhão de triângulos por quadro. Não medido num telefone de verdade.
 - **Testes:** `test/ecologicoCrianca.test.js` (labirinto com saída, patamares, piscina rasa, calha que só desce, nada em cima de nada, sem marcas).
+
+#### CIAEI e Secretaria de Educação, 01/01/2027 (fotos do dono; só na branch de teste)
+
+**Por fora** (`ciaei-lugares.js`, `ciaei.js`): plateia em curva, torre vermelha do palco, saguão de vidro com a caixa roxa, bloco da Secretaria sobre pilares, anexo, guarita, pátio de baixo com a escada e gramado. Planta pelo OpenStreetMap; o pátio de baixo (−3 m) é aproximado pelas fotos, porque o satélite não o mostra.
+
+**Por dentro** (pedido do dono: "aqui seria legal a gente deixar a pessoa entrar" e "assistir uma apresentação"): botão **Entrar no teatro** na porta de vidro. É uma cena à parte; enquanto a pessoa está dentro, o parque não é desenhado.
+
+- **Arquivos:** `ciaei-sala.js` (planta, poltronas e por onde se anda; só contas), `ciaei-programa.js` (o espetáculo; só contas), `ciaei-dentro.js` (desenho, luz, câmera), baixados na primeira entrada.
+- **Visto nas fotos:** poltronas vermelhas de encosto redondo com braço de madeira clara, três blocos e balcão, degraus com beira amarela, corrimãos pretos, luz azul na rampa junto da parede, placas verde-escuras, quatro luzes de parede no balcão, fundo de ripas de madeira, passarelas de aço com refletores, palco em curva com cortina vermelha, concha branca da orquestra; no saguão, caixilho branco, mezanino, caixa laranja da escada e barras de balé.
+- **Aproximado:** medidas da sala (pelo contorno do prédio e pelas pessoas das fotos), número de poltronas (975), tamanho da boca do palco, lugar das portas internas. **Simplificado:** o mezanino, o balcão e a escada laranja aparecem, mas não se sobe neles.
+- **Espetáculo:** três sinais, a luz baixa, a cortina abre, três obras com palmas entre elas, a cortina fecha; outra sessão começa 20 segundos depois, com outras obras. O terceiro sinal espera por quem ainda está no saguão (até 75 s). São as mesmas sete obras em domínio público da orquestra da rua. Quem manda no relógio é o som.
+- **Sentar:** perto de uma poltrona livre; as setas trocam de lugar e **Vista** troca entre o lugar da pessoa, a plateia, de perto, o balcão e o palco.
+- **Emprestado do parque, sem baixar de novo:** orquestra, músicos e o povo sentado. Dentro, os músicos vestem preto (`roupaDeConcerto`, em `treino.js`). Tudo volta ao lugar na saída. Fora da época da orquestra da rua (`&palco=0`), ela é criada só para o teatro.
+- **Ficou de fora:** o nome de pessoa da sala (está escrito só TEATRO), marcas do quiosque e qualquer foto como textura. Nenhum crédito gasto.
+- **Peso no nível de celular:** uns 394 mil triângulos e 95 chamadas, sentado com a orquestra tocando. Não medido num telefone de verdade; o som foi conferido só pelo relógio, não de ouvido.
+- **Testes:** `test/ecologicoCiaei.test.js` (caminho da porta ao palco, poltronas, espetáculo inteiro).
+
