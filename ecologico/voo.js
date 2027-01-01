@@ -26,15 +26,20 @@ export const sustenta = (x, z, y) => TERMICAS.reduce((q, [a, b, r, f]) => Math.m
 export const afunda = (v, rola = 0) => 0.3 * (v / 10) ** 3 + 0.35 * 10 / Math.max(5, v) + 0.4 * rola * rola;
 const DESCIDA = 0.24, LONGE = 62, ALVO = 9; // rampa do pouso (m de altura por m), onde ela começa e onde encontra a pista
 
+/** caminho por dentro do quarteirão: direto se der, senão pelos pontos seguros (as argolas) */
+export function caminhos(dentro, seguros) {
+  const ve = (x, z, a, b) => { const n = Math.ceil(Math.hypot(a - x, b - z) / 9); for (let i = 1; i <= n; i++) if (!dentro(x + (a - x) * i / n, z + (b - z) * i / n)) return false; return true; };
+  const LIGA = seguros.map(([x, z]) => seguros.map(([a, b]) => (ve(x, z, a, b) ? Math.hypot(a - x, b - z) : 1e9)));
+  const porOnde = (px, pz, ax, az) => { if (ve(px, pz, ax, az)) return [ax, az]; const D = seguros.map(([x, z]) => (ve(x, z, ax, az) ? Math.hypot(ax - x, az - z) : 1e9)); for (let v = 0; v < 6; v++) D.forEach((_, i) => D.forEach((q, j) => { if (q + LIGA[i][j] < D[i]) D[i] = q + LIGA[i][j]; })); let m = null; seguros.forEach(([x, z], i) => { const d = Math.hypot(x - px, z - pz); if (d < 14) return; const c = d + D[i] + (ve(px, pz, x, z) ? 0 : 4000); if (!m || c < m[0]) m = [c, x, z]; }); return m ? [m[1], m[2]] : [ax, az]; };
+  return { ve, porOnde };
+}
+
 /** dentro = até onde se voa; topo = altura do que está em pé (árvore, telhado, poste), −99 se nada; base = chão ou lâmina d'água; molhado = é água */
 export function criarVoo({ dentro = () => true, topo = () => -99, base = () => 0, molhado = () => false, seguros = [daPista(DECOLA, -20)] } = {}) {
   const S = { fase: 'chao', x: 0, y: 0, z: 0, alt: 0, ang: RUMO, v: 0, vy: 0, rola: 0, arfa: 0, t: 0, voltando: false, faixa: INICIO, pousos: 0, perigo: false, motivo: null, tc: 0, naPista: false, quente: 0, lerdo: false, tipo: 'treino' }; let M = MODELOS.treino;
   const noChao = () => { S.y = base(S.x, S.z); S.alt = 0; }, poe = (k) => { [S.x, S.z] = naFaixa(k); S.faixa = k; noChao(); }; poe(INICIO); const y0 = S.y, yPonta = base(...daPista(0));
   const emPe = (x, z) => { const t = topo(x, z); return t > base(x, z) + 0.6 ? t : -99; }, ladeira = () => { const a = Math.sin(S.ang) * 0.6, b = Math.cos(S.ang) * 0.6; return Math.atan2(base(S.x + a, S.z - b) - base(S.x - a, S.z + b), 1.2); }, assenta = (dt, k = 5) => { S.rola *= 1 - Math.min(1, dt * k); S.arfa += (ladeira() - S.arfa) * Math.min(1, dt * k); };
-  // caminho por dentro do quarteirão: direto se der, senão pelos pontos seguros (as argolas)
-  const ve = (x, z, a, b) => { const n = Math.ceil(Math.hypot(a - x, b - z) / 9); for (let i = 1; i <= n; i++) if (!dentro(x + (a - x) * i / n, z + (b - z) * i / n)) return false; return true; };
-  const LIGA = seguros.map(([x, z]) => seguros.map(([a, b]) => (ve(x, z, a, b) ? Math.hypot(a - x, b - z) : 1e9)));
-  const porOnde = (ax, az) => { if (ve(S.x, S.z, ax, az)) return [ax, az]; const D = seguros.map(([x, z]) => (ve(x, z, ax, az) ? Math.hypot(ax - x, az - z) : 1e9)); for (let v = 0; v < 6; v++) D.forEach((_, i) => D.forEach((q, j) => { if (q + LIGA[i][j] < D[i]) D[i] = q + LIGA[i][j]; })); let m = null; seguros.forEach(([x, z], i) => { const d = Math.hypot(x - S.x, z - S.z); if (d < 14) return; const c = d + D[i] + (ve(S.x, S.z, x, z) ? 0 : 4000); if (!m || c < m[0]) m = [c, x, z]; }); return m ? [m[1], m[2]] : [ax, az]; };
+  const C = caminhos(dentro, seguros), { ve } = C, porOnde = (ax, az) => C.porOnde(S.x, S.z, ax, az);
   S.reinicia = () => { Object.assign(S, { fase: 'chao', ang: RUMO, v: 0, vy: 0, rola: 0, voltando: false, perigo: false, motivo: null, tc: 0, quente: 0, lerdo: false }); poe(INICIO); S.arfa = ladeira(); }; S.reinicia();
   /** troca de avião, só com ele parado na pista */
   S.escolhe = (tipo) => { if (S.fase !== 'chao' || !MODELOS[tipo]) return false; M = MODELOS[S.tipo = tipo]; S.reinicia(); return true; };

@@ -475,6 +475,19 @@ Pedido do dono: "O item 36 é uma pista de aeromodelismo, da pra fazer o mesmo e
 - **Para os outros jogadores** aparece a pessoa ao lado da pista, não o avião.
 - **Arquivos:** `aeromodelo.js`, `voo.js`, `test/ecologicoVoo.test.js`. O desenho dos aviões vem de `taquaral/aeromodelo.js`, sem mudar nada lá.
 
+#### Drone com visão de óculos, 01/01/2027 (só na versão de teste)
+
+Pedido do dono: "colocar a opção de trone também, e quem esta jogando ve em POV oculos". É o quinto da lista, depois dos quatro aviões.
+
+- **Como joga:** escolher o Drone e tocar em "Decolar". A tela vira os óculos e a câmera vai dentro do drone: deita na curva, abaixa o nariz quando acelera e treme um pouco. Alavanca ou setas = frente, ré e virar; Subir e Descer; "Voltar à pista" traz de volta sozinho (e dá para cancelar). Arrastar vira a cabeça; ao soltar, ela volta.
+- **Voo:** para no ar, até 61 km/h, teto e limites iguais aos dos aviões, bateria de 4 minutos (com 25% avisa, com 12% volta sozinho). Encostar devagar só avisa; bater rápido ou cair na água corta a imagem ("Sem sinal") e "Recomeçar" volta para a pista. O sinal cai com a distância e a imagem chuvisca.
+- **Percurso de 16 portais:** pista, lagoa por baixo da copa das árvores, velódromo por dentro, praça, por cima do bosque e de volta à pista; perto de 66 s. Só o da vez fica amarelo, com uma seta na beira da tela quando está fora da vista. O tempo não é gravado e não entra em ranking.
+- **Bater nas coisas** usa caixinhas de 1 x 1 x 0,5 m tiradas das próprias peças do quarteirão, para poder passar por baixo de copa, passarela e cobertura. Montado na primeira vez que o drone é escolhido (0,15 s no computador).
+- **Quem pilota** aparece ao lado da pista de óculos pretos, presos no encaixe dos óculos da loja (os da pessoa somem enquanto isso). É também o que os outros jogadores veem; o drone só aparece para quem joga, como os aviões.
+- **Desenho nosso:** drone, tapete, portais e a tela dos óculos; nenhum modelo nem marca de verdade. O som é feito na hora (quatro motorzinhos e vento), sem arquivo novo.
+- **Peso:** 0,64 milhão de triângulos no velódromo e 1,09 na lagoa, na qualidade de celular. Não medido em celular de verdade.
+- **Arquivos:** `drone-voo.js` (contas), `drone-oculos.js` (modelo, portais, óculos, câmera, som), `test/ecologicoDrone.test.js`.
+
 ### O outro lado da avenida até a esquina do velódromo e a Rua Miguel Domingues, 01/01/2027 (publicado em 01/01/2027)
 
 Refeito pelas 45 telas do Google Street View que o dono mandou (abril de 2025 e uma de março de 2023; só referência, não estão no projeto nem no jogo).

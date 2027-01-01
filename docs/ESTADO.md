@@ -151,6 +151,7 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
 - **Parque Ecológico, revisão e atrações da noite (publicado em 01/01/2027)**: caminhos de pedestres e consertos da vista de cima; velódromo aceso com três ciclistas de luz, show de drones ao lado da pista de aeromodelismo e águas dançantes na lagoa, perto do velódromo. Detalhes em `docs/ecologico/README.md`.
 - **Parque Ecológico, acertos do dono (publicados em 01/01/2027)**: pista de pedestres larga e separada da ciclovia, percurso da milha no chão com o ritmo do personagem, calçada do lago sem buraco e som de água de verdade; robô que confere os sons (`npm run sons`), skate sem som de lata e rolamento ao cair de lugar alto. Detalhes em `docs/ecologico/README.md`.
 - **Parque Ecológico, Lago dos Pedalinhos (publicado em 01/01/2027, em construção)**: relevo, ruas e caminhos do quarteirão novo e o Parque da Criança inteiro pelas fotos do dono. CIAEI e Secretaria de Educação prontos por fora e por dentro: entra-se no teatro, senta-se na plateia e assiste-se à orquestra. Próximos: ponte branca, tirolesa, drone com visão de óculos. Detalhes em `docs/ecologico/README.md`.
+- **Parque Ecológico, drone com visão de óculos (só na versão de teste, 01/01/2027)**: quinta opção da pista de aeromodelismo, com a câmera dentro do drone e percurso de 16 portais. Falta o dono autorizar a publicação.
 
 ## O que é
 
