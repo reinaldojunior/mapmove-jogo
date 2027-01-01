@@ -471,4 +471,23 @@ Cada tela foi marcada no mapa e o jogo foi fotografado do mesmo ponto e na mesma
 - **Aproximado:** altura das torres e dos prédios, janelas, lugar de cada árvore e arbusto, torres do fundo da Rua das Primaveras (trazidas para dentro do mapa), prédio redondo (erro de uns 5 m).
 - **Sem nome e sem marca, de propósito:** letreiro do muro marrom, lanchonete (sem nome, arco e cardápio), cartaz da esquina, faixa da arquibancada, placas de trânsito sem texto, pichação do muro de tijolo e bandeiras. Não há carro parado na avenida.
 - **Novo para quem anda:** o caminho de blocos da beira da lagoa vai da alça até o velódromo; a mureta segura.
-- **Peso na qualidade baixa** (quatro vistas da avenida): 679 mil a 1,68 milhão de triângulos, contra 609 mil a 1,62 milhão antes (até 14% a mais). Não medido em celular de verdade.
+- **Peso** (quatro vistas da avenida): na qualidade de computador, 679 mil a 1,68 milhão de triângulos, contra 609 mil a 1,62 milhão antes (até 14% a mais). Na qualidade de celular, 469 mil a 1,13 milhão (sem medida de antes). Não medido em celular de verdade.
+
+### Bicicleta no velódromo, 01/01/2027 (pedido do dono, as quatro modalidades; só na branch de teste)
+
+Perto da pista aparece o botão "Pedalar no velódromo". Ele abre um cartão com quatro provas e o nível dos rivais (leve, médio, forte).
+
+- **Contra o relógio:** voltas seguidas, com a melhor volta e as parciais. A primeira sai parada.
+- **Volta livre:** sem tempo. Dá para subir até a mureta e descer no piso verde.
+- **Perseguição:** um de cada lado da pista, seis voltas. Quem alcança vence; se ninguém alcança, vence quem está na frente.
+- **Corrida de 3 voltas:** contra três, com vácuo.
+- **Comandos:** para cima faz força, para baixo freia, lados sobem e descem a rampa, "Arrancar" (ou Espaço) dá a arrancada e gasta fôlego. Sem mexer para os lados a bicicleta segue a linha preta.
+- **Vácuo:** de 1,5 a 9 m atrás de alguém o vento diminui (até 42%) e o fôlego volta mais depressa. A barra fica verde.
+- **Rampa:** descer devolve velocidade; devagar demais na curva (menos de uns 15 km/h lá em cima) a bicicleta escorrega para baixo. A faixa azul é mais lenta.
+- **Equilíbrio** (simulado com várias táticas): só passear perde sempre; apertar "Arrancar" o tempo todo cansa e não ganha no médio; poupar no vácuo e arrancar no fim ganha no leve.
+- **Guardado só no aparelho** (`eco-pista`): melhor volta, vitórias e nível. Nada vai para ranking, recordes, conta ou Portal.
+- **Rivais** são personagens que o jogo já tem, nunca iguais ao de quem joga. Gente usa capacete; bicho não. Se eles não carregarem (sem internet), vira volta livre com um aviso.
+- **Para os outros jogadores** a pessoa não aparece pedalando.
+- **Aproximado:** comprimento da volta na linha preta (245 m, pela pista desenhada), forças e velocidades ajustadas para o jogo.
+- **Peso:** as quatro bicicletas com gente somam uns 25 mil triângulos (perto de 50 mil com as sombras), na qualidade de celular. A vista da reta de trás já era pesada pelo cenário do parque: 1,05 a 1,25 milhão sem as bicicletas. Não medido em celular de verdade.
+- **Arquivos:** `pista-conta.js` (pista, força, rivais e provas, só contas), `pista-bici.js` (bicicleta, capacete, pose e cavalete), `pista-jogo.js` (tela e comandos), `test/ecologicoPista.test.js`. As linhas pintadas do `velodromo.js` ganharam mais pontos para não sumirem na torção da rampa.
