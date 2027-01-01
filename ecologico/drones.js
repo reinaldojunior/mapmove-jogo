@@ -8,7 +8,7 @@ import { criarFogos } from './fogosDoShow.js';
 const mix = (a, b, t) => a + (b - a) * t;
 export const QUANTOS = [9000, 6000, 2400], CENTRO = [700, 53, -96] /* em cima da ponta da lagoa, 110 m ao norte do meio da pista: quem está nela, na Rua da Alça ou no lago antigo vê a figura inteira de frente */, CAMPO = [664, 6], RUMO = [0.169, 0.986] /* de onde levantam voo, em fileiras ao longo da pista */, ESCALA = 39, MENOR = 16 /* em tela estreita a figura encolhe até aqui */; // luzes por nível; meio do desenho; campo de pouso; metros por unidade do desenho (que vai de uns −1,6 a 1,6 na largura e de −0,9 a 1 na altura)
 // ─── o programa: figura, segundos parado nela, quanto de fogos (0 a 1), cor do clarão no céu. Entre uma e outra, PASSA segundos ───
-export const SOBE = 12, PASSA = 5, DESCE = 11, ESPERA = 75, PRIMEIRO = 10, PROGRAMA = [['letreiro', 13, 0.55, 0xff3a18], ['ciclista', 11, 0, 0x2a66ff], ['arara', 11, 0, 0xff5a20], ['flor', 13, 0, 0xffa030], ['dragao', 20, 0.8, 0xff2410], ['final', 20, 1, 0xa030ff]];
+export const SOBE = 12, PASSA = 5, DESCE = 11, ESPERA = 75, PRIMEIRO = 10, PROGRAMA = [['letreiro', 13, 0.4, 0x18b850], ['ipe', 14, 0, 0xff3a90], ['beijaflor', 12, 0, 0x18c0a0], ['capivaras', 15, 0, 0xff8a20], ['arara', 10, 0, 0xff5a20], ['borboletas', 12, 0, 0x4060ff], ['flor', 12, 0, 0xffa030], ['final', 20, 1, 0x30c070]];
 export const DURA = SOBE + PROGRAMA.reduce((s, [, t]) => s + t, 0) + PASSA * (PROGRAMA.length - 1) + DESCE;
 /** em que ponto do show está o segundo t: [figura de onde vem, figura para onde vai, quanto já foi (0 a 1), segundos na figura nova]; −1 = no chão */
 export function momento(t) {
