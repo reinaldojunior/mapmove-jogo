@@ -33,6 +33,8 @@ export function pisosDosPedalinhos(p) {
   // quadras, brinquedos e praças
   for (const [k, V] of Object.entries(M.QUADRAS)) chapa(k === 'tenis' ? 'pista' : 'terraSolta', V, k === 'tenis' ? 0.06 : 0.05, k === 'tenis' ? 0x5f8f74 : AREIA, { mapa: k === 'tenis' ? '#6fa58a' : '#ecd9ae' });
   for (const V of Object.values(M.BRINCAR)) chapa('terraSolta', V, 0.05, AREIA, { mapa: '#ecd9ae' }); chapa('bloquete', M.PRACA, 0.07, 0xa79a8c, { mapa: '#d0c3b2' }); chapa('bloquete', M.FONTES.chao, 0.08, 0x8f9aa2, { mapa: '#a9bccb' });
+  // CIAEI: pátio de concreto com a descida da avenida, faixa de pedra marrom em volta do saguão, pátio de baixo e o caminho do portão
+  { const C = P.C, LAJE = 0xb9b4a9; chapa('concreto', C.PATIO_C, 0.06, LAJE, { mapa: CLARO }); chapa('concreto', C.PATIO_B, 0.06, 0xb0aa9e, { mapa: CLARO }); chapa('terraSolta', C.ANEL_S, 0.05, 0xa98a6c, { mapa: '#c9a888' }); fita('concreto', denso(C.ROTA_PORTAO, 1.2), -1.7, 1.7, 0.065, LAJE, { mapa: CLARO }); zebra([1266.2, -119.4], [1271, -120.2]); }
   // faixas de pedestres da avenida: onde um caminho do parque chega na guia
   for (const x of [1378, 1562]) { const [, a, b] = ate(E, x, P.naLinha(P.EIXO_O, x)), i = Math.max(1, E.findIndex((q) => q[0] >= a)), u = E[i][0] - E[i - 1][0], v = E[i][1] - E[i - 1][1], l = Math.hypot(u, v); zebra([a + v / l * 5.2, b - u / l * 5.2], [a - v / l * 5, b + u / l * 5]); }
 }

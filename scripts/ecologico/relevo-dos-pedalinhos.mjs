@@ -31,15 +31,15 @@ const via = (L, meia, some, alisa, h = dem, min) => ({ P: L, meia, some, y: perf
 const naVia = (h, v, x, z) => { if (!naCaixa(v.c, x, z)) return h; const [d, , , l, s] = ate(v.P, x, z), m = Array.isArray(v.meia) ? v.meia[l > 0 ? 1 : 0] : v.meia; return d > m + v.some ? h : mix(v.y(s), h, sv((d - m) / v.some)); };
 /** perto da água nenhum caminho desce a menos de 1,1 m dela */
 const seco = (x, z) => { let m = -99; for (const { Q, y, c } of AGUAS) if (naCaixa(c, x, z) && beira(Q, x, z) < 9) m = Math.max(m, y + 1.1); return m; };
-const CAMINHOS = P.CAMINHOS.map(({ P: L, m }) => via(L, m + 0.35, 3.2, 7, terra, seco)), DEGRAUS = P.DEGRAUS.map(({ a, b, m }) => ({ a, b, m }));
+const CAMINHOS = P.CAMINHOS.map(({ P: L, m }) => via(L, m + 0.35, 3.2, 7, terra, seco));
 const SERVICO = P.SERVICO.map(({ P: L, m }) => via(L, m + 0.4, 4, 10)), RUAS = P.RUAS_P.map(([L, l]) => via(L, l / 2 + 2.2, 8, 16));
 // avenida: asfalto plano; do lado do parque até depois da ciclovia, do outro até a calçada
 const daqui = (de) => (x, z) => mix(velho(x, z), dem(x, z), sv((x - de) / 50)); // as avenidas continuam na altura que já tinham
 const AV_O = via(P.EIXO_O, [7.2, 9], 7, 18, daqui(1280)), AV_L = via(P.EIXO_L, [8.9, 7.2], 7, 18, daqui(1280)), CICLOS = [[P.CICLO_O, AV_O], [P.CICLO_L, AV_L]].map(([L, A]) => via(L, 2.5, 5, 12, (x, z) => { const [d, , , , s] = ate(A.P, x, z); return mix(A.y(s) - 0.05, dem(x, z), sv((d - 9.4) / 7)); }));
 // planos
-const centro = (L) => [L.reduce((s, p) => s + p[0], 0) / L.length, L.reduce((s, p) => s + p[1], 0) / L.length], junto = (k) => P.JUNTOS.find((J) => J.includes(k)) ?? [k];
-const nivelDe = (k) => { const J = junto(k).map((n) => P.PLANOS[n][0]), Y = J.flatMap((L) => { const [x, z] = centro(L); return [[x, z], ...L.map(([a, b]) => [mix(x, a, 0.6), mix(z, b, 0.6)])]; }).map((p) => dem(...p)); return Y.reduce((a, b) => a + b, 0) / Y.length; };
-const PLANOS = Object.entries(P.PLANOS).map(([k, [L, folga, some]]) => ({ k, L, folga, some, y: Math.max(nivelDe(k), P.NIVEL_LAGO + 1), c: caixa(L, folga + some) }));
+const centro = (L) => [L.reduce((s, p) => s + p[0], 0) / L.length, L.reduce((s, p) => s + p[1], 0) / L.length];
+const nivelDe = (k) => { const Y = [P.PLANOS[k][0]].flatMap((L) => { const [x, z] = centro(L); return [[x, z], ...L.map(([a, b]) => [mix(x, a, 0.6), mix(z, b, 0.6)])]; }).map((p) => dem(...p)); return Y.reduce((a, b) => a + b, 0) / Y.length; };
+const PLANOS = Object.entries(P.PLANOS).map(([k, [L, folga, some, certa]]) => ({ k, L, folga, some, y: certa ?? Math.max(nivelDe(k), P.NIVEL_LAGO + 1), c: caixa(L, folga + some) }));
 /** estacionamento: o plano que melhor encosta no satélite (mínimos quadrados) */
 const inclinado = (L) => { const [x0, z0] = centro(L), c = caixa(L, 0), S = Array(6).fill(0); let n = 0, sx = 0, sz = 0, sy = 0; for (let x = c[0]; x < c[1]; x += 3) for (let z = c[2]; z < c[3]; z += 3) if (beira(L, x, z) < 0) { const u = x - x0, v = z - z0, y = dem(x, z); n++; sx += u; sz += v; sy += y; S[0] += u * u; S[1] += u * v; S[2] += v * v; S[3] += u * y; S[4] += v * y; } const a = S[0] - sx * sx / n, b = S[1] - sx * sz / n, d = S[2] - sz * sz / n, e = S[3] - sx * sy / n, f = S[4] - sz * sy / n, D_ = a * d - b * b, p = (e * d - b * f) / D_, q_ = (a * f - b * e) / D_, m = (sy - p * sx - q_ * sz) / n; return (x, z) => m + p * (x - x0) + q_ * (z - z0); };
 const VAGAS = P.VAGAS.map(({ k, P: L }) => ({ k, L, folga: 0.8, some: 6, y: inclinado(L), c: caixa(L, 7) }));
@@ -48,6 +48,7 @@ export const NIVEIS = Object.fromEntries(PLANOS.map((p) => [p.k, +p.y.toFixed(2)
 
 export function chao(x, z) {
   let h = terra(x, z); for (const p of VAGAS) h = noPlano(h, p, x, z); for (const v of CAMINHOS) h = naVia(h, v, x, z); for (const p of PLANOS) h = noPlano(h, p, x, z); for (const v of SERVICO) h = naVia(h, v, x, z);
+  { const { a, b, l, m } = P.C.ESCADA_C, s = ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / l, d = Math.abs((x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0])) / l; if (s > 0 && s < l && d < m + 2) h = Math.min(h, mix(P.C.CHAO_C, P.C.CHAO_B, s / l) - 0.1); } // escada do CIAEI
   h = chaoCrianca(h, x, z); // patamares do Parque da Criança
   for (const v of RUAS) h = naVia(h, v, x, z); for (const v of CICLOS) h = naVia(h, v, x, z); h = naVia(h, AV_O, x, z); h = naVia(h, AV_L, x, z);
   // água é água: nenhum aterro entra no lago (as margens do mapa mandam)
