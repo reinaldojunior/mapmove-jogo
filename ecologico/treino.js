@@ -53,3 +53,16 @@ export function vestirTreino(raiz) {
     m.material.map = prontas[id]; if (m.customDepthMaterial) m.customDepthMaterial.map = prontas[id]; }
   return raiz;
 }
+// ─── roupa de concerto, só dentro do teatro: preto do pescoço aos pés, com as mãos e o rosto de fora ───
+const MAOS = new Set([9, 10, 14, 15]), pretas = {};
+function pinta_(img, geo) {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = H; const c = cv.getContext('2d', { willReadFrequently: true }); c.drawImage(img, 0, 0, 1024, H); const D = c.getImageData(0, 0, W, H), d = D.data, at = geo.attributes, uv = new Float32Array(at.uv.count * 2); for (let i = 0; i < at.uv.count; i++) { uv[i * 2] = at.uv.getX(i); uv[i * 2 + 1] = at.uv.getY(i); }
+  const { P, O } = corpoNaTextura(at.position.array, uv, at.aJunta.array, geo.index.array); for (let i = 0; i < W * H; i++) { if (O[i] < 0 || MAOS.has(O[i]) || O[i] === 5) continue; const k = i * 4, x = Math.abs(P[i * 3]), y = P[i * 3 + 1], v = (d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11) / 255, pele = d[k + 3] > 235 && d[k] > d[k + 2] * 1.22; if (O[i] === 4 && pele && x < 0.1) continue; /* colo e pescoço */ const t = (y < 0.11 ? 0.55 : 1) * (0.7 + v * 0.55); d[k] = 27 * t; d[k + 1] = 28 * t; d[k + 2] = 32 * t; d[k + 3] = 255; }
+  c.putImageData(D, 0, 0); cv.src = img.src; const t = new THREE.CanvasTexture(cv); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+/** veste o grupo e devolve a função que desfaz */
+export function roupaDeConcerto(raiz) {
+  const L = []; raiz.traverse((m) => { if (m.isInstancedMesh && m.geometry.attributes.aJunta && m.material.map) L.push(m); }); L.sort((a, b) => b.geometry.attributes.position.count - a.geometry.attributes.position.count); const antes = L.map((m) => [m, m.material.map, m.customDepthMaterial?.map]);
+  for (const m of L) { const o = m.material.map, id = o.image?.src?.split('/').pop(); pretas[id] ??= pinta_(o.image, m.geometry); pretas[id].anisotropy = o.anisotropy; m.material.map = pretas[id]; if (m.customDepthMaterial) m.customDepthMaterial.map = pretas[id]; }
+  return () => { for (const [m, a, b] of antes) { m.material.map = a; if (m.customDepthMaterial) m.customDepthMaterial.map = b; } };
+}

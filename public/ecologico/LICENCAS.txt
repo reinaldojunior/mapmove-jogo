@@ -29,6 +29,21 @@ sons/orquestra-violinos.mp3, sons/orquestra-resto.mp3
   https://github.com/sgossner/VSCO-2-CE - licenca CC0 1.0 (dominio publico), conferida em 31/12/2026.
   Cortadas, niveladas e juntadas por scripts/ecologico/sons-orquestra.py.
 
+quarteirao.bin e quarteirao-lugares.js (quarteirao do velodromo)
+  Contornos de ruas, agua e predios: (c) colaboradores do OpenStreetMap, licenca ODbL 1.0, https://www.openstreetmap.org/copyright
+  Alturas do chao: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 e (c) Airbus Defence and Space GmbH 2014-2018, fornecido pelo programa COPERNICUS da Uniao Europeia e da ESA.
+  Predios, velodromo e desenhos: nossos. Nenhuma foto usada como textura.
+
+modelos/carro-antigo.glb
+  Corpo do carro: imagem e modelo 3D gerados no Meshy (jan/2027), na conta do dono do jogo; preparado por scripts/ecologico/carro-antigo.py. Sem marca, emblema ou texto.
+  Rodas, vidros, lanternas, suporte e bicicleta: nossos, feitos em codigo. Nenhuma foto usada como textura.
+
+pedalinhos.bin e pedalinhos-mapa.js (quarteirao do Lago dos Pedalinhos)
+  Contornos: (c) colaboradores do OpenStreetMap, licenca ODbL 1.0, https://www.openstreetmap.org/copyright
+  Alturas do chao: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 e (c) Airbus Defence and Space GmbH 2014-2018, fornecido pelo programa COPERNICUS da Uniao Europeia e da ESA.
+  Copas de arvores: ESA WorldCover 10 m 2021 v200, (c) ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium, CC BY 4.0
+  Predios, pontes e brinquedos: nossos. Nenhuma foto usada como textura.
+
 sons/aguaCorre.mp3, sons/aguaBeira.mp3
   Feitos a partir de duas gravacoes CC0 1.0 (dominio publico) do Freesound que ja estavam no jogo:
   chafariz, de giddster (https://freesound.org/s/387955/), e remada, de EpicWizard (https://freesound.org/s/316585/).

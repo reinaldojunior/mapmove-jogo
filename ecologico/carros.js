@@ -25,6 +25,9 @@ export function sortear(vagas) {
   const L = []; vagas.forEach(([x, z, tipo, giro = 0], i) => { let modelo = tipo % 5; if (modelo === 1 && i % 5 < 2) modelo = 5; /* parte dos hatches é do modelo antigo */ let cor = (i * 5 + tipo * 3) % TINTAS.length; const a = L[i - 1]; while (a && TINTAS[a.cor] === TINTAS[cor]) cor = (cor + 1) % TINTAS.length; L.push({ x, z, giro: giro + (i % 2 ? Math.PI : 0), modelo, cor }); }); return L;
 }
 
+/** giro da vaga a partir de para onde o nariz aponta (0 = +z): o giro das vagas daqui é contado 90 graus antes */
+export const deNariz = (a) => a - Math.PI / 2;
+
 export function pintura(mapa, cinto, nivel) {
   const m = new THREE.MeshStandardMaterial({ map: mapa, roughness: 0.27, metalness: 0 }); mapa.anisotropy = nivel > 1 ? 2 : 6;
   m.onBeforeCompile = (s) => {
@@ -41,8 +44,8 @@ export async function encolher(t, lado) { // celular simples: metade do lado, um
   try { const n = new THREE.Texture(await createImageBitmap(t.image, { resizeWidth: lado, resizeHeight: lado, resizeQuality: 'high', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); n.colorSpace = t.colorSpace; n.flipY = false; n.wrapS = n.wrapT = THREE.RepeatWrapping; n.minFilter = THREE.LinearMipmapLinearFilter; n.needsUpdate = true; return n; } catch { return t; }
 }
 
-export async function estacionar({ loader, solo, nivel = 0, vagas }) {
-  const chao = (x, z) => (z < -200 ? soloLonge(x, z) + 0.05 /* pátio do supermercado */ : solo(x, z) + camada(x, z)), g = new THREE.Group(), lista = sortear(vagas), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), inc = new THREE.Quaternion(), n = new THREE.Vector3(), cor = new THREE.Color(); g.name = 'carros parados';
+export async function estacionar({ loader, solo, nivel = 0, vagas, chao = null }) {
+  chao ??= (x, z) => (z < -200 ? soloLonge(x, z) + 0.05 /* pátio do supermercado */ : solo(x, z) + camada(x, z)); const g = new THREE.Group(), lista = sortear(vagas), Y = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), inc = new THREE.Quaternion(), n = new THREE.Vector3(), cor = new THREE.Color(); g.name = 'carros parados';
   const usados = MODELOS.map((m, i) => i).filter((i) => lista.some((c) => c.modelo === i)), cenas = await Promise.all(usados.map((i) => loader.loadAsync(`/modelos/carros-parque/${MODELOS[i][0]}.glb`)));
   const modelos = new Map(), grupos = await Promise.all(usados.map(async (i, k) => {
     const [nome, comp, cinto] = MODELOS[i], malhas = ['perto', 'longe'].map((o) => cenas[k].scene.getObjectByName(o)), mat = pintura(nivel > 1 ? await encolher(malhas[0].material.map, 512) : malhas[0].material.map, cinto, nivel); modelos.set(i, { geo: malhas.map((o) => o.geometry), mat, comp }); // os que andam na rua (transito.js) usam a mesma malha e a mesma pintura
@@ -51,9 +54,9 @@ export async function estacionar({ loader, solo, nivel = 0, vagas }) {
     return { meus, M };
   }));
   const ultimo = new THREE.Vector3(1e9, 0, 0);
-  function atualizar(cam, ja) { // só refaz a divisão quando a câmera andou uns metros
+  function atualizar(cam, ja, max = 1e9) { // só refaz a divisão quando a câmera andou uns metros
     const p = cam.position; if (!ja && Math.hypot(p.x - ultimo.x, p.z - ultimo.z) < 3) return; ultimo.copy(p);
-    for (const { meus, M } of grupos) { const c = [0, 0]; for (const v of meus) { const l = Math.hypot(v.x - p.x, v.z - p.z) < PERTO[nivel] ? 0 : 1; M[l].setMatrixAt(c[l], v.m); M[l].setColorAt(c[l]++, cor.set(TINTAS[v.cor])); } M.forEach((I, l) => { I.count = c[l]; I.visible = c[l] > 0; I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; }); }
+    for (const { meus, M } of grupos) { const c = [0, 0]; for (const v of meus) { const d = Math.hypot(v.x - p.x, v.z - p.z), l = d < PERTO[nivel] ? 0 : 1; if (d > max) continue; M[l].setMatrixAt(c[l], v.m); M[l].setColorAt(c[l]++, cor.set(TINTAS[v.cor])); } M.forEach((I, l) => { I.count = c[l]; I.visible = c[l] > 0; I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true; }); }
   }
   for (const { M } of grupos) M[0].count = 0; // até a primeira câmera, todos simples
   return { g, lista, atualizar, chao, modelos };

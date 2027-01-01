@@ -10,9 +10,8 @@ import { soloLonge } from './relevo.js';
 // [x, z, largura, fundo, altura, estilo, giro]
 export const PREDIOS = [
   // do supermercado para trás e para oeste: lugar pelo satélite de 30/12/2026 (os que passariam do morro do fundo foram trazidos até ele)
-  [657, -262, 23, 21, 80, 'vidro', 0.1], [688, -254, 23, 21, 77, 'vidro', 0.15], [716, -242, 23, 20, 78, 'vidro', 0.25],
-  [592, -296, 27, 24, 51, 'branco', 0], [623, -292, 24, 17, 47, 'laranja', 0], [612, -326, 18, 14, 30, 'bege', 0], [640, -300, 17, 14, 32, 'laranja', 0],
-  [537, -345, 17, 14, 26, 'bege', 1], [567, -332, 18, 14, 28, 'cinza', 1], [590, -334, 18, 14, 29, 'cinza', 1], [444, -370, 18, 15, 38, 'bege', 1.3],
+  [590.6, -284, 26, 24, 51, 'branco', 0], [605, -308, 24, 17, 47, 'laranja', 0], [615, -328.6, 18, 14, 30, 'bege', 0], [652, -300, 17, 13.4, 32, 'laranja', 0], // 01/01/2027: dois estavam em cima da rua do satélite; foram para dentro dos lotes, a até 24 m de onde estavam
+  [543.4, -338, 17, 14, 26, 'bege', 1], [591.4, -331, 15, 13, 29, 'cinza', 1], [610, -372, 18, 14, 28, 'cinza', 1], [444, -370, 18, 15, 38, 'bege', 1.3],
   [85, -184, 34, 18, 38, 'cinza', 0], [147, -184, 36, 20, 34, 'bege', 0],
   [-246, -125, 21, 18, 76, 'escura', 1.3], [-268, -97, 17, 17, 50, 'branco', 1.3], [-258, -83, 16, 16, 43, 'cinza', 1.3], [-262, -139, 18, 15, 44, 'cinza', 1.3], [-304, -66, 17, 15, 36, 'escura', 1.5], [-326, -58, 15, 14, 27, 'tijolo', 1.5]] /* os dois últimos ficavam no lugar do lago de cima */;
 const CORES = { vidro: ['#e9eeec', '#7fa6ae', '#cfdadb'], laranja: ['#ead9bd', '#5b6468', '#c98a5c'], branco: ['#ece9e1', '#5c656b', '#d6d0c4'], bege: ['#e3d2b2', '#5e6466', '#cdb68e'], cinza: ['#dcd9d0', '#69737a', '#c3c0b6'], amarelo: ['#ecd294', '#4f5a62', '#f6f1e6'], tijolo: ['#c07a50', '#4a5258', '#e6d9c4'], escura: ['#6d5b56', '#39434b', '#cfc5bb'] };

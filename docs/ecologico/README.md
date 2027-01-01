@@ -414,7 +414,7 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Guia do parque** (`guia.js`; pedido do dono, 30/12/2026): 18 missões do que já existe no parque; cada uma feita vira um carimbo com a data. "Me guie" põe uma seta amarela no mapa redondo e a distância; "Ir direto" leva até o lugar. Sem prêmio e sem item especial. Fica só no aparelho (`eco-guia`), fora do ranking. Os segredos não entram na lista, de propósito. Tecla G abre e fecha.
 - **Roupa de treino** (`treino.js`; pedido do dono, 30/12/2026): quem caminha, passeia com cachorro, pedala, assiste e fica na barreira do pênalti usa roupa esportiva. A textura é repintada ao abrir o parque: jeans e calça social viram legging ou tactel com listra, bermuda vira short, camisa vira camiseta lisa, sapato vira tênis. Quem só tinha saia, blazer ou salto cedeu o lugar. Mesmos modelos (Rocketbox, MIT). Taquaral, corridas e orquestra ficam como estavam.
 - **Melhor milha a pé** (`milha.js`; pedido do dono, 30/12/2026): a volta do treino de terça, desenhada num mapa que o dono mandou. Encaixado no nosso mapa, o traçado do print mede 1.617 m; pelas calçadas do jogo a volta dá 1.607 m, e a chegada fica 7 m antes da largada, nos 1.600 m redondos (pedido do dono; a milha exata tem 1.609 m). A largada é em frente ao bar de dois andares, um pouco antes da Prefeitura, de onde o treino sai (dito pelo dono, 30/12/2026). O print só diz o trajeto; a altura é a do terreno do jogo. Parcial a cada 400 m, comparada com o melhor tempo. "Acelerar" (ou Shift) gasta fôlego. Cortar caminho não conta. O tempo fica só no aparelho (`eco-milha`), fora de ranking e conta. As marcas no chão, o fôlego e as velocidades são nossos.
-- **Milha com o percurso no chão e o ritmo do personagem** (`milha-rota.js`, `ritmo-jogador.js`; pedido do dono, 01/01/2027): linha laranja com setas a cada 6 m, de 6 m atrás até 130 m à frente de quem corre, com um brilho que anda no sentido da volta. O ritmo sai do perfil do jogo principal (nível, destreino e maestria, as contas das provas), só lido, nunca gravado: 7:00/km no Iniciante 1, 4:38/km no Avançado 6, 2:55/km no Elite 10; acelerar rende 20 % a mais enquanto há fôlego. O relógio anda 2 vezes mais depressa, como o das provas: a milha do Iniciante dura uns 5 min e 40 s de verdade e marca 11:13. A volta usa o caminho dos pedestres (1.604 m, chegada nos 1.600 m). Como a regra mudou, o melhor tempo recomeça (`eco-milha-nivel`); o antigo (`eco-milha`) continua guardado no aparelho, sem ser apagado. Na milha a dois, a distância do outro é estimada com o mesmo relógio. Um robô fez a volta inteira no nível mais baixo e no mais alto sem encostar em nada.
+- **Milha com o percurso no chão e o ritmo do personagem** (`milha-rota.js`, `ritmo-jogador.js`; pedido do dono, publicado em 01/01/2027): linha laranja com setas a cada 6 m, de 6 m atrás até 130 m à frente de quem corre, com um brilho que anda no sentido da volta. O ritmo sai do perfil do jogo principal (nível, destreino e maestria, as contas das provas), só lido, nunca gravado: 7:00/km no Iniciante 1, 4:38/km no Avançado 6, 2:55/km no Elite 10; acelerar rende 20 % a mais enquanto há fôlego. O relógio anda 2 vezes mais depressa, como o das provas: a milha do Iniciante dura uns 5 min e 40 s de verdade e marca 11:13. A volta usa o caminho dos pedestres (1.604 m, chegada nos 1.600 m). Como a regra mudou, o melhor tempo recomeça (`eco-milha-nivel`); o antigo (`eco-milha`) continua guardado no aparelho, sem ser apagado. Na milha a dois, a distância do outro é estimada com o mesmo relógio. Um robô fez a volta inteira no nível mais baixo e no mais alto sem encostar em nada.
 - **Pipa na beira do lago** (`pipa.js`; pedido do dono, 30/12/2026): vento, linha e manobras (volta inteira, rasante, de lado a lado, bem alto; repetir vale menos). A linha vai até 55 m e o fio de luz mais perto fica a 94 m do ponto. Linha comum, sem cerol. NOSSO: o ponto no gramado, o vento e as cores; não achamos lugar marcado para isso no parque real. De longe a pipa é desenhada maior, para aparecer no celular. O recorde fica só no aparelho.
 - **Reger a orquestra** (`reger.js`; pedido do dono, 30/12/2026; só na época do palco): na frente do palco a pessoa assume o lugar do regente e marca o tempo da música, um toque por batida. Errar deixa a orquestra mais fraca; acertar aumenta o aplauso. Vale contra o próprio recorde em cada obra, ou numa disputa em que os dois regem a mesma música. Nada vai para ranking nem conta.
 - **Sombra e milha a dois** (pedido do dono, 30/12/2026): na milha a sua melhor volta corre ao lado, meio transparente (tempo guardado a cada 20 m, só no aparelho; recorde antigo usa as parciais). Com mais alguém no parque dá para desafiar: os dois largam lado a lado, cada aparelho cronometra a sua corrida e vence o menor tempo. Nada vai para ranking nem conta.
@@ -445,3 +445,172 @@ A terra na boca de cada gol é nivelada de trave a trave (o satélite tem 34 cm 
 - **Torre do palco**: o laço vermelho virou flor de ipê-rosa (`ipe`, em `estacionamento.js`).
 - **Jardim iluminado**: as dez figuras de chifre viraram capivaras acesas, no mesmo lugar, tamanho e cor (`capivara`, em `boasFestas.js`; posições em `CAPIVARAS_L`). O real tem outro bicho: é troca nossa, pela regra 7.
 - Falta decidir: os círculos verdes de miolo vermelho na moldura dos telões também lembram guirlanda.
+
+## Quarteirão a leste da alça: velódromo, Secretaria e Fiec, 31/12/2026 (publicado em 01/01/2027)
+
+Da rua da alça (x = 600) até a Rua Miguel Domingues (x = 1180), entre as duas avenidas. Carrega sozinho quando a pessoa chega perto; `&leste=0` desliga.
+
+- **Medido:** ruas, lagoa, trilhas, bosque, velódromo e prédios no OpenStreetMap, conferidos no satélite; alturas do chão no satélite (Copernicus, um ponto a cada 30 m), numa grade pronta (`quarteirao.bin`, feita por `scripts/ecologico/relevo-do-quarteirao.mjs`). O satélite não enxerga o velódromo: a beira alta nas curvas, o buraco do meio, o túnel e os degraus saíram das fotos.
+- **Visto nas fotos do dono** (19 do velódromo, 14 da avenida e 4 da Fiec; só referência, não estão no projeto nem no jogo): pista inclinada com faixa azul e linhas, miolo verde com barranco de grama e duas rampas, "INDAIATUBA" no chão, túnel da avenida para o meio, arquibancada de oito degraus com telhado azul, entrada em meia-lua, fachada curva da Secretaria com os desenhos de esporte, portão, caixa d'água, guarita, calçada de bloquetes coloridos, ciprestes; na Fiec, painéis coloridos, parede de triângulos, entrada vermelha, arco azul, canteiros, mastros e pórtico vermelho do estacionamento.
+- **Aproximado:** inclinação da pista (12° na reta e 37° na curva, medida comum de velódromo de 250 m), alturas dos prédios e do túnel, desenho exato dos triângulos, número de janelas, lugar de cada árvore, vagas e carros, casas do outro lado das avenidas.
+- **Fiec abaixo da rua** (correção do dono, 31/12/2026): o pátio é plano e fica 2,6 m abaixo da calçada da avenida. O total é o do satélite; pela posição calculada de quem tirou a foto da rua dá de 2,1 a 2,5 m. Antes a diferença estava espalhada numa rampa suave e parecia tudo no mesmo nível. Pela foto de drone e pelo satélite, a cerca da rua também foi para a beira da calçada (estava de 5 a 9 m para dentro), em cima de uma mureta azul-clara, com barranco de grama até a faixa listrada. **Aproximado:** a escada (lugar tirado de uma mancha de concreto no satélite; largura, 14 degraus e patamar são estimados, porque nas fotos só o corrimão aparece) e o muro de arrimo com guarda-corpo no canto do ginásio.
+- **A saída sul da alça** no jogo fica até 15 m fora do lugar de verdade; foi mantida para não mexer no que já estava pronto.
+- **Fora de propósito:** tendas, faixas, patrocinadores, bandeiras, pessoas, número da rua, marcas de carro e o banco de lama da lagoa. A água é a verde-azulada do parque. Os nomes dos prédios públicos estão em letra comum, sem logotipo.
+- **Andando:** a mureta e o portão valem, o túnel passa por baixo da pista com 2,45 m de altura livre e nada obriga a abaixar. Não se nada na lagoa de baixo.
+- **Peso** (triângulos na qualidade de celular): de 0,47 a 1,5 milhão dentro do quarteirão (o maior é na ciclofaixa em frente à Fiec) e 0,8 milhão pilotando o aviãozinho; a largada do parque, que já está no ar, tem 2,12. Abre em cerca de 2 s, em pedaços; a maior parada medida no computador é de 0,16 s. Não medido em celular de verdade.
+- **Arquivos:** `quarteirao*.js`, `velodromo*.js`, `beira-avenida.js`, `fiec*.js`, `formas.js`. Testes em `test/ecologicoQuarteirao.test.js`.
+
+### Pista de aeromodelismo (item 36 do mapa), 31/12/2026 (publicado em 01/01/2027)
+
+Pedido do dono: "O item 36 é uma pista de aeromodelismo, da pra fazer o mesmo esquema do Taquaral", depois "der a opção de escolher o modelo de avião que quer voar" e "Cada um com suas características de voo".
+
+- **Medido:** só a pista (OpenStreetMap e satélite), com a inclinação do relevo. **Aproximado:** mesas, cadeiras, guarda-sol, biruta, placa, aviões e pessoas; no satélite não se vê nada em pé ali. Sem marcas.
+- **Quatro aviões** (`MODELOS`, em `voo.js`), escolhidos com o avião parado na pista (botões ◀ ▶ ou setas; o último fica guardado no aparelho):
+  - Treinador: 49 km/h, estável; a volta das 10 argolas leva perto de 68 s.
+  - Esportivo: 72 km/h, sobe forte, precisa de 15 m de pista; perto de 46 s.
+  - Biplano: 37 km/h, decola em 4 m, vira na metade do espaço, freia na subida e balança com o vento; perto de 89 s.
+  - Planador: sem motor, sai puxado por elástico até 34 m. Troca altura por velocidade e só sobe no ar quente (três lugares, marcados por folhas subindo, urubus girando e mancha laranja no mapa redondo). Tem volta própria, de 6 argolas.
+- **Pousar** é automático de qualquer ponto; na mão, vale qualquer chão firme. No pouso automático o planador segura a altura, para sempre chegar. Bater em copa, telhado ou água derruba; "Recomeçar" volta para a pista.
+- **O que está em pé** para a batida sai das próprias peças do quarteirão e das copas (`criarTopo`), feito na primeira vez que alguém entra no jogo.
+- **Para os outros jogadores** aparece a pessoa ao lado da pista, não o avião.
+- **Arquivos:** `aeromodelo.js`, `voo.js`, `test/ecologicoVoo.test.js`. O desenho dos aviões vem de `taquaral/aeromodelo.js`, sem mudar nada lá.
+
+### O outro lado da avenida até a esquina do velódromo e a Rua Miguel Domingues, 01/01/2027 (publicado em 01/01/2027)
+
+Refeito pelas 45 telas do Google Street View que o dono mandou (abril de 2025 e uma de março de 2023; só referência, não estão no projeto nem no jogo).
+Cada tela foi marcada no mapa e o jogo foi fotografado do mesmo ponto e na mesma direção, lado a lado, até bater.
+
+- **Arquivos:** `avenida-leste-lugares.js` (medidas), `avenida-leste-chao.js` (asfalto, calçada, guia e tinta), `avenida-leste.js` (muros, prédios, postes, placas, muretas), `torres.js` (as seis torres de perto), `quarteirao-relevo.js` + `scripts/ecologico/relevo-do-quarteirao.mjs` (barranco, córrego e a beira da avenida do fundo).
+- **Medido** (satélite e telas cruzadas): largura da avenida (10,9 m, 14,65 m na baia do ônibus, 9,6 m na curva da lanchonete), guias, calçadas, esquinas, retorno, córrego, mureta de balaústres, postes, as duas pistas da avenida do fundo (2 a 3 m mais para leste do que estavam).
+- **Visto nas telas:** muro marrom com palmeiras, prédio branco de cobogó, muro branco da esquina, ponto de ônibus, lanchonete de dois andares com totem, barranco com a arquibancada no alto, muro de tijolo, alça com zebrado, caminho de blocos coloridos na beira da lagoa, ciprestes do canteiro, prédio redondo cor de tijolo.
+- **Aproximado:** altura das torres e dos prédios, janelas, lugar de cada árvore e arbusto, torres do fundo da Rua das Primaveras (trazidas para dentro do mapa), prédio redondo (erro de uns 5 m).
+- **Sem nome e sem marca, de propósito:** letreiro do muro marrom, lanchonete (sem nome, arco e cardápio), cartaz da esquina, faixa da arquibancada, placas de trânsito sem texto, pichação do muro de tijolo e bandeiras. Não há carro parado na avenida.
+- **Novo para quem anda:** o caminho de blocos da beira da lagoa vai da alça até o velódromo; a mureta segura.
+- **Peso** (quatro vistas da avenida): na qualidade de computador, 679 mil a 1,68 milhão de triângulos, contra 609 mil a 1,62 milhão antes (até 14% a mais). Na qualidade de celular, 469 mil a 1,13 milhão (sem medida de antes). Não medido em celular de verdade.
+
+### Bicicleta no velódromo, 01/01/2027 (pedido do dono, as quatro modalidades; publicado em 01/01/2027)
+
+Perto da pista aparece o botão "Pedalar no velódromo". Ele abre um cartão com quatro provas e o nível dos rivais (leve, médio, forte).
+
+- **Contra o relógio:** voltas seguidas, com a melhor volta e as parciais. A primeira sai parada.
+- **Volta livre:** sem tempo. Dá para subir até a mureta e descer no piso verde.
+- **Perseguição:** um de cada lado da pista, seis voltas. Quem alcança vence; se ninguém alcança, vence quem está na frente.
+- **Corrida de 3 voltas:** contra três, com vácuo.
+- **Comandos:** para cima faz força, para baixo freia, lados sobem e descem a rampa, "Arrancar" (ou Espaço) dá a arrancada e gasta fôlego. Sem mexer para os lados a bicicleta segue a linha preta.
+- **Vácuo:** de 1,5 a 9 m atrás de alguém o vento diminui (até 42%) e o fôlego volta mais depressa. A barra fica verde.
+- **Rampa:** descer devolve velocidade; devagar demais na curva (menos de uns 15 km/h lá em cima) a bicicleta escorrega para baixo. A faixa azul é mais lenta.
+- **Equilíbrio** (simulado com várias táticas): só passear perde sempre; apertar "Arrancar" o tempo todo cansa e não ganha no médio; poupar no vácuo e arrancar no fim ganha no leve.
+- **Guardado só no aparelho** (`eco-pista`): melhor volta, vitórias e nível. Nada vai para ranking, recordes, conta ou Portal.
+- **Rivais** são personagens que o jogo já tem, nunca iguais ao de quem joga. Gente usa capacete; bicho não. Se eles não carregarem (sem internet), vira volta livre com um aviso.
+- **Para os outros jogadores** a pessoa não aparece pedalando.
+- **Aproximado:** comprimento da volta na linha preta (245 m, pela pista desenhada), forças e velocidades ajustadas para o jogo.
+- **Peso:** as quatro bicicletas com gente somam uns 25 mil triângulos (perto de 50 mil com as sombras), na qualidade de celular. A vista da reta de trás já era pesada pelo cenário do parque: 1,05 a 1,25 milhão sem as bicicletas. Não medido em celular de verdade.
+- **Arquivos:** `pista-conta.js` (pista, força, rivais e provas, só contas), `pista-bici.js` (bicicleta, capacete, pose e cavalete), `pista-jogo.js` (tela e comandos), `test/ecologicoPista.test.js`. As linhas pintadas do `velodromo.js` ganharam mais pontos para não sumirem na torção da rampa.
+
+### Carro antigo com a bicicleta no suporte, 01/01/2027 (pedido do dono; publicado em 01/01/2027)
+
+Parado na vaga 21 do estacionamento do velódromo, em frente à entrada, com o nariz para a mureta: a bicicleta fica virada para quem chega.
+
+- **Visto nas telas do dono** (8, só referência, fora do projeto e do jogo): carro rebaixado verde-petróleo metálico, linha amarela na lateral, rodas de aro polido fundo com malha preta e miolo vermelho, pinça vermelha, estribo cinza, portinhola do tanque no lado direito; bicicleta de aço azul-clara, garfo escuro, fita branca, alavancas no tubo de baixo, selim cinza listrado, garrafa branca em suporte cor de cobre. Nome, emblema e letreiro ficaram de fora e a placa é lisa.
+- **Aproximado:** medidas do carro (4,03 m) e da bicicleta (desenhada na medida real, 1,68 m e roda de 67 cm, e posta em 87%, porque o dono achou grande: sobrava dos lados do carro; depois encostada na traseira, com as rodas em calços em cima do para-choque, porque ficava 40 cm para fora), o lado de trás do carro (não aparece nas telas) e o suporte, que é de um tipo comum.
+- **Como foi feito:** o corpo saiu do Meshy (48 créditos: 9 da imagem, 9 da vista de trás, 30 do 3D) e passa por `scripts/ecologico/carro-antigo.py`, que tira as rodas, abre o para-brisa, calcula os oito vidros e separa a pintura. Rodas, faróis, lanternas, borrachas, linha, estribo, suporte (`carro-antigo.js`) e a bicicleta inteira (`bici-estrada.js`) são feitos em código, porque tubo fino e raio saem tortos no gerador.
+- **Peso:** de perto, mais 46 mil triângulos no celular e 117 mil no computador, contando a sombra; a 20 m, 15 mil no celular. Não foi medido num telefone de verdade.
+- **Consertado junto:** os carros dos estacionamentos novos estavam atravessados nas vagas, um entrando no outro; agora ficam no comprimento da vaga, e um teste confere.
+
+### Provas oficiais de pista no velódromo, 01/01/2027 (pedido do dono: "colocar quais as modalidades que existem"; publicado em 01/01/2027)
+
+O cartão do velódromo agora tem dois grupos: as seis provas oficiais e "Treino e desafios" (contra o relógio, volta livre, perseguição individual e corrida de 3 voltas, que já existiam). Regras em `pista-provas.js`, tela em `pista-jogo.js`, testes em `test/ecologicoProvas.test.js`.
+
+| Prova | No jogo | De verdade |
+|---|---|---|
+| Velocidade | um contra um, 3 voltas, melhor de três baterias | igual, com uma classificação de 200 m antes |
+| Velocidade por equipes | trios, 3 voltas; cada um puxa uma e sai; a última é de quem joga | igual |
+| Keirin | 6 ciclistas atrás da moto, de 30 a 50 km/h; ela sai a 3 voltas do fim | igual, 6 voltas |
+| Perseguição por equipes | 4 contra 4, um time de cada lado, 8 voltas; vale o terceiro de cada time, ou alcançar | 16 voltas (4 km) |
+| Omnium | scratch 5 voltas, tempo 6, eliminação 6, pontos 8; dá para fazer uma só | as mesmas quatro, com 10 km, 10 km, eliminação e 25 km, e mais de 20 ciclistas |
+| Madison | 4 duplas, 9 voltas, sprint a cada 3 | até 50 km, sprint a cada 10 voltas |
+
+- **Pontos:** sprint vale 5, 3, 2 e 1, e o último vale o dobro; volta de vantagem vale 20, volta perdida tira 20; nas três primeiras do omnium, 40, 38, 36...; no tempo, 1 por volta para quem passa na frente.
+- **Madison:** quem joga passa a pedalar com o parceiro na hora da troca; quem entra herda a velocidade de quem sai, quem sai descansa no alto da rampa.
+- **Encurtado de propósito:** número de voltas e de ciclistas, para caber em 1 a 3 minutos e no celular. Na eliminação sai um por volta (de verdade é a cada duas).
+- **Moto do keirin:** bicicleta com motor feita em código, sem marca; o som é o motorzinho do avião, mais grave.
+- **Câmera:** sobe quando tem alguém colado atrás, para não tapar a visão.
+- **Guardado:** só vitórias, no aparelho. Nada vai para ranking, conta ou Supabase.
+- **Peso no nível de celular:** o velódromo com um ciclista tem 1,35 milhão de triângulos; no madison, com oito, 1,48 milhão. Não foi medido num telefone de verdade.
+- **Regras conferidas em:** UCI (https://www.uci.org/discipline/track/1du7QkAFLchuURUZw3eool), Cyclingnews (https://www.cyclingnews.com/features/track-cycling-guide-paris-olympics/) e NBC (https://www.nbcolympics.com/news/cycling-101-rules). A página que o dono mandou não abre daqui.
+
+### Revisão vista de cima e das provas, 01/01/2027 (pedido do dono: "vendo de cima tem bastante coisa errada", "falta caminho de pedestre"; publicado em 01/01/2027)
+
+Conferido de cima com o satélite do dono ao lado do jogo, andando pelos caminhos e jogando as provas. Ruas e calçadas que faltavam vieram do OpenStreetMap (ODbL, já citado nos créditos).
+
+- **Caminhos**: passeio do lado de cá da avenida do norte, passeio de baixo (do estacionamento à trilha), calçada da ponta norte com ilha e faixas, faixas e ilha no cruzamento das duas avenidas, trilha do jardim ligada por faixa à trilha do quarteirão. A trilha do lago encostava na barreira invisível por 14 m: afastada 2 m.
+- **Ruas**: bocas arredondadas, guias cortadas onde entra carro, contorno da casa de cultura, ruas do bairro do sul com fileiras de casas (a posição de cada casa é aproximada), casas que estavam em cima da rua tiradas dali.
+- **Água**: contorno dos lagos sem quinas; a margem saía em dente de serra porque o quadrinho do terreno cortava sempre na mesma diagonal; o barro da beira usava a altura de outro lago.
+- **Provas**: a vitória vale pelo nível da largada; cartão das provas cabe na tela do celular em pé e deitado; "Sair" logo depois de "De novo" não se perde mais; o recado do Madison não cobre o desenho da pista; se a rede cair ao abrir o quarteirão, ele tenta outra vez; a mata e a lagoa novas têm som.
+- **Segunda leva, no mesmo dia ("Arrumar tudo")**:
+  - **Telhado da Fiec** refeito pela foto de drone mandada pelo dono: blocos baixos e altos, faixa branca, claraboias, antena, fenda azul, torre bege de arcos e pátio aberto. Medido ajustando a câmera da foto ao satélite (erro de até 4 pontos da foto).
+  - **Ruas atrás do supermercado**: quatro ruas, 30 casas, lotes, jardins, piscinas e quadra, com as linhas do mapa aberto (ODbL) conferidas no satélite de 2026. Sete prédios que o jogo já publicado tinha em cima dessas ruas foram para dentro dos lotes, a até 31 m de onde estavam. Calçadas, cores e alturas são aproximadas.
+  - **Calçada** do estacionamento da Fiec até o velódromo, do lado do muro (aproximada: a rua cinza do mapa cobre a beira no satélite).
+  - **Ciclovia vermelha inteira** na frente da Fiec (foto de drone do dono), três faixas de pedestres da avenida do sul e três trilhas de terra do gramado do leste (mapa aberto), campo de terra na largura do satélite, terreno de terra no alto da avenida, e a língua de grama que entra na ponta oeste da lagoa.
+  - **Tirados**: dois postes em pé dentro da ciclovia do norte, a ponta da mureta da Fiec que entrava na rua, a laje do velódromo que parecia solta do chão e os dentes escuros na beira da calçada da Rua da Alça (o gramado antigo furava o novo).
+- **Ficou de fora, para decidir**: a boca sul da segunda rua da alça está de 13 a 17 m a leste do mapa. É peça já publicada, e em volta dela estão os enfeites da virada, as letras, o trânsito e o limite do parque.
+
+### Vida no quarteirão do velódromo, 01/01/2027 (publicado em 01/01/2027)
+Pedido do dono: torcida na arquibancada durante as provas, patos e capivaras na lagoa, gente e bicicletas nos caminhos, **nada para apertar**. Quantidades, lugares e comportamento são **nossos**, não levantados em foto.
+- **Torcida** (`vida-leste.js`): 132 pessoas no computador, 66 no celular e 30 no leve, em turmas, com as escadas livres. Ficam sentadas, levantam na largada, quando alguém passa na frente, na última volta e na chegada. Sem prova (e na Volta livre) a arquibancada fica vazia. O som é a torcida que o jogo já tinha.
+- **Patos** (`patos.js`, modelo feito aqui em código): cinco bandos de irerê e pato branco, um deles com filhotes em fila; nadam, mergulham o bico, fogem de quem chega perto e deixam esteira. Cinco descansam na grama.
+- **Capivaras**: a mesma do lago antigo, uma família de até seis na língua de grama da lagoa; uma nada.
+- **Gente e bicicletas**: as mesmas pessoas do resto do parque (`taquaral/povo.js`), que passam a usar também a trilha da lagoa, os passeios, a volta do velódromo, a calçada e a ciclovia. O número de pessoas vivas não aumenta. Quem pedala está de capacete.
+- Testes em `test/ecologicoVidaLeste.test.js`. Não conferido: celular de verdade e o volume da torcida.
+
+### Atrações da noite, 01/01/2027 (publicado em 01/01/2027)
+Escolhidas pelo dono em 01/01/2027. **Desenho de luz nosso**: o velódromo e a lagoa de verdade não têm nada disto. Nenhuma luz de verdade a mais na cena, nenhuma imagem de fora, nenhum crédito gasto.
+- **Velódromo aceso** (`velodromo-luz.js`): quatro torres de refletor de 16 m fora da mureta (acesas só à noite), linha azul em cima da mureta com um brilho que corre a volta, e três ciclistas de luz com rastro. Eles andam a 9,2 m/s e, para quem pedala na Volta livre a menos de 30 m, acertam o passo para irem juntos; nas outras provas somem. O clarão na pista, na grama e na arquibancada é conta direta em `quentes.js` (`refletor`), feita só perto da pista.
+- **Show de drones** (`drones.js`, `drones-figuras.js`, `fogosDoShow.js`): refeito em 01/01/2027 a pedido do dono ("tem que ser nesse nível", com quatro prints de um grande show de drones; **só o nível serviu de referência**, os desenhos são nossos e nenhum print entrou no repositório). 9.000 luzes no computador, 6.000 no celular e 2.400 no leve (eram 220, 200 e 160). Quem põe cada luz no lugar é a placa de vídeo; o processador só diz o segundo do show. Lugar escolhido pelo dono: ao lado da pista de aeromodelismo. Sobem do gramado entre a pista e a Rua da Alça, 10 s depois que a noite fecha, até cima da ponta da lagoa, em volta de (700, −96).
+  - **Programa** (166 s, recomeça 75 s depois), trocado em 01/01/2027 a pedido do dono ("nada de bicicleta, dragão, queremos algo que remeta ao parque, natureza, animais flores etc"): o ano do relógio do aparelho com INDAIATUBA e guirlandas de flores, ipê soltando pétalas, beija-flor numa flor, capivara com dois filhotes, bem-te-vi e garça na beira da água, arara, borboletas, a flor que abre e o final com capivara, flor, arara e borboletas. **Bicicleta e dragão não voltam** (o teste confere). O perfil da capivara foi medido no modelo 3D do próprio jogo.
+  - **Fogos** no letreiro e no final: bombas atrás e embaixo das figuras e leques saindo da lagoa, com a gravação de fogos que o jogo já tinha (gerada para o Mapmove), ouvida a até 300 m.
+  - A figura fica de frente para quem olha, encolhe em tela estreita (celular em pé) para caber inteira e aparece refletida nos lagos. O aviso "Show de drones!" aparece uma vez por noite em qualquer lugar e a cada show para quem está a menos de 260 m.
+- **Águas dançantes** (`aguasDancantes.js`): 38 bicos na lagoa nova, na curva da margem logo a oeste do velódromo, em volta de (948, −204). Lugar pedido pelo dono em 01/01/2027, no terceiro ajuste: atrás do velódromo ficava escondido, e o fim do lago antigo foi trocado por "perto do velódromo". Entre 50 pontos medidos da lagoa (terreno e copas no meio), está entre os que se veem de mais caminhos e é, desses, o mais perto do velódromo. A água aparece de uns 38 dos 75 pontos dos caminhos novos; atrás do velódromo eram 21. O conjunto cresceu 30% na largura e uns 40% na altura (fileira de 57 m, jatos de até 28 m). Fazem quatro danças de 15 s, com reflexo, clarão na água e som de chafariz (gerado, `sonsGerados.js`). A cascata da alça acende em azul e roxo.
+- **Luz dos três caminhos** (pedida pelo dono em 01/01/2027: "do mesmo padrão"): a trilha da lagoa e o caminho em volta do velódromo ganharam 47 balizas de 0,7 m, uma a cada 15 m mais ou menos (`BALIZAS_L`), e a rua de acesso do velódromo ganhou nove postes (`POSTES_ACESSO`), iguais aos do lado antigo. Nenhuma luz de verdade a mais: o clarão no chão vai para a mesma folha do mapa de luz (`quentes.js`), que ganhou uma segunda faixa para x > 592. Lugares nossos, não levantados em foto.
+- Conferir: `__eco.noite.vai(1)` fecha a noite; `__eco.novo.show.drones.vai(20)` pula para o segundo 20 do show. Testes em `test/ecologicoNoiteLeste.test.js`.
+- Não conferido: celular de verdade e o som (o volume foi acertado só na conta).
+
+### Lago dos Pedalinhos, 01/01/2027 (pedido do dono: "vamos para o próximo quarteirão"; publicado em 01/01/2027, em construção)
+
+Da Rua Miguel Domingues até pouco depois da ponte onde começa a raia de remo (uns 550 m). O dono pediu o relevo primeiro; as fotos chegam lugar por lugar e trocam o que é provisório.
+
+- **Medido:** contornos de água, ruas, caminhos, quadras e prédios pelo OpenStreetMap (`pedalinhos-mapa.js`, gerado por `scripts/ecologico/mapa-dos-pedalinhos.py`); alturas do satélite Copernicus (`pedalinhos-dem.json` → `relevo-dos-pedalinhos.mjs` → `public/ecologico/pedalinhos.bin`): da avenida ao lago o terreno desce uns 12 m; o lago fica em −10,75 m e a raia em −14,25 m (zero = pista de skate). Mata fechada onde o ESA WorldCover dá copa.
+- **Aproximado:** nível de cada quadra e prédio, largura dos caminhos, vertedouro entre o lago e a raia, espécie e lugar das árvores soltas.
+- **Provisório até a foto:** prédios, quiosques, praça e quadras em volume liso (menos o Parque da Criança, feito pelas fotos: ver abaixo).
+- **Emenda:** o que fica depois da calçada da Rua Miguel Domingues é deste arquivo; do outro lado das avenidas o bairro do quarteirão do velódromo vale até x = 1316. O quarteirão só é carregado quando a pessoa passa de x = 900.
+- **Arquivos:** `pedalinhos-lugares.js` (dados), `pedalinhos-relevo.js`, `pedalinhos-chao.js`, `pedalinhos-pecas.js`, `pedalinhos.js`, `test/ecologicoPedalinhos.test.js`. Mudou contorno ou nível: rode `node scripts/ecologico/relevo-dos-pedalinhos.mjs` (o teste acusa arquivo velho).
+- **Peso no nível de celular:** 0,4 a 1,25 milhão de triângulos por quadro; o pior é olhar o parque inteiro da ponta da raia. Não medido num telefone de verdade.
+
+#### Parque da Criança, 01/01/2027 (22 fotos do dono; publicado em 01/01/2027)
+
+Medidas em `crianca-lugares.js`, num quadro próprio (u, v) com o zero no canto da piscina; montagem em `crianca.js` (pisos `crianca-chao.js`, peças `crianca-pecas.js`, bichos `crianca-bichos.js` com a escultura de `esculpir.js`, água `crianca-agua.js`). Nenhum arquivo de terceiros, nenhum crédito gasto.
+
+- **Visto nas fotos** (valem as mais novas): castelo da entrada com placa e portão aberto, calçada em roda vermelha, cinza e amarela, labirinto de cerca viva (com a saída da foto de cima), piso xadrez com os brinquedos, quadras pintadas, lanchonete, sanitários, prédio do mural, prédio branco, 13 quiosques, cobertura azul, piscina com 2 pelicanos, 2 sapos, 4 cogumelos, torre do balde, 2 bengalas e bolas, toboágua de quatro pistas com o tanque, caixa d'água.
+- **Medido:** planta pela foto aérea em escala com os contornos do OpenStreetMap (erro de 1 a 1,5 m).
+- **Aproximado:** níveis dos patamares (o satélite de altura é de antes da obra), altura do morro do toboágua (fica a do satélite, uns 7 m acima da piscina; nas fotos parece um pouco mais alto), altura dos prédios e dos bichos pelas pessoas das fotos.
+- **Desenho nosso:** pinturas das paredes (o mural de verdade tem personagens de outros donos), ritmo do balde (vira a cada 14 segundos). Ficaram de fora o número da porta, o logotipo da Prefeitura e as marcas. A tenda branca da filmagem mais nova foi tratada como provisória: ficaram os guarda-sóis.
+- **Anda-se** em tudo: portão, labirinto até o centro, piscina (meio metro de água), escada dos quiosques, lanchonete, alto do toboágua. Descer o toboágua ainda não existe: perguntar ao dono.
+- **Peso no nível de celular:** 0,9 a 1,8 milhão de triângulos por quadro. Não medido num telefone de verdade.
+- **Testes:** `test/ecologicoCrianca.test.js` (labirinto com saída, patamares, piscina rasa, calha que só desce, nada em cima de nada, sem marcas).
+
+#### CIAEI e Secretaria de Educação, 01/01/2027 (fotos do dono; publicado em 01/01/2027)
+
+**Por fora** (`ciaei-lugares.js`, `ciaei.js`): plateia em curva, torre vermelha do palco, saguão de vidro com a caixa roxa, bloco da Secretaria sobre pilares, anexo, guarita, pátio de baixo com a escada e gramado. Planta pelo OpenStreetMap; o pátio de baixo (−3 m) é aproximado pelas fotos, porque o satélite não o mostra.
+
+**Por dentro** (pedido do dono: "aqui seria legal a gente deixar a pessoa entrar" e "assistir uma apresentação"): botão **Entrar no teatro** na porta de vidro. É uma cena à parte; enquanto a pessoa está dentro, o parque não é desenhado.
+
+- **Arquivos:** `ciaei-sala.js` (planta, poltronas e por onde se anda; só contas), `ciaei-programa.js` (o espetáculo; só contas), `ciaei-dentro.js` (desenho, luz, câmera), baixados na primeira entrada.
+- **Visto nas fotos:** poltronas vermelhas de encosto redondo com braço de madeira clara, três blocos e balcão, degraus com beira amarela, corrimãos pretos, luz azul na rampa junto da parede, placas verde-escuras, quatro luzes de parede no balcão, fundo de ripas de madeira, passarelas de aço com refletores, palco em curva com cortina vermelha, concha branca da orquestra; no saguão, caixilho branco, mezanino, caixa laranja da escada e barras de balé.
+- **Aproximado:** medidas da sala (pelo contorno do prédio e pelas pessoas das fotos), número de poltronas (975), tamanho da boca do palco, lugar das portas internas. **Simplificado:** o mezanino, o balcão e a escada laranja aparecem, mas não se sobe neles.
+- **Espetáculo:** três sinais, a luz baixa, a cortina abre, três obras com palmas entre elas, a cortina fecha; outra sessão começa 20 segundos depois, com outras obras. O terceiro sinal espera por quem ainda está no saguão (até 75 s). São as mesmas sete obras em domínio público da orquestra da rua. Quem manda no relógio é o som.
+- **Sentar:** perto de uma poltrona livre; as setas trocam de lugar e **Vista** troca entre o lugar da pessoa, a plateia, de perto, o balcão e o palco.
+- **Emprestado do parque, sem baixar de novo:** orquestra, músicos e o povo sentado. Dentro, os músicos vestem preto (`roupaDeConcerto`, em `treino.js`). Tudo volta ao lugar na saída. Fora da época da orquestra da rua (`&palco=0`), ela é criada só para o teatro.
+- **Ficou de fora:** o nome de pessoa da sala (está escrito só TEATRO), marcas do quiosque e qualquer foto como textura. Nenhum crédito gasto.
+- **Peso no nível de celular:** uns 394 mil triângulos e 95 chamadas, sentado com a orquestra tocando. Não medido num telefone de verdade; o som foi conferido só pelo relógio, não de ouvido.
+- **Testes:** `test/ecologicoCiaei.test.js` (caminho da porta ao palco, poltronas, espetáculo inteiro).
+

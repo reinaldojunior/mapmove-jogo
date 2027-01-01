@@ -1,7 +1,7 @@
 // O percurso da milha desenhado no chão (pedido do dono, 01/01/2027): linha fina e setas laranja, na cor do risco do mapinha, com um brilho que corre para a frente. Só aparece durante a milha.
 // Um desenho só para a volta inteira (uma chamada); mostra de 6 m atrás até 130 m à frente de quem corre e some aos poucos.
 import * as THREE from 'three';
-const crua = (h) => new THREE.Color().setHex(h, THREE.LinearSRGBColorSpace); // a cor escrita no código é a que aparece
+import { crua } from './pontosDeLuz.js';
 
 const CADA = 6, LARG = 0.62, ALTO = 0.05; // m: distância entre setas, meia largura da seta, folga do piso
 export function criarRota({ em, rumo }, fim, piso) {

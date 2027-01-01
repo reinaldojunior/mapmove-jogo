@@ -33,8 +33,9 @@ const FILEIRAS = [[1.0, 0, 0, 0.9], [1.06, 4, 1, 1], [1.13, 9, 2, 1], [1.21, 14,
 const li = (t) => Math.max(0, Math.min(1, t));
 // quanto o morro sobe em cada rumo: mais ao sul e ao norte (as duas encostas do vale), pouco a leste, onde o vale abre
 const sobe = (a) => { const s = Math.sin(a), c = Math.cos(a); return (s > 0 ? 1.05 * s ** 0.8 : 0.9 * (-s) ** 0.8) * 0.75 + 0.3 + 0.18 * li(-c) + 0.13 * Math.sin(a * 5 + 1) + 0.08 * Math.sin(a * 11 + 2.4); };
-export function horizonte([cx, cz], nivel = 0) {
-  const [map, emissiveMap] = prancha(nivel), N = 96, P = [], Q = [], U = [], K = [], I = [], beira = (a, k) => { const u = Math.cos(a), v = Math.sin(a), r = k / Math.hypot(u / 585, v / (v > 0 ? 440 : 585)); return [cx + 10 + u * r, cz + v * r]; };
+/** leva(x, z): empurra a volta para mais longe de um lado (quarteirao.js abre o leste); prancha: usa as imagens de outro horizonte já feito */
+export function horizonte([cx, cz], nivel = 0, { leva, prancha: pronta } = {}) {
+  const [map, emissiveMap] = pronta ?? prancha(nivel), N = 96, P = [], Q = [], U = [], K = [], I = [], beira = (a, k) => { const u = Math.cos(a), v = Math.sin(a), r = k / Math.hypot(u / 585, v / (v > 0 ? 440 : 585)); const p = [cx + 10 + u * r, cz + v * r]; return leva ? leva(...p) : p; };
   FILEIRAS.forEach(([k, up, f, t], j) => { let s = rnd(j, 3) * COMPR, ant = null; const ini = P.length / 3; for (let i = 0; i <= N; i++) { const a = i / N * 6.28318, [x, z] = beira(a, k), [x0, z0] = beira(a, 1); if (ant) s += Math.hypot(x - ant[0], z - ant[1]); ant = [x, z]; const y = altoLonge(x0, z0) - 4 + up * sobe(a + j * 0.013), l = 0.88 + 0.24 * rnd(i, j + 20); // a última volta fecha sobre a primeira
       for (const w of [0, 1]) { P.push(x, y + w * ALTO * t, z); Q.push(-Math.cos(a) * 0.55, 0.8, -Math.sin(a) * 0.55); U.push(s / COMPR / t, 1 - (f + (w ? 0.012 : 0.985)) / FAIXAS); K.push(l, l, l); }
       P.push(x, y + 0.5, z); Q.push(0, 1, 0); U.push(0.3, 1 - 0.99 / FAIXAS); K.push(l * 0.9, l, l * 0.8); // o chão do morro entre uma fileira e a outra

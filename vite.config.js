@@ -22,7 +22,7 @@ export default defineConfig({
         // anterior logo depois de uma publicação (e, se o relevo não baixasse, a Rústica caía no cenário antigo)
         globPatterns: ['**/*.{js,css,wasm,webmanifest,woff2}'], // sem .html: a página não sai mais do pré-cache
         // descompactador dos modelos da cidade nova: só baixa quem abre a prova com ela (e aí fica guardado em 'codigo', para jogar offline)
-        globIgnores: ['**/node_modules/**/*', '**/meshopt_decoder*', '**/taquaral*', '**/ecologico*'], // o parque do Taquaral: ninguém baixa sem abrir
+        globIgnores: ['**/node_modules/**/*', '**/meshopt_decoder*', '**/taquaral*', '**/ecologico*', '**/quarteirao*', '**/pedalinhos*', '**/ciaei*', '**/aeromodelo*'], // o parque do Taquaral: ninguém baixa sem abrir
         navigateFallback: null,
         cleanupOutdatedCaches: true,
         runtimeCaching: [
