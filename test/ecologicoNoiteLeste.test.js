@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import * as Q from '../ecologico/quarteirao-lugares.js';
 import * as B from '../ecologico/velodromo-lugares.js';
 import { VOLTA } from '../ecologico/pista-conta.js';
-import { AGUA, NIVEL_LAGO } from '../ecologico/lago.js';
 import { CENTRO, DURA, ESCALA, FIGURAS, PASSA, PROGRAMA, QUANTOS, SOBE, momento, montar, pouso } from '../ecologico/drones.js';
 import { ALTOS, BICOS, CICLO } from '../ecologico/aguasDancantes.js';
 import { ALTURA, CICLISTAS, RITMO, TORRES, lampadasDaPista, ritmo } from '../ecologico/velodromo-luz.js';
@@ -36,8 +35,8 @@ test('show de drones: todas as luzes trabalham, o desenho cabe no céu e o progr
   let antes = null; for (let t = 0; t < DURA; t += 0.1) { const [de, para, k, s] = momento(t); assert.ok(k >= 0 && k <= 1); if (antes && de === antes[0] && para === antes[1]) assert.ok(k >= antes[2] && s >= antes[3], 'o tempo da figura não volta'); if (antes && antes[1] !== para && antes[0] === antes[1]) assert.equal(de, antes[1]); antes = [de, para, k, s]; } assert.ok(PASSA > 3);
 });
 
-test('águas dançantes: todos os bicos dentro do lago, longe da margem, e cada gota tem tempo de cair', () => {
-  assert.ok(NIVEL_LAGO < 0 && BICOS.length > 30); for (const [x, z] of BICOS) { const d = margemPerto(AGUA, x, z)[0], folga = Math.min(...AGUA.map(([a, b]) => Math.hypot(a - x, b - z))); assert.equal(d, 0, `bico fora da água: ${x.toFixed(0)}, ${z.toFixed(0)}`); assert.ok(folga > 6, `bico colado na margem: ${x.toFixed(0)}, ${z.toFixed(0)} (${folga.toFixed(1)} m)`); }
+test('águas dançantes: todos os bicos dentro da lagoa, longe da margem, e cada gota tem tempo de cair', () => {
+  assert.ok(BICOS.length > 30); for (const [x, z] of BICOS) { const d = margemPerto(Q.LAGOA, x, z)[0], folga = Math.min(...Q.LAGOA.map(([a, b]) => Math.hypot(a - x, b - z))); assert.equal(d, 0, `bico fora da água: ${x.toFixed(0)}, ${z.toFixed(0)}`); assert.ok(folga > 6, `bico colado na margem: ${x.toFixed(0)}, ${z.toFixed(0)} (${folga.toFixed(1)} m)`); }
   for (const k in ALTOS) assert.ok(CICLO[k] >= 2 * Math.sqrt(2 * ALTOS[k] / 9.81), k);
 });
 
