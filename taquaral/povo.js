@@ -123,9 +123,9 @@ export async function criarPovo(P, { vias = [], nivel, uTempo, chao, livre, livr
     for (const p of parados) entra(p); for (const r of rodas) for (const p of r.k) entra(p); for (const o of grupos) if (o.vivo) for (const p of o.gente) if (!api.some?.(p)) entra(p, o); // some: quem está na pista enquanto a bateria de kart corre
     for (const t of toalhas) { const d = Math.hypot(t.x - c.x, t.z - c.z); bola.center.set(t.x, 0.2, t.z); if (d < N.longe && tela.intersectsSphere(bola)) poe(mT, aux.makeRotationY(t.giro).setPosition(t.x, chao(t.x, t.z), t.z), (t.c ||= new THREE.Color(t.cor))); }
     for (const b of barracas) b.visible = Math.hypot(b.position.x - c.x, b.position.z - c.z) < 170; for (const m of [mB, mR, mP, mC, mN, mT]) { m.visible = m.count > 0; if (m.count) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
-    G.mostrar(lista, (p) => p.det); for (const p of Object.values(G.pessoas)) for (const l of p.lods) l.visible = l.count > 0;
+    for (const p of api.mais) lista.push(p); G.mostrar(lista, (p) => p.det); for (const p of Object.values(G.pessoas)) for (const l of p.lods) l.visible = l.count > 0;
   }
-  const api = { g, atualizar, obst, parados, grupos, toalhas, rodas, trilhas: { PE, CICLO }, info: () => ({ gente: lista.length, perto: lista.filter((p) => !p.det).length, bikes: mB.count }) };
+  const api = { g, atualizar, obst, parados, grupos, toalhas, rodas, trilhas: { PE, CICLO }, amostras: { PE: aPE, CICLO: aCI }, mais: [], info: () => ({ gente: lista.length, perto: lista.filter((p) => !p.det).length, bikes: mB.count }) };
   return api;
 }
 export const CABECA = { m: [0, 1.735, 0.118], f: [0, 1.69, 0.068] }; // onde vai o capacete de quem pedala

@@ -540,6 +540,14 @@ Conferido de cima com o satélite do dono ao lado do jogo, andando pelos caminho
   - **Tirados**: dois postes em pé dentro da ciclovia do norte, a ponta da mureta da Fiec que entrava na rua, a laje do velódromo que parecia solta do chão e os dentes escuros na beira da calçada da Rua da Alça (o gramado antigo furava o novo).
 - **Ficou de fora, para decidir**: a boca sul da segunda rua da alça está de 13 a 17 m a leste do mapa. É peça já publicada, e em volta dela estão os enfeites da virada, as letras, o trânsito e o limite do parque.
 
+### Vida no quarteirão do velódromo, 01/01/2027 (só na branch de teste)
+Pedido do dono: torcida na arquibancada durante as provas, patos e capivaras na lagoa, gente e bicicletas nos caminhos, **nada para apertar**. Quantidades, lugares e comportamento são **nossos**, não levantados em foto.
+- **Torcida** (`vida-leste.js`): 132 pessoas no computador, 66 no celular e 30 no leve, em turmas, com as escadas livres. Ficam sentadas, levantam na largada, quando alguém passa na frente, na última volta e na chegada. Sem prova (e na Volta livre) a arquibancada fica vazia. O som é a torcida que o jogo já tinha.
+- **Patos** (`patos.js`, modelo feito aqui em código): cinco bandos de irerê e pato branco, um deles com filhotes em fila; nadam, mergulham o bico, fogem de quem chega perto e deixam esteira. Cinco descansam na grama.
+- **Capivaras**: a mesma do lago antigo, uma família de até seis na língua de grama da lagoa; uma nada.
+- **Gente e bicicletas**: as mesmas pessoas do resto do parque (`taquaral/povo.js`), que passam a usar também a trilha da lagoa, os passeios, a volta do velódromo, a calçada e a ciclovia. O número de pessoas vivas não aumenta. Quem pedala está de capacete.
+- Testes em `test/ecologicoVidaLeste.test.js`. Não conferido: celular de verdade e o volume da torcida.
+
 ### Atrações da noite, 01/01/2027 (só na branch de teste)
 Escolhidas pelo dono em 01/01/2027. **Desenho de luz nosso**: o velódromo e a lagoa de verdade não têm nada disto. Nenhuma luz de verdade a mais na cena, nenhuma imagem de fora, nenhum crédito gasto.
 - **Velódromo aceso** (`velodromo-luz.js`): quatro torres de refletor de 16 m fora da mureta (acesas só à noite), linha azul em cima da mureta com um brilho que corre a volta, e três ciclistas de luz com rastro. Eles andam a 9,2 m/s e, para quem pedala na Volta livre a menos de 30 m, acertam o passo para irem juntos; nas outras provas somem. O clarão na pista, na grama e na arquibancada é conta direta em `quentes.js` (`refletor`), feita só perto da pista.
