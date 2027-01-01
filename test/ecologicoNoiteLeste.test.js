@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 import * as Q from '../ecologico/quarteirao-lugares.js';
 import * as B from '../ecologico/velodromo-lugares.js';
 import { VOLTA } from '../ecologico/pista-conta.js';
-import { CENTRO, DURA, ESCALA, FIGURAS, PASSA, PROGRAMA, QUANTOS, SOBE, momento, montar } from '../ecologico/drones.js';
+import { AGUA, NIVEL_LAGO } from '../ecologico/lago.js';
+import { CENTRO, DURA, ESCALA, FIGURAS, PASSA, PROGRAMA, QUANTOS, SOBE, momento, montar, pouso } from '../ecologico/drones.js';
 import { ALTOS, BICOS, CICLO } from '../ecologico/aguasDancantes.js';
 import { ALTURA, CICLISTAS, RITMO, TORRES, lampadasDaPista, ritmo } from '../ecologico/velodromo-luz.js';
 import { margemPerto } from '../ecologico/sonsDoParque.js';
@@ -29,13 +30,14 @@ test('ciclistas de luz: três, em fila, e acompanham quem pedala perto sem encos
 
 test('show de drones: todas as luzes trabalham, o desenho cabe no céu e o programa começa e termina no chão', () => {
   assert.deepEqual(Object.keys(FIGURAS).sort(), PROGRAMA.map(([k]) => k).sort()); for (const k of ['ciclista', 'aviaozinho', 'garca', 'ipe']) assert.ok(FIGURAS[k], k);
-  for (const n of QUANTOS) for (const k in FIGURAS) { const f = montar(k, n), viu = new Set(); for (const t of [0, 2.7, 6.1, 11.3]) { let baixo = 9, acesas = 0; for (let i = 0; i < n; i++) { const [x, y, c, w] = f(i, t); assert.ok([x, y, c, w].every(Number.isFinite), `${k} ${i}`); assert.ok(Math.abs(x) < 1.35 && Math.abs(y) < 1.1, `${k} saiu do quadro`); baixo = Math.min(baixo, y); acesas += w > 0.5; viu.add(`${x.toFixed(3)} ${y.toFixed(3)}`); } assert.ok(CENTRO[1] + baixo * ESCALA > B.VELO.nivel + ALTURA, `${k} desce até as torres`); assert.ok(acesas > n * 0.85, `${k}: poucas acesas`); } assert.ok(viu.size > n * 2.2, `${k} parado ou amontoado`); }
+  for (const n of QUANTOS) for (const k in FIGURAS) { const f = montar(k, n), viu = new Set(); for (const t of [0, 2.7, 6.1, 11.3]) { let baixo = 9, acesas = 0; for (let i = 0; i < n; i++) { const [x, y, c, w] = f(i, t); assert.ok([x, y, c, w].every(Number.isFinite), `${k} ${i}`); assert.ok(Math.abs(x) < 1.35 && Math.abs(y) < 1.1, `${k} saiu do quadro`); baixo = Math.min(baixo, y); acesas += w > 0.5; viu.add(`${x.toFixed(3)} ${y.toFixed(3)}`); } assert.ok(CENTRO[1] + baixo * ESCALA > 9, `${k} desce até as árvores`); assert.ok(acesas > n * 0.85, `${k}: poucas acesas`); } assert.ok(viu.size > n * 2.2, `${k} parado ou amontoado`); }
   assert.deepEqual(momento(-1).slice(0, 2), [-1, -1]); assert.deepEqual(momento(DURA + 1).slice(0, 2), [-1, -1]); assert.deepEqual(momento(SOBE / 2).slice(0, 2), [-1, 0]); assert.equal(momento(DURA - 1)[1], -1);
+  for (const n of QUANTOS) for (let i = 0; i < n; i++) { const [x, z] = pouso(i, n), [a, b, , d] = Q.PISTA_AERO; for (const [p, q] of Q.ARVORES_L) assert.ok(Math.hypot(p - x, q - z) > 1.5, 'drone pousado numa árvore'); const lado = (d[0] - a[0]) * (z - a[1]) - (d[1] - a[1]) * (x - a[0]), dentro = (d[0] - a[0]) * (b[1] - a[1]) - (d[1] - a[1]) * (b[0] - a[0]); assert.ok(lado * dentro < 0, 'drone pousado na pista dos aviões'); assert.ok(x > 620, 'drone pousado na rua'); }
   let antes = null; for (let t = 0; t < DURA; t += 0.1) { const [de, para, k, s] = momento(t); assert.ok(k >= 0 && k <= 1); if (antes && de === antes[0] && para === antes[1]) assert.ok(k >= antes[2] && s >= antes[3], 'o tempo da figura não volta'); if (antes && antes[1] !== para && antes[0] === antes[1]) assert.equal(de, antes[1]); antes = [de, para, k, s]; } assert.ok(PASSA > 3);
 });
 
-test('águas dançantes: todos os bicos dentro da lagoa, longe da margem, e cada gota tem tempo de cair', () => {
-  assert.ok(BICOS.length > 30); for (const [x, z] of BICOS) { const d = margemPerto(Q.LAGOA, x, z)[0], folga = Math.min(...Q.LAGOA.map(([a, b]) => Math.hypot(a - x, b - z))); assert.equal(d, 0, `bico fora da água: ${x.toFixed(0)}, ${z.toFixed(0)}`); assert.ok(folga > 6, `bico colado na margem: ${x.toFixed(0)}, ${z.toFixed(0)} (${folga.toFixed(1)} m)`); }
+test('águas dançantes: todos os bicos dentro do lago, longe da margem, e cada gota tem tempo de cair', () => {
+  assert.ok(NIVEL_LAGO < 0 && BICOS.length > 30); for (const [x, z] of BICOS) { const d = margemPerto(AGUA, x, z)[0], folga = Math.min(...AGUA.map(([a, b]) => Math.hypot(a - x, b - z))); assert.equal(d, 0, `bico fora da água: ${x.toFixed(0)}, ${z.toFixed(0)}`); assert.ok(folga > 6, `bico colado na margem: ${x.toFixed(0)}, ${z.toFixed(0)} (${folga.toFixed(1)} m)`); }
   for (const k in ALTOS) assert.ok(CICLO[k] >= 2 * Math.sqrt(2 * ALTOS[k] / 9.81), k);
 });
 

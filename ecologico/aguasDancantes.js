@@ -1,9 +1,9 @@
-// Águas dançantes na parte larga da lagoa, atrás do velódromo (pedido do dono, 01/01/2027; desenho nosso): jatos que sobem, balançam e trocam de cor, com o clarão na água, e a queda d'água da alça acesa. Só à noite.
+// Águas dançantes no fim do lago antigo, ao lado da Rua da Alça (pedido do dono, 01/01/2027; desenho nosso; antes ficavam atrás do velódromo, escondidas): jatos que sobem, balançam e trocam de cor, com o clarão na água, e a queda d'água da alça acesa. Só à noite.
 // Cada gota é um ponto que a placa de vídeo joga para cima e deixa cair. A altura é a que o jato tinha quando a gota saiu: por isso a onda corre pelo ar como água de verdade.
 import * as THREE from 'three';
 import { passa, telaCerta } from './pontosDeLuz.js';
 
-export const LUGAR = [1062, -266], GIRO = -0.1; // meio da parte larga da lagoa; a fileira fica quase de leste a oeste, de frente para o velódromo
+export const LUGAR = [505, -64], GIRO = -0.1; // meio do fim do lago; a fileira fica quase de leste a oeste, de frente para o caminho da Figueira
 export const ALTOS = { fila: 12, roda: 6.4, meio: 20 }, CICLO = { fila: 3.25, roda: 2.4, meio: 4.15 }; // m e segundos da gota mais alta no ar (2·√(2h/g), com folga)
 const TIPO = { fila: 0, roda: 1, meio: 2 }, SECAO = 15;
 /** os bicos: [x, z, tipo, lugar na dança (−1 a 1)] */

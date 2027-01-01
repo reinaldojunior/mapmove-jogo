@@ -1,11 +1,10 @@
-// Show de drones de luz em cima do velódromo (pedido do dono, 01/01/2027; desenho nosso): eles sobem do gramado do meio da pista, formam ciclista, aviãozinho, garça e ipê, e descem. Um desenho só.
+// Show de drones de luz ao lado da pista de aeromodelismo (pedido e lugar do dono, 01/01/2027; desenho nosso): eles sobem do gramado entre a pista e a Rua da Alça, formam ciclista, aviãozinho, garça e ipê, e descem. Um desenho só.
 // Cada figura é uma lista de traços; cada traço sabe onde fica cada luz naquele instante, então as figuras se mexem: a roda gira, a asa bate, a pétala cai.
 import * as THREE from 'three';
-import * as B from './velodromo-lugares.js';
 import { criarPontos, crua, passa } from './pontosDeLuz.js';
 
-const TAU = Math.PI * 2, { VELO } = B, acaso = (i, k) => { const v = Math.sin((i + 1) * 91.7 + k * 47.3) * 43758.5453; return v - Math.floor(v); }, mix = (a, b, t) => a + (b - a) * t;
-export const QUANTOS = [220, 200, 160], CENTRO = (() => { const [x, z] = B.doVelo(0, -26); return [x, 47, z]; })() /* um pouco para o lado da lagoa: assim a figura cabe embaixo da marquise para quem está na arquibancada */, ESCALA = 38; // luzes por nível; meio do desenho; metros por unidade do desenho (que vai de uns −1 a 1)
+const TAU = Math.PI * 2, acaso = (i, k) => { const v = Math.sin((i + 1) * 91.7 + k * 47.3) * 43758.5453; return v - Math.floor(v); }, mix = (a, b, t) => a + (b - a) * t;
+export const QUANTOS = [220, 200, 160], CENTRO = [700, 51, -58] /* na beira da lagoa, 70 m ao norte do meio da pista: quem está nela, na Rua da Alça ou no lago antigo vê a figura de frente, sem torcer o pescoço */, CAMPO = [664, 6], RUMO = [0.169, 0.986] /* de onde levantam voo, em fileiras ao longo da pista */, ESCALA = 38; // luzes por nível; meio do desenho; campo de pouso; metros por unidade do desenho (que vai de uns −1 a 1)
 // ─── o programa: nome, segundos parado na figura. Entre uma e outra, PASSA segundos ───
 export const SOBE = 11, PASSA = 4.5, DESCE = 10, ESPERA = 75, PRIMEIRO = 10, PROGRAMA = [['roda', 4], ['ciclista', 14], ['aviaozinho', 13], ['garca', 14], ['ipe', 16]];
 export const DURA = SOBE + PROGRAMA.reduce((s, [, t]) => s + t, 0) + PASSA * (PROGRAMA.length - 1) + DESCE;
@@ -53,9 +52,12 @@ export function montar(nome, n) {
   const ordem = L.map((_, i) => i).sort((a, b) => { const p = f(a, 0), q = f(b, 0); return Math.atan2(p[1], p[0]) - Math.atan2(q[1], q[0]); }); return (i, t) => f(ordem[i], t); // quem está de um lado vai para o mesmo lado da figura seguinte: os caminhos pouco se cruzam
 }
 
-export function criarDrones({ nivel = 0, camada }) {
-  const n = QUANTOS[nivel], P = criarPontos(n, { nome: 'drones de luz', minimo: 3.6, maximo: 0.06 }), F = PROGRAMA.map(([k]) => montar(k, n)), cores = new Map(), cor = (h) => { let c = cores.get(h); if (!c) cores.set(h, c = crua(h)); return c; }; if (camada !== undefined) P.o.layers.enable(camada);
-  const col = 20, chao = Array.from({ length: n }, (_, i) => { const a = i % col, b = Math.floor(i / col), [x, z] = B.doVelo((a - (col - 1) / 2) * 1.5, (b - (n / col - 1) / 2) * 1.05); return [x, VELO.nivel + B.altoVelo(x, z) + 0.25, z]; }), demora = Array.from({ length: n }, (_, i) => acaso(i, 7)), fundo = Array.from({ length: n }, (_, i) => (acaso(i, 9) - 0.5) * 2);
+/** onde a luz i de n descansa no gramado */
+export const pouso = (i, n) => { const col = 20, a = (i % col - (col - 1) / 2) * 1.7, b = (Math.floor(i / col) - (n / col - 1) / 2) * 1.4; return [CAMPO[0] + RUMO[0] * a - RUMO[1] * b, CAMPO[1] + RUMO[1] * a + RUMO[0] * b]; };
+
+export function criarDrones({ nivel = 0, camadas = [], alto = () => 0 }) {
+  const n = QUANTOS[nivel], P = criarPontos(n, { nome: 'drones de luz', minimo: 3.6, maximo: 0.06 }), F = PROGRAMA.map(([k]) => montar(k, n)), cores = new Map(), cor = (h) => { let c = cores.get(h); if (!c) cores.set(h, c = crua(h)); return c; }; for (const c of camadas) P.o.layers.enable(c);
+  const chao = Array.from({ length: n }, (_, i) => { const [x, z] = pouso(i, n); return [x, alto(x, z) + 0.25, z]; }), demora = Array.from({ length: n }, (_, i) => acaso(i, 7)), fundo = Array.from({ length: n }, (_, i) => (acaso(i, 9) - 0.5) * 2);
   let t = -PRIMEIRO, rumo = null, R = [1, 0], tocou = false, vezes = 0; const p = [0, 0, 0], q = [0, 0, 0], onde = (k, i, s, sai) => { if (k < 0) { sai[0] = chao[i][0]; sai[1] = chao[i][1]; sai[2] = chao[i][2]; return [0.55 + 0.45 * Math.sin(s * 3 + i), 0x9fd8ff]; } const [x, y, c, f] = F[k](i, s); sai[0] = CENTRO[0] + R[0] * x * ESCALA; sai[1] = CENTRO[1] + y * ESCALA; sai[2] = CENTRO[2] + R[1] * x * ESCALA; return [f, c]; };
   const api = { g: P.o, get t() { return t; }, get noAr() { return t >= 0 && t < DURA; }, /** para conferir: pula para o segundo s do show */ vai(s) { t = s; }, /** chamada quando eles levantam voo: (quantas vezes já houve show nesta noite) */ comecou: null,
     atualizar(dt, noite, cam) {
