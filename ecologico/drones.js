@@ -6,7 +6,7 @@ import { FIGURAS, MEXE, acaso, montar } from './drones-figuras.js';
 import { criarFogos } from './fogosDoShow.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
-export const QUANTOS = [9000, 6000, 2400], CENTRO = [700, 53, -96] /* em cima da ponta da lagoa, 110 m ao norte do meio da pista: quem está nela, na Rua da Alça ou no lago antigo vê a figura inteira de frente */, CAMPO = [664, 6], RUMO = [0.169, 0.986] /* de onde levantam voo, em fileiras ao longo da pista */, ESCALA = 39, MENOR = 20 /* em tela estreita a figura encolhe até aqui */; // luzes por nível; meio do desenho; campo de pouso; metros por unidade do desenho (que vai de uns −1,6 a 1,6 na largura e de −0,9 a 1 na altura)
+export const QUANTOS = [9000, 6000, 2400], CENTRO = [700, 53, -96] /* em cima da ponta da lagoa, 110 m ao norte do meio da pista: quem está nela, na Rua da Alça ou no lago antigo vê a figura inteira de frente */, CAMPO = [664, 6], RUMO = [0.169, 0.986] /* de onde levantam voo, em fileiras ao longo da pista */, ESCALA = 39, MENOR = 16 /* em tela estreita a figura encolhe até aqui */; // luzes por nível; meio do desenho; campo de pouso; metros por unidade do desenho (que vai de uns −1,6 a 1,6 na largura e de −0,9 a 1 na altura)
 // ─── o programa: figura, segundos parado nela, quanto de fogos (0 a 1), cor do clarão no céu. Entre uma e outra, PASSA segundos ───
 export const SOBE = 12, PASSA = 5, DESCE = 11, ESPERA = 75, PRIMEIRO = 10, PROGRAMA = [['letreiro', 13, 0.55, 0xff3a18], ['ciclista', 11, 0, 0x2a66ff], ['arara', 11, 0, 0xff5a20], ['flor', 13, 0, 0xffa030], ['dragao', 20, 0.8, 0xff2410], ['final', 20, 1, 0xa030ff]];
 export const DURA = SOBE + PROGRAMA.reduce((s, [, t]) => s + t, 0) + PASSA * (PROGRAMA.length - 1) + DESCE;
@@ -17,7 +17,7 @@ export function momento(t) {
   return [PROGRAMA.length - 1, -1, (t - s) / DESCE, 0];
 }
 /** metros por unidade para a figura caber na largura da tela de quem está a d metros (celular em pé vê só uma fatia do céu) */
-export const cabe = (d, fov, aspecto) => Math.max(MENOR, Math.min(ESCALA, 2 * d * Math.tan(fov * Math.PI / 360) * aspecto * 0.97 / 3.3));
+export const cabe = (d, fov, aspecto) => Math.max(MENOR, Math.min(ESCALA, 2 * d * Math.tan(fov * Math.PI / 360) * aspecto / 3.7)); // 3,7 = a figura mais larga (o final) com folga
 /** onde a luz i de n descansa no gramado: VAGAS lugares em fileiras, com uma pilha de luzes em cada um (elas sobem uma atrás da outra, como um fio) */
 export const VAGAS = 220, pouso = (i) => { const k = i % VAGAS, col = 20, a = (k % col - (col - 1) / 2) * 1.7, b = (Math.floor(k / col) - (VAGAS / col - 1) / 2) * 1.4; return [CAMPO[0] + RUMO[0] * a - RUMO[1] * b, CAMPO[1] + RUMO[1] * a + RUMO[0] * b]; };
 
