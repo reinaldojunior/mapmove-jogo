@@ -25,6 +25,9 @@ export function sortear(vagas) {
   const L = []; vagas.forEach(([x, z, tipo, giro = 0], i) => { let modelo = tipo % 5; if (modelo === 1 && i % 5 < 2) modelo = 5; /* parte dos hatches é do modelo antigo */ let cor = (i * 5 + tipo * 3) % TINTAS.length; const a = L[i - 1]; while (a && TINTAS[a.cor] === TINTAS[cor]) cor = (cor + 1) % TINTAS.length; L.push({ x, z, giro: giro + (i % 2 ? Math.PI : 0), modelo, cor }); }); return L;
 }
 
+/** giro da vaga a partir de para onde o nariz aponta (0 = +z): o giro das vagas daqui é contado 90 graus antes */
+export const deNariz = (a) => a - Math.PI / 2;
+
 export function pintura(mapa, cinto, nivel) {
   const m = new THREE.MeshStandardMaterial({ map: mapa, roughness: 0.27, metalness: 0 }); mapa.anisotropy = nivel > 1 ? 2 : 6;
   m.onBeforeCompile = (s) => {

@@ -77,6 +77,8 @@ export const CAIXA_DAGUA = { u: 72.4, v: 56.4, r: 1.45, h: 13.5 }, GUARITA = { u
 export const PATIO_E = [[80.6, 58], [74.4, 73.8], [60, 73], [40, 71.4], [0, 69.4], [-45, 66.4], [-51, 63.4], [-51, 46], [-34.5, 44], [-34.5, 43.6], [-24.5, 43.8], [36, 43.4], [44, 44], [46, 47], [45, 55], [54, 56.6], [62, 57.4]], ENTRADA_E = [[-22.8, 43.9], [-22.8, 54.4], [5, 57.3], [26, 59], [31, 52], [34, 44]];
 export const MURETA_E = [[61, 73.9], [60, 73.8], [40, 72.2], [0, 70.2], [-45, 67.2]];
 export const vagasE = (() => { const riscos = [], carros = []; for (let i = 0; i <= 44; i++) { const u = -44 + i * 2.6, v = 66.9 + (u + 45) * 0.058; riscos.push([[u, v - 5.2], [u + 0.1, v - 0.4]]); const k = Math.sin((i + 3) * 91.7) * 43758.5453, r = k - Math.floor(k); if (i < 44 && r < 0.5 && !(i > 31 && r < 0.15)) carros.push([u + 1.35, v - 2.9, Math.floor(r * 60) % 6, r > 0.25 ? 0 : Math.PI]); } return { riscos, carros }; })();
+/** carro antigo com a bicicleta atrás: vaga 21, livre, em frente à entrada; nariz para a mureta, para a bicicleta ficar virada para quem chega */
+export const CARRO_ANTIGO = { vaga: 21, u: 11.95, v: 67.56 };
 /** escada e corredor alto entre a arquibancada e a Secretaria */
 export const CORREDOR = { u0: 35.3, u1: 60, v0: 39.2, v1: 42.4 }, ESCADA_E = { u0: 47.6, u1: 57.4, v0: 36.3, v1: 39.2 };
 /** altura do corredor e da escada: null = fora */

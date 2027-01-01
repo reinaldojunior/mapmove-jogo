@@ -11,6 +11,8 @@ Atualizado em 01/01/2027. **Passagem de 27/11/2026 (o que foi feito depois e o q
 
 **O outro lado da avenida, do supermercado à esquina do velódromo, e a Rua Miguel Domingues (só no ramo de teste, falta o "publicar" do dono).** Refeitos pelas telas do Street View do dono, sem nome de loja nem marca. Medidas, o que é aproximado e peso: `docs/ecologico/README.md`.
 
+**Carro antigo com a bicicleta azul no suporte, no estacionamento do velódromo (só no ramo de teste, falta o "publicar" do dono).** Feito pelas telas do dono, sem marca. Junto foi consertado o giro dos carros, que estavam atravessados nas vagas. Detalhes: `docs/ecologico/README.md`.
+
 **Bicicleta no velódromo do Parque Ecológico (só no ramo de teste, falta o "publicar" do dono).** Quatro provas: contra o relógio, volta livre, perseguição e corrida de 3 voltas com vácuo, rivais em três níveis. A melhor volta fica só no aparelho, sem ranking. Regras e arquivos: última parte de `docs/ecologico/README.md`.
 
 **Parque Ecológico dentro da prova (só no ramo de teste, falta o "publicar" do dono).** O último 1,3 km da 21K da Meia de Indaiatuba (do metro 19.420 à chegada) usa o cenário

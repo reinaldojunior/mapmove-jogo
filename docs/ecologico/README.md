@@ -491,3 +491,13 @@ Perto da pista aparece o botão "Pedalar no velódromo". Ele abre um cartão com
 - **Aproximado:** comprimento da volta na linha preta (245 m, pela pista desenhada), forças e velocidades ajustadas para o jogo.
 - **Peso:** as quatro bicicletas com gente somam uns 25 mil triângulos (perto de 50 mil com as sombras), na qualidade de celular. A vista da reta de trás já era pesada pelo cenário do parque: 1,05 a 1,25 milhão sem as bicicletas. Não medido em celular de verdade.
 - **Arquivos:** `pista-conta.js` (pista, força, rivais e provas, só contas), `pista-bici.js` (bicicleta, capacete, pose e cavalete), `pista-jogo.js` (tela e comandos), `test/ecologicoPista.test.js`. As linhas pintadas do `velodromo.js` ganharam mais pontos para não sumirem na torção da rampa.
+
+### Carro antigo com a bicicleta no suporte, 01/01/2027 (pedido do dono; só na branch de teste)
+
+Parado na vaga 21 do estacionamento do velódromo, em frente à entrada, com o nariz para a mureta: a bicicleta fica virada para quem chega.
+
+- **Visto nas telas do dono** (8, só referência, fora do projeto e do jogo): carro rebaixado verde-petróleo metálico, linha amarela na lateral, rodas de aro polido fundo com malha preta e miolo vermelho, pinça vermelha, estribo cinza, portinhola do tanque no lado direito; bicicleta de aço azul-clara, garfo escuro, fita branca, alavancas no tubo de baixo, selim cinza listrado, garrafa branca em suporte cor de cobre. Nome, emblema e letreiro ficaram de fora e a placa é lisa.
+- **Aproximado:** medidas do carro (4,03 m) e da bicicleta (quadro 56, roda de 67 cm), o lado de trás do carro (não aparece nas telas) e o suporte, que é de um tipo comum.
+- **Como foi feito:** o corpo saiu do Meshy (48 créditos: 9 da imagem, 9 da vista de trás, 30 do 3D) e passa por `scripts/ecologico/carro-antigo.py`, que tira as rodas, abre o para-brisa, calcula os oito vidros e separa a pintura. Rodas, faróis, lanternas, borrachas, linha, estribo, suporte (`carro-antigo.js`) e a bicicleta inteira (`bici-estrada.js`) são feitos em código, porque tubo fino e raio saem tortos no gerador.
+- **Peso:** de perto, mais 46 mil triângulos no celular e 117 mil no computador, contando a sombra; a 20 m, 15 mil no celular. Não foi medido num telefone de verdade.
+- **Consertado junto:** os carros dos estacionamentos novos estavam atravessados nas vagas, um entrando no outro; agora ficam no comprimento da vaga, e um teste confere.

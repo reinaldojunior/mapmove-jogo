@@ -33,3 +33,7 @@ quarteirao.bin e quarteirao-lugares.js (quarteirao do velodromo)
   Contornos de ruas, agua e predios: (c) colaboradores do OpenStreetMap, licenca ODbL 1.0, https://www.openstreetmap.org/copyright
   Alturas do chao: Copernicus DEM GLO-30, (c) DLR e.V. 2010-2014 e (c) Airbus Defence and Space GmbH 2014-2018, fornecido pelo programa COPERNICUS da Uniao Europeia e da ESA.
   Predios, velodromo e desenhos: nossos. Nenhuma foto usada como textura.
+
+modelos/carro-antigo.glb
+  Corpo do carro: imagem e modelo 3D gerados no Meshy (jan/2027), na conta do dono do jogo; preparado por scripts/ecologico/carro-antigo.py. Sem marca, emblema ou texto.
+  Rodas, vidros, lanternas, suporte e bicicleta: nossos, feitos em codigo. Nenhuma foto usada como textura.
