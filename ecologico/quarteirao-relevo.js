@@ -1,5 +1,5 @@
 // Chão do quarteirão a leste da alça: lê as duas grades prontas de public/ecologico/quarteirao.bin (geradas por scripts/ecologico/relevo-do-quarteirao.mjs a partir do satélite; nenhuma altura digitada à mão, fora os platôs anotados lá).
-export const FINA = { x0: 580, z0: -390, p: 2.5, nx: 235, nz: 225 }; // 580 a 1165, -390 a 170: tudo onde se anda
+export const FINA = { x0: 580, z0: -470, p: 2.5, nx: 235, nz: 257 }; // 580 a 1165, -470 a 170: tudo onde se anda e o outro lado da avenida
 export const LARGA = { x0: 560, z0: -470, p: 10, nx: 79, nz: 74 }; // 560 a 1340, -470 a 260: o fundo
 export const TOTAL = FINA.nx * FINA.nz + LARGA.nx * LARGA.nz;
 const naGrade = (h, G, x, z) => { const u = Math.max(0, Math.min(G.nx - 1.001, (x - G.x0) / G.p)), v = Math.max(0, Math.min(G.nz - 1.001, (z - G.z0) / G.p)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * G.nx + i; return (h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + G.nx] * (1 - a) + h[k + G.nx + 1] * a) * b; };

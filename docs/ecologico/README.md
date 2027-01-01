@@ -459,3 +459,16 @@ Pedido do dono: "O item 36 é uma pista de aeromodelismo, da pra fazer o mesmo e
 - **O que está em pé** para a batida sai das próprias peças do quarteirão e das copas (`criarTopo`), feito na primeira vez que alguém entra no jogo.
 - **Para os outros jogadores** aparece a pessoa ao lado da pista, não o avião.
 - **Arquivos:** `aeromodelo.js`, `voo.js`, `test/ecologicoVoo.test.js`. O desenho dos aviões vem de `taquaral/aeromodelo.js`, sem mudar nada lá.
+
+### O outro lado da avenida até a esquina do velódromo e a Rua Miguel Domingues, 01/01/2027 (só na branch de teste)
+
+Refeito pelas 45 telas do Google Street View que o dono mandou (abril de 2025 e uma de março de 2023; só referência, não estão no projeto nem no jogo).
+Cada tela foi marcada no mapa e o jogo foi fotografado do mesmo ponto e na mesma direção, lado a lado, até bater.
+
+- **Arquivos:** `avenida-leste-lugares.js` (medidas), `avenida-leste-chao.js` (asfalto, calçada, guia e tinta), `avenida-leste.js` (muros, prédios, postes, placas, muretas), `torres.js` (as seis torres de perto), `quarteirao-relevo.js` + `scripts/ecologico/relevo-do-quarteirao.mjs` (barranco, córrego e a beira da avenida do fundo).
+- **Medido** (satélite e telas cruzadas): largura da avenida (10,9 m, 14,65 m na baia do ônibus, 9,6 m na curva da lanchonete), guias, calçadas, esquinas, retorno, córrego, mureta de balaústres, postes, as duas pistas da avenida do fundo (2 a 3 m mais para leste do que estavam).
+- **Visto nas telas:** muro marrom com palmeiras, prédio branco de cobogó, muro branco da esquina, ponto de ônibus, lanchonete de dois andares com totem, barranco com a arquibancada no alto, muro de tijolo, alça com zebrado, caminho de blocos coloridos na beira da lagoa, ciprestes do canteiro, prédio redondo cor de tijolo.
+- **Aproximado:** altura das torres e dos prédios, janelas, lugar de cada árvore e arbusto, torres do fundo da Rua das Primaveras (trazidas para dentro do mapa), prédio redondo (erro de uns 5 m).
+- **Sem nome e sem marca, de propósito:** letreiro do muro marrom, lanchonete (sem nome, arco e cardápio), cartaz da esquina, faixa da arquibancada, placas de trânsito sem texto, pichação do muro de tijolo e bandeiras. Não há carro parado na avenida.
+- **Novo para quem anda:** o caminho de blocos da beira da lagoa vai da alça até o velódromo; a mureta segura.
+- **Peso na qualidade baixa** (quatro vistas da avenida): 679 mil a 1,68 milhão de triângulos, contra 609 mil a 1,62 milhão antes (até 14% a mais). Não medido em celular de verdade.

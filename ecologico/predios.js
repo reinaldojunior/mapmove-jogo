@@ -10,7 +10,6 @@ import { soloLonge } from './relevo.js';
 // [x, z, largura, fundo, altura, estilo, giro]
 export const PREDIOS = [
   // do supermercado para trás e para oeste: lugar pelo satélite de 30/12/2026 (os que passariam do morro do fundo foram trazidos até ele)
-  [657, -262, 23, 21, 80, 'vidro', 0.1], [688, -254, 23, 21, 77, 'vidro', 0.15], [716, -242, 23, 20, 78, 'vidro', 0.25],
   [592, -296, 27, 24, 51, 'branco', 0], [623, -292, 24, 17, 47, 'laranja', 0], [612, -326, 18, 14, 30, 'bege', 0], [640, -300, 17, 14, 32, 'laranja', 0],
   [537, -345, 17, 14, 26, 'bege', 1], [567, -332, 18, 14, 28, 'cinza', 1], [590, -334, 18, 14, 29, 'cinza', 1], [444, -370, 18, 15, 38, 'bege', 1.3],
   [85, -184, 34, 18, 38, 'cinza', 0], [147, -184, 36, 20, 34, 'bege', 0],
