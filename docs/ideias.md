@@ -192,5 +192,5 @@ Higgsfield e 35 do Meshy cada.
 
 **Ideias dos dois agentes de propostas para o quarteirão do velódromo** (01/01/2027; só propostas, esperando o dono escolher):
 - Luz (as balizas da trilha da lagoa e do caminho em volta do velódromo, e os postes da rua de acesso, já foram feitos em 01/01/2027): jardim de luz no gramado ao lado da trilha, balizamento da pista de aeromodelismo, prédios da Fiec e da Secretaria acesos, túnel do velódromo com luz azul, cone de luz nos postes da avenida.
-- Vida: torcida na arquibancada durante as provas, lagoa com patos, garças e capivaras, gente e bicicletas nos caminhos, seis carimbos novos no guia, ciclistas treinando no velódromo quando ninguém joga, foguete de garrafa PET no pátio da Fiec, buzina do carro antigo e joão-de-barro no poste.
+- Vida (torcida, patos, capivaras, gente e bicicletas já foram feitos em 01/01/2027; o dono não quis o resto): garças, seis carimbos novos no guia, ciclistas treinando no velódromo quando ninguém joga, foguete de garrafa PET no pátio da Fiec, buzina do carro antigo e joão-de-barro no poste.
 - Já feitas: velódromo aceso e cascata acesa. O som da mata e da lagoa era defeito e foi consertado.

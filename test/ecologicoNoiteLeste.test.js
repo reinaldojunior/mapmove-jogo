@@ -5,7 +5,9 @@ import { readFileSync } from 'node:fs';
 import * as Q from '../ecologico/quarteirao-lugares.js';
 import * as B from '../ecologico/velodromo-lugares.js';
 import { VOLTA } from '../ecologico/pista-conta.js';
-import { CENTRO, DURA, ESCALA, FIGURAS, PASSA, PROGRAMA, QUANTOS, SOBE, momento, montar, pouso } from '../ecologico/drones.js';
+import { CENTRO, DURA, ESCALA, MENOR, PASSA, PROGRAMA, QUANTOS, SOBE, VAGAS, cabe, momento, pouso } from '../ecologico/drones.js';
+import { FIGURAS, MEXE, TIPO, letreiro, montar } from '../ecologico/drones-figuras.js';
+import { BOMBAS, LEQUES, PERIODO, RAIOS, RASTRO, SUBIDA } from '../ecologico/fogosDoShow.js';
 import { ALTOS, BICOS, CICLO } from '../ecologico/aguasDancantes.js';
 import { ALTURA, CICLISTAS, RITMO, TORRES, lampadasDaPista, ritmo } from '../ecologico/velodromo-luz.js';
 import { margemPerto } from '../ecologico/sonsDoParque.js';
@@ -28,11 +30,19 @@ test('ciclistas de luz: três, em fila, e acompanham quem pedala perto sem encos
 });
 
 test('show de drones: todas as luzes trabalham, o desenho cabe no céu e o programa começa e termina no chão', () => {
-  assert.deepEqual(Object.keys(FIGURAS).sort(), PROGRAMA.map(([k]) => k).sort()); for (const k of ['ciclista', 'aviaozinho', 'garca', 'ipe']) assert.ok(FIGURAS[k], k);
-  for (const n of QUANTOS) for (const k in FIGURAS) { const f = montar(k, n), viu = new Set(); for (const t of [0, 2.7, 6.1, 11.3]) { let baixo = 9, acesas = 0; for (let i = 0; i < n; i++) { const [x, y, c, w] = f(i, t); assert.ok([x, y, c, w].every(Number.isFinite), `${k} ${i}`); assert.ok(Math.abs(x) < 1.35 && Math.abs(y) < 1.1, `${k} saiu do quadro`); baixo = Math.min(baixo, y); acesas += w > 0.5; viu.add(`${x.toFixed(3)} ${y.toFixed(3)}`); } assert.ok(CENTRO[1] + baixo * ESCALA > 9, `${k} desce até as árvores`); assert.ok(acesas > n * 0.85, `${k}: poucas acesas`); } assert.ok(viu.size > n * 2.2, `${k} parado ou amontoado`); }
+  assert.deepEqual(Object.keys(FIGURAS).sort(), PROGRAMA.map(([k]) => k).sort()); assert.ok(QUANTOS[0] >= 9000 && QUANTOS[0] > QUANTOS[1] && QUANTOS[1] > QUANTOS[2], 'show de milhares de luzes');
+  for (const n of QUANTOS) for (const k in FIGURAS) { const M = montar(FIGURAS[k](2027), n), viu = new Set(); assert.equal(M.a.length, n * 4); assert.ok(M.a.every(Number.isFinite) && M.c.every(Number.isFinite), k); let soltas = 0;
+    for (let i = 0; i < n; i++) { const tipo = M.a[i * 4 + 3], [x, y] = [M.perto[i * 2], M.perto[i * 2 + 1]]; assert.ok(Object.values(TIPO).includes(tipo) || tipo === 16, `${k}: parte ${tipo}`); assert.ok(Math.abs(x) < 1.9 && y > -1.1 && y < 1.45, `${k} saiu do quadro: ${x}, ${y}`); assert.ok(CENTRO[1] + y * ESCALA > 9, `${k} desce até as árvores`); soltas += tipo === TIPO.brilho; for (let c = 0; c < 3; c++) assert.ok(M.c[i * 4 + c] >= 0 && M.c[i * 4 + c] <= 1.35, `${k}: cor`); viu.add([0, 1, 2, 3].map((j) => M.a[i * 4 + j].toFixed(4)).join()); }
+    assert.ok(soltas < n * 0.1, `${k}: ${soltas} luzes sem desenho`); assert.ok(viu.size > n * 0.9, `${k}: luzes amontoadas`); }
+  assert.equal(cabe(150, 50, 16 / 9), ESCALA); assert.equal(cabe(20, 50, 1), MENOR); const emPe = cabe(112, 66, 390 / 844); assert.ok(emPe > MENOR && emPe * 3.2 < 2 * 112 * Math.tan(33 * Math.PI / 180) * 390 / 844, 'celular em pé vê a figura inteira');
+  for (const ano of [2028, 2034, 2056, 2079, 2100]) assert.ok(montar(letreiro(ano), QUANTOS[1]).a.every(Number.isFinite), `ano ${ano}`); assert.ok(!/\$\{|NaN|undefined/.test(MEXE));
   assert.deepEqual(momento(-1).slice(0, 2), [-1, -1]); assert.deepEqual(momento(DURA + 1).slice(0, 2), [-1, -1]); assert.deepEqual(momento(SOBE / 2).slice(0, 2), [-1, 0]); assert.equal(momento(DURA - 1)[1], -1);
-  for (const n of QUANTOS) for (let i = 0; i < n; i++) { const [x, z] = pouso(i, n), [a, b, , d] = Q.PISTA_AERO; for (const [p, q] of Q.ARVORES_L) assert.ok(Math.hypot(p - x, q - z) > 1.5, 'drone pousado numa árvore'); const lado = (d[0] - a[0]) * (z - a[1]) - (d[1] - a[1]) * (x - a[0]), dentro = (d[0] - a[0]) * (b[1] - a[1]) - (d[1] - a[1]) * (b[0] - a[0]); assert.ok(lado * dentro < 0, 'drone pousado na pista dos aviões'); assert.ok(x > 620, 'drone pousado na rua'); }
+  for (let i = 0; i < VAGAS * 2; i++) { const [x, z] = pouso(i), [a, b, , d] = Q.PISTA_AERO; for (const [p, q] of Q.ARVORES_L) assert.ok(Math.hypot(p - x, q - z) > 1.5, 'drone pousado numa árvore'); const lado = (d[0] - a[0]) * (z - a[1]) - (d[1] - a[1]) * (x - a[0]), dentro = (d[0] - a[0]) * (b[1] - a[1]) - (d[1] - a[1]) * (b[0] - a[0]); assert.ok(lado * dentro < 0, 'drone pousado na pista dos aviões'); assert.ok(x > 620, 'drone pousado na rua'); }
   let antes = null; for (let t = 0; t < DURA; t += 0.1) { const [de, para, k, s] = momento(t); assert.ok(k >= 0 && k <= 1); if (antes && de === antes[0] && para === antes[1]) assert.ok(k >= antes[2] && s >= antes[3], 'o tempo da figura não volta'); if (antes && antes[1] !== para && antes[0] === antes[1]) assert.equal(de, antes[1]); antes = [de, para, k, s]; } assert.ok(PASSA > 3);
+});
+
+test('fogos do show: saem da água, têm tempo de subir e apagar, e o céu não pesa', () => {
+  for (const [x, z] of LEQUES) assert.ok(Q.beira(Q.LAGOA, x, z) < -2, `leque fora da água: ${x}, ${z}`); assert.ok(PERIODO - SUBIDA > 3); for (const i of [0, 1, 2]) assert.ok(BOMBAS[i] * RAIOS[i] * RASTRO[i] < 12000); assert.ok(BOMBAS[2] * RAIOS[2] * RASTRO[2] < 1000);
 });
 
 test('águas dançantes: todos os bicos dentro da lagoa, longe da margem, e cada gota tem tempo de cair', () => {
@@ -41,7 +51,7 @@ test('águas dançantes: todos os bicos dentro da lagoa, longe da margem, e cada
 });
 
 test('atrações da noite: nenhuma luz de verdade a mais e nenhuma imagem de fora', () => {
-  for (const f of ['pontosDeLuz', 'velodromo-luz', 'drones', 'aguasDancantes']) { const s = readFileSync(new URL(`../ecologico/${f}.js`, import.meta.url), 'utf8'); assert.ok(!/PointLight|SpotLight|DirectionalLight|TextureLoader|fetch\(/.test(s), f); }
+  for (const f of ['pontosDeLuz', 'velodromo-luz', 'drones', 'drones-figuras', 'fogosDoShow', 'aguasDancantes']) { const s = readFileSync(new URL(`../ecologico/${f}.js`, import.meta.url), 'utf8'); assert.ok(!/PointLight|SpotLight|DirectionalLight|TextureLoader|fetch\(/.test(s), f); }
 });
 
 test('luz dos três caminhos: balizas e postes fora do piso, da água, dos troncos e uns dos outros, sem trecho escuro', () => {
