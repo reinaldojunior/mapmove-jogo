@@ -501,3 +501,25 @@ Parado na vaga 21 do estacionamento do velódromo, em frente à entrada, com o n
 - **Como foi feito:** o corpo saiu do Meshy (48 créditos: 9 da imagem, 9 da vista de trás, 30 do 3D) e passa por `scripts/ecologico/carro-antigo.py`, que tira as rodas, abre o para-brisa, calcula os oito vidros e separa a pintura. Rodas, faróis, lanternas, borrachas, linha, estribo, suporte (`carro-antigo.js`) e a bicicleta inteira (`bici-estrada.js`) são feitos em código, porque tubo fino e raio saem tortos no gerador.
 - **Peso:** de perto, mais 46 mil triângulos no celular e 117 mil no computador, contando a sombra; a 20 m, 15 mil no celular. Não foi medido num telefone de verdade.
 - **Consertado junto:** os carros dos estacionamentos novos estavam atravessados nas vagas, um entrando no outro; agora ficam no comprimento da vaga, e um teste confere.
+
+### Provas oficiais de pista no velódromo, 01/01/2027 (pedido do dono: "colocar quais as modalidades que existem"; só na branch de teste)
+
+O cartão do velódromo agora tem dois grupos: as seis provas oficiais e "Treino e desafios" (contra o relógio, volta livre, perseguição individual e corrida de 3 voltas, que já existiam). Regras em `pista-provas.js`, tela em `pista-jogo.js`, testes em `test/ecologicoProvas.test.js`.
+
+| Prova | No jogo | De verdade |
+|---|---|---|
+| Velocidade | um contra um, 3 voltas, melhor de três baterias | igual, com uma classificação de 200 m antes |
+| Velocidade por equipes | trios, 3 voltas; cada um puxa uma e sai; a última é de quem joga | igual |
+| Keirin | 6 ciclistas atrás da moto, de 30 a 50 km/h; ela sai a 3 voltas do fim | igual, 6 voltas |
+| Perseguição por equipes | 4 contra 4, um time de cada lado, 8 voltas; vale o terceiro de cada time, ou alcançar | 16 voltas (4 km) |
+| Omnium | scratch 5 voltas, tempo 6, eliminação 6, pontos 8; dá para fazer uma só | as mesmas quatro, com 10 km, 10 km, eliminação e 25 km, e mais de 20 ciclistas |
+| Madison | 4 duplas, 9 voltas, sprint a cada 3 | até 50 km, sprint a cada 10 voltas |
+
+- **Pontos:** sprint vale 5, 3, 2 e 1, e o último vale o dobro; volta de vantagem vale 20, volta perdida tira 20; nas três primeiras do omnium, 40, 38, 36...; no tempo, 1 por volta para quem passa na frente.
+- **Madison:** quem joga passa a pedalar com o parceiro na hora da troca; quem entra herda a velocidade de quem sai, quem sai descansa no alto da rampa.
+- **Encurtado de propósito:** número de voltas e de ciclistas, para caber em 1 a 3 minutos e no celular. Na eliminação sai um por volta (de verdade é a cada duas).
+- **Moto do keirin:** bicicleta com motor feita em código, sem marca; o som é o motorzinho do avião, mais grave.
+- **Câmera:** sobe quando tem alguém colado atrás, para não tapar a visão.
+- **Guardado:** só vitórias, no aparelho. Nada vai para ranking, conta ou Supabase.
+- **Peso no nível de celular:** o velódromo com um ciclista tem 1,35 milhão de triângulos; no madison, com oito, 1,48 milhão. Não foi medido num telefone de verdade.
+- **Regras conferidas em:** UCI (https://www.uci.org/discipline/track/1du7QkAFLchuURUZw3eool), Cyclingnews (https://www.cyclingnews.com/features/track-cycling-guide-paris-olympics/) e NBC (https://www.nbcolympics.com/news/cycling-101-rules). A página que o dono mandou não abre daqui.

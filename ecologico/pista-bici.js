@@ -22,6 +22,12 @@ export function pecasBici(cor, det = 2) {
   if (det) for (const y of [0.096, -0.096]) L.push(barra(V(-0.048, EIXO[1] + y, 0), V(-0.048, RODA + y * 0.42, TRAS), 0.0045, 0x3a3d42, 0.0045, 4)); // corrente
   return { quadro: L, frente: raios, tras: disco, pedal };
 }
+/** motor, tanque, escapamento e farolete da bicicleta que puxa a fila no keirin: o ciclista pedala junto com o motor */
+export function pecasMotor(cor, det = 1) {
+  const n = [8, 12, 18][det], C = 0x6d7278, L = [caixa(0.15, 0.17, 0.2, [0, 0.47, 0.075], C), pinta(new THREE.CylinderGeometry(0.058, 0.064, 0.17, n).rotateX(0.35).translate(0, 0.6, 0.12), C), pinta(new THREE.CylinderGeometry(0.085, 0.085, 0.06, n).rotateZ(Math.PI / 2).translate(0.1, 0.45, 0.05), A), pinta(new THREE.CapsuleGeometry(0.075, 0.2, det ? 4 : 2, n).rotateZ(Math.PI / 2).translate(0, 0.885, 0.36), cor), tubo([V(0.06, 0.56, 0.16), V(0.13, 0.5, 0.2), V(0.14, 0.3, 0.05), V(0.14, 0.27, -0.3), V(0.14, 0.29, -0.55)], 0.019, A, det ? 7 : 5)];
+  for (let i = 0; i < 4; i++) L.push(pinta(new THREE.CylinderGeometry(0.083, 0.083, 0.011, n).rotateX(0.35).translate(0, 0.555 + i * 0.033, 0.104 + i * 0.012), A)); // aletas
+  const paralama = (z, a0, a1) => pinta(malhaDe((u, v) => { const a = a0 + (a1 - a0) * u, r = RODA + 0.03 - Math.abs(v - 0.5) * 0.012; return V((v - 0.5) * 0.075, RODA + Math.sin(a) * r, z + Math.cos(a) * r); }, n, 2), cor); L.push(paralama(TRAS, 0.5, 3.35), paralama(FRENTE, 0.35, 2.5)); L.push(pinta(new THREE.SphereGeometry(0.05, n, n >> 1).scale(1, 1, 0.7).translate(0, 0.77, 0.515), W)); return L;
+}
 /** capacete de pista: casco liso, comprido atrás, com friso e viseira escura. Origem no centro da cabeça; frente = +z */
 export function capacetePista(cor, det = 2) {
   const n = [14, 22, 32][det], casco = (u, v, fora = 0) => { const a = u * Math.PI * 2, t = v * (1.56 + 0.12 * Math.max(0, -Math.cos(a))), s = Math.sin(t), tr = Math.max(0, -Math.cos(a)), r = 1 + fora / 0.13; return V(-Math.sin(a) * s * 0.122 * r * (1 - 0.14 * tr * s), (Math.cos(t) * 0.136 - 0.012 * tr * s) * r, (Math.cos(a) * s * (0.146 + 0.05 * tr * tr)) * r - 0.004); };
@@ -37,10 +43,10 @@ const B0 = new THREE.Matrix4(), B1 = new THREE.Matrix4(), base = (m, f, t) => { 
 function segura(o, nm, l) { const i = l > 0 ? 0 : 1, e = o.ossos[nm + 'Hand'], r = o.maos0?.[i], f0 = o.dedos0?.[i]; if (!e || !r || !f0) return; base(B0, f0, FR); base(B1, V(-l * 0.12, -0.5, 0.85).normalize().transformDirection(M), V(-l, 0.12, 0.1).normalize().transformDirection(M)); q.setFromRotationMatrix(B1.multiply(B0.transpose())).multiply(r); e.quaternion.copy(e.parent.getWorldQuaternion(q2).invert().multiply(q)); e.updateMatrixWorld(true); }
 
 /** bicicleta + quem pedala. corpo = resposta de pessoa() (ou null: só a bicicleta); cor do quadro e do capacete */
-export function criarConjunto({ corpo = null, cor = 0xe8622a, det = 2 }) {
-  const g = new THREE.Group(), L = pecasBici(cor, det), m = (X) => juntar(X, MAT), bici = new THREE.Group(), F = m(L.frente), T = m(L.tras), pe = m(L.pedal); g.name = 'bicicleta de pista'; bici.add(m(L.quadro), F, T, pe); F.position.set(0, RODA, FRENTE); T.position.set(0, RODA, TRAS); pe.position.set(...EIXO); g.add(bici); let elmo = null, topo = null, roda = 0, ginga = 0, baixa = 0, tomba = null;
+export function criarConjunto({ corpo = null, cor = 0xe8622a, det = 2, motor = false }) {
+  const g = new THREE.Group(), L = pecasBici(cor, det), m = (X) => juntar(X, MAT), bici = new THREE.Group(), F = m(L.frente), T = m(L.tras), pe = m(L.pedal); if (motor) L.quadro.push(...pecasMotor(cor, Math.min(1, det))); g.name = motor ? 'moto do keirin' : 'bicicleta de pista'; bici.add(m(L.quadro), F, T, pe); F.position.set(0, RODA, FRENTE); T.position.set(0, RODA, TRAS); pe.position.set(...EIXO); g.add(bici); let elmo = null, topo = null, roda = 0, ginga = 0, baixa = 0, tomba = null;
   function veste() { if (corpo.capacete === false || topo || !corpo.ossos.Head) return; const e = corpo.ossos.Head; e.updateWorldMatrix(true, false); topo = centroDoCapacete(corpo.padrao).multiplyScalar(corpo.alt / (e.getWorldScale(a).x || 1)); elmo = m(capacetePista(cor, det)); elmo.scale.setScalar(0.95); g.add(elmo); for (const k of corpo.cabeca || []) k.visible = false; }
-  const api = { g, bici, corpo, get elmo() { return elmo; },
+  const api = { g, bici, corpo, cor, get elmo() { return elmo; },
     entra() { g.visible = true; roda = ginga = baixa = 0; tomba = null; if (corpo) { corpo.f.visible = true; veste(); if (elmo) elmo.visible = true; for (const k of corpo.cabeca || []) k.visible = !topo; } },
     sai() { g.visible = false; if (!corpo) return; esquece(corpo); for (const k of corpo.cabeca || []) k.visible = true; corpo.f.rotation.set(0, 0, 0); corpo.f.quaternion.identity(); },
     /** C = ciclista da conta. Põe a bicicleta na pista, deita na curva e dobra o corpo; devolve o centro (mundo), a direção e quanto deitou */

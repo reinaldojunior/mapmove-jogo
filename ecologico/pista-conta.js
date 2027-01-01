@@ -13,6 +13,8 @@ export const PROVAS = { relogio: { voltas: 0, rivais: 0 }, livre: { voltas: 0, r
 export const NIVEIS = [{ nome: 'leve', f: 0.85 }, { nome: 'médio', f: 0.95 }, { nome: 'forte', f: 1.04 }];
 
 const resto = (q) => ((q % VOLTA) + VOLTA) % VOLTA;
+/** metros de A até B pela pista, para a frente (+) ou para trás (−): nunca mais de meia volta, mesmo com voltas de diferença */
+export const dif = (A, B) => { const g = resto(B.d - A.d); return g > VOLTA / 2 ? g - VOLTA : g; };
 /** parte da volta em que q cai: [centro da curva (u), direção para fora (a, b), metros desde o meio da reta, está na curva?] */
 export function trecho(q) {
   q = resto(q); let l = R - CHEGADA_U; if (q < l) return [CHEGADA_U + q, 0, 1, CHEGADA_U + q, false]; q -= l;
@@ -45,17 +47,20 @@ export function pedala(C, dt, quer, { livre = false, grupo = [] } = {}) {
 /** ninguém passa por dentro de ninguém: quem vem atrás na mesma linha espera; lado a lado, um empurra o outro para fora */
 export function separa(grupo, dt) { for (const A of grupo) for (const B of grupo) { if (A === B) continue; const g = resto(B.d - A.d), l = B.e - A.e; if (g > 0 && g < 1.95 && Math.abs(l) < 0.5) { if (g > 1.2) { A.v = Math.min(A.v, Math.max(0, B.v - (1.95 - g) * 1.5)); } } if ((g < 1.75 || g > VOLTA - 1.75) && Math.abs(l) < 0.62 && (l > 0 || (l === 0 && A.d < B.d))) { const f = (0.62 - Math.abs(l)) * Math.min(1, dt * 6); B.e = Math.min(ALTO, B.e + f * 0.8); A.e = Math.max(-0.2, A.e - f * 0.2); } } }
 
+/** mão na alavanca (−1 a 1) para ir até a linha alvo e ficar nela, descontando o que a curva puxa */
+export const mira = (C, alvo) => { const p = ponto(C.d, C.e), deriva = p.r ? li(-0.5, 0.75, (C.v * C.v / p.r * Math.cos(p.k) - G * Math.sin(p.k)) * 0.13) : 0; return li(-1, 1, (alvo - C.e) * 1.1 - deriva * 0.3); };
+
 // ─── rivais: pedalam com as mesmas contas e o mesmo fôlego de quem joga ───
 /** o que um rival quer fazer agora. falta = metros até o fim da prova dele; jeito: 0 a 1, cada um ataca numa hora */
 export function rival(C, { grupo, falta, prova, t, jeito = 0.5 }) {
   let forca = 'ritmo', alvo = 0.25; if (t < 3) forca = 'arranca'; else if (prova === 'perseguicao') forca = falta < 130 ? 'arranca' : C.folego > 0.3 ? 'forte' : 'ritmo';
   else {
     const fim = 105 + jeito * 55; forca = falta < fim ? 'arranca' : C.folego > 0.5 - jeito * 0.15 ? 'forte' : 'ritmo'; let roda = null, g0 = 1e9;
-    for (const O of grupo) { if (O === C) continue; const g = O.d - C.d; if (Math.abs(g) < 2.4) { if (O.e < C.e && O.e > C.e - 1.9) alvo = Math.max(alvo, O.e + 0.9); } else if (g > 0 && g < 12 && g < g0) { g0 = g; roda = O; } } // ao lado de alguém: fica por fora até ter espaço
+    for (const O of grupo) { if (O === C) continue; const g = dif(C, O); if (Math.abs(g) < 2.4) { if (O.e < C.e && O.e > C.e - 1.9) alvo = Math.max(alvo, O.e + 0.9); } else if (g > 0 && g < 12 && g < g0) { g0 = g; roda = O; } } // ao lado de alguém: fica por fora até ter espaço
     if (roda) { const passa = falta < fim || roda.v < C.v - 1.3; if (passa) { if (g0 < 6) alvo = Math.max(alvo, roda.e + 0.95); } else { alvo = Math.max(alvo, roda.e); forca = g0 < 2.9 && C.v > roda.v - 0.1 ? 'alivia' : g0 < 4.2 ? 'ritmo' : C.folego > 0.25 ? 'forte' : 'ritmo'; } } // na roda de quem vai na frente poupa fôlego; no fim sai do vácuo e ataca
     alvo = Math.min(ALTO - 0.6, alvo);
   }
-  const p = ponto(C.d, C.e), deriva = p.r ? li(-0.5, 0.75, (C.v * C.v / p.r * Math.cos(p.k) - G * Math.sin(p.k)) * 0.13) : 0; return { forca, freia: false, lado: li(-1, 1, (alvo - C.e) * 1.1 - deriva * 0.3) };
+  return { forca, freia: false, lado: mira(C, alvo) };
 }
 
 // ─── a prova: largada, voltas, parciais e quem ganhou ───

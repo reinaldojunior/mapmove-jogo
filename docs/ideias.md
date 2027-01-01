@@ -182,6 +182,8 @@ Caramelo e Pé Grande ficaram de fora por decisão dele; as imagens estão guard
 Plantão** (largou direto de um plantão de 36 horas) e **Noiva em Fuga** (vestido curto e tênis). Imagens dos seis: 3 créditos do Higgsfield. O 3D vem depois, só dos aprovados: 1 do
 Higgsfield e 35 do Meshy cada.
 
+**Provas oficiais de pista no velódromo** (feitas, pedido do dono, 01/01/2027; só na versão de teste): velocidade, velocidade por equipes, keirin, perseguição por equipes, omnium e madison. Guardado para depois, se ele quiser: os 200 m de classificação da velocidade e mais ciclistas no computador.
+
 **Carro antigo com a bicicleta no suporte** (feito, pedido do dono, 01/01/2027; só na versão de teste): vaga em frente à entrada do velódromo.
 
 **Bicicleta no velódromo** (feita, pedido do dono, 01/01/2027; só na versão de teste): contra o relógio, volta livre, perseguição e corrida de 3 voltas com vácuo. Guardado para depois, se ele quiser: duas pessoas de verdade na mesma corrida e os outros jogadores verem quem pedala.
