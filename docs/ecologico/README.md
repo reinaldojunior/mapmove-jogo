@@ -566,7 +566,19 @@ Da Rua Miguel Domingues até pouco depois da ponte onde começa a raia de remo (
 
 - **Medido:** contornos de água, ruas, caminhos, quadras e prédios pelo OpenStreetMap (`pedalinhos-mapa.js`, gerado por `scripts/ecologico/mapa-dos-pedalinhos.py`); alturas do satélite Copernicus (`pedalinhos-dem.json` → `relevo-dos-pedalinhos.mjs` → `public/ecologico/pedalinhos.bin`): da avenida ao lago o terreno desce uns 12 m; o lago fica em −10,75 m e a raia em −14,25 m (zero = pista de skate). Mata fechada onde o ESA WorldCover dá copa.
 - **Aproximado:** nível de cada quadra e prédio, largura dos caminhos, vertedouro entre o lago e a raia, espécie e lugar das árvores soltas.
-- **Provisório até a foto:** prédios, quiosques, praça e quadras em volume liso.
+- **Provisório até a foto:** prédios, quiosques, praça e quadras em volume liso (menos o Parque da Criança, feito pelas fotos: ver abaixo).
 - **Emenda:** o que fica depois da calçada da Rua Miguel Domingues é deste arquivo; do outro lado das avenidas o bairro do quarteirão do velódromo vale até x = 1316. O quarteirão só é carregado quando a pessoa passa de x = 900.
 - **Arquivos:** `pedalinhos-lugares.js` (dados), `pedalinhos-relevo.js`, `pedalinhos-chao.js`, `pedalinhos-pecas.js`, `pedalinhos.js`, `test/ecologicoPedalinhos.test.js`. Mudou contorno ou nível: rode `node scripts/ecologico/relevo-dos-pedalinhos.mjs` (o teste acusa arquivo velho).
 - **Peso no nível de celular:** 0,4 a 1,25 milhão de triângulos por quadro; o pior é olhar o parque inteiro da ponta da raia. Não medido num telefone de verdade.
+
+#### Parque da Criança, 01/01/2027 (22 fotos do dono; só na branch de teste)
+
+Medidas em `crianca-lugares.js`, num quadro próprio (u, v) com o zero no canto da piscina; montagem em `crianca.js` (pisos `crianca-chao.js`, peças `crianca-pecas.js`, bichos `crianca-bichos.js` com a escultura de `esculpir.js`, água `crianca-agua.js`). Nenhum arquivo de terceiros, nenhum crédito gasto.
+
+- **Visto nas fotos** (valem as mais novas): castelo da entrada com placa e portão aberto, calçada em roda vermelha, cinza e amarela, labirinto de cerca viva (com a saída da foto de cima), piso xadrez com os brinquedos, quadras pintadas, lanchonete, sanitários, prédio do mural, prédio branco, 13 quiosques, cobertura azul, piscina com 2 pelicanos, 2 sapos, 4 cogumelos, torre do balde, 2 bengalas e bolas, toboágua de quatro pistas com o tanque, caixa d'água.
+- **Medido:** planta pela foto aérea em escala com os contornos do OpenStreetMap (erro de 1 a 1,5 m).
+- **Aproximado:** níveis dos patamares (o satélite de altura é de antes da obra), altura do morro do toboágua (fica a do satélite, uns 7 m acima da piscina; nas fotos parece um pouco mais alto), altura dos prédios e dos bichos pelas pessoas das fotos.
+- **Desenho nosso:** pinturas das paredes (o mural de verdade tem personagens de outros donos), ritmo do balde (vira a cada 14 segundos). Ficaram de fora o número da porta, o logotipo da Prefeitura e as marcas. A tenda branca da filmagem mais nova foi tratada como provisória: ficaram os guarda-sóis.
+- **Anda-se** em tudo: portão, labirinto até o centro, piscina (meio metro de água), escada dos quiosques, lanchonete, alto do toboágua. Descer o toboágua ainda não existe: perguntar ao dono.
+- **Peso no nível de celular:** 0,9 a 1,8 milhão de triângulos por quadro. Não medido num telefone de verdade.
+- **Testes:** `test/ecologicoCrianca.test.js` (labirinto com saída, patamares, piscina rasa, calha que só desce, nada em cima de nada, sem marcas).

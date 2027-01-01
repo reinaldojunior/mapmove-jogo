@@ -10,7 +10,7 @@ const { M } = P, { ate, beira, sv } = Q, BR = 0xe9e9e6, AM = 0xd8a93a, GUIA = 0x
 export const bairroP = (x, z) => (x < 1186 ? urbano(x, z) : Math.max(li((z - P.beiraSul(x) + 0.6) / 2), li((P.beiraNorte(x) + 0.6 - z) / 2)));
 const LAMA = new THREE.Color(0x5b5038), FOLHA = new THREE.Color(0x4b5230);
 /** tinta do gramado: a mesma do resto do parque, com a beira da água úmida e folha caída debaixo da copa fechada */
-export const corP = (c, x, z, alto) => { corDoChao(c, x, z, alto, bairroP); if (x > 1180 && z < -150 && z > -400) { const h = alto(x, z), n = x < 1656 ? P.NIVEL_LAGO : P.NIVEL_RAIA; if (h < n + 0.55) c.lerp(LAMA, 0.8 * sv((n + 0.55 - h) / 0.5)); } if (x > 1176 && P.copaEm(x, z) && z < P.beiraSul(x)) c.lerp(FOLHA, 0.55 * (0.6 + 0.4 * manchas(x / 5, z / 5))); return c; };
+export const corP = (c, x, z, alto) => { corDoChao(c, x, z, alto, bairroP); if (x > 1180 && z < -150 && z > -400) { const h = alto(x, z), n = x < 1656 ? P.NIVEL_LAGO : P.NIVEL_RAIA; if (h < n + 0.55) c.lerp(LAMA, 0.8 * sv((n + 0.55 - h) / 0.5)); } if (x > 1176 && P.copaEm(x, z) && z < P.beiraSul(x) && !P.K.naCercaK(x, z)) c.lerp(FOLHA, 0.55 * (0.6 + 0.4 * manchas(x / 5, z / 5))); return c; };
 
 export function pisosDosPedalinhos(p) {
   const { fita, chapa, traco, risco, zebra } = p, A = CORES.asfalto, K = CORES.concreto, H = 0.09, dentro = (L) => L.filter(([x, z]) => P.noNovoP(x, z, -0.6));
@@ -29,11 +29,10 @@ export function pisosDosPedalinhos(p) {
   // serviço e estacionamentos
   for (const { P: L, m } of P.SERVICO) fita('asfalto', dentro(L), -m, m, H - 0.014, 0x626268, { mapa: '#9a9ca1' }); for (const { P: V } of P.VAGAS) chapa('asfalto', V, 0.066, 0x66666b, { mapa: '#9a9ca1' });
   // caminhos do parque
-  for (const { k, P: L, m } of P.CAMINHOS) fita(m > 1.05 ? 'asfalto' : 'concreto', L, -m, m, m > 1.05 ? 0.06 : 0.065, m > 1.05 ? 0x5d5b5a : 0xb9b3a4, { mapa: m > 1.05 ? '#5f6065' : '#f3e6cf', grama: /^liga/.test(k) ? 0 : 0.5, saia: 0.2, corta: ([x, z]) => P.VAGAS.some(({ P: V }) => beira(V, x, z) < 0) });
-  // quadras, brinquedos, praças e piscina
+  for (const { k, P: L, m } of P.CAMINHOS) { const preto = m > 1.05 && !/^L_/.test(k); fita(preto ? 'asfalto' : 'concreto', L, -m, m, preto ? 0.06 : 0.065, preto ? 0x5d5b5a : 0xb9b3a4, { mapa: preto ? '#5f6065' : '#f3e6cf', grama: /^liga/.test(k) ? 0 : 0.5, saia: 0.2, corta: ([x, z]) => P.VAGAS.some(({ P: V }) => beira(V, x, z) < 0) }); }
+  // quadras, brinquedos e praças
   for (const [k, V] of Object.entries(M.QUADRAS)) chapa(k === 'tenis' ? 'pista' : 'terraSolta', V, k === 'tenis' ? 0.06 : 0.05, k === 'tenis' ? 0x5f8f74 : AREIA, { mapa: k === 'tenis' ? '#6fa58a' : '#ecd9ae' });
   for (const V of Object.values(M.BRINCAR)) chapa('terraSolta', V, 0.05, AREIA, { mapa: '#ecd9ae' }); chapa('bloquete', M.PRACA, 0.07, 0xa79a8c, { mapa: '#d0c3b2' }); chapa('bloquete', M.FONTES.chao, 0.08, 0x8f9aa2, { mapa: '#a9bccb' });
-  { const [cx, cz] = M.PISCINA.reduce((s, q) => [s[0] + q[0] / M.PISCINA.length, s[1] + q[1] / M.PISCINA.length], [0, 0]), abre = (f) => M.PISCINA.map(([x, z]) => { const l = Math.hypot(x - cx, z - cz); return [cx + (x - cx) * (l + f) / l, cz + (z - cz) * (l + f) / l]; }); chapa('concreto', abre(4.6), 0.05, 0xcdc6b6, { mapa: '#e2dccf' }); chapa('liso', M.PISCINA, 0.11, 0x5fb4cf, { mapa: '#63b9d6' }); }
   // faixas de pedestres da avenida: onde um caminho do parque chega na guia
   for (const x of [1378, 1562]) { const [, a, b] = ate(E, x, P.naLinha(P.EIXO_O, x)), i = Math.max(1, E.findIndex((q) => q[0] >= a)), u = E[i][0] - E[i - 1][0], v = E[i][1] - E[i - 1][1], l = Math.hypot(u, v); zebra([a + v / l * 5.2, b - u / l * 5.2], [a - v / l * 5, b + u / l * 5]); }
 }

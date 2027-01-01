@@ -3,6 +3,7 @@
 //  2. lago e raia num nível só cada um, com barranco até a altura do satélite; entre os dois, a barragem com o vertedouro;
 //  3. caminhos: altura do satélite alisada no eixo, planos de um lado ao outro;
 //  4. quadras, brinquedos, praça, piscina e prédios: cada um plano, no nível do satélite no meio dele; estacionamentos: o plano inclinado que melhor encosta no satélite. Entre um e outro sobra barranco;
+//     Parque da Criança: patamares tirados das fotos (o satélite é de antes da obra), em crianca-lugares.js;
 //  5. avenidas, ciclovias e ruas; 6. emenda: junto da Rua Miguel Domingues vale a altura que o quarteirão do velódromo já tem.
 // Uso: node scripts/ecologico/relevo-dos-pedalinhos.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -10,6 +11,7 @@ import * as P from '../../ecologico/pedalinhos-lugares.js';
 import { FINA, LARGA } from '../../ecologico/pedalinhos-relevo.js';
 import { lerAlturas } from '../../ecologico/quarteirao-relevo.js';
 import { ate, beira, sv } from '../../ecologico/quarteirao-lugares.js';
+import { chaoCrianca } from '../../ecologico/crianca-lugares.js';
 
 const D = JSON.parse(readFileSync(new URL('./pedalinhos-dem.json', import.meta.url))), li = (t) => Math.max(0, Math.min(1, t)), mix = (a, b, t) => a + (b - a) * t;
 const grade = (h) => (x, z) => { const u = Math.max(0, Math.min(D.nx - 1.001, (x - D.x0) / D.p)), v = Math.max(0, Math.min(D.nz - 1.001, (z - D.z0) / D.p)), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * D.nx + i; return ((h[k] * (1 - a) + h[k + 1] * a) * (1 - b) + (h[k + D.nx] * (1 - a) + h[k + D.nx + 1] * a) * b) / 10; };
@@ -46,6 +48,7 @@ export const NIVEIS = Object.fromEntries(PLANOS.map((p) => [p.k, +p.y.toFixed(2)
 
 export function chao(x, z) {
   let h = terra(x, z); for (const p of VAGAS) h = noPlano(h, p, x, z); for (const v of CAMINHOS) h = naVia(h, v, x, z); for (const p of PLANOS) h = noPlano(h, p, x, z); for (const v of SERVICO) h = naVia(h, v, x, z);
+  h = chaoCrianca(h, x, z); // patamares do Parque da Criança
   for (const v of RUAS) h = naVia(h, v, x, z); for (const v of CICLOS) h = naVia(h, v, x, z); h = naVia(h, AV_O, x, z); h = naVia(h, AV_L, x, z);
   // água é água: nenhum aterro entra no lago (as margens do mapa mandam)
   for (const { Q, y, c } of AGUAS) if (naCaixa(c, x, z)) { const d = beira(Q, x, z); if (d < 1.5) h = Math.min(h, d <= 0 ? y - Math.min(1.7, 0.2 - 0.35 * d) : y + 0.5 * sv(d / 1.5) + 0.35); }
