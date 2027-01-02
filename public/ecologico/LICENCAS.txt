@@ -48,3 +48,7 @@ sons/aguaCorre.mp3, sons/aguaBeira.mp3
   Feitos a partir de duas gravacoes CC0 1.0 (dominio publico) do Freesound que ja estavam no jogo:
   chafariz, de giddster (https://freesound.org/s/387955/), e remada, de EpicWizard (https://freesound.org/s/316585/).
   Desaceleradas, filtradas e somadas a bolhas feitas na conta por scripts/ecologico/sons-agua.py. Nenhum credito gasto.
+
+../modelos/drone-corrida.glb
+  Drone de corrida da pista de aeromodelismo: imagem de referencia e corpo 3D gerados no Meshy (jan/2027), na conta do dono do jogo.
+  Generico, sem marca, sem emblema e sem texto. Preparado por scripts/ecologico/drone.py; helices e luzes sao feitas em codigo (ecologico/drone-modelo.js).
