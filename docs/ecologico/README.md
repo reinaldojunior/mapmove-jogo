@@ -502,7 +502,7 @@ Pedido do dono: "colocar a opção de trone também, e quem esta jogando ve em P
 - **Peso:** 0,64 milhão de triângulos no velódromo e 1,09 na lagoa, na qualidade de celular. Não medido em celular de verdade.
 - **Arquivos:** `drone-voo.js` (contas), `drone-oculos.js` (modelo, portais, óculos, câmera, som), `test/ecologicoDrone.test.js`.
 
-#### Corrida de drones, 02/01/2027 (só na versão de teste)
+#### Corrida de drones, 02/01/2027 (publicada em 02/01/2027)
 
 - **Pedido:** o dono queria mais entretenimento e aprovou a proposta ("Sim, começa a corrida de drones"); depois liberou o Meshy para o drone. Com o drone parado na pista, o cartão mostra "Corrida contra 3 drones" com Fácil, Médio e Difícil. "Decolar" continua sendo o voo livre.
 - **Como é:** largada em cima da pista com contagem 3, 2, 1, duas voltas nos mesmos 16 portais. Os óculos mostram posição, volta, portal e tempo, e cada rival tem cor, nome, distância, placa de luz na traseira e fita de luz. Quem bate volta 1,5 s depois, parado no último portal e de frente para o próximo; na segunda queda seguida, quem joga atravessa árvore e prédio até o próximo portal, para não ficar preso. Dois drones se empurram, mas não caem. "Desistir" pede um segundo toque.
