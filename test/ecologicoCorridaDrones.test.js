@@ -22,7 +22,7 @@ test('corrida de drones: conta 3, 2, 1, e ninguém sai antes', () => {
 });
 test('corrida de drones: os rivais passam os 32 portais sem encostar em nada, e cada nível é mais rápido', () => {
   const T = [0, 1, 2].map((n) => media([11, 12, 13].flatMap((s) => { const { K, E } = corre(n, s); for (const P of K.turma.slice(0, 3)) { assert.ok(P.fim > 0, `nível ${n}: não chegou`); assert.equal(E.filter(([e, q]) => q === P && ['portal', 'volta', 'chegou'].includes(e)).length, 32); assert.ok(P.quedas < 6); } assert.equal(E.filter(([e, q]) => e === 'tocou' && !q.meu).length, 0); return K.turma.slice(0, 3).map((p) => p.fim); })));
-  console.log('# rivais, com quem joga parado:', T.map((t) => t.toFixed(0) + ' s').join(', ')); assert.ok(T[0] > T[1] * 1.3 && T[1] > T[2] * 1.15 && T[0] < 440 && T[2] > 110, T.join());
+  console.log('# rivais, com quem joga parado:', T.map((t) => t.toFixed(0) + ' s').join(', ')); assert.ok(T[0] > T[1] * 1.3 && T[1] > T[2] * 1.15 && T[0] < 440 && T[2] > 80, T.join());
 });
 test('corrida de drones: quem está começando ganha no fácil; no difícil, só voando muito bem', () => {
   const L = (n, forca) => media([21, 22, 23, 24].map((s) => corre(n, s, forca).K.meu.lugar)); assert.ok(L(0, 0.5) < 2, 'fácil, devagar'); assert.ok(L(1, 0.5) > 3, 'médio, devagar'); assert.ok(L(1, 0.95) < 2, 'médio, depressa'); assert.ok(L(2, 0.8) > 3, 'difícil, nem tanto');
@@ -33,6 +33,7 @@ test('corrida de drones: quem bate volta parado no último portal, de frente par
 });
 test('corrida de drones: quem bate antes do primeiro portal volta para a própria vaga', () => { const K = nova(0, 9), eu = K.meu.S; passa(K, 6); eu.derruba(); passa(K, CAIDO + 0.2); assert.ok(Math.hypot(eu.x - VAGAS[3][0], eu.z - VAGAS[3][1]) < 0.6 && eu.alt > 1.5); });
 test('corrida de drones: ninguém fica preso no mesmo galho', () => { const { K } = corre(0, 3, 0.8, true); assert.ok(K.meu.fim > 0, 'indo sempre reto na seta, ainda chega'); assert.ok(K.meu.quedas >= 2 && K.meu.quedas < 8, `${K.meu.quedas} quedas`); assert.equal(K.meu.livre, false); });
+test('corrida de drones: quem já chegou não conta mais portal', () => { const { K } = corre(0, 31, 1); for (let n = 0; n < 200 && !K.adianta(200); n++); for (let t = 0; t < 8; t += dt) K.anda(dt); for (const P of K.turma) assert.equal(P.feitos, TOTAL); });
 test('corrida de drones: dois drones se empurram, mas não caem', () => { const K = nova(0, 9), eu = K.meu.S; passa(K, 4); const o = K.turma[0].S; eu.noAr(o.x + 0.3, o.y, o.z, eu.ang); const E = passa(K, 0.7).map(([e]) => e); assert.ok(E.includes('raspou') && !E.includes('bateu')); assert.ok(Math.hypot(eu.x - o.x, eu.z - o.z) > 0.6); });
 test('corrida de drones: quem encosta no chão decola de novo', () => { const K = nova(0, 9); passa(K, 6); for (let i = 0; i < 240; i++) { K.anda(dt, { sobe: -1 }); assert.ok(['ar', 'sobe'].includes(K.meu.S.fase)); } });
 test('corrida de drones: o pódio tem a ordem e o tempo de verdade dos quatro', () => { const { K } = corre(0, 31, 1); assert.deepEqual([K.fase, K.lugar], ['fim', 1]); for (let n = 0; n < 200 && !K.adianta(200); n++); const L = K.podio(); assert.deepEqual(L.map((p) => p.lugar), [1, 2, 3, 4]); assert.ok(L[0].meu); for (let i = 1; i < 4; i++) assert.ok(L[i].t > L[i - 1].t); assert.ok(L[3].t < 440); });

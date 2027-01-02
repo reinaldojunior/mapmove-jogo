@@ -16,9 +16,13 @@ test('drone: sai da mesma pista dos aviões, sobe reto e fica parado no ar', () 
 });
 test('drone: a ficha tem o mesmo formato da dos aviões', () => { assert.deepEqual(Object.keys(DRONE.notas), Object.keys(MODELOS.treino.notas)); assert.ok(DRONE.nome && DRONE.sobre.length < 100); for (const n of Object.values(DRONE.notas)) assert.ok(n >= 1 && n <= 5); });
 test('drone: anda, freia, dá ré, escorrega na curva e deita para dentro dela', () => {
-  const S = noAr(), z = S.z; roda(S, 5, { frente: 1 }); assert.ok(S.v > DRONE.frente * 0.95 && S.v <= DRONE.frente + 0.1 && S.z < z - 40, `${S.v}`); assert.ok(S.arfa < -0.1, 'nariz baixo andando'); const q = [S.x, S.z]; roda(S, 3); assert.ok(S.v < 0.3 && Math.hypot(S.x - q[0], S.z - q[1]) < 12, 'freia em poucos metros'); roda(S, 3, { frente: -1 }); assert.ok(Math.abs(S.v - DRONE.re) < 0.2);
+  const S = noAr(), z = S.z; roda(S, 5, { frente: 1 }); assert.ok(S.v > DRONE.frente * 0.95 && S.v <= DRONE.frente + 0.1 && S.z < z - 40, `${S.v}`); assert.ok(S.arfa < -0.1, 'nariz baixo andando'); const q = [S.x, S.z]; roda(S, 3); assert.ok(S.v < 0.3 && Math.hypot(S.x - q[0], S.z - q[1]) < 18, 'freia em poucos metros'); roda(S, 3, { frente: -1 }); assert.ok(Math.abs(S.v - DRONE.re) < 0.2);
   const C = noAr(); roda(C, 4, { frente: 1 }); const a = C.ang; roda(C, 0.7, { frente: 1, vira: 1 }); assert.ok(C.ang > a + 0.6 && C.rola > 0.2, `rola ${C.rola}`); const d = Math.atan2(C.vx, -C.vz) - C.ang; assert.ok(Math.atan2(Math.sin(d), Math.cos(d)) < -0.15, 'sai um pouco de lado'); const E = noAr(); roda(E, 4, { frente: 1 }); roda(E, 0.7, { frente: 1, vira: -1 }); assert.ok(E.rola < -0.2);
 });
+test('drone: rápido na frente, na subida e na descida (pedido do dono), e toque curto sobe pouco', () => {
+  const S = noAr(), y = S.y; assert.ok(DRONE.frente * 3.6 > 90); roda(S, 3.3, { sobe: 1 }); assert.ok(S.y - y > 28, `subiu ${S.y - y}`); const alto_ = S.y; roda(S, 3, { sobe: -1, frente: 0.3 }); assert.ok(alto_ - S.y > 22, `desceu ${alto_ - S.y}`); const T = noAr(), a = T.y; roda(T, 0.13, { sobe: 1 }); roda(T, 2); assert.ok(T.y - a > 0.4 && T.y - a < 1.9, `toque ${T.y - a}`);
+});
+test('drone: depressa, não pula por cima de um tronco fino', () => { for (let k = 0; k < 12; k++) { const S = noAr({ ...campo, bate: (x, y, z) => Math.abs(z - (BASE[1] - 60 - k * 0.07)) < 0.2 }); assert.ok(roda(S, 8, { frente: 1 }, 'bateu').includes('bateu'), `${k}`); } });
 test('drone: o sensor segura a altura em cima do chão e da água, e só pousa devagar', () => {
   const S = noAr(mundo); let min = 99; roda(S, 5, (q) => { if (q.t > 2) min = Math.min(min, q.alt); return { frente: 0.5, sobe: -1, vira: 0 }; }); assert.notEqual(S.fase, 'caiu'); assert.ok(min > 0.12 && min < 0.9, `${min}`);
   const A = noAr(mundo); Object.assign(A, { x: 838, z: -131, y: -4 }); roda(A, 5, { sobe: -1 }); assert.equal(A.fase, 'ar'); assert.ok(A.alt > 0.2 && A.alt < 0.7, `água: ${A.alt}`);

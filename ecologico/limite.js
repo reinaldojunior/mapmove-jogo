@@ -8,6 +8,12 @@ import { guiaLa } from './avenida-norte-lugares.js';
 import { EIXO_ALCA2, MEIA, naRua } from './alca-lugares.js';
 
 export const AVISO = 'Em construção: em breve você vai poder explorar este lado!';
+/** na rua que leva ao velódromo, enquanto o pedaço novo do parque ainda está abrindo (no celular leva uns segundos) ou quando a internet caiu: dizer "em construção" ali fazia parecer que era fechado */
+export const ABRINDO = 'Abrindo o resto do parque… já já você passa.', ABRIU = 'Pronto, pode passar!', CAIU = 'O resto do parque não abriu. Toque aqui para tentar de novo.';
+/** quem já está esperando na rua: a obra usa mais do processador e termina antes */
+export const PRESSA = { ja: false };
+/** o recado de quem encosta no limite em (x, z). `leste`: 'aberto', 'abrindo', 'caiu' ou 'fora' (sem o quarteirão) */
+export const recado = (x, leste) => (x > 530 && leste === 'abrindo' ? ABRINDO : x > 530 && leste === 'caiu' ? CAIU : AVISO);
 /** oeste: a beira do canteiro, depois da pista onde fica a faixa PEDESTRE */
 export const limiteOeste = (z) => eixoOeste(Math.max(-84, Math.min(z, 42))) + NA_AVENIDA.marginal[0] + 0.35;
 /** sul: a guia branca do outro lado da ciclovia, da esquina do oeste até a frente da Prefeitura */
@@ -18,8 +24,8 @@ export const limiteDeLa = (x) => { const k = Math.max(0, Math.min(1, (x - 470) /
 export const alemDaAlca = (x, z) => { if (x <= 540) return false; const [d, , , lado] = naRua(EIXO_ALCA2, x, z); return lado > 0 || d < MEIA + 0.3; };
 export const passouDoLimite = (x, z) => x < limiteOeste(z) || z > limiteSul(x) || z < limiteDeLa(x) || x > 659 || alemDaAlca(x, z);
 
-export function criarAvisoDoLimite() {
-  const st = document.createElement('style'); st.textContent = '#emBreve { position: fixed; left: 50%; top: 26%; transform: translate(-50%, 8px); max-width: min(360px, calc(82 * var(--w, 1vw))); box-sizing: border-box; padding: 12px 18px; border-radius: 14px; background: rgba(11,29,58,.86); color: #fff; font: 700 15px/1.35 system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; z-index: 4; } #emBreve.on { opacity: 1; transform: translate(-50%, 0); }';
-  const el = document.createElement('div'); el.id = 'emBreve'; el.setAttribute('role', 'status'); el.textContent = AVISO; document.head.append(st); document.body.append(el); let resta = 0;
-  return { mostra() { resta = 3.2; el.classList.add('on'); }, atualizar(dt) { if (resta > 0 && (resta -= dt) <= 0) el.classList.remove('on'); }, get aberto() { return resta > 0; } };
+export function criarAvisoDoLimite(tenta = () => {}) {
+  const st = document.createElement('style'); st.textContent = '#emBreve { position: fixed; left: 50%; top: 26%; transform: translate(-50%, 8px); max-width: min(360px, calc(82 * var(--w, 1vw))); box-sizing: border-box; padding: 12px 18px; border-radius: 14px; background: rgba(11,29,58,.86); color: #fff; font: 700 15px/1.35 system-ui, sans-serif; text-align: center; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; z-index: 4; } #emBreve.on { opacity: 1; transform: translate(-50%, 0); } #emBreve.toca { pointer-events: auto; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }';
+  const el = document.createElement('div'); el.id = 'emBreve'; el.setAttribute('role', 'status'); el.textContent = AVISO; document.head.append(st); document.body.append(el); let resta = 0; el.addEventListener('click', () => { if (el.classList.contains('toca')) tenta(); });
+  return { mostra(t = AVISO) { resta = t === CAIU ? 8 : 3.2; if (el.textContent !== t) el.textContent = t; el.classList.toggle('toca', t === CAIU); el.classList.add('on'); }, atualizar(dt) { if (resta > 0 && (resta -= dt) <= 0) el.classList.remove('on', 'toca'); }, get aberto() { return resta > 0; }, get texto() { return resta > 0 ? el.textContent : ''; } };
 }

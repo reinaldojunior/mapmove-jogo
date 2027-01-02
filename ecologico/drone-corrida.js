@@ -7,7 +7,7 @@ export const VOLTAS = 2, TOTAL = VOLTAS * PORTAIS.length, CAIDO = 1.5, CONTA = 3
 /** Quanto do acelerador os rivais usam: passo = andando no lugar que querem; lento = esperando quem ficou para trás; forte = correndo atrás, na primeira e na segunda volta (no fácil eles cansam na segunda).
     vao: quantos metros à frente de quem joga o primeiro deles quer andar, em cada volta; freio: com que folga freia antes da curva; erra: chance de bater em cada portal */
 export const NIVEIS = [
-  { nome: 'Fácil', lento: 0.36, passo: 0.56, forte: [0.97, 0.7], vao: [26, -14], freio: 0.9, erra: 0.035 },
+  { nome: 'Fácil', lento: 0.34, passo: 0.52, forte: [0.9, 0.62], vao: [26, -20], freio: 0.9, erra: 0.035 },
   { nome: 'Médio', lento: 0.63, passo: 0.76, forte: [1, 0.9], vao: [26, 8], freio: 1, erra: 0.016 },
   { nome: 'Difícil', lento: 0.88, passo: 0.94, forte: [1, 1], vao: [30, 20], freio: 1.2, erra: 0.005 },
 ];
@@ -39,7 +39,8 @@ export function criarCorrida({ mundo = {}, eu, nivel = 0, sorte = Math.random } 
   K.anda = (dt, comando = {}) => {
     const E = [], era = meu.lugar; if (K.fase === 'larga') { const a = Math.ceil(K.conta); K.conta -= dt; const b = Math.ceil(K.conta); if (b !== a && b >= 1 && b <= CONTA) E.push(['conta', meu, b]); if (K.conta <= 0) { K.fase = 'corre'; E.push(['vale', meu]); } } else K.t += dt;
     for (const P of turma) { const S = P.S; Object.assign(P.antes, { x: S.x, y: S.y, z: S.z }); const e = S.anda(dt, K.fase === 'larga' ? {} : P.fim ? (P.meu ? {} : { frente: 0.3, sobe: S.y < C[N - 1][1] + 5 ? 0.6 : 0 }) : P.meu ? comando : pilota(P, dt)); if (S.fase === 'chao' || S.fase === 'parado') S.decola(); /* na corrida ninguém fica no chão; quem já chegou sobe e deixa o portal livre */ if (e === 'bateu') { P.quedas++; E.push(['bateu', P]); } else if (e === 'tocou') E.push(['tocou', P]); else if (e === 'sozinho') E.push(['sozinho', P]);
-      if (S.fase === 'caiu') { if (S.tc > CAIDO) { P.seguidas++; P.livre = !P.meu || P.seguidas > 1; resgata(P); E.push(['voltou', P]); } continue; } // livre: atravessa árvore e prédio até o próximo portal. Os rivais, sempre que caem; quem joga, na segunda queda seguida, para ninguém ficar preso no mesmo galho if (K.fase === 'larga' || P.fim || S.fase !== 'ar') continue;
+      if (S.fase === 'caiu') { if (S.tc > CAIDO) { P.seguidas++; P.livre = !P.meu || P.seguidas > 1; resgata(P); E.push(['voltou', P]); } continue; } // livre: atravessa árvore e prédio até o próximo portal. Os rivais, sempre que caem; quem joga, na segunda queda seguida, para ninguém ficar preso no mesmo galho
+      if (K.fase === 'larga' || P.fim || S.fase !== 'ar') continue;
       if (!P.meu && P.erra === P.feitos && Math.hypot(alvo(P)[0] - S.x, alvo(P)[2] - S.z) < 9) { P.erra = -1; S.derruba(); P.quedas++; E.push(['bateu', P]); continue; } // de vez em quando um rival erra o portal
       if (passouPortal(P.antes, S, alvo(P))) { P.feitos++; P.seguidas = 0; P.livre = false; if (!P.meu && P.feitos > 1 && P.feitos < TOTAL - 1 && sorte() < Z.erra) P.erra = P.feitos; if (P.feitos === TOTAL) { P.fim = K.t; P.livre = !P.meu; E.push(['chegou', P, K.t]); } else E.push([P.feitos % N ? 'portal' : 'volta', P, P.feitos]); } }
     for (let i = 0; i < 4; i++) for (let k = i + 1; k < 4; k++) { const a = turma[i].S, b = turma[k].S; if (a.fase !== 'ar' || b.fase !== 'ar') continue; const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z, d = Math.hypot(x, y, z); if (d > 0.85 || d < 1e-4) continue; const f = (0.85 - d) * 9 / d; /* dois drones se empurram para os lados, sem derrubar */ a.vx += x * f; a.vz += z * f; b.vx -= x * f; b.vz -= z * f; if (k === 3 && !(b.toque > 0)) { b.toque = 0.3; E.push(['raspou', turma[i]]); } }

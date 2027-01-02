@@ -19,8 +19,9 @@ import { criarLuzDoVelodromo, lampadasDaPista } from './velodromo-luz.js';
 import { criarDrones } from './drones.js';
 import { criarAguas } from './aguasDancantes.js';
 import { criarLuzes } from './luzes.js';
+import { PRESSA } from './limite.js';
 
-const { B, F } = Q, respira = () => new Promise((f) => setTimeout(f)), folego = (ms = 14) => { let t = performance.now(); return async () => { if (performance.now() - t < ms) return; await respira(); t = performance.now(); }; }, T0 = { x0: 575, z0: -470, k: 2, w: 1230, h: 1286 };
+let parou = 0; const { B, F } = Q, respira = async () => { if (PRESSA.ja && performance.now() - parou < 60) return; await new Promise((f) => setTimeout(f)); parou = performance.now(); }, folego = (ms = 14) => { let t = performance.now(); return async () => { if (performance.now() - t < (PRESSA.ja ? 60 : ms)) return; await respira(); t = performance.now(); }; }, T0 = { x0: 575, z0: -470, k: 2, w: 1230, h: 1286 };
 // ─── o que já estava desenhado na área: some o que era só vista de longe ───
 const FICA = /^(torres|terreno|horizonte|água|lago|céu|noite|árvores|vegetação|pé das árvores|sombra das árvores|carro|sombra dos fios)/;
 /** corta das malhas paradas os triângulos que caem na área nova; o terreno antigo desce, em vez de ser cortado, para a emenda ficar escondida debaixo da calçada */

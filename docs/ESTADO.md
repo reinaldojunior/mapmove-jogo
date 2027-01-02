@@ -155,6 +155,7 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
 - **Parque Ecológico, queda d'água da alça sem degraus (publicado em 02/01/2027)**: laje lisa, pedras com espuma e mureta de balaústres, pelas fotos do dono.
 - **Parque Ecológico, drone com visão de óculos (publicado em 02/01/2027)**: quinta opção da pista de aeromodelismo, com a câmera dentro do drone e percurso de 16 portais.
 - **Parque Ecológico, corrida de drones (publicada em 02/01/2027)**: contra três rivais, duas voltas, três níveis e pódio; falta alguém jogar num celular de verdade.
+- **Parque Ecológico, rua do velódromo no celular e drone mais rápido (só na versão de teste, 02/01/2027)**: a rua avisa que o resto está abrindo, tenta de novo sem internet, o parque se atualiza ao voltar para o aplicativo; drone a 94 km/h, subindo e descendo quase duas vezes mais depressa.
 
 ## O que é
 

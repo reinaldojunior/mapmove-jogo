@@ -502,14 +502,21 @@ Pedido do dono: "colocar a opção de trone também, e quem esta jogando ve em P
 - **Peso:** 0,64 milhão de triângulos no velódromo e 1,09 na lagoa, na qualidade de celular. Não medido em celular de verdade.
 - **Arquivos:** `drone-voo.js` (contas), `drone-oculos.js` (modelo, portais, óculos, câmera, som), `test/ecologicoDrone.test.js`.
 
+#### Rua do velódromo fechada no celular, 02/01/2027 (só na versão de teste)
+
+- **Pedido do dono:** "Não consigo acessar o limite da rua no jogo pelo app".
+- **Causas achadas:** o quarteirão do velódromo chega depois que o parque abre (16 s num processador quatro vezes mais lento, sem contar o desenho) e, até chegar, a rua dizia "Em construção"; se a internet falhasse nessa hora, nunca mais tentava; e o parque deixado aberto no aplicativo continuava na versão antiga. Não dá para saber qual delas aconteceu no aparelho do dono.
+- **Agora:** a rua diz "Abrindo o resto do parque…", a obra anda mais depressa com alguém esperando e avisa "Pronto, pode passar!". Sem internet, diz que não abriu, tenta sozinho a cada 15 s (ou quando a rede volta) e o recado pode ser tocado. A lista "Ir para…" mostra que há lugares abrindo. Quem volta ao aplicativo com versão nova no ar recarrega uma vez, no mesmo lugar, nunca no meio de um jogo (`versao.js`).
+
 #### Corrida de drones, 02/01/2027 (publicada em 02/01/2027)
 
 - **Pedido:** o dono queria mais entretenimento e aprovou a proposta ("Sim, começa a corrida de drones"); depois liberou o Meshy para o drone. Com o drone parado na pista, o cartão mostra "Corrida contra 3 drones" com Fácil, Médio e Difícil. "Decolar" continua sendo o voo livre.
 - **Como é:** largada em cima da pista com contagem 3, 2, 1, duas voltas nos mesmos 16 portais. Os óculos mostram posição, volta, portal e tempo, e cada rival tem cor, nome, distância, placa de luz na traseira e fita de luz. Quem bate volta 1,5 s depois, parado no último portal e de frente para o próximo; na segunda queda seguida, quem joga atravessa árvore e prédio até o próximo portal, para não ficar preso. Dois drones se empurram, mas não caem. "Desistir" pede um segundo toque.
-- **Os rivais voam de verdade:** usam o mesmo voo de quem joga (`drone-voo.js`), freiam para a curva e de vez em quando erram um portal. Esperam quem ficou para trás e correm atrás de quem fugiu, dentro do limite de cada nível. Com piloto automático, as duas voltas deram 2:26 a pleno; os rivais fizeram de 2:10 a 2:22 no difícil, perto de 2:27 no médio e de 2:44 no fácil. Não foi testado por uma pessoa em celular de verdade.
+- **Os rivais voam de verdade:** usam o mesmo voo de quem joga (`drone-voo.js`), freiam para a curva e de vez em quando erram um portal. Esperam quem ficou para trás e correm atrás de quem fugiu, dentro do limite de cada nível. Com piloto automático, as duas voltas deram 1:37 a pleno; os rivais fizeram de 1:31 a 1:43 no difícil, de 1:39 a 1:49 no médio e de 2:01 a 2:11 no fácil (tempos do drone mais rápido, abaixo).
 - **Fim:** pódio com a posição e o tempo dos quatro. O resto da prova de quem ainda não chegou é calculado na hora com o mesmo voo. **Nada é gravado:** nem ranking, nem conta, nem melhor tempo no aparelho.
 - **À noite:** portais e drones acendem. As luzes dos drones do show, que esperam no gramado ao lado da pista, ficavam enormes de perto e agora têm um tamanho máximo; o show no céu não muda.
 - **Drone:** imagem de referência (3 créditos) e corpo 3D (30 créditos) feitos no Meshy, sem marca nem letra; `scripts/ecologico/drone.py` prepara o arquivo (laranja separado para trocar de cor, três níveis de detalhe, 332 KB, baixado só perto da pista). Hélices e luzes são feitas em código. Sem internet, aparece o drone antigo.
+- **Drone mais rápido, 02/01/2027 (só na versão de teste):** o dono jogou, gostou e pediu mais velocidade, subida e descida. Foi de 61 para 94 km/h, 30 m de subida em 3,0 s (era 4,7) e de descida em 3,4 s (era 5,8). Toque curto em Subir ou Descer continua fino; segurando, vai a toda. Para em 16 m (era 11,5). Os rivais usam o mesmo voo, então aceleraram junto; o fácil foi afrouxado.
 - **Arquivos:** `drone-corrida.js` (contas), `drone-turma.js` (rivais, nomes, contagem e pódio), `drone-modelo.js` (o drone), `test/ecologicoCorridaDrones.test.js`.
 
 ### O outro lado da avenida até a esquina do velódromo e a Rua Miguel Domingues, 01/01/2027 (publicado em 01/01/2027)
