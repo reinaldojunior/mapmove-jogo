@@ -194,6 +194,8 @@ Higgsfield e 35 do Meshy cada.
 
 **Drone com visão de óculos na pista de aeromodelismo** (feito, pedido do dono, 01/01/2027; publicado em 02/01/2027): quinto da lista depois dos quatro aviões, câmera dentro do drone e percurso de 16 portais. Detalhes em `docs/ecologico/README.md`.
 
+**Corrida de drones** (feita, aprovada pelo dono, 02/01/2027; publicada em 02/01/2027): três rivais, duas voltas nos 16 portais, três níveis, luzes à noite e pódio. Nada vai para ranking nem conta. Detalhes em `docs/ecologico/README.md`.
+
 **Ideias dos dois agentes de propostas para o quarteirão do velódromo** (01/01/2027; só propostas, esperando o dono escolher):
 - Luz (as balizas da trilha da lagoa e do caminho em volta do velódromo, e os postes da rua de acesso, já foram feitos em 01/01/2027): jardim de luz no gramado ao lado da trilha, balizamento da pista de aeromodelismo, prédios da Fiec e da Secretaria acesos, túnel do velódromo com luz azul, cone de luz nos postes da avenida.
 - Vida (torcida, patos, capivaras, gente e bicicletas já foram feitos em 01/01/2027; o dono não quis o resto): garças, seis carimbos novos no guia, ciclistas treinando no velódromo quando ninguém joga, foguete de garrafa PET no pátio da Fiec, buzina do carro antigo e joão-de-barro no poste.

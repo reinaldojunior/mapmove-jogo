@@ -30,7 +30,7 @@ const VERTICE = (halo) => /* glsl */`attribute vec4 de, deC, para, paraC; attrib
       c = mix(c, paraC.rgb * q.w, smoothstep(0.35, 0.9, m)); c = mix(c, vec3(0.3, 0.55, 1.0) * 0.7, 0.6 * ar); }
     c *= 0.9 + 0.1 * sin(uTempo.z * 5.0 + seu.y * 40.0); vec4 v = viewMatrix * vec4(lugar, 1.0); float d = max(0.1, -v.z); ${halo ? `
     float q = 7.5 * uE / ${ESCALA.toFixed(1)} * projectionMatrix[1][1] * uAlto * 0.5 / d; vC = c * uF * 0.1 * clamp(q / 8.0, 0.0, 1.0); gl_PointSize = clamp(q, 1.0, uAlto * 0.13);` : `
-    float q = (0.35 + 0.6 * uE / ${ESCALA.toFixed(1)}) * projectionMatrix[1][1] * uAlto * 0.5 / d, m = uMin * uAlto / 720.0; vC = c * uF * mix(0.45, 1.0, smoothstep(0.1, 1.0, q / m)); gl_PointSize = clamp(q, m, uAlto * 0.05);`}
+    float q = (0.35 + 0.6 * uE / ${ESCALA.toFixed(1)}) * projectionMatrix[1][1] * uAlto * 0.5 / d, m = uMin * uAlto / 720.0; vC = c * uF * mix(0.45, 1.0, smoothstep(0.1, 1.0, q / m)); gl_PointSize = clamp(q, m, max(m, uAlto * 0.016));`}
     gl_Position = projectionMatrix * v; if (uF < 0.004${halo ? ' || uCena.x < 0.0 && uCena.z < 0.2' : ''}) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); }`;
 const MIOLO = 'varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float halo = (1.0 - r) * (1.0 - r) * 0.7, meio = 1.0 - smoothstep(0.12, 0.5, r), f = max(vC.r, max(vC.g, vC.b)); gl_FragColor = vec4(vC * (halo + meio * 0.75) + mix(vC, vec3(f), 0.55) * meio * 0.5, 1.0); }', NEVOA = 'varying vec3 vC; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float k = 1.0 - r; gl_FragColor = vec4(vC * k * k, 1.0); }';
 

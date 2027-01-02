@@ -1,0 +1,41 @@
+// Corrida de drones da pista de aeromodelismo: a conta (ecologico/drone-corrida.js) no parque de verdade, com relevo e árvores.
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { CAIDO, NIVEIS, TOTAL, VAGAS, VOLTAS, criarCorrida, relogio } from '../ecologico/drone-corrida.js'; import { BASE, DRONE, PORTAIS, criarArvores, criarDrone } from '../ecologico/drone-voo.js'; import { ARGOLAS, criarTopo, naPista } from '../ecologico/voo.js';
+import * as Q from '../ecologico/quarteirao-lugares.js'; import { lerAlturas } from '../ecologico/quarteirao-relevo.js'; import { PERSONAGENS } from '../src/personagens.js';
+const b = readFileSync(new URL('../public/ecologico/quarteirao.bin', import.meta.url)), { alto } = lerAlturas(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)), dt = 1 / 30;
+const mapa = criarTopo({ x0: 556, z0: -400, w: 640, h: 580 }); for (const [x, z, r, h] of Q.ARVORES_L) mapa.copa(x, z, r, alto(x, z), h);
+const mundo = { base: (x, z) => Math.max(alto(x, z), Q.NIVEL_LAGOA), molhado: (x, z) => alto(x, z) < Q.NIVEL_LAGOA - 0.03, dentro: Q.noLimiteL, topo: mapa.topo, bate: criarArvores(Q.ARVORES_L, alto), seguros: ARGOLAS };
+const acaso = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647, volta = (a) => Math.atan2(Math.sin(a), Math.cos(a)), prende = (v, a, c) => Math.max(a, Math.min(c, v));
+const nova = (nivel, semente) => { let K = null; const eu = criarDrone({ ...mundo, bate: (x, y, z) => !K?.meu.livre && mundo.bate(x, y, z) }); K = criarCorrida({ mundo, eu, nivel, sorte: acaso(semente * 7919) }); return K; }; // como em drone-oculos.js: o passe livre é só de quem joga
+/** alguém jogando: mira no portal da vez com a força dada; reto = vai direto na seta, sem cuidar da altura das árvores */
+const mao = (K, forca, reto = false) => { const S = K.meu.S, [x, y, z] = K.centros[K.meu.feitos % 16], r = volta(Math.atan2(x - S.x, S.z - z) - S.ang), d = Math.hypot(x - S.x, z - S.z); return { vira: prende(r * 2, -1, 1), frente: Math.abs(r) > 0.9 ? 0 : Math.min(forca, 0.3 + d / 45), sobe: prende((y - S.y) * (reto || d < 28 || y > S.y ? 0.6 : 0), -1, 1) }; };
+const passa = (K, s, comando = {}) => { const E = []; for (let t = 0; t < s; t += dt) for (const e of K.anda(dt, typeof comando === 'function' ? comando() : comando)) E.push(e); return E; };
+const corre = (nivel, semente, forca, reto) => { const K = nova(nivel, semente), E = []; for (let t = 0; t < 480 && !(forca ? K.meu.fim : K.turma.slice(0, 3).every((p) => p.fim)); t += dt) E.push(...K.anda(dt, forca ? mao(K, forca, reto) : {})); return { K, E }; }, media = (L) => L.reduce((a, c) => a + c, 0) / L.length;
+
+test('corrida de drones: duas voltas nos 16 portais, três níveis, e todos largam em cima da pista', () => {
+  assert.deepEqual([VOLTAS, TOTAL, PORTAIS.length], [2, 32, 16]); assert.deepEqual(NIVEIS.map((n) => n.nome), ['Fácil', 'Médio', 'Difícil']); const S = VAGAS.map(([x, z]) => naPista(x, z));
+  for (const [s, l] of S) assert.ok(Math.abs(l) < 3 && s > 5 && s < 88, `${s} ${l}`); for (let i = 0; i < 3; i++) assert.ok(S[i][0] < S[3][0] - 2, 'quem joga larga atrás e vê os três'); for (let i = 0; i < 4; i++) for (let k = i + 1; k < 4; k++) assert.ok(Math.hypot(VAGAS[i][0] - VAGAS[k][0], VAGAS[i][1] - VAGAS[k][1]) > 2);
+});
+test('corrida de drones: conta 3, 2, 1, e ninguém sai antes', () => {
+  const K = nova(0, 5), eu = K.meu.S, E = passa(K, 4.5, { frente: 1, vira: 1 }); assert.deepEqual(E.map(([n, , v]) => (n === 'conta' ? v : n)), [3, 2, 1]); assert.ok(Math.hypot(eu.x - VAGAS[3][0], eu.z - VAGAS[3][1]) < 0.1); assert.deepEqual([eu.fase, K.t, K.lugar], ['ar', 0, 4]);
+  assert.ok(passa(K, 1.4, { frente: 1 }).some(([n]) => n === 'vale')); assert.ok(eu.v > 3, `${eu.v}`);
+});
+test('corrida de drones: os rivais passam os 32 portais sem encostar em nada, e cada nível é mais rápido', () => {
+  const T = [0, 1, 2].map((n) => media([11, 12, 13].flatMap((s) => { const { K, E } = corre(n, s); for (const P of K.turma.slice(0, 3)) { assert.ok(P.fim > 0, `nível ${n}: não chegou`); assert.equal(E.filter(([e, q]) => q === P && ['portal', 'volta', 'chegou'].includes(e)).length, 32); assert.ok(P.quedas < 6); } assert.equal(E.filter(([e, q]) => e === 'tocou' && !q.meu).length, 0); return K.turma.slice(0, 3).map((p) => p.fim); })));
+  console.log('# rivais, com quem joga parado:', T.map((t) => t.toFixed(0) + ' s').join(', ')); assert.ok(T[0] > T[1] * 1.3 && T[1] > T[2] * 1.15 && T[0] < 440 && T[2] > 110, T.join());
+});
+test('corrida de drones: quem está começando ganha no fácil; no difícil, só voando muito bem', () => {
+  const L = (n, forca) => media([21, 22, 23, 24].map((s) => corre(n, s, forca).K.meu.lugar)); assert.ok(L(0, 0.5) < 2, 'fácil, devagar'); assert.ok(L(1, 0.5) > 3, 'médio, devagar'); assert.ok(L(1, 0.95) < 2, 'médio, depressa'); assert.ok(L(2, 0.8) > 3, 'difícil, nem tanto');
+});
+test('corrida de drones: quem bate volta parado no último portal, de frente para o próximo, e o relógio não para', () => {
+  const K = nova(0, 9), eu = K.meu.S; for (let i = 0; i < 4000 && K.meu.feitos < 3; i++) K.anda(dt, mao(K, 0.8)); passa(K, 1.2, () => mao(K, 0.8)); const t = K.t; assert.ok(eu.derruba()); const E = passa(K, CAIDO + 0.2); assert.ok(E.some(([e, p]) => e === 'voltou' && p.meu)); assert.equal(K.meu.feitos, 3); assert.ok(K.t - t > CAIDO && eu.bateria < 1);
+  const [x, y, z] = K.centros[2], [a, , c] = K.centros[3]; assert.ok(Math.hypot(eu.x - x, eu.y - y, eu.z - z) < 0.6); assert.ok(Math.abs(volta(Math.atan2(a - x, z - c) - eu.ang)) < 0.05); assert.equal(eu.fase, 'ar');
+});
+test('corrida de drones: quem bate antes do primeiro portal volta para a própria vaga', () => { const K = nova(0, 9), eu = K.meu.S; passa(K, 6); eu.derruba(); passa(K, CAIDO + 0.2); assert.ok(Math.hypot(eu.x - VAGAS[3][0], eu.z - VAGAS[3][1]) < 0.6 && eu.alt > 1.5); });
+test('corrida de drones: ninguém fica preso no mesmo galho', () => { const { K } = corre(0, 3, 0.8, true); assert.ok(K.meu.fim > 0, 'indo sempre reto na seta, ainda chega'); assert.ok(K.meu.quedas >= 2 && K.meu.quedas < 8, `${K.meu.quedas} quedas`); assert.equal(K.meu.livre, false); });
+test('corrida de drones: dois drones se empurram, mas não caem', () => { const K = nova(0, 9), eu = K.meu.S; passa(K, 4); const o = K.turma[0].S; eu.noAr(o.x + 0.3, o.y, o.z, eu.ang); const E = passa(K, 0.7).map(([e]) => e); assert.ok(E.includes('raspou') && !E.includes('bateu')); assert.ok(Math.hypot(eu.x - o.x, eu.z - o.z) > 0.6); });
+test('corrida de drones: quem encosta no chão decola de novo', () => { const K = nova(0, 9); passa(K, 6); for (let i = 0; i < 240; i++) { K.anda(dt, { sobe: -1 }); assert.ok(['ar', 'sobe'].includes(K.meu.S.fase)); } });
+test('corrida de drones: o pódio tem a ordem e o tempo de verdade dos quatro', () => { const { K } = corre(0, 31, 1); assert.deepEqual([K.fase, K.lugar], ['fim', 1]); for (let n = 0; n < 200 && !K.adianta(200); n++); const L = K.podio(); assert.deepEqual(L.map((p) => p.lugar), [1, 2, 3, 4]); assert.ok(L[0].meu); for (let i = 1; i < 4; i++) assert.ok(L[i].t > L[i - 1].t); assert.ok(L[3].t < 440); });
+test('corrida de drones: a bateria aguenta a prova, e o voo livre continua como era', () => { const eu = criarDrone(mundo); criarCorrida({ mundo, eu }); assert.ok(DRONE.bateria / eu.gasto > 700); assert.equal(criarDrone(mundo).gasto, 1); eu.reinicia(); assert.deepEqual([eu.x, eu.z], [...BASE]); });
+test('corrida de drones: o relógio nunca mostra 60 segundos', () => assert.deepEqual([59.96, 131.44, 0].map(relogio), ['1:00,0', '2:11,4', '0:00,0']));
+test('corrida de drones: nada vai para ranking nem conta, e os pilotos são personagens do jogo', () => { const t = ['drone-corrida', 'drone-turma', 'drone-modelo'].map((f) => readFileSync(new URL(`../ecologico/${f}.js`, import.meta.url), 'utf8')); for (const f of t) assert.doesNotMatch(f, /localStorage|supabase|fetch\(|guarda\(/i); const ids = [...t[1].match(/PILOTOS = .*?RESERVA = \[[^\]]*\]/s)[0].matchAll(/\['(\w+)', '/g)].map((m) => m[1]); assert.equal(new Set(ids).size, 4); for (const id of ids) assert.ok(PERSONAGENS[id], id); assert.ok(readFileSync(new URL('../public/modelos/drone-corrida.glb', import.meta.url)).length < 420e3); });

@@ -11,8 +11,10 @@ const BAIXO = 0.45, FOLGA = 4; // altura mínima segurada pelo sensor; folga da 
 
 /** dentro, base, molhado, topo e seguros: como no aviãozinho; bate(x, y, z) = encostou em parede, poste, tronco ou copa */
 export function criarDrone({ dentro = () => true, base = () => 0, molhado = () => false, topo = () => -99, bate = () => false, seguros = [naFaixa(20)] } = {}) {
-  const M = DRONE, S = { tipo: 'drone', fase: 'chao', x: 0, y: 0, z: 0, alt: 0, ang: RUMO, v: 0, vx: 0, vy: 0, vz: 0, gira: 0, rola: 0, arfa: 0, t: 0, tc: 0, bateria: 1, sinal: 1, voltando: false, perigo: false, motivo: null, toque: 0, pousos: 0 }, { porOnde } = caminhos(dentro, seguros);
+  const M = DRONE, S = { tipo: 'drone', fase: 'chao', x: 0, y: 0, z: 0, alt: 0, ang: RUMO, v: 0, vx: 0, vy: 0, vz: 0, gira: 0, rola: 0, arfa: 0, t: 0, tc: 0, bateria: 1, sinal: 1, voltando: false, perigo: false, motivo: null, toque: 0, pousos: 0, gasto: 1 }, { porOnde } = caminhos(dentro, seguros);
   S.reinicia = () => { [S.x, S.z] = BASE; Object.assign(S, { fase: 'chao', ang: RUMO, v: 0, vx: 0, vy: 0, vz: 0, gira: 0, rola: 0, arfa: 0, t: 0, tc: 0, bateria: 1, sinal: 1, voltando: false, perigo: false, motivo: null, toque: 0, alt: 0 }); S.y = base(S.x, S.z); }; S.reinicia();
+  /** para a corrida (drone-corrida.js): pousado numa vaga da largada, parado no ar num ponto (volta do último portal) e derrubado de propósito */
+  S.vaga = (x, z) => { S.reinicia(); S.x = x; S.z = z; S.y = base(x, z); }; S.noAr = (x, y, z, ang) => { const { t, bateria } = S; S.reinicia(); Object.assign(S, { x, y, z, ang, t, bateria, fase: 'ar', alt: y - base(x, z) }); }; S.derruba = () => S.fase === 'ar' && !!cai('batida');
   S.decola = () => { if (S.fase !== 'chao' && S.fase !== 'parado') return false; S.fase = 'sobe'; S.y0 = S.y; return true; };
   S.pousa = () => { if (S.fase !== 'ar') return false; S.fase = 'volta'; S.pensa = 0; return true; }; // volta sozinho para a pista
   S.arremete = () => { if (S.fase !== 'volta' || S.bateria <= VOLTA_SOZINHO) return false; S.fase = 'ar'; return true; };
@@ -23,7 +25,7 @@ export function criarDrone({ dentro = () => true, base = () => 0, molhado = () =
   S.anda = (dt, { frente = 0, vira = 0, sobe = 0 } = {}) => {
     S.t += dt; S.voltando = S.perigo = false; S.toque = Math.max(0, S.toque - dt); if (S.fase === 'chao' || S.fase === 'parado') { S.v = S.vx = S.vy = S.vz = S.gira = 0; S.rola *= 1 - Math.min(1, dt * 8); S.arfa *= 1 - Math.min(1, dt * 8); return null; }
     if (S.fase === 'caiu') { S.tc += dt; const piso = base(S.x, S.z) - (molhado(S.x, S.z) ? 0.05 : 0); if (S.y > piso + 0.02) { S.vy -= 9.8 * dt; S.x += S.vx * dt * 0.3; S.z += S.vz * dt * 0.3; S.y = Math.max(piso, S.y + S.vy * dt); S.rola += dt * 4.4; S.arfa += dt * 1.6; } else { S.v = S.vx = S.vy = S.vz = 0; S.y = piso; S.rola += (0.5 - S.rola) * Math.min(1, dt * 9); S.arfa += (-0.25 - S.arfa) * Math.min(1, dt * 9); } S.alt = S.y - piso; return null; }
-    const antes = S.bateria; S.bateria = Math.max(0.01, S.bateria - dt / M.bateria); limites();
+    const antes = S.bateria; S.bateria = Math.max(0.01, S.bateria - dt * S.gasto / M.bateria); limites();
     if (S.fase === 'sobe') { S.vy += (prende((S.y0 + 2.2 - S.y) * 2.4, 0, 2.6) - S.vy) * Math.min(1, dt * 5); S.y += S.vy * dt; S.alt = S.y - base(S.x, S.z); velocidade(0, 0, dt); if (S.y < S.y0 + 1.9) return null; S.fase = 'ar'; return 'decolou'; }
     if (S.fase === 'volta') { // sobe até ficar acima de tudo o que há no caminho, vai reto e desce na pista
       const d = Math.hypot(BASE[0] - S.x, BASE[1] - S.z); S.pensa -= dt; if (S.pensa <= 0) { S.pensa = 0.4; S.via = d < 3 ? BASE : porOnde(S.x, S.z, ...BASE); const [a, b] = S.via, L = Math.hypot(a - S.x, b - S.z), n = Math.ceil(L / 1.4) || 1; let h = base(...BASE) + 3; for (let i = 0; i <= n; i++) { const x = S.x + (a - S.x) * i / n, z = S.z + (b - S.z) * i / n; for (const [u, v] of [[0, 0], [1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) h = Math.max(h, topo(x + u, z + v) + FOLGA, base(x + u, z + v) + FOLGA); } S.segura = h; }
