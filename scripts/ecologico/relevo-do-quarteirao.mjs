@@ -5,7 +5,7 @@
 //  4. platôs: prédios (altura = a do satélite no meio de cada um) e o velódromo, que o satélite de 30 m não enxerga: o chão de fora acompanha a beirada da pista, alta nas curvas e baixa nas retas, e as alturas dele saem das fotos (velodromo-lugares.js). O buraco do meio, a vala do túnel e os degraus não entram aqui: são peças;
 //  5. lado de lá da avenida (avenida-leste-lugares.js): córrego com barranco de terra, lotes planos e a rampa de grama até os galpões, com as alturas cruzadas das telas do Street View; por cima do córrego as ruas passam em aterro, com muro de concreto dos dois lados (peça);
 //  6. emendas: junto da alça, da avenida do sul e da avenida de lá vale a altura que o parque já tem.
-// Uso: node scripts/ecologico/relevo-do-quarteirao.mjs
+// Uso: node scripts/ecologico/relevo-do-quarteirao.mjs [--so x0,x1,z0,z1]: com --so refaz só esse retângulo e deixa o resto do arquivo como está (o chão publicado é de antes de alguns caminhos novos).
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as L from '../../ecologico/quarteirao-lugares.js';
 import * as B from '../../ecologico/velodromo-lugares.js';
@@ -30,7 +30,7 @@ const AV_S = [...[600, 620, 640, 660, 680].map((x) => [x, curvaAv(x) + 11]), ...
 const semAgua = (x, z) => dem(x, z), linha = (P, x) => { let i = 1; while (i < P.length - 1 && P[i][0] < x) i++; const [a, b] = [P[i - 1], P[i]]; return mix(a[1], b[1], li((x - a[0]) / (b[0] - a[0]))); };
 const TRILHAS = [via(L.TRILHA_B, 1.3, 4, 8), via(L.ATALHO, 1.3, 4, 8), via(L.PASSEIO_N, 1.2, 3.4, 8)], VIAS = [
   via(L.EIXO_AERO, 4.2, 9, 14), via(L.ACESSO, 4, 6, 12, semAgua), via(L.ANEL, 2.4, 5, 14, semAgua, W + 1.4),
-  ...L.RUAS_FORA.map(([P, l], i) => via(P, l / 2 + 2.2, [5, 8, 8, 8, 8, 8, 5, 5, 8][i], 16, semAgua, -99, i === 6 ? (x) => [linha(N.ALTO_CAMELIAS, x), sv((x - 880) / 31)] : null)),
+  ...L.RUAS_FORA.slice(0, 9) /* as do bairro do sul, feitas depois, só acompanham o chão */.map(([P, l], i) => via(P, l / 2 + 2.2, [5, 8, 8, 8, 8, 8, 5, 5, 8][i], 16, semAgua, -99, i === 6 ? (x) => [linha(N.ALTO_CAMELIAS, x), sv((x - 880) / 31)] : null)),
   via(L.LIGA_N, 5.4, 6, 14, semAgua, W + 1.6), { ...via(L.PISTA_O, 7.6, 7, 18, semAgua, W + 1.6), lados: (l, x, z) => (z > -182 ? [5.4, 7] : l > 0 ? [5.4 + L.folgaFundo(z), 7] : [7.6, 6.4]) } /* do lado do lago, até o caminho de bloquete */, via(L.PISTA_L, 5.4, 9, 18, semAgua, W + 1.6),
   // do lado dos prédios é plana até 3,7 m da guia e some em 6 m; do lado do parque, até 7,1 m (na ponte do córrego, até a mureta)
   { ...via(AV_N, 14, 9, 20, semAgua, -99, (x) => [x < 742 ? altoNorte(x) : altoNorte(740), 1 - sv((x - 740) / 70)]), lados: (l, x) => (l < 0 ? [x < 742 ? 12.6 : N.LARGURA(x) + (x > 890 && x < 985 ? 4.4 : 3.7) - 5.5, x < 742 ? 9 : 6] : [12.6 + 3.9 * sv((x - 856) / 8) * (1 - sv((x - 890) / 8)), 9]) }, via(AV_S, 13.4, 9, 20, semAgua, -99, (x) => [x < 700 ? solo(x, curvaAv(x) + 1) : solo(700, curvaAv(700) + 1), 1 - sv((x - 700) / 80)])];
@@ -69,11 +69,13 @@ export function chao(x, z) {
   }
   // debaixo da escada da Fiec o barranco desce um palmo: não fura os degraus
   if (x > 1040 && x < 1076 && z > 16 && z < 56) { const [p, q] = F.naFiec(x, z), E = F.ESCADA_F, d = caixa2(E.p - 2.4, E.p + 2.4, E.q0, E.q1 - 1.2)(p, q); if (d < 2.6) { const t = li((q - E.q0) / (E.q1 - 2 - E.q0)); h = mix(Math.min(h, mix(6.42, 8.95, t) - 0.42), h, sv(d / 2.6)); } }
-  // caixa da queda d'água, debaixo da rua: o chão some atrás dos muros
-  const C = L.CAIXA; if (x < C.x1 + 6 && x > 560) { const fz = Math.max(C.z0 - z, z - C.z1, 0), fx = Math.max(0, x - C.x1); if (fz < 3 && x > C.x0 - 6) h = mix(Math.min(h, W - 1), h, Math.max(sv(fz / 2.6), sv(fx / 6))); }
+  // queda d'água da alça: o chão some debaixo da laje e atrás dos muros dela; do lado da rua a cova para debaixo da calçada
+  if (x > 586 && x < 618 && z > -106 && z < -60) { const [u, v] = L.naQueda(x, z), fv = Math.abs(v) - L.QUEDA.m - (v < 0 ? 1.3 * sv((u - 9) / 5) : 0) /* na ponta do norte o barranco é caído e mostra o muro */, fu = Math.max(L.beiraDaQueda(z) - 2.6 - x, u - L.QUEDA.fim - 1); if (fv < 2.6 && fu < 2.4) h = mix(Math.min(h, W - 1), h, Math.max(sv(fv / 2.4), sv(fu / 2.2))); }
   return h;
 }
 if (process.argv[1]?.endsWith('relevo-do-quarteirao.mjs')) {
-  const saida = []; for (const G of [FINA, LARGA]) for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) saida.push(Math.round(chao(G.x0 + i * G.p, G.z0 + j * G.p) * 100));
+  const so = process.argv[process.argv.indexOf('--so') + 1]?.split(',').map(Number), parte = process.argv.includes('--so') && so, velho = parte && readFileSync(new URL('../../public/ecologico/quarteirao.bin', import.meta.url));
+  const saida = []; for (const G of [FINA, LARGA]) for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) { const x = G.x0 + i * G.p, z = G.z0 + j * G.p; saida.push(parte && (x < so[0] || x > so[1] || z < so[2] || z > so[3]) ? velho.readInt16LE(saida.length * 2) : Math.round(chao(x, z) * 100)); }
+  if (saida.some((v) => !Number.isFinite(v))) throw new Error('altura sem número: o arquivo não foi trocado');
   writeFileSync(new URL('../../public/ecologico/quarteirao.bin', import.meta.url), Buffer.from(Int16Array.from(saida).buffer)); console.log(saida.length, 'pontos,', saida.length * 2, 'bytes, de', saida.reduce((a, b) => Math.min(a, b)) / 100, 'a', saida.reduce((a, b) => Math.max(a, b)) / 100, 'm');
 }

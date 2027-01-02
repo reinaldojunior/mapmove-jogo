@@ -71,7 +71,7 @@ export function criarSomBmx() {
 
 // ─── natureza, passos e a turma da pista ───
 // onde a água corre: as três bocas da rua da alça e as do outro lado dela, o córrego que segue depois da rua e a queda da ponte do oeste
-export const CORRENTES = [[[560.2, -75.5], [561.6, -68]], [[594.4, -88], [594.4, -76]], [[597, -82], [612, -82.5], [630, -86], [646, -94.5], [668, -97], [690, -97.5]], [[-48.6, -54.3], [-47, -64.1]]];
+export const CORRENTES = [[[560.2, -75.5], [561.6, -68]], [[594.4, -88], [594.4, -76]], [[596, -79.7], [607, -84.4], [630, -86], [646, -94.5], [668, -97], [690, -97.5]], [[-48.6, -54.3], [-47, -64.1]]];
 // a gravação vira laço sem estalo: tira o silêncio que o mp3 põe nas pontas e funde o fim com o começo
 function emLaco(b) { const r = b.sampleRate, d = b.getChannelData(0), i0 = Math.round(r * 0.06), m = Math.round(r * 0.5), n = d.length - 2 * i0 - m, o = c.createBuffer(1, n, r), q = o.getChannelData(0); for (let i = 0; i < n; i++) { const k = i < m ? i / m : 1; q[i] = d[i0 + i] * Math.sqrt(k) + (k < 1 ? d[i0 + n + i] * Math.sqrt(1 - k) : 0); } return o; }
 export function criarSonsDoParque({ agua, agua2 = [], arvores, naGrama, naMadeira = () => false, orquestra = () => 0, base = '/taquaral/sons/' }) {

@@ -190,6 +190,10 @@ Higgsfield e 35 do Meshy cada.
 
 **Atrações da noite no quarteirão do velódromo** (feitas, escolhidas pelo dono, 01/01/2027; publicado): velódromo aceso com três ciclistas de luz, show de drones ao lado da pista de aeromodelismo e águas dançantes na lagoa, perto do velódromo.
 
+**Queda d'água da alça sem degraus** (feito, pedido do dono com fotos, 01/01/2027; publicado em 02/01/2027): laje lisa, pedras com espuma na ponta e mureta de balaústres. Detalhes em `docs/ecologico/README.md`.
+
+**Drone com visão de óculos na pista de aeromodelismo** (feito, pedido do dono, 01/01/2027; publicado em 02/01/2027): quinto da lista depois dos quatro aviões, câmera dentro do drone e percurso de 16 portais. Detalhes em `docs/ecologico/README.md`.
+
 **Ideias dos dois agentes de propostas para o quarteirão do velódromo** (01/01/2027; só propostas, esperando o dono escolher):
 - Luz (as balizas da trilha da lagoa e do caminho em volta do velódromo, e os postes da rua de acesso, já foram feitos em 01/01/2027): jardim de luz no gramado ao lado da trilha, balizamento da pista de aeromodelismo, prédios da Fiec e da Secretaria acesos, túnel do velódromo com luz azul, cone de luz nos postes da avenida.
 - Vida (torcida, patos, capivaras, gente e bicicletas já foram feitos em 01/01/2027; o dono não quis o resto): garças, seis carimbos novos no guia, ciclistas treinando no velódromo quando ninguém joga, foguete de garrafa PET no pátio da Fiec, buzina do carro antigo e joão-de-barro no poste.
