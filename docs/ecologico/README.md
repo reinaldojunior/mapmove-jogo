@@ -475,6 +475,10 @@ Pedido do dono: "O item 36 é uma pista de aeromodelismo, da pra fazer o mesmo e
 - **Para os outros jogadores** aparece a pessoa ao lado da pista, não o avião.
 - **Arquivos:** `aeromodelo.js`, `voo.js`, `test/ecologicoVoo.test.js`. O desenho dos aviões vem de `taquaral/aeromodelo.js`, sem mudar nada lá.
 
+#### Parque até o velódromo, 02/01/2027 (só na versão de teste)
+
+Pedido do dono: "O velódromo por enquanto é o limite. No outro quarteirão tem muita coisa pra arrumar ainda". O quarteirão do Lago dos Pedalinhos (Parque da Criança, CIAEI, teatro) fica fechado até ser arrumado. Nada foi apagado: ele só carrega com `?obra=1` no endereço (por exemplo `/ecologico/?obra=1&x=1221.4&z=-105.3`). Sem isso aparece a vista de longe de antes, quem chega na beira lê "Em construção", e quem tinha parado lá dentro recomeça na frente do velódromo. Para abrir de novo: `COM_PEDALINHOS` em `ecologico/main.js` e o teste `ecologicoObra.test.js`.
+
 #### Queda d'água da alça, 01/01/2027 (só na versão de teste)
 
 Pedido do dono, com duas fotos tiradas à noite (só referência, não estão no projeto): "Não tem degraus". `queda-da-alca.js`, lugares em `quarteirao-lugares.js` (`QUEDA`, `BALAUSTRE_QUEDA`).
