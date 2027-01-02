@@ -150,10 +150,10 @@ da torcida nova usava `ultimaEscolha?.tipo === 'prova' && ...`, que dá `false` 
 - **Karts no kartódromo de Interlagos** (`src/karts.js`, só na branch): fora do jogo por decisão do dono ("Sem os karts").
 - **Parque Ecológico, revisão e atrações da noite (publicado em 01/01/2027)**: caminhos de pedestres e consertos da vista de cima; velódromo aceso com três ciclistas de luz, show de drones ao lado da pista de aeromodelismo e águas dançantes na lagoa, perto do velódromo. Detalhes em `docs/ecologico/README.md`.
 - **Parque Ecológico, acertos do dono (publicados em 01/01/2027)**: pista de pedestres larga e separada da ciclovia, percurso da milha no chão com o ritmo do personagem, calçada do lago sem buraco e som de água de verdade; robô que confere os sons (`npm run sons`), skate sem som de lata e rolamento ao cair de lugar alto. Detalhes em `docs/ecologico/README.md`.
-- **Parque Ecológico, Lago dos Pedalinhos (publicado em 01/01/2027, em construção)**: relevo, ruas e caminhos do quarteirão novo e o Parque da Criança inteiro pelas fotos do dono. CIAEI e Secretaria de Educação prontos por fora e por dentro: entra-se no teatro, senta-se na plateia e assiste-se à orquestra. Próximos: ponte branca, tirolesa, drone com visão de óculos. Detalhes em `docs/ecologico/README.md`.
-- **Parque Ecológico até o velódromo (só na versão de teste, 02/01/2027)**: a pedido do dono, o quarteirão do Lago dos Pedalinhos fica fechado até ser arrumado; abre com `?obra=1`. No jogo no ar ele ainda está aberto: falta o dono autorizar a publicação.
-- **Parque Ecológico, queda d'água da alça sem degraus (só na versão de teste, 01/01/2027)**: laje lisa, pedras com espuma e mureta de balaústres, pelas fotos do dono. Falta o dono autorizar a publicação.
-- **Parque Ecológico, drone com visão de óculos (só na versão de teste, 01/01/2027)**: quinta opção da pista de aeromodelismo, com a câmera dentro do drone e percurso de 16 portais. Falta o dono autorizar a publicação.
+- **Parque Ecológico, Lago dos Pedalinhos (publicado em 01/01/2027, em construção; fechado desde 02/01/2027)**: relevo, ruas e caminhos do quarteirão novo e o Parque da Criança inteiro pelas fotos do dono. CIAEI e Secretaria de Educação prontos por fora e por dentro: entra-se no teatro, senta-se na plateia e assiste-se à orquestra. Próximos: ponte branca e tirolesa. Detalhes em `docs/ecologico/README.md`.
+- **Parque Ecológico até o velódromo (publicado em 02/01/2027)**: a pedido do dono, o quarteirão do Lago dos Pedalinhos fica fechado até ser arrumado; abre com `?obra=1`.
+- **Parque Ecológico, queda d'água da alça sem degraus (publicado em 02/01/2027)**: laje lisa, pedras com espuma e mureta de balaústres, pelas fotos do dono.
+- **Parque Ecológico, drone com visão de óculos (publicado em 02/01/2027)**: quinta opção da pista de aeromodelismo, com a câmera dentro do drone e percurso de 16 portais.
 
 ## O que é
 
